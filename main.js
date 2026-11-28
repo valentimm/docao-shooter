@@ -127,6 +127,8 @@ const COLORS = { skin: 0xF7A531, snout: 0xF58A6E, cheek: 0xFF7FA0, hoof: 0x7a453
 // ---------------- Qualidade gráfica (Ajustes e pausa) ----------------
 // Alta = o visual de sempre. Média limita o pixel ratio e a sombra. Baixa corta luzes decorativas
 // (abóbora, postes do mapa) e o antialias (este só vale no carregamento da página).
+// Celular/tablet: a detecção roda no <head> (index.html) e marca <html class="is-touch">; ?touch=1 força, ?touch=0 desliga.
+const TOUCH_MODE = !!window.__touchMode;
 const GFX = {
   high: { label: 'Alta', pr: 2, aa: true, shadow: 2048, sun: true, decor: true },
   medium: { label: 'Média', pr: 1.5, aa: true, shadow: 1024, sun: true, decor: true },
@@ -134,7 +136,7 @@ const GFX = {
 };
 function loadGfxQuality() {
   try { const v = localStorage.getItem('docao.gfx'); if (GFX[v]) return v; } catch (e) { /* sem storage */ }
-  return 'high';
+  return TOUCH_MODE ? 'low' : 'high'; // celular: começa na Baixa (pixel ratio 1, sem antialias); dá pra subir nos Ajustes
 }
 let gfxQuality = loadGfxQuality();
 let gfxDynPr = null, gfxSlow = 0, gfxFast = 0, gfxAAHint = false;
@@ -7952,6 +7954,7 @@ function toMenu() {
 const RELOCK_MSG = 'Clique pra voltar a mirar';
 function lockPointer() {
   window.__lockCalls = (window.__lockCalls || 0) + 1;
+  if (TOUCH_MODE) { deathUnlock = false; hadLock = true; if ($('centermsg').textContent === RELOCK_MSG) { $('centermsg').textContent = ''; msgTimer = 0; } return; } // toque não tem mouse pra prender: a mira é o arrasto na tela
   const fail = () => { if (state === 'playing' && player && player.alive && document.pointerLockElement !== canvas) flashMsg(RELOCK_MSG); };
   try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(fail); } catch (e) { fail(); }
 }
@@ -7986,7 +7989,7 @@ document.addEventListener('pointerlockchange', () => {
   }
 });
 document.addEventListener('mousemove', (e) => {
-  if (state !== 'playing' || document.pointerLockElement !== canvas || !player) return;
+  if (state !== 'playing' || (document.pointerLockElement !== canvas && !(e.touchLook && TOUCH_MODE)) || !player) return; // celular: o arrasto do dedo (mobile.js) manda um mousemove sintético com touchLook, sem pointer lock
   if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return; // ignora saltos espúrios do pointer lock
   if (gunner) { const k = sens * (gunner.fov / BASE_FOV) * 0.0015; gunner.yaw -= e.movementX * k; gunner.pitch = clamp(gunner.pitch - e.movementY * k, -1.5, -0.1); return; }
   if (ac130) { const k = sens * (camera.fov / BASE_FOV) * 0.0015; ac130.yaw -= e.movementX * k; ac130.pitch = clamp(ac130.pitch - e.movementY * k, -1.5, -0.18); return; }
@@ -12085,4 +12088,29 @@ function onHideEvent(ev) {
   }
   else if (k === 'go') { flashMsg(me ? 'Os Caçadores foram soltos! Fique quietinho 🤫' : 'VALENDO! Ache os objetos-Docão 🔫'); sfx.pickup(); }
   else if (k === 'win') { const mine = player && player.team === ev[1]; bombBanner(`${TEAM_NAMES[ev[1]]} venceu a rodada!`, `${ev[2] === 'time' ? 'O tempo acabou e sobrou Escondido ⏱️' : 'Todos os Escondidos foram achados 🔎'} · Vermelho ${ev[3]} × ${ev[4]} Azul`, TEAM_COLORS[ev[1]], HIDE.END - 0.3); (mine ? sfx.kill : sfx.die)(0.7); }
+}
+
+// ---------------- Controles de toque (mobile.js) ----------------
+// Só o que o mobile.js precisa saber do jogo: o contexto (pra mostrar só os botões que fazem sentido) e o giro de câmera.
+if (TOUCH_MODE) {
+  window.__touch = {
+    ctx: () => {
+      const p = player;
+      const w = p && WEAPONS[p.weapon];
+      const inGame = state === 'playing' || state === 'paused';
+      const panel = !!(bombPick || invPick || compBuy || pauseClassOpen() || benchOn || chatTyping() || killcamGuns || (document.getElementById('teamPick') && !document.getElementById('teamPick').classList.contains('hidden')) || (document.getElementById('hOffer') && !document.getElementById('hOffer').classList.contains('hidden')) || (document.getElementById('hMap') && !document.getElementById('hMap').classList.contains('hidden')));
+      return {
+        state, inGame, panel,
+        alive: !!(p && p.alive), down: !!(p && p.down),
+        killcam: !!(deathCamState.on && deathCamState.killer) && !x1Mode() && !armsMode() && !gfLive(),
+        guided: !!(gunner || ac130 || predator),
+        gunner: !!gunner, ac130: !!ac130, predator: !!predator,
+        hider: !!(hideS && p && p.hider), hide: !!hideS,
+        inv: invMode(), surv: survivalMode(), hist: isHistoria(mode), bomb: isBomb(), comp: compOn(),
+        training: training(), explore: exploreMode(), noclip: !!noclipOn, pit: pitMode(),
+        melee: !!(p && (isKnife(p.weapon) || (w && (w.saber || w.shield || w.akimbo)))), saber: !!(p && isSaber(p.weapon)),
+        gf: gfLive(), online: !!online,
+      };
+    },
+  };
 }

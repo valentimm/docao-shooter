@@ -2,7 +2,21 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a0f0a">
+<script>
+// Celular/tablet: a tela de toque é o ponteiro principal (não vale notebook com tela de toque + mouse). ?touch=1 força, ?touch=0 desliga.
+(function () {
+  var q = location.search, on = false;
+  try { on = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches; } catch (e) {}
+  if (/[?&]touch=1/.test(q)) on = true; else if (/[?&]touch=0/.test(q)) on = false;
+  window.__touchMode = on;
+  if (on) document.documentElement.classList.add('is-touch');
+})();
+</script>
 <title>Docão Shooter</title>
 <link rel="preload" href="assets/fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -12,6 +26,7 @@
 <link rel="stylesheet" href="truco.css">
 <link rel="stylesheet" href="uno.css">
 <link rel="stylesheet" href="arsenal.css?v=knife-models">
+<link rel="stylesheet" href="mobile.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -839,6 +854,7 @@
   </div>
 </div>
 <script type="module" src="main.js"></script>
+<script type="module" src="mobile.js"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>
 </body>
