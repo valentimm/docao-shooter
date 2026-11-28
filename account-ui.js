@@ -2,13 +2,13 @@
 //  Telas de conta e ranking (menu): faixa "Convidado / Logado", janela de entrar/criar conta e ranking.
 //  Textos em pt-BR, estilo comanda. Não mexe no jogo: só avisa quem mudou via onAccount.
 // ============================================================
-import { DEV_LOCAL, getAccount, getToken, getStats, getChal, getElo, onAccount, onPromoGrant, register, login, logout, loadRank, loadEloRank, loadPitRank, refreshStats, loadPromo, getPromo } from './account.js';
+import { DEV_LOCAL, getAccount, getToken, getStats, getChal, getElo, onAccount, onPromoGrant, register, login, logout, loadRank, loadEloRank, loadPitRank, refreshStats, loadPromo, getPromo, getPromos } from './account.js';
 import { nickError, passError, cleanNick } from './shared/nick.js';
 import { COIN_ICON, CURRENCY } from './shared/closet.js';
 import { BOX_PRICE } from './shared/lootbox.js';
 import { TIERS } from './shared/challenges.js';
 import { ELO_START, ELO_TIERS, ELO_MODES, eloMode, eloSummary, isMaxEloTier } from './shared/elo.js';
-import { PROMO_ID, PROMO_COINS, PROMO_BOXES, PROMO_TITLE, PROMO_KICKER, PROMO_CREDIT_OK, PROMO_GUEST_OK, PROMO_GUEST_SKIP, promoCreditHtml, promoGuestHtml } from './shared/promo.js';
+import { promoDefById } from './shared/promo.js';
 import { renderPitRank, PIT_RANK_LIMIT } from './pocilga-rank.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,41 +56,66 @@ function setMode(isReg) {
   $('acctPass').autocomplete = reg ? 'new-password' : 'current-password';
   $('acctHelp').textContent = reg ? 'Apelido de 3 a 16 letras/números (pode ter espaço . - _). Ele fica fixo e é só seu. Senha de pelo menos 8 caracteres.' : 'Entre com o apelido e a senha da sua comanda.';
 }
-const guestPromoKey = () => `docao.promo.${PROMO_ID}.guest`;
-function guestPromoSeen() { try { return localStorage.getItem(guestPromoKey()) === '1'; } catch (e) { return true; } }
-function markGuestPromoSeen() { try { localStorage.setItem(guestPromoKey(), '1'); } catch (e) { /* sem storage */ } }
-function closePromo() { const m = $('promoModal'); if (m) m.classList.add('hidden'); }
-function promoExpires() {
-  const p = getPromo();
-  const t = p && Number(p.expiresAt);
-  return Number.isFinite(t) ? t : undefined;
+const guestPromoKey = (id) => `docao.promo.${id}.guest`;
+function guestPromoSeen(id) { try { return localStorage.getItem(guestPromoKey(id)) === '1'; } catch (e) { return true; } }
+function markGuestPromoSeen(id) { try { localStorage.setItem(guestPromoKey(id), '1'); } catch (e) { /* sem storage */ } }
+const promoQueue = [];
+let promoBusy = false;
+function closePromo() {
+  const m = $('promoModal'); if (m) m.classList.add('hidden');
+  promoBusy = false;
+  pumpPromo();
 }
-function openPromo({ guest }) {
+function pumpPromo() {
+  if (promoBusy) return;
+  const next = promoQueue.shift();
+  if (!next) return;
+  promoBusy = true;
+  openPromo(next);
+}
+function enqueuePromo(item) { promoQueue.push(item); pumpPromo(); }
+function promoExpires(p, def) {
+  const t = p && Number(p.expiresAt);
+  if (Number.isFinite(t)) return t;
+  return def && def.expiresAt;
+}
+function rewardHtml(coins, boxes) {
+  const parts = [];
+  if ((coins | 0) > 0) parts.push(`<span class="promo-reward">${COIN_ICON} <b>${coins}</b> <small>${CURRENCY}</small></span>`);
+  if ((boxes | 0) > 0) parts.push(`<span class="promo-reward">🌽 <b>${boxes}</b> <small>${(boxes | 0) === 1 ? 'caixote' : 'caixotes'}</small></span>`);
+  return parts.join('');
+}
+function openPromo({ guest, promo, grant }) {
   const modal = $('promoModal'); if (!modal) return;
-  $('promoKicker').textContent = PROMO_KICKER;
-  $('promoTitle').textContent = PROMO_TITLE;
+  const def = promoDefById((grant && grant.id) || (promo && promo.id));
+  const coinsN = grant && grant.coins != null ? grant.coins : (promo && promo.coins != null ? promo.coins : def.coins);
+  const boxesN = grant && grant.boxes != null ? grant.boxes : (promo && promo.boxes != null ? promo.boxes : def.boxes);
+  const expires = promoExpires(promo, def);
+  $('promoKicker').textContent = def.kicker;
+  $('promoTitle').textContent = def.title;
   const coins = $('promoCoins');
-  const expires = promoExpires();
   if (guest) coins.classList.add('hidden');
   else {
     coins.classList.remove('hidden');
-    coins.innerHTML = `<span class="promo-reward">${COIN_ICON} <b>${PROMO_COINS}</b> <small>${CURRENCY}</small></span>`
-      + `<span class="promo-reward">🌽 <b>${PROMO_BOXES}</b> <small>caixotes</small></span>`;
+    coins.innerHTML = rewardHtml(coinsN, boxesN);
   }
-  $('promoBody').innerHTML = guest ? promoGuestHtml(PROMO_COINS, PROMO_BOXES, expires) : promoCreditHtml(PROMO_COINS, PROMO_BOXES, expires);
-  $('promoOk').textContent = guest ? PROMO_GUEST_OK : PROMO_CREDIT_OK;
-  $('promoSkip').textContent = PROMO_GUEST_SKIP;
+  $('promoBody').innerHTML = guest ? def.guestHtml(coinsN, boxesN, expires) : def.creditHtml(coinsN, boxesN, expires);
+  $('promoOk').textContent = guest ? def.guestOk : def.creditOk;
+  $('promoSkip').textContent = def.guestSkip;
   $('promoSkip').classList.toggle('hidden', !guest);
   modal.dataset.kind = guest ? 'guest' : 'credit';
   modal.classList.remove('hidden');
   $('promoOk').focus();
 }
 async function showPromoGuestOnce() {
-  if (DEV_LOCAL || getAccount() || guestPromoSeen()) return;
-  const p = await loadPromo();
-  if (!p || !p.active || getAccount()) return;
-  markGuestPromoSeen();
-  openPromo({ guest: true });
+  if (DEV_LOCAL || getAccount()) return;
+  await loadPromo();
+  if (getAccount()) return;
+  const pending = getPromos().filter((p) => p && p.active && !guestPromoSeen(p.id));
+  for (const p of pending) {
+    markGuestPromoSeen(p.id);
+    enqueuePromo({ guest: true, promo: p });
+  }
 }
 function onPromoOk() {
   const guest = $('promoModal')?.dataset.kind === 'guest';
@@ -328,10 +353,13 @@ export function initAccountUI() {
   $('acctTabLogin').onclick = () => setMode(false); $('acctTabReg').onclick = () => setMode(true);
   $('acctForm').addEventListener('submit', submit);
   $('acctLogout').onclick = async () => { await logout(); renderUser(); $('acctNick').focus(); };
-  for (const id of ['acctModal', 'rankModal', 'eloModal', 'promoModal']) { const el = $(id); if (!el) continue; el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') el.classList.add('hidden'); }); el.addEventListener('mousedown', (e) => e.stopPropagation()); }
+  for (const id of ['acctModal', 'rankModal', 'eloModal', 'promoModal']) { const el = $(id); if (!el) continue; el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { if (id === 'promoModal') closePromo(); else el.classList.add('hidden'); } }); el.addEventListener('mousedown', (e) => e.stopPropagation()); }
   $('promoOk').onclick = onPromoOk;
   $('promoSkip').onclick = closePromo;
-  onPromoGrant(() => openPromo({ guest: false }));
+  onPromoGrant((grant) => {
+    const promo = getPromos().find((p) => p && p.id === grant.id) || getPromo();
+    enqueuePromo({ guest: false, grant, promo });
+  });
   onAccount((a) => { renderStrip(a); renderUser(); renderDaily(); paintCompEloBtn(); });
   renderStrip(getAccount()); renderDaily(); paintCompEloBtn(); setMode(false);
   $('dailyPanel').addEventListener('click', (e) => { if (e.target.closest('[data-daily-enter]')) openAcct(); });
