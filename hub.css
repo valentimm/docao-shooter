@@ -115,6 +115,12 @@ h1{
 .stall.poster-link:hover{transform:translateY(-4px)}
 .stall.poster-link:focus-visible{outline:3px solid #c33b28;outline-offset:4px}
 .poster-go{position:absolute;left:14px;bottom:14px;width:auto;margin:0;padding:6px 10px}
+.xadrez-mini{
+  width:min(100%,220px);aspect-ratio:1;margin:8px 0 12px;
+  border:4px solid #3d2b20;border-radius:6px;
+  background:repeating-conic-gradient(#f3d7a1 0% 25%, #7a3e2e 0% 50%) 0 0/25% 25%;
+  box-shadow:inset 0 0 0 8px #c9854a, 3px 4px 0 #291e18;
+}
 @media(max-width:800px){
   .fair{justify-content:flex-start;padding-top:28px;gap:20px}
   .fair-head{transform:none}
