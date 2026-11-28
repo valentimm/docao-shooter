@@ -7,10 +7,11 @@
 //   • Plantar: o carregador segura a tecla (E) por PLANT s dentro do bomb site A ou B.
 //   • Plantado: o botijão explode em FUSE s (mata quem estiver a BLAST_R m) → ponto do Ataque.
 //     Defensor segura E perto dele por DEFUSE s pra desarmar (passou da metade, HALF_DEFUSE, o progresso fica salvo) → ponto da Defesa.
+//     Kit de desarmar (comprado no competitivo) corta esse tempo pra DEFUSE_KIT s. A metade salva acompanha o kit de quem estava desarmando.
 //   • Tempo da rodada acabou sem plantar → ponto da Defesa. Rodada NÃO acaba por eliminação: o renascimento continua normal (5 s + RENASCER).
 //   • Primeiro a WIN rodadas vence. Depois de cada rodada: END s de faixa com o resultado e tudo volta pro spawn com vida cheia.
 // ============================================================
-export const BOMB = { WIN: 13, HALF: 12, PREP: 10, ROUND: 100, PLANT: 4, DEFUSE: 7, HALF_DEFUSE: 3.5, FUSE: 45, END: 5,
+export const BOMB = { WIN: 13, HALF: 12, PREP: 10, ROUND: 100, PLANT: 4, DEFUSE: 7, DEFUSE_KIT: 5, HALF_DEFUSE: 3.5, FUSE: 45, END: 5,
   SITE_R: 4.5, SITE_H: 3, PICK_R: 1.4, DEFUSE_R: 1.9, BLAST_R: 16, KEY: 'KeyE', KEY_LABEL: 'E', NAME: 'Botijão' };
 export const W_BOMB = -3; // "arma" das mortes pela explosão do botijão (kill feed)
 export const SIDE_NAMES = ['Ataque', 'Defesa'];
@@ -22,6 +23,8 @@ export function attackTeam(round, S) {
   return round <= BOMB.HALF ? 0 : 1;
 }
 export const sideOf = (S, team) => (team === 0 || team === 1 ? (attackTeam(S.round, S) === team ? 0 : 1) : -1); // 0 = Ataque, 1 = Defesa
+export function defuseNeed(e) { return e && e.defuseKit ? BOMB.DEFUSE_KIT : BOMB.DEFUSE; }
+export function defuseHalf(kit) { return kit ? BOMB.DEFUSE_KIT / 2 : BOMB.HALF_DEFUSE; }
 export const inSite = (s, p) => !!s && Math.hypot(p.x - s.x, p.z - s.z) <= BOMB.SITE_R && p.y >= s.y - 1.2 && p.y <= s.y + BOMB.SITE_H;
 export const siteAt = (sites, p) => { for (let i = 0; i < sites.length; i++) if (inSite(sites[i], p)) return i; return -1; };
 const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -93,7 +96,7 @@ export function spawnList(S, layout, team, spawns) {
 // ---------- estado da partida ----------
 export function newBombState() {
   return { round: 0, phase: 'prep', phaseEnd: 0, score: [0, 0], carrier: 0, bomb: null, dropped: false, planted: false, site: -1, explodeAt: 0,
-    plantProg: 0, defuseProg: 0, planter: 0, defuser: 0, lastWin: -1, reason: '', over: false, target: 0 };
+    plantProg: 0, defuseProg: 0, planter: 0, defuser: 0, defuseKit: false, defuseFloor: 0, lastWin: -1, reason: '', over: false, target: 0 };
 }
 export const bombFrozen = (S) => !!S && S.phase === 'prep';
 // pode usar a tecla agora? (carregador dentro do site na fase ao vivo, ou defensor perto do botijão plantado)
@@ -106,7 +109,7 @@ export function bombCanUse(S, e, sites) {
 // começa uma rodada: sorteia quem carrega o botijão e o site-alvo dos bots. Devolve eventos.
 export function startRound(S, T, ents, rnd = Math.random) {
   S.round++; S.phase = 'prep'; S.phaseEnd = T + (S.prep > 0 ? S.prep : BOMB.PREP);
-  Object.assign(S, { bomb: null, dropped: false, planted: false, site: -1, explodeAt: 0, plantProg: 0, defuseProg: 0, planter: 0, defuser: 0, reason: '' });
+  Object.assign(S, { bomb: null, dropped: false, planted: false, site: -1, explodeAt: 0, plantProg: 0, defuseProg: 0, planter: 0, defuser: 0, defuseKit: false, defuseFloor: 0, reason: '' });
   const atk = attackTeam(S.round, S), c = ents.filter((e) => e.team === atk);
   const hum = c.filter((e) => e.isPlayer || e.bot === false); // prefere um humano (é mais divertido carregar)
   const pool = hum.length && rnd() < 0.6 ? hum : c;
@@ -128,7 +131,7 @@ export function releaseBomb(S, id, pos, until = 0) {
   return ['drop', id, S.bomb.x, S.bomb.y, S.bomb.z];
 }
 export function plantNow(S, T, e, site) {
-  S.planted = true; S.dropped = false; S.phase = 'planted'; S.site = site; S.explodeAt = T + BOMB.FUSE; S.planter = e ? e.id : 0; S.carrier = 0; S.plantProg = 0; S.defuseProg = 0; S.defuser = 0;
+  S.planted = true; S.dropped = false; S.phase = 'planted'; S.site = site; S.explodeAt = T + BOMB.FUSE; S.planter = e ? e.id : 0; S.carrier = 0; S.plantProg = 0; S.defuseProg = 0; S.defuser = 0; S.defuseKit = false; S.defuseFloor = 0;
   S.bomb = e ? { x: e.pos.x, y: e.pos.y, z: e.pos.z } : S.bomb;
   return ['plant', S.planter, site, +S.bomb.x.toFixed(2), +S.bomb.y.toFixed(2), +S.bomb.z.toFixed(2)];
 }
@@ -177,8 +180,12 @@ export function stepBomb(S, ents, T, dt, sites, rnd = Math.random) {
     let d = S.defuser ? byId(S.defuser) : null;
     const can = (e) => e && e.alive && e.team === def && e.useHold && nearBomb(S, e.pos);
     if (!can(d)) d = ents.find(can) || null;
-    if (d) { S.defuser = d.id; S.defuseProg += dt; if (S.defuseProg >= BOMB.DEFUSE) { ev.push(['defuse', d.id]); ev.push(endRound(S, T, def, 'defuse')); return ev; } }
-    else { S.defuser = 0; S.defuseProg = S.defuseProg >= BOMB.HALF_DEFUSE ? BOMB.HALF_DEFUSE : 0; } // passou da metade: fica salvo
+    if (d) { S.defuser = d.id; S.defuseKit = !!d.defuseKit; S.defuseProg += dt; if (S.defuseProg >= defuseNeed(d)) { ev.push(['defuse', d.id]); ev.push(endRound(S, T, def, 'defuse')); return ev; } }
+    else {
+      const half = defuseHalf(S.defuseKit), floor = S.defuseFloor || 0;
+      const next = S.defuseProg >= half ? Math.max(half, floor) : floor;
+      S.defuser = 0; S.defuseProg = next; S.defuseFloor = next;
+    }
     const wipe = wiped();
     if (wipe != null) ev.push(endRound(S, T, wipe, 'elim'));
     else if (T >= S.explodeAt) { const b = S.bomb; ev.push(['boom', +b.x.toFixed(2), +b.y.toFixed(2), +b.z.toFixed(2), S.planter]); ev.push(endRound(S, T, atk, 'boom')); }
