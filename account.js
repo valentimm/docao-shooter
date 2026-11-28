@@ -44,12 +44,26 @@ export const getChal = () => (chal ? { ...chal, resetIn: Math.max(0, Math.round(
 export const onAccount = (f) => { subs.add(f); return () => subs.delete(f); };
 const promoSubs = new Set();
 export const onPromoGrant = (f) => { promoSubs.add(f); return () => promoSubs.delete(f); };
-let promoInfo = null;
+let promoInfo = null, promoList = [];
+function takePromos(data) {
+  if (data && Array.isArray(data.promos) && data.promos.length) {
+    promoList = data.promos;
+    promoInfo = data.promo || promoList[0] || null;
+  } else if (data && data.promo) {
+    promoInfo = data.promo;
+    promoList = [data.promo];
+  } else {
+    promoInfo = null;
+    promoList = [];
+  }
+}
 export const getPromo = () => promoInfo;
+export const getPromos = () => promoList.slice();
 export async function loadPromo() {
-  if (DEV_LOCAL) { promoInfo = null; return null; }
+  if (DEV_LOCAL) { promoInfo = null; promoList = []; return null; }
   const r = await api('/api/promo');
-  promoInfo = r.ok && r.data && r.data.promo ? r.data.promo : null;
+  if (r.ok && r.data) takePromos(r.data);
+  else { promoInfo = null; promoList = []; }
   return promoInfo;
 }
 function setToken(t) { token = t || ''; try { if (token) localStorage.setItem(KEY, token); else localStorage.removeItem(KEY); } catch (e) { /* sem storage */ } }
@@ -73,7 +87,7 @@ export async function refreshStats() {
   if (DEV_LOCAL) { emit(); return { account, items: getItems() }; }
   if (!token) return null; const r = await api('/api/me', { auth: true });
   if (r.status === 401) { dropSession(); return null; }
-  if (r.ok) { account = r.data.account; stats = r.data.stats; elo = r.data.elo || null; items = r.data.items || []; earn = r.data.earn || earn; chal = r.data.chal || null; chalAt = Date.now(); if (r.data.promo) promoInfo = r.data.promo; emit(); if (r.data.promoGrant && r.data.promoGrant.granted) promoSubs.forEach((f) => { try { f(r.data.promoGrant); } catch (e) { console.error(e); } }); } return r.ok ? r.data : null;
+  if (r.ok) { account = r.data.account; stats = r.data.stats; elo = r.data.elo || null; items = r.data.items || []; earn = r.data.earn || earn; chal = r.data.chal || null; chalAt = Date.now(); takePromos(r.data); emit(); const grants = (Array.isArray(r.data.promoGrants) && r.data.promoGrants.length) ? r.data.promoGrants.filter((g) => g && g.granted) : (r.data.promoGrant && r.data.promoGrant.granted ? [r.data.promoGrant] : []); grants.forEach((g) => promoSubs.forEach((f) => { try { f(g); } catch (e) { console.error(e); } })); } return r.ok ? r.data : null;
 }
 export const loadMe = refreshStats; // no começo: confere o token guardado (se vencer, volta a convidado)
 let skinTimer = 0, skinWant = '';

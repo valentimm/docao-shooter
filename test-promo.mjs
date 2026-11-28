@@ -3,9 +3,9 @@
 // Uso: node test-promo.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { PROMO_ID, PROMO_NAME, PROMO_COINS, PROMO_BOXES, PROMO_CONFIG_ID, PROMO_STARTS_AT, PROMO_EXPIRES_AT, PROMO_STARTS_AT_ISO, PROMO_EXPIRES_AT_ISO, promoActive, promoCreditText, promoGuestText, promoUntilLabel, promoFromConfig, publicPromo } from './shared/promo.js';
+import { PROMO_ID, PROMO_NAME, PROMO_COINS, PROMO_BOXES, PROMO_CONFIG_ID, PROMO_STARTS_AT, PROMO_EXPIRES_AT, PROMO_STARTS_AT_ISO, PROMO_EXPIRES_AT_ISO, promoActive, promoCreditText, promoGuestText, promoUntilLabel, promoFromConfig, publicPromo, PAULO_PROMO_ID, PAULO_PROMO_NAME, PAULO_PROMO_COINS, PAULO_PROMO_BOXES, PAULO_PROMO_CONFIG_ID, PAULO_PROMO_STARTS_AT, PAULO_PROMO_EXPIRES_AT, PAULO_PROMO_STARTS_AT_ISO, PAULO_PROMO_EXPIRES_AT_ISO, pauloPromoActive, pauloCreditText, pauloGuestText, PROMO_DEFS } from './shared/promo.js';
 import { START_COINS } from './shared/closet.js';
-import { grantPromo, getPromoState, clearPromoConfigCache, PROMO_CACHE_MS } from './server/src/shop.js';
+import { grantPromo, getPromoState, getPromoStates, clearPromoConfigCache, PROMO_CACHE_MS } from './server/src/shop.js';
 
 const fails = [];
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails.push(m); };
@@ -45,7 +45,7 @@ ok(promoGuestText().includes('comanda') && promoGuestText().includes('500 Docoin
 }
 
 const migs = readdirSync(new URL('./server/migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort();
-ok(migs.includes('0009_promo_claims.sql') && migs.includes('0013_pocilga.sql') && migs.includes('0014_promo_config.sql') && migs[migs.length - 1] === '0014_promo_config.sql', `0009 e 0014 existem, a última migração é 0014 (${migs[migs.length - 1]})`);
+ok(migs.includes('0009_promo_claims.sql') && migs.includes('0014_promo_config.sql') && migs.includes('0015_promo_paulo.sql') && migs[migs.length - 1] === '0015_promo_paulo.sql', `0009, 0014 e 0015 existem, a última migração é 0015 (${migs[migs.length - 1]})`);
 const mig = read('./server/migrations/0009_promo_claims.sql');
 ok(/CREATE TABLE IF NOT EXISTS promo_claims/i.test(mig) && /PRIMARY KEY\s*\(\s*account_id\s*,\s*promo_id\s*\)/i.test(mig), '0009 cria promo_claims com chave (account_id, promo_id)');
 ok(!/\b(DROP|TRUNCATE|DELETE FROM)\b/i.test(mig.replace(/--.*$/gm, '')), 'migração 0009 não apaga conta nem tabela');
@@ -54,6 +54,10 @@ ok(/CREATE TABLE IF NOT EXISTS promo_config/i.test(migCfg) && /promo_id TEXT PRI
 ok(/INSERT OR IGNORE INTO promo_config/i.test(migCfg) && /'integra'/i.test(migCfg) && /2026-11-25T00:00:00\.000-03:00/i.test(migCfg) && /2026-11-29T23:59:59\.999-03:00/i.test(migCfg), '0014 semeia a linha integra com as datas ISO em Brasília');
 ok(/enabled[\s\S]{0,40}0/.test(migCfg) && !/enabled[\s,\)]{0,20}1/.test(migCfg.split('VALUES')[1] || ''), 'seed da Integra nasce desligada (enabled=0)');
 ok(!/\b(DROP|TRUNCATE|DELETE FROM)\b/i.test(migCfg.replace(/--.*$/gm, '')), 'migração 0014 não apaga conta nem tabela');
+const migPaulo = read('./server/migrations/0015_promo_paulo.sql');
+ok(/INSERT OR IGNORE INTO promo_config/i.test(migPaulo) && /'paulo-xadrez'/i.test(migPaulo) && /2026-11-28T18:00:00\.000-03:00/i.test(migPaulo) && /2026-12-01T23:59:59\.999-03:00/i.test(migPaulo), '0015 semeia a linha paulo-xadrez com as datas ISO em Brasília');
+ok(/enabled[\s\S]{0,40}0/.test(migPaulo) && !/enabled[\s,\)]{0,20}1/.test(migPaulo.split('VALUES')[1] || ''), 'seed do Valeu, Paulo nasce desligada (enabled=0)');
+ok(!/\b(DROP|TRUNCATE|DELETE FROM)\b/i.test(migPaulo.replace(/--.*$/gm, '')), 'migração 0015 não apaga conta nem tabela');
 ok(PROMO_CACHE_MS === 45_000, 'cache da config dura 45 s');
 
 function memory() {
@@ -218,7 +222,7 @@ try {
 
   // sem a 0014: cai no fallback desligado e não credita, mesmo dentro da janela
   const noCfg = new DatabaseSync(':memory:');
-  for (const f of migs.filter((f) => f !== '0014_promo_config.sql')) noCfg.exec(read('./server/migrations/' + f));
+  for (const f of migs.filter((f) => f !== '0014_promo_config.sql' && f !== '0015_promo_paulo.sql')) noCfg.exec(read('./server/migrations/' + f));
   const wrapCfg = (sql, args = []) => ({ sql, args, bind(...a) { return wrapCfg(sql, a); },
     async all() { return { results: noCfg.prepare(sql).all(...bound(sql, args)) }; },
     async first() { return noCfg.prepare(sql).get(...bound(sql, args)) || null; },
@@ -246,9 +250,104 @@ try {
   Date.now = realNow;
 }
 
+
+// VALEU, PAULO: +1 caixote, uma vez por conta, sem Docoins, sem atrapalhar o INTEGRA
+ok(PAULO_PROMO_ID === 'paulo-xadrez-2026' && PAULO_PROMO_NAME === 'VALEU, PAULO', `promo Paulo ${PAULO_PROMO_ID} / ${PAULO_PROMO_NAME}`);
+ok(PAULO_PROMO_COINS === 0, `Paulo não dá Docoins (${PAULO_PROMO_COINS})`);
+ok(PAULO_PROMO_BOXES === 1, `Paulo dá exatamente 1 caixote (${PAULO_PROMO_BOXES})`);
+ok(PAULO_PROMO_CONFIG_ID === 'paulo-xadrez', 'linha da config no banco é paulo-xadrez');
+ok(PAULO_PROMO_STARTS_AT_ISO === '2026-11-28T18:00:00.000-03:00' && PAULO_PROMO_EXPIRES_AT_ISO === '2026-12-01T23:59:59.999-03:00', 'datas do Paulo em ISO com offset -03:00');
+ok(PAULO_PROMO_STARTS_AT === Date.parse('2026-11-28T21:00:00.000Z') && PAULO_PROMO_STARTS_AT === Date.parse(PAULO_PROMO_STARTS_AT_ISO), 'abre em 28/11/2026 18:00:00.000 BRT');
+ok(PAULO_PROMO_EXPIRES_AT === Date.parse('2026-12-02T02:59:59.999Z') && PAULO_PROMO_EXPIRES_AT === Date.parse(PAULO_PROMO_EXPIRES_AT_ISO), 'fecha em 01/12/2026 23:59:59.999 BRT');
+ok(!pauloPromoActive(PAULO_PROMO_STARTS_AT - 1) && pauloPromoActive(PAULO_PROMO_STARTS_AT), 'Paulo ainda não vale no milissegundo anterior e abre no primeiro');
+ok(pauloPromoActive(PAULO_PROMO_EXPIRES_AT) && !pauloPromoActive(PAULO_PROMO_EXPIRES_AT + 1), 'Paulo ainda vale no último milissegundo e expira logo depois');
+ok(pauloCreditText().includes('Valeu, Paulo') && pauloCreditText().includes('uma caixa') && pauloCreditText().includes('Xadrez do Docão') && pauloCreditText().includes('até 1 de dezembro de 2026'), 'texto do crédito do Paulo cita o agradecimento, uma caixa e o prazo');
+ok(pauloGuestText().includes('comanda') && pauloGuestText().includes('uma caixa') && pauloGuestText().includes('Valeu, Paulo') && pauloGuestText().includes('até 1 de dezembro de 2026'), 'texto do convidado do Paulo pede login, cita a caixa e o prazo');
+ok(PROMO_DEFS.some((d) => d.id === PROMO_ID) && PROMO_DEFS.some((d) => d.id === PAULO_PROMO_ID), 'catálogo tem INTEGRA e VALEU, PAULO');
+
+{
+  const off = promoFromConfig(null, PAULO_PROMO_STARTS_AT + 1, PROMO_DEFS.find((d) => d.id === PAULO_PROMO_ID));
+  ok(!off.enabled && !off.active && off.source === 'fallback' && off.boxes === 1 && off.coins === 0, 'sem linha do Paulo no banco: janela padrão, desligada, 1 caixote');
+}
+
+const PAULO_INSIDE = Date.parse('2026-11-29T15:00:00.000-03:00'); // 29/11 15:00 BRT, as duas janelas estão abertas
+const setPaulo = (d, enabled = 1, starts = PAULO_PROMO_STARTS_AT_ISO, expires = PAULO_PROMO_EXPIRES_AT_ISO) => {
+  d.prepare('UPDATE promo_config SET enabled = ?, starts_at = ?, expires_at = ? WHERE promo_id = ?').run(enabled, starts, expires, PAULO_PROMO_CONFIG_ID);
+  clearPromoConfigCache();
+};
+
+{
+  const { db: pdb, env: penv } = memory();
+  const pseed = pdb.prepare('SELECT * FROM promo_config WHERE promo_id = ?').get(PAULO_PROMO_CONFIG_ID);
+  ok(pseed && pseed.enabled === 0 && pseed.starts_at === PAULO_PROMO_STARTS_AT_ISO && pseed.expires_at === PAULO_PROMO_EXPIRES_AT_ISO, `seed do Paulo no banco: desligada, janela atual (${pseed && pseed.starts_at} → ${pseed && pseed.expires_at})`);
+  const addP = (id, nick, coins, boxes = 0) => pdb.prepare('INSERT INTO accounts (id, nick, nick_key, pass_hash, created_at, coins, boxes) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, nick, nick.toLowerCase(), 'x', 1, coins, boxes);
+  const coinsP = (id) => pdb.prepare('SELECT coins FROM accounts WHERE id = ?').get(id).coins;
+  const boxesP = (id) => pdb.prepare('SELECT boxes FROM accounts WHERE id = ?').get(id).boxes;
+  const claimsP = (id, promo = PAULO_PROMO_ID) => pdb.prepare('SELECT * FROM promo_claims WHERE account_id = ? AND promo_id = ?').get(id, promo);
+
+  addP(1, 'Xadrez', 800, 3);
+  setPaulo(pdb, 0);
+  const offP = await grantPromo(penv, 1, PAULO_INSIDE);
+  ok(!offP.granted && coinsP(1) === 800 && boxesP(1) === 3 && !claimsP(1), 'com o Paulo desligado, mesmo dentro da janela, não credita');
+
+  setPaulo(pdb, 1);
+  const firstP = await grantPromo(penv, 1, PAULO_INSIDE);
+  ok(firstP.granted && firstP.coins === 0 && firstP.boxes === 1 && firstP.id === PAULO_PROMO_ID && firstP.name === PAULO_PROMO_NAME, `primeira chamada do Paulo credita 1 caixote (${JSON.stringify(firstP)})`);
+  ok(coinsP(1) === 800 && boxesP(1) === 4 && claimsP(1) && claimsP(1).coins === 0, `saldo permanece 800, caixotes 3→${boxesP(1)} e uma linha em promo_claims`);
+  const secondP = await grantPromo(penv, 1, PAULO_INSIDE);
+  ok(!secondP.granted && coinsP(1) === 800 && boxesP(1) === 4, 'segunda chamada do Paulo não credita de novo');
+
+  // quem já pegou o INTEGRA ainda leva a caixa do Paulo, e vice-versa
+  addP(2, 'OsDois', 200, 1);
+  setPromo(pdb, 1);
+  const both = await grantPromo(penv, 2, PAULO_INSIDE);
+  ok(both.granted && both.promoGrants && both.promoGrants.length === 2, `na sobreposição, /grant entrega as duas (${JSON.stringify(both.promoGrants)})`);
+  ok(coinsP(2) === 200 + PROMO_COINS && boxesP(2) === 1 + PROMO_BOXES + PAULO_PROMO_BOXES, `OsDois: saldo 200→${coinsP(2)}, caixotes 1→${boxesP(2)} (5 da Integra + 1 do Paulo)`);
+  ok(claimsP(2, PROMO_ID) && claimsP(2, PAULO_PROMO_ID), 'as duas reclamações ficam na mesma conta');
+  const both2 = await grantPromo(penv, 2, PAULO_INSIDE);
+  ok(!both2.granted && coinsP(2) === 200 + PROMO_COINS && boxesP(2) === 1 + PROMO_BOXES + PAULO_PROMO_BOXES, 'segunda chamada com as duas ativas não soma de novo');
+
+  // /api/promo lista as duas; promo (compat) continua sendo a Integra
+  const realNowPromo = Date.now;
+  Date.now = () => PAULO_INSIDE;
+  try {
+    const promoListRes = await handleAccountRoute(req('GET', '/api/promo'), penv, new URL('https://docao.test/api/promo'), json);
+    const promoListBody = await promoListRes.json();
+    ok(promoListRes.status === 200 && promoListBody.promo && promoListBody.promo.id === PROMO_ID && Array.isArray(promoListBody.promos) && promoListBody.promos.length === 2, '/api/promo devolve promo da Integra e a lista com as duas');
+    ok(promoListBody.promos.some((p) => p.id === PAULO_PROMO_ID && p.active && p.boxes === 1 && p.coins === 0), '/api/promo.promos traz o Valeu, Paulo ativo com 1 caixote');
+  } finally {
+    Date.now = realNowPromo;
+  }
+
+  const states = await getPromoStates(penv, PAULO_INSIDE);
+  ok(states.length === 2 && states.every((s) => s.active), 'getPromoStates vê as duas ativas na sobreposição');
+}
+
+{
+  const { db: liveP, env: envP } = memory();
+  setPromo(liveP, 0);
+  setPaulo(liveP, 1);
+  const realNow2 = Date.now;
+  Date.now = () => PAULO_INSIDE;
+  try {
+    const regP = await handleAccountRoute(req('POST', '/api/auth/register', { nick: 'Peao', password: 'senha-forte-123' }), envP, new URL('https://docao.test/api/auth/register'), json);
+    const regPBody = await regP.json();
+    const meP1 = await handleAccountRoute(req('GET', '/api/me', null, regPBody.token), envP, new URL('https://docao.test/api/me'), json);
+    const bP1 = await meP1.json();
+    ok(meP1.status === 200 && bP1.promoGrant && bP1.promoGrant.granted && bP1.promoGrant.id === PAULO_PROMO_ID && bP1.promoGrant.boxes === 1 && bP1.promoGrant.coins === 0, `/api/me credita só o Paulo quando a Integra está desligada (${bP1.promoGrant && bP1.promoGrant.id})`);
+    ok(bP1.account.coins === START_COINS && bP1.account.boxes === 1 + PAULO_PROMO_BOXES, `/api/me do Paulo: saldo intacto ${bP1.account && bP1.account.coins}, caixotes ${bP1.account && bP1.account.boxes} (diário + 1)`);
+    ok(Array.isArray(bP1.promoGrants) && bP1.promoGrants.length === 1 && bP1.promos && bP1.promos.some((p) => p.id === PAULO_PROMO_ID && p.active), '/api/me devolve promoGrants e promos');
+    const meP2 = await handleAccountRoute(req('GET', '/api/me', null, regPBody.token), envP, new URL('https://docao.test/api/me'), json);
+    const bP2 = await meP2.json();
+    ok(meP2.status === 200 && bP2.promoGrant && !bP2.promoGrant.granted && bP2.account.boxes === 1 + PAULO_PROMO_BOXES, 'segunda leitura do Paulo: caixotes iguais, granted falso');
+  } finally {
+    Date.now = realNow2;
+  }
+}
+
 // cliente: convidado não tem carteira local; o popup de login e o de crédito existem na UI
 const ui = read('./account-ui.js'), html = read('./index.html');
-ok(ui.includes('onPromoGrant') && ui.includes('showPromoGuestOnce') && ui.includes('loadPromo') && ui.includes('p.active') && ui.includes('promoCreditHtml') && ui.includes('promoGuestHtml') && ui.includes('PROMO_BOXES'), 'account-ui abre o popup no crédito, consulta /api/promo e convida quem não está logado');
+ok(ui.includes('onPromoGrant') && ui.includes('showPromoGuestOnce') && ui.includes('loadPromo') && ui.includes('promoDefById') && ui.includes('getPromos') && ui.includes('creditHtml'), 'account-ui abre o popup no crédito, consulta /api/promo e convida quem não está logado');
 ok(html.includes('id="promoModal"') && html.includes('id="promoOk"') && html.includes('id="promoSkip"') && html.includes('INTEGRA'), 'index.html tem o modal da promoção com o título INTEGRA');
 const css = read('./style.css');
 ok(css.includes('.promo-reward') && css.includes('.promo-coins') && /display\s*:\s*flex/.test(css), 'CSS coloca Docoins e caixotes lado a lado no popup');
