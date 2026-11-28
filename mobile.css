@@ -10,6 +10,10 @@ html.is-touch body{touch-action:manipulation;overscroll-behavior:none;-webkit-us
 html.is-touch input,html.is-touch textarea{-webkit-user-select:text;user-select:text}
 html.is-touch #game{touch-action:none}
 
+/* opção só do celular (ex.: Assistência de mira) */
+.touch-only{display:none!important}
+html.is-touch .touch-only{display:flex!important}
+
 /* ---------- zonas de toque (joystick à esquerda, olhar à direita) ---------- */
 #tzones,#tui,#trot,#tFsMenu{display:none}
 html.is-touch #tzones{display:block;position:fixed;inset:0;pointer-events:none}

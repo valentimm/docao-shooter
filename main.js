@@ -129,6 +129,9 @@ const COLORS = { skin: 0xF7A531, snout: 0xF58A6E, cheek: 0xFF7FA0, hoof: 0x7a453
 // (abóbora, postes do mapa) e o antialias (este só vale no carregamento da página).
 // Celular/tablet: a detecção roda no <head> (index.html) e marca <html class="is-touch">; ?touch=1 força, ?touch=0 desliga.
 const TOUCH_MODE = !!window.__touchMode;
+// Assistência de mira leve (só no celular): freia o dedo perto de inimigo e puxa de leve pro centro dele. Valores em stepTouchAssist.
+const touchAssist = { on: true, slow: 1, lastLook: 0, target: null };
+try { touchAssist.on = localStorage.getItem('docao.touchAim') !== '0'; } catch (e) { /* sem storage */ }
 const GFX = {
   high: { label: 'Alta', pr: 2, aa: true, shadow: 2048, sun: true, decor: true },
   medium: { label: 'Média', pr: 1.5, aa: true, shadow: 1024, sun: true, decor: true },
@@ -7991,6 +7994,7 @@ document.addEventListener('pointerlockchange', () => {
 document.addEventListener('mousemove', (e) => {
   if (state !== 'playing' || (document.pointerLockElement !== canvas && !(e.touchLook && TOUCH_MODE)) || !player) return; // celular: o arrasto do dedo (mobile.js) manda um mousemove sintético com touchLook, sem pointer lock
   if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return; // ignora saltos espúrios do pointer lock
+  if (e.touchLook) { touchAssist.lastLook = performance.now(); if (touchAssist.slow !== 1) e = { movementX: e.movementX * touchAssist.slow, movementY: e.movementY * touchAssist.slow }; } // celular: freio perto de inimigo
   if (gunner) { const k = sens * (gunner.fov / BASE_FOV) * 0.0015; gunner.yaw -= e.movementX * k; gunner.pitch = clamp(gunner.pitch - e.movementY * k, -1.5, -0.1); return; }
   if (ac130) { const k = sens * (camera.fov / BASE_FOV) * 0.0015; ac130.yaw -= e.movementX * k; ac130.pitch = clamp(ac130.pitch - e.movementY * k, -1.5, -0.18); return; }
   if (predator && predator.phase === 'fly') {
@@ -8191,7 +8195,7 @@ function loop() {
     syncNevasca(gameTime);
     if (exploreMode() && player && player.alive) refillExplore(player);
     markDiggers();
-    if (state === 'playing') updatePlayer(dt); else if (player.alive) { stepCrouch(player, 0, dt, PHYS); player.vel.x = player.vel.z = 0; moveEntity(player, dt); }
+    if (state === 'playing') { updatePlayer(dt); if (TOUCH_MODE) stepTouchAssist(dt); } else if (player.alive) { stepCrouch(player, 0, dt, PHYS); player.vel.x = player.vel.z = 0; moveEntity(player, dt); }
     if (emote.on && state === 'playing') stepEmote(dt);
     if (online) netTick(dt);
     for (const e of entities) if (!e.isPlayer) updateBot(e, dt);
@@ -12114,3 +12118,56 @@ if (TOUCH_MODE) {
     },
   };
 }
+
+// ---------------- Assistência de mira (celular) ----------------
+// Leve de propósito: não trava em ninguém e não faz nada se o dedo não está na mira nem no ATIRA.
+const TA = {
+  SLOW_CONE: 3.5 * Math.PI / 180,   // freio: a até 3,5° da borda do inimigo (a borda conta o tamanho dele na tela)
+  MAG_CONE: 5.5 * Math.PI / 180,    // puxão: a até 5,5° da borda
+  SLOW_MIN: 0.58,                   // com o inimigo perto o dedo anda a 58% da velocidade
+  PULL: 0.26,                       // puxa 26% do erro por segundo
+  PULL_MAX: 18 * Math.PI / 180,     // e nunca mais que 18°/s
+  NEAR: 8, FAR: 40, MIN: 1.5,       // força total até 8 m, some aos 40 m; ninguém a menos de 1,5 m
+  GRACE_MS: 140,                    // "dedo na mira" = mexeu na mira nos últimos 140 ms
+};
+function stepTouchAssist(dt) {
+  touchAssist.slow = 1; touchAssist.target = null;
+  const p = player;
+  if (!touchAssist.on || !p || !p.alive || p.down || hideS || gunner || ac130 || predator || noclipOn || emote.on) return;
+  const w = WEAPONS[p.weapon];
+  if (!w || isKnife(p.weapon) || w.saber || w.shield || w.akimbo || p.utilSel || p.charging) return;
+  const eye = new V3(p.pos.x, p.pos.y + eyeHeight(p), p.pos.z);
+  const cp = Math.cos(p.pitch), fwd = new V3(-Math.sin(p.yaw) * cp, Math.sin(p.pitch), -Math.cos(p.yaw) * cp);
+  let best = null;
+  for (const e of entities) {
+    if (e === p || !e.alive || e.friendly || friends(p, e) || e.invulnUntil > gameTime || !e.pos) continue;
+    const t = center(e, 1.15), d = t.clone().sub(eye), dist = d.length();
+    if (dist < TA.MIN || dist > TA.FAR + 5) continue;
+    d.divideScalar(dist);
+    const ang = Math.acos(Math.max(-1, Math.min(1, d.dot(fwd))));
+    const edge = Math.max(0, ang - Math.atan(0.4 * (e.size || 1) / dist));
+    if (edge > TA.MAG_CONE || (best && ang >= best.ang)) continue;
+    if (!losClear(eye, t)) continue; // nunca puxa através de parede
+    best = { e, d, dist, ang, edge };
+  }
+  if (!best) return;
+  const fall = best.dist <= TA.NEAR ? 1 : Math.max(0, 1 - (best.dist - TA.NEAR) / (TA.FAR - TA.NEAR));
+  if (fall <= 0) return;
+  touchAssist.target = best.e;
+  if (best.edge < TA.SLOW_CONE) touchAssist.slow = 1 - (1 - TA.SLOW_MIN) * fall;
+  const active = performance.now() - touchAssist.lastLook < TA.GRACE_MS || mouseDown;
+  if (!active) return;
+  const yawT = Math.atan2(-best.d.x, -best.d.z), pitchT = Math.asin(Math.max(-1, Math.min(1, best.d.y)));
+  const dyaw = Math.atan2(Math.sin(yawT - p.yaw), Math.cos(yawT - p.yaw)), dpitch = pitchT - p.pitch;
+  const err = Math.hypot(dyaw, dpitch);
+  if (err < 0.004) return;
+  const step = Math.min(err * TA.PULL * fall * dt, TA.PULL_MAX * dt) / err; // fração do caminho até o centro
+  p.yaw += dyaw * step; p.pitch = clamp(p.pitch + dpitch * step, -1.5, 1.5);
+}
+function setTouchAssist(on) {
+  touchAssist.on = !!on;
+  try { localStorage.setItem('docao.touchAim', on ? '1' : '0'); } catch (e) { /* sem storage */ }
+  document.querySelectorAll('[data-touch-aim]').forEach((el) => { el.checked = touchAssist.on; });
+}
+document.querySelectorAll('[data-touch-aim]').forEach((el) => { el.checked = touchAssist.on; el.addEventListener('change', () => setTouchAssist(el.checked)); });
+if (TOUCH_MODE) window.__touchAssist = touchAssist;
