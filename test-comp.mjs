@@ -1,6 +1,6 @@
 // Regras do competitivo, sem navegador: node test-comp.mjs
-import { newBombState, startRound, stepBomb, attackTeam, releaseBomb } from './shared/bomb.js';
-import { COMP, normSide, sideSlots, compAttackTeam, isPistolRound, compOver, armComp, buyWeapon, buyArmor, buyUtil, mitigate, payRound, payKill, compEnterRound, isExplosiveWeapon, stripToPistol, flashSeconds, deathGun, primaryGun, dropFromHand, takeGun, tossSpot, compWheel } from './shared/comp.js';
+import { BOMB, newBombState, startRound, stepBomb, attackTeam, releaseBomb } from './shared/bomb.js';
+import { COMP, normSide, sideSlots, compAttackTeam, isPistolRound, compOver, armComp, buyWeapon, buyArmor, buyUtil, buyDefuseKit, mitigate, payRound, payKill, compEnterRound, isExplosiveWeapon, stripToPistol, flashSeconds, deathGun, primaryGun, dropFromHand, takeGun, tossSpot, compWheel } from './shared/comp.js';
 import { PISTOL, KNIFE } from './shared/rules.js';
 
 const fails = [];
@@ -133,6 +133,70 @@ ok(dropEv && dropEv[0] === 'drop' && bomb.carrier === 0 && bomb.dropped && bomb.
 bomb.phase = 'live'; bomb.phaseEnd = 1000;
 const stuck = stepBomb(bomb, crew, 1, 0.05, [{ x: 10, y: 0, z: 0 }, { x: -10, y: 0, z: 0 }]);
 ok(!stuck.some((e) => e[0] === 'pick'), 'quem soltou o botijão não pega de volta na hora');
+
+const kitBuyer = guy(); kitBuyer.cash = 800;
+ok(buyDefuseKit(kitBuyer).ok && kitBuyer.defuseKit && kitBuyer.cash === 800 - COMP.KIT_DEFUSE, 'kit de desarmar custa 400');
+ok(!buyDefuseKit(kitBuyer).ok && kitBuyer.cash === 400, 'não compra o kit duas vezes');
+const poorKit = guy(); poorKit.cash = 100;
+ok(!buyDefuseKit(poorKit).ok && !poorKit.defuseKit, 'kit não entra sem grana');
+const keptKit = guy(); keptKit.keepKit = true; keptKit.defuseKit = true;
+compEnterRound(keptKit, 3);
+ok(keptKit.defuseKit, 'quem sobreviveu leva o kit de desarmar');
+const lostKit = guy(); lostKit.keepKit = false; lostKit.defuseKit = true;
+compEnterRound(lostKit, 2);
+ok(!lostKit.defuseKit, 'quem morreu perde o kit de desarmar');
+const pistolKit = guy(); pistolKit.keepKit = true; pistolKit.defuseKit = true;
+compEnterRound(pistolKit, 13);
+ok(!pistolKit.defuseKit, 'rodada de pistola tira o kit de desarmar');
+
+const sites = [{ x: 0, y: 0, z: 0 }, { x: 20, y: 0, z: 0 }];
+function planted(kit) {
+  const S = armComp(newBombState());
+  const atk = { id: 1, team: 0, alive: true, pos: { x: 30, y: 0, z: 0 }, useHold: false };
+  const def = { id: 2, team: 1, alive: true, pos: { x: 0, y: 0, z: 0 }, useHold: true, defuseKit: !!kit };
+  startRound(S, 0, [atk, def]);
+  S.phase = 'planted'; S.planted = true; S.bomb = { x: 0, y: 0, z: 0 }; S.site = 0; S.explodeAt = 1000; S.defuseProg = 0; S.defuseFloor = 0; S.defuseKit = false;
+  return { S, crew: [atk, def], def };
+}
+{
+  const { S, crew } = planted(true);
+  let ev = [];
+  for (let i = 0; i < 10; i++) ev = stepBomb(S, crew, 10, 0.5, sites);
+  ok(ev.some((e) => e[0] === 'defuse'), 'kit de desarmar acaba em 5 s');
+}
+{
+  const { S, crew } = planted(false);
+  let ev = [];
+  for (let i = 0; i < 10; i++) ev = stepBomb(S, crew, 10, 0.5, sites);
+  ok(!ev.some((e) => e[0] === 'defuse') && S.defuseProg === 5, 'sem kit, 5 s ainda não desarma');
+  ev = stepBomb(S, crew, 12, 2, sites);
+  ok(ev.some((e) => e[0] === 'defuse'), 'sem kit acaba em 7 s');
+}
+{
+  const { S, crew, def } = planted(true);
+  stepBomb(S, crew, 10, 2.6, sites);
+  def.useHold = false;
+  stepBomb(S, crew, 13, 0.1, sites);
+  ok(S.defuseProg === BOMB.DEFUSE_KIT / 2, 'kit salva a metade em 2,5 s');
+}
+{
+  const { S, crew, def } = planted(false);
+  stepBomb(S, crew, 10, 2.6, sites);
+  def.useHold = false;
+  stepBomb(S, crew, 13, 0.1, sites);
+  ok(S.defuseProg === 0, 'sem kit, antes da metade o progresso zera');
+}
+{
+  const { S, crew, def } = planted(true);
+  stepBomb(S, crew, 10, 2.6, sites);
+  def.useHold = false;
+  stepBomb(S, crew, 13, 0.05, sites);
+  def.defuseKit = false; def.useHold = true;
+  stepBomb(S, crew, 14, 0.2, sites);
+  def.useHold = false;
+  stepBomb(S, crew, 15, 0.05, sites);
+  ok(S.defuseProg === BOMB.DEFUSE_KIT / 2, 'a metade já salva não zera quando outro para antes da metade dele');
+}
 
 if (fails.length) { console.error(fails.length + ' falha(s)'); process.exit(1); }
 console.log('competitivo ok');

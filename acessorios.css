@@ -683,6 +683,34 @@ body.reduced-motion #hud #deathpick.is-closing .death-frame,
 body.reduced-motion :is(body.killcam, body.armsmode.deadgray) #hud #deathpick .death-frame,
 #hud #deathpick.x1 .death-frame{animation:none}
 
+/* Competitivo morto: o mesmo cartão compacto de quem matou, sem arsenal e sem renascer. */
+#hud #deathpick.cls-screen.comp{
+  position:fixed !important;inset:auto !important;left:auto !important;right:16px !important;top:auto !important;bottom:16px !important;
+  transform:none !important;width:max-content !important;max-width:min(320px,92vw) !important;height:auto !important;max-height:none !important;
+  margin:0 !important;padding:0 !important;background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+  border:0 !important;border-radius:0 !important;box-shadow:none !important;
+  opacity:1 !important;overflow:visible !important;z-index:8 !important;pointer-events:none !important;display:flex !important
+}
+#hud #deathpick.comp .death-frame{display:block !important;width:auto !important;height:auto !important;min-height:0 !important}
+#hud #deathpick.comp .death-side,
+#hud #deathpick.comp .death-panels,
+#hud #deathpick.comp #deathList,
+#hud #deathpick.comp #classGun,
+#hud #deathpick.comp #deathArms,
+#hud #deathpick.comp #deathArmsBtn,
+#hud #deathpick.comp #respawnBtn{display:none !important}
+#hud #deathpick.comp .death-main{display:block !important;padding:0 !important;min-height:0}
+#hud #deathpick.comp .death-top{
+  display:flex !important;flex-direction:column !important;align-items:stretch !important;
+  gap:8px !important;margin:0 !important;text-align:right
+}
+#hud #deathpick.comp .death-headline{text-align:right}
+#hud #deathpick.comp .death-headline h2{
+  font-size:18px !important;line-height:1.2 !important;text-align:right !important;
+  text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.55)
+}
+#hud #deathpick.comp #deathSub{display:block !important;text-align:right;text-shadow:0 2px 0 #000}
+
 /* Corrida Armada: apenas o renascimento, sem classes em nenhum estado. */
 body.armsmode #deathList,
 body.armsmode #classGun,

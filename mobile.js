@@ -226,15 +226,17 @@
     vis('nade', play && !guided && !c.hider && !c.gf);
     vis('knife', play && !guided && !c.hider && !c.gf);
     vis('streak', play && !guided && !c.inv && !c.hider);
+    const streakLab = btns.streak.el.querySelector('small');
+    if (streakLab) { const want = c.comp ? 'TROCA' : 'RECOMP.'; if (streakLab.textContent !== want) streakLab.textContent = want; }
     vis('use', play && !guided && (c.surv || c.bomb || c.comp || c.inv || c.hist));
     vis('hswap', play && c.hider); vis('hrot', play && c.hider); vis('hlock', play && c.hider);
     vis('power', play && !guided && (c.inv || c.hist || c.comp));
     vis('xswap', play && !guided && (c.inv || c.comp));
-    vis('panel', playing && !portrait && ((c.killcam && !c.alive) || (play && (c.inv || c.bomb || c.comp))));
+    vis('panel', playing && !portrait && ((c.killcam && !c.alive && !c.comp) || (play && (c.inv || c.bomb || c.comp))));
     vis('dance', play && !guided && !c.inv && !c.bomb && !c.comp && !c.hider && !c.training);
     vis('special', play && c.saber); vis('dash', play && c.saber);
     vis('exit', play && guided);
-    vis('prev', live && !c.alive && c.gf); vis('next', live && !c.alive && c.gf);
+    vis('prev', live && !c.alive && (c.gf || c.comp)); vis('next', live && !c.alive && (c.gf || c.comp));
     for (const id of ['pause', 'tab']) vis(id, c.inGame && !portrait && c.state === 'playing');
     vis('chat', c.online && c.inGame && !portrait && c.state === 'playing');
     vis('fs', fsOk && c.inGame && !portrait && c.state === 'playing');
