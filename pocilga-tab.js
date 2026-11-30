@@ -3,6 +3,7 @@ import { getAccount, getToken, loadPitRank } from './account.js';
 import { createRankCache, renderPitRank, PIT_TAB_CACHE_MS } from './pocilga-rank.js';
 
 const cache = createRankCache({ load: () => loadPitRank(10), ttl: PIT_TAB_CACHE_MS });
+export function clearPitRankCache() { cache.clear(); }
 
 export function pitRankLogged() {
   const a = getAccount();
