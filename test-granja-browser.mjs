@@ -118,6 +118,9 @@ const go = (x, y, z, yaw = -Math.PI / 2) => page.evaluate(({ x, y, z, yaw }) => 
 }, { x, y, z, yaw });
 await go(GRANJA.gates[0].x, GRANJA.gates[0].y, GRANJA.gates[0].z);
 await page.waitForFunction(() => window.__docao.pit.started, null, { timeout: 5000 });
+const lastGate = GRANJA.gates[GRANJA.gates.length - 1];
+await go(lastGate.x, lastGate.y, lastGate.z);
+await page.waitForFunction(() => window.__docao.pit.targets.filter((t) => t.kind === 'enemy').every((t) => t.phase === 'up'), null, { timeout: 5000 });
 
 const shot = await page.evaluate(() => {
   const g = window.__docao;
@@ -128,7 +131,8 @@ const shot = await page.evaluate(() => {
     const extra = 3.1;
     const scale = t.scale || 1;
     let spot = { x: t.x - extra, y: t.y || 0, z: t.z, yaw: -Math.PI / 2 };
-    if (t.face === 1) spot = { x: t.x, y: t.y || 0, z: t.z + extra, yaw: 0 };
+    if (t.face === 'x') spot = { x: t.x + extra, y: t.y || 0, z: t.z, yaw: Math.PI / 2 };
+    else if (t.face === 1) spot = { x: t.x, y: t.y || 0, z: t.z + extra, yaw: 0 };
     else if (t.face === -1) spot = { x: t.x, y: t.y || 0, z: t.z - extra, yaw: Math.PI };
     p.pos.set(spot.x, spot.y, spot.z); p.vel.set(0, 0, 0); p.yaw = spot.yaw; p.pitch = 0;
     const eyeY = spot.y + 1.6;
@@ -144,13 +148,10 @@ const shot = await page.evaluate(() => {
 const missed = Object.entries(shot).filter(([, phase]) => phase !== 'fall' && phase !== 'dead');
 ok(!missed.length, `as 30 placas caem com a Carabina${missed.length ? ' (' + missed.map(([id, phase]) => id + ':' + phase).join(',') + ')' : ''}`);
 
-const tulha = GRANJA.gates.find((g) => g.pop === 'tulha');
-await go(tulha.x, tulha.y, tulha.z);
-await page.waitForTimeout(250);
 const pops = await page.evaluate(() => window.__docao.pit.pops);
 ok(pops.length === GRANJA.bays.length, `as seções fecham ao cruzar a última (${pops.join(',')})`);
 
-await go(FINISH_LINE.x, 0, (FINISH_LINE.z0 + FINISH_LINE.z1) / 2, -Math.PI / 2);
+await go((FINISH_LINE.x0 + FINISH_LINE.x1) / 2, 0, FINISH_LINE.z, 0);
 await page.waitForFunction(() => window.__docao.pit.done && window.__docao.pit.card, null, { timeout: 8000 });
 const done = await page.evaluate(() => {
   const pit = window.__docao.pit;
@@ -166,7 +167,7 @@ ok(!closed.card && closed.state === 'playing' && closed.pause, `Esc fecha o cart
 await page.keyboard.press('KeyR');
 await page.waitForTimeout(400);
 const again = await page.evaluate(() => ({ started: window.__docao.pit.started, card: window.__docao.pit.card, w: window.__docao.player.weapon, up: window.__docao.pit.targets.filter((t) => t.kind === 'enemy').every((t) => t.phase === 'up') }));
-ok(!again.started && !again.card && again.w === 6 && again.up, `R recomeça de Carabina (${JSON.stringify(again)})`);
+ok(!again.started && !again.card && again.w === 6 && !again.up, `R recomeça de Carabina, ondas abaixadas (${JSON.stringify(again)})`);
 
 const noisy = errors.filter((e) => !/WebGL|gpu|GPU|context lost|favicon/i.test(e));
 ok(!noisy.length, 'sem erro de página' + (noisy.length ? ': ' + noisy.slice(0, 4).join(' | ') : ''));

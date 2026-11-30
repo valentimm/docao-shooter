@@ -70,19 +70,20 @@ export const GRANJA = {
   qsCut: QS_CUT,
   qsCap: QS_CAP,
   qsMax: QS_MAX,
-  // Corrida perfeita ≈ 31,6 s só de deslocamento (ver perfectClock).
-  // 3 estrelas em 50 s deixa folga pra mirar andando. 2 estrelas em 64 s,
-  // +14 s como a Pocilga (52 → 66). Piso 16 s: metade do modelo, só pega
-  // relógio impossível.
-  rankMin: 16,
-  star3: 50,
-  star2: 64,
+  // Corrida perfeita 40,116 s (272,792 m / 6,8). 3 estrelas em 58 s
+  // (+18 s pra mirar andando). 2 estrelas em 74 s. Piso 20 s: metade do
+  // modelo, só recusa relógio impossível.
+  rankMin: 20,
+  star3: 58,
+  star2: 74,
   sprint: 1,
   rise: 0.18,
   lead: 12,
-  spawn: [-158, 0],
+  spawn: [-102, 0],
   spawnYaw: -Math.PI / 2,
-  tower: { x: -156.2, z: -6.4, y: 0 },
+  tower: { x: -100.4, z: -5.6, y: 0 },
+  // Sacada do campo: o jogador olha para +x. O pasto é tudo à leste do parapeito.
+  balcony: { x: -70, z0: 20, z1: 44, eye: 1.62 },
   lines: [
     'Carabina da Granja. Cinco no pente: recarrega andando entre as seções.',
     'Placa do Barriguinha cai. Azul, sem arma: é civil e soma tempo.',
@@ -91,87 +92,102 @@ export const GRANJA = {
   ],
   hudIdle: 'Carabina · cinco no pente',
   leadIdle: 'Barriguinha na placa cai. Azul é civil. Recarrega no caminho.',
-  // Campo olha para +x, com o z entre 19 e 33. Tudo que é parede fica
-  // em z ≥ 40 ou atrás da sacada, pra não comer o tiro longo.
+  // Tudo que se anda fica a oeste da sacada (x = -70). O tiro longo vai para +x
+  // e não encontra parede de outra seção. Cada saída entra no corredor seguinte.
   path: [
-    { x: -158, z: 0, y: 0 },
-    { x: -152, z: 0, y: 0, approach: true },
-    { x: -132, z: 0, y: 0, section: 'celeiro' },
-    { x: -132, z: 20, y: 0, link: 'norte' },
-    { x: -132, z: 38, y: 0, section: 'campo' },
-    { x: -132, z: 58, y: 0, link: 'fundo' },
-    { x: -114, z: 58, y: 0, section: 'curral' },
-    { x: -94, z: 58, y: RAMP_RISE, link: 'sobe' },
-    { x: -76, z: 58, y: RAMP_RISE, section: 'varal' },
-    { x: -56, z: 58, y: 0, link: 'desce' },
-    { x: -56, z: 40, y: 0, section: 'silo' },
-    { x: -36, z: 40, y: 0, link: 'eixo' },
-    { x: -18, z: 40, y: 0, section: 'tulha' },
-    { x: -12, z: 40, y: 0, finish: true },
+    { x: -102, z: 0, y: 0 },
+    { x: -96, z: 0, y: 0, approach: true },
+    { x: -70, z: 0, y: 0, section: 'celeiro' },
+    { x: -70, z: 20, y: 0, link: 'norte' },
+    { x: -70, z: 44, y: 0, section: 'campo' },
+    { x: -90, z: 44, y: 0, link: 'oeste' },
+    { x: -122, z: 44, y: 0, section: 'curral' },
+    { x: -122, z: 24, y: RAMP_RISE, link: 'sobe' },
+    { x: -122, z: -4, y: RAMP_RISE, section: 'varal' },
+    { x: -122, z: -24, y: 0, link: 'desce' },
+    { x: -94, z: -24, y: 0, section: 'silo' },
+    { x: -94, z: -44, y: 0, link: 'sul' },
+    { x: -94, z: -72, y: 0, section: 'tulha' },
+    { x: -94, z: -78, y: 0, finish: true },
   ],
   gates: [
-    { id: 'start', x: -152, z: 0, y: 0, x0: -152.7, x1: -151.3, z0: -6.2, z1: 6.2, pop: 'celeiro' },
-    { id: 'campo', x: -132, z: 20.4, y: 0, x0: -134.2, x1: -129.6, z0: 19.7, z1: 21.2, pop: 'campo', say: 'Campo aberto!' },
-    { id: 'curral', x: -131.4, z: 58, y: 0, x0: -132.2, x1: -130.6, z0: 56.9, z1: 59.1, pop: 'curral', say: 'Curral apertado!' },
-    { id: 'varal', x: -93.6, z: 58, y: RAMP_RISE, x0: -94.4, x1: -92.8, z0: 56.6, z1: 59.4, pop: 'varal', say: 'Eles se mexem!' },
-    { id: 'silo', x: -56, z: 56.2, y: 0, x0: -57.6, x1: -54.4, z0: 55.4, z1: 57, pop: 'silo' },
-    { id: 'tulha', x: -35.6, z: 40, y: 0, x0: -36.4, x1: -34.8, z0: 37.6, z1: 42.4, pop: 'tulha' },
+    { id: 'start', x: -96, z: 0, y: 0, x0: -96.8, x1: -95.2, z0: -2.2, z1: 2.2, pop: 'celeiro1' },
+    { id: 'celeiro2', x: -84, z: 0, y: 0, x0: -84.7, x1: -83.3, z0: -2.2, z1: 2.2, pop: 'celeiro2' },
+    { id: 'campo', x: -70, z: 20.6, y: 0, x0: -72.4, x1: -67.6, z0: 19.9, z1: 21.4, pop: 'campo', say: 'Campo aberto!' },
+    { id: 'curral1', x: -92, z: 44, y: 0, x0: -92.7, x1: -91.3, z0: 43.2, z1: 44.8, pop: 'curral1', say: 'Curral apertado!' },
+    { id: 'curral2', x: -104, z: 44, y: 0, x0: -104.7, x1: -103.3, z0: 43.2, z1: 44.8, pop: 'curral2' },
+    { id: 'curral3', x: -116, z: 44, y: 0, x0: -116.7, x1: -115.3, z0: 43.2, z1: 44.8, pop: 'curral3' },
+    { id: 'varal1', x: -122, z: 22, y: RAMP_RISE, x0: -124.2, x1: -119.8, z0: 21.3, z1: 22.7, pop: 'varal1', say: 'Eles se mexem!' },
+    { id: 'varal2', x: -122, z: 10, y: RAMP_RISE, x0: -124.2, x1: -119.8, z0: 9.3, z1: 10.7, pop: 'varal2' },
+    { id: 'silo1', x: -120, z: -24, y: 0, x0: -120.7, x1: -119.3, z0: -26.2, z1: -21.8, pop: 'silo1' },
+    { id: 'silo2', x: -108, z: -24, y: 0, x0: -108.7, x1: -107.3, z0: -26.2, z1: -21.8, pop: 'silo2' },
+    { id: 'tulha1', x: -94, z: -48, y: 0, x0: -96.4, x1: -91.6, z0: -48.7, z1: -47.3, pop: 'tulha1' },
+    { id: 'tulha2', x: -94, z: -60, y: 0, x0: -96.4, x1: -91.6, z0: -60.7, z1: -59.3, pop: 'tulha2' },
   ],
   bays: [
-    { id: 'celeiro', targets: [
-      { id: 's1a', kind: 'enemy', name: 'Barriguinha da porteira', x: -146, z: -4.4, y: 0, face: '-x' },
-      { id: 's1b', kind: 'enemy', name: 'Barriguinha do feno', x: -142, z: 4.6, y: 2.35, face: '-x' },
-      { id: 's1c', kind: 'enemy', name: 'Barriguinha do trilho', x: -138.2, z: 0.2, y: 0, face: '-x', move: { axis: 'z', min: -1.6, max: 2.2, speed: 1.15, phase: 0.4 } },
-      { id: 's1d', kind: 'enemy', name: 'Barriguinha do beiral', x: -135.4, z: -4.8, y: 1.35, face: '-x' },
-      { id: 's1e', kind: 'enemy', name: 'Barriguinha da saída', x: -133.5, z: 3.5, y: 0, face: '-x' },
+    { id: 'celeiro1', section: 'celeiro', targets: [
+      { id: 's1a', kind: 'enemy', name: 'Barriguinha da porteira', x: -92, z: -4.8, y: 0, face: '-x' },
+      { id: 's1b', kind: 'enemy', name: 'Barriguinha do feno', x: -86, z: 4.8, y: 2.35, face: '-x' },
     ] },
-    { id: 'campo', targets: [
-      // Placa alta o bastante pra ~2,4° na luneta (adsFov 24). scale = (dist * 0,042) / BOARD.h.
-      { id: 's2a', kind: 'enemy', name: 'Barriguinha da cerca', x: -46, z: 22, y: 0.4, face: '-x', scale: 1.95, far: true },
-      { id: 's2b', kind: 'enemy', name: 'Barriguinha do pasto', x: -18, z: 30, y: 1.7, face: '-x', scale: 2.55, far: true },
-      { id: 's2c', kind: 'enemy', name: 'Barriguinha do milho', x: -4, z: 19, y: 0.35, face: '-x', scale: 2.9, far: true },
-      { id: 's2d', kind: 'enemy', name: 'Barriguinha do horizonte', x: 10, z: 33, y: 2.1, face: '-x', scale: 3.22, far: true },
-      { id: 's2e', kind: 'enemy', name: 'Barriguinha que cruza o pasto', x: -34, z: 26, y: 1.05, face: '-x', scale: 2.25, far: true, move: { axis: 'z', min: 23.2, max: 29.4, speed: 0.42, phase: 0.2 } },
+    { id: 'celeiro2', section: 'celeiro', targets: [
+      { id: 's1c', kind: 'enemy', name: 'Barriguinha do trilho', x: -80, z: -4.6, y: 0, face: '-x', move: { axis: 'z', min: -5.8, max: -3.2, speed: 0.9, phase: 0.4 } },
+      { id: 's1d', kind: 'enemy', name: 'Barriguinha do mezanino', x: -74, z: 4.4, y: 1.7, face: '-x' },
+      { id: 's1e', kind: 'enemy', name: 'Barriguinha da saída', x: -69.2, z: -4.2, y: 0, face: '-x' },
     ] },
-    { id: 'curral', targets: [
-      // Perto, no corredor de 1,7 m. A face larga olha pra quem anda.
-      // spread 0,09 da ficha, a ~2,8 m, abre ~0,25 m. A Carabina na prática
-      // usa sniperSpread: 0,10 parado e 0,15 andando, ~0,42 m a 2,8 m.
-      // A meia-largura da placa (0,525 m) cobre esse cone se a mira está no centro.
-      { id: 's3a', kind: 'enemy', name: 'Barriguinha da entrada', x: -128.6, z: 57.66, y: 0, face: '-x', close: true },
-      { id: 's3b', kind: 'enemy', name: 'Barriguinha da esquerda', x: -125.4, z: 58.34, y: 0, face: '-x', close: true },
-      { id: 's3c', kind: 'enemy', name: 'Barriguinha do meio', x: -122.2, z: 57.62, y: 0.15, face: '-x', close: true },
-      { id: 's3d', kind: 'enemy', name: 'Barriguinha da direita', x: -119.0, z: 58.36, y: 0, face: '-x', close: true },
-      { id: 's3e', kind: 'enemy', name: 'Barriguinha da boca', x: -116.0, z: 57.7, y: 0, face: '-x', close: true },
+    { id: 'campo', section: 'campo', targets: [
+      // Sacada em x=-70. scale ≈ dist * 0,042 / 1,85 (~2,4° na luneta).
+      // z de -12 a 70: 82 m de abertura, bem longe um do outro.
+      { id: 's2a', kind: 'enemy', name: 'Barriguinha da cerca', x: 20, z: -12, y: 0.5, face: '-x', scale: 2.04, far: true },
+      { id: 's2b', kind: 'enemy', name: 'Barriguinha que cruza o pasto', x: 48, z: 10, y: 1.3, face: '-x', scale: 2.68, far: true, move: { axis: 'z', min: 6.5, max: 13.5, speed: 0.32, phase: 0.2 } },
+      { id: 's2c', kind: 'enemy', name: 'Barriguinha do milho', x: 32, z: 32, y: 0.45, face: '-x', scale: 2.31, far: true },
+      { id: 's2d', kind: 'enemy', name: 'Barriguinha do horizonte', x: 78, z: 52, y: 2.05, face: '-x', scale: 3.36, far: true },
+      { id: 's2e', kind: 'enemy', name: 'Barriguinha do norte', x: 55, z: 70, y: 1.05, face: '-x', scale: 2.84, far: true },
     ] },
-    { id: 'varal', targets: [
-      { id: 's4a', kind: 'enemy', name: 'Barriguinha do varal', x: -90.2, z: 58, y: RAMP_RISE, face: '-x', move: { axis: 'z', min: 56.9, max: 59.1, speed: 1.05, phase: 0.3 } },
-      { id: 's4b', kind: 'enemy', name: 'Barriguinha do pêndulo', x: -86.6, z: 57.3, y: RAMP_RISE, face: '-x', move: { kind: 'pendulum', axis: 'z', amp: 0.5, len: 1.55, speed: 1.35, phase: 0.6 } },
-      { id: 's4c', kind: 'enemy', name: 'Barriguinha que sobe', x: -83.2, z: 58.5, y: RAMP_RISE, face: '-x', move: { kind: 'bob', min: RAMP_RISE, max: RAMP_RISE + 2.1, speed: 1.2, phase: 1.1 } },
-      { id: 's4d', kind: 'enemy', name: 'Barriguinha que gira', x: -79.8, z: 57.45, y: RAMP_RISE, face: '-x', move: { kind: 'spin', speed: 0.65, phase: 0.4 } },
-      { id: 's4e', kind: 'enemy', name: 'Barriguinha do outro trilho', x: -77.2, z: 58.4, y: RAMP_RISE, face: '-x', move: { axis: 'z', min: 57.2, max: 59.3, speed: 1.25, phase: 1.7 } },
+    { id: 'curral1', section: 'curral', targets: [
+      { id: 's3a', kind: 'enemy', name: 'Barriguinha da entrada', x: -97, z: 43.72, y: 0, face: 'x', close: true },
+      { id: 's3b', kind: 'enemy', name: 'Barriguinha da direita', x: -103, z: 44.28, y: 0, face: 'x', close: true },
     ] },
-    { id: 'silo', targets: [
-      { id: 's5a', kind: 'enemy', name: 'Barriguinha do silo', x: -58.3, z: 54.2, y: 0, face: 1 },
-      { id: 's5b', kind: 'enemy', name: 'Barriguinha do telhado', x: -53.7, z: 50.4, y: 1.85, face: 1 },
-      { id: 's5c', kind: 'enemy', name: 'Barriguinha que passa', x: -57.6, z: 47.2, y: 0, face: 1, move: { axis: 'x', min: -59.1, max: -56.2, speed: 0.95, phase: 0.5 } },
-      { id: 'c1', kind: 'civil', name: 'Leitão do balde', x: -53.9, z: 45.4, y: 0, face: 1 },
-      { id: 's5d', kind: 'enemy', name: 'Barriguinha da sombra', x: -58.8, z: 43.6, y: 0, face: 1 },
-      { id: 'c2', kind: 'civil', name: 'Porquinha da cerca', x: -53.4, z: 42.6, y: 0, face: 1 },
-      { id: 's5e', kind: 'enemy', name: 'Barriguinha do moinho', x: -56.2, z: 41.15, y: 1.7, face: 1 },
+    { id: 'curral2', section: 'curral', targets: [
+      { id: 's3c', kind: 'enemy', name: 'Barriguinha do meio', x: -109, z: 43.7, y: 0.2, face: 'x', close: true },
+      { id: 's3d', kind: 'enemy', name: 'Barriguinha da esquerda', x: -115, z: 44.3, y: 0, face: 'x', close: true },
     ] },
-    { id: 'tulha', targets: [
-      { id: 's6a', kind: 'enemy', name: 'Barriguinha da tulha', x: -32.2, z: 37.4, y: 0, face: '-x' },
-      { id: 's6b', kind: 'enemy', name: 'Barriguinha do alto', x: -28.4, z: 42.5, y: 1.65, face: '-x' },
-      { id: 's6c', kind: 'enemy', name: 'Barriguinha do vão', x: -24.6, z: 37.7, y: 0, face: '-x' },
-      { id: 's6d', kind: 'enemy', name: 'Barriguinha da viga', x: -21.2, z: 42.2, y: 0.7, face: '-x' },
-      { id: 's6e', kind: 'enemy', name: 'Barriguinha da faixa', x: -16.6, z: 39.3, y: 0, face: '-x' },
+    { id: 'curral3', section: 'curral', targets: [
+      { id: 's3e', kind: 'enemy', name: 'Barriguinha da boca', x: -121, z: 43.78, y: 0, face: 'x', close: true },
+    ] },
+    { id: 'varal1', section: 'varal', targets: [
+      { id: 's4a', kind: 'enemy', name: 'Barriguinha do varal', x: -124.4, z: 18, y: RAMP_RISE, face: 1, move: { axis: 'x', min: -125.4, max: -123.2, speed: 0.85, phase: 0.3 } },
+      { id: 's4b', kind: 'enemy', name: 'Barriguinha do pêndulo', x: -119.6, z: 12, y: RAMP_RISE, face: 1, move: { kind: 'pendulum', axis: 'x', amp: 0.45, len: 1.4, speed: 1.2, phase: 0.5 } },
+    ] },
+    { id: 'varal2', section: 'varal', targets: [
+      { id: 's4c', kind: 'enemy', name: 'Barriguinha que sobe', x: -124.2, z: 6, y: RAMP_RISE, face: 1, move: { kind: 'bob', min: RAMP_RISE, max: RAMP_RISE + 2.05, speed: 1.15, phase: 0.8 } },
+      { id: 's4d', kind: 'enemy', name: 'Barriguinha que gira', x: -119.8, z: 0, y: RAMP_RISE, face: 1, move: { kind: 'spin', speed: 0.6, phase: 0.2 } },
+      { id: 's4e', kind: 'enemy', name: 'Barriguinha do outro trilho', x: -124.5, z: -3, y: RAMP_RISE, face: 1, move: { axis: 'x', min: -125.5, max: -123.4, speed: 1.05, phase: 1.4 } },
+    ] },
+    { id: 'silo1', section: 'silo', targets: [
+      { id: 's5a', kind: 'enemy', name: 'Barriguinha do silo', x: -118, z: -27.6, y: 0, face: '-x' },
+      { id: 's5b', kind: 'enemy', name: 'Barriguinha do telhado', x: -114, z: -20.6, y: 1.75, face: '-x' },
+      { id: 'c1', kind: 'civil', name: 'Leitão do balde', x: -110, z: -27.8, y: 0, face: '-x' },
+    ] },
+    { id: 'silo2', section: 'silo', targets: [
+      { id: 's5c', kind: 'enemy', name: 'Barriguinha que passa', x: -102, z: -27.4, y: 0, face: '-x', move: { axis: 'z', min: -28.0, max: -26.5, speed: 0.8, phase: 0.4 } },
+      { id: 's5d', kind: 'enemy', name: 'Barriguinha da sombra', x: -98, z: -20.8, y: 0, face: '-x' },
+      { id: 'c2', kind: 'civil', name: 'Porquinha da cerca', x: -106, z: -20.8, y: 0, face: '-x' },
+      { id: 's5e', kind: 'enemy', name: 'Barriguinha do moinho', x: -94.8, z: -27.2, y: 1.55, face: '-x' },
+    ] },
+    { id: 'tulha1', section: 'tulha', targets: [
+      { id: 's6a', kind: 'enemy', name: 'Barriguinha da tulha', x: -97.2, z: -50, y: 0, face: 1 },
+      { id: 's6b', kind: 'enemy', name: 'Barriguinha do alto', x: -90.6, z: -56, y: 1.7, face: 1 },
+    ] },
+    { id: 'tulha2', section: 'tulha', targets: [
+      { id: 's6c', kind: 'enemy', name: 'Barriguinha do vão', x: -97.4, z: -62, y: 0, face: 1 },
+      { id: 's6d', kind: 'enemy', name: 'Barriguinha da viga', x: -90.8, z: -68, y: 0.85, face: 1 },
+      { id: 's6e', kind: 'enemy', name: 'Barriguinha da faixa', x: -96.6, z: -73, y: 0, face: 1 },
     ] },
   ],
 };
 export const PIT = GRANJA;
 
-export const FINISH_LINE = { x: -12, z0: 36.4, z1: 43.6, depth: 0.7, along: 'x' };
+export const FINISH_LINE = { x0: -99.2, x1: -88.8, z: -78, depth: 0.7 };
 
 export function pitTargets() {
   const out = [];
@@ -291,7 +307,8 @@ export function rankFloor() {
 export function onFinishLine(pos) {
   if (!pos) return false;
   const L = FINISH_LINE;
-  return pos.z >= L.z0 && pos.z <= L.z1 && Math.abs((pos.x || 0) - L.x) <= L.depth && Math.abs(pos.y || 0) < 6.2;
+  if (L.along === 'x') return pos.z >= L.z0 && pos.z <= L.z1 && Math.abs((pos.x || 0) - L.x) <= L.depth && Math.abs(pos.y || 0) < 6.2;
+  return pos.x >= L.x0 && pos.x <= L.x1 && Math.abs((pos.z || 0) - L.z) <= L.depth && Math.abs(pos.y || 0) < 6.2;
 }
 
 export function onSprint() { return false; }
@@ -367,7 +384,7 @@ function finite(n) { return typeof n === 'number' && Number.isFinite(n); }
 
 function shotRay(e) {
   if (![e.ox, e.oy, e.oz, e.dx, e.dy, e.dz].every(finite)) return null;
-  if (e.ox < -180 || e.ox > 180 || e.oz < -80 || e.oz > 80 || e.oy < -1 || e.oy > 14) return null;
+  if (e.ox < -220 || e.ox > 220 || e.oz < -160 || e.oz > 160 || e.oy < -1 || e.oy > 16) return null;
   const len = Math.hypot(e.dx, e.dy, e.dz);
   if (!(len > 1e-8)) return null;
   return { ox: e.ox, oy: e.oy, oz: e.oz, dx: e.dx / len, dy: e.dy / len, dz: e.dz / len };
@@ -383,7 +400,7 @@ function hitLands(t, e) {
 }
 
 export function inspectRun(events) {
-  if (!Array.isArray(events) || events.length < 2 || events.length > 120) return empty('diário');
+  if (!Array.isArray(events) || events.length < 2 || events.length > 160) return empty('diário');
   const targets = new Map(pitTargets().map((t) => [t.id, t]));
   const bayOrder = GRANJA.bays.map((b) => b.id);
   let prev = -1, started = false, finishT = null;
@@ -467,8 +484,9 @@ function aimFrom(eye, t, pose) {
 
 function eyeFor(t, pose) {
   const y = Math.max(1.45, (pose.y || 0) + 1.15);
-  if (t.far) return { x: -132, y: 1.62, z: pose.z };
+  if (t.far) return { x: GRANJA.balcony.x, y: GRANJA.balcony.eye, z: pose.z };
   if (t.face === '-x') return { x: pose.x - 3.05, y, z: pose.z };
+  if (t.face === 'x') return { x: pose.x + 3.05, y, z: pose.z };
   if (t.face === 1) return { x: pose.x, y, z: pose.z + 3.05 };
   if (t.face === -1) return { x: pose.x, y, z: pose.z - 3.05 };
   return { x: pose.x - 3, y, z: pose.z };
@@ -490,71 +508,109 @@ export function scriptRun({ finish = 48, civs = [], skip = [], rifle = false, ad
       t += 0.1;
     }
   }
-  events.push({ k: 'finish', t: ROUND(Math.max(t, finish)), x: FINISH_LINE.x, z: (FINISH_LINE.z0 + FINISH_LINE.z1) / 2 });
+  const fx = FINISH_LINE.x0 != null ? (FINISH_LINE.x0 + FINISH_LINE.x1) / 2 : FINISH_LINE.x;
+  const fz = FINISH_LINE.z != null ? FINISH_LINE.z : (FINISH_LINE.z0 + FINISH_LINE.z1) / 2;
+  events.push({ k: 'finish', t: ROUND(Math.max(t, finish)), x: fx, z: fz });
   return events;
 }
 
-// Geometria. O campo entre a sacada (x=-132, z 20..38) e as placas (x até 10, z 19..33) fica vazio.
+// Geometria fechada. O pasto (x > -66) não tem parede: o tiro da sacada passa limpo.
 export function granjaPieces() {
   const out = [];
   const add = (x0, y0, z0, x1, y1, z1, extra) => out.push({
     b: [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)],
     ...extra,
   });
-  const wall = (x0, z0, x1, z1, h = 3.2, y0 = 0, tone = 'wood') => add(x0, y0, z0, x1, y0 + h, z1, { tone });
+  const wall = (x0, z0, x1, z1, h = 3.3, y0 = 0, tone = 'wood') => add(x0, y0, z0, x1, y0 + h, z1, { tone });
   const slab = (x0, z0, x1, z1, y, tone = 'wood', th = 0.28) => add(x0, y - th, z0, x1, y, z1, { floor: true, tone });
   const ramp = (x0, z0, x1, z1, yLo, yHi, axis, dir) => add(x0, yLo, z0, x1, yHi, z1, { ramp: { axis, dir }, tone: 'ramp' });
+  // Viga acima da cabeça (2,45 m). O corpo tem 2,0 m e passa por baixo.
+  const lintel = (x0, z0, x1, z1) => add(x0, 2.45, z0, x1, 2.9, z1, { tone: 'wood' });
 
-  // Celeiro da largada. Aberto para +x.
-  wall(-161.2, -8.2, -134.8, -7.75, 4.4, 0, 'barn');
-  wall(-161.2, 7.75, -134.8, 8.2, 4.4, 0, 'barn');
-  wall(-161.2, -7.75, -160.75, 7.75, 4.4, 0, 'barn');
-  add(-156.4, 2.05, 5.35, -150.2, 2.28, 7.15, { floor: true, tone: 'hay' });
-  add(-155.5, 0, -6.4, -153.6, 1.05, -4.5, { tone: 'hay' });
-  add(-154.2, 0, 5.1, -152.4, 0.85, 6.8, { tone: 'hay' });
-  // Arco da largada, fora do eixo z=0.
-  wall(-152.55, -5.4, -152.1, -3.6, 3.6, 0, 'wood');
-  wall(-152.55, 3.6, -152.1, 5.4, 3.6, 0, 'wood');
+  // Celeiro 28 m × 14 m. Porta oeste e saída norte no fim.
+  wall(-100.4, -7.25, -66.2, -6.85, 4.2, 0, 'barn');
+  wall(-100.4, -6.85, -100.0, -1.7, 4.2, 0, 'barn');
+  wall(-100.4, 1.7, -100.0, 6.85, 4.2, 0, 'barn');
+  wall(-66.6, -6.85, -66.2, 6.85, 4.2, 0, 'barn');
+  // Abertura norte pro corredor, em x=-71,6 a -68,4.
+  wall(-100.4, 6.85, -71.7, 7.25, 3.3, 0, 'barn');
+  wall(-68.3, 6.85, -66.2, 7.25, 3.3, 0, 'barn');
+  lintel(-71.7, 6.85, -68.3, 7.25);
+  wall(-100.15, -4.2, -99.75, -1.9, 3.5, 0, 'wood');
+  wall(-100.15, 1.9, -99.75, 4.2, 3.5, 0, 'wood');
+  lintel(-99.9, -1.9, -99.5, 1.9);
 
-  // Sacada: só um guarda a oeste. O leste é o campo.
-  wall(-134.35, 18.5, -133.9, 39.2, 1.15, 0, 'fence');
+  // Recarga norte, vão interno 3,2 m em x=-70.
+  wall(-71.7, 7.25, -71.3, 20.2, 3.3, 0, 'wood');
+  wall(-68.7, 7.25, -68.3, 20.2, 3.3, 0, 'wood');
 
-  // Corredor de recarga. Começa em z=1,2 pra não morder o eixo z=0 do celeiro.
-  wall(-133.35, 1.2, -132.95, 18.6, 2.8, 0, 'wood');
-  wall(-131.05, 1.2, -130.65, 18.6, 2.8, 0, 'wood');
+  // Sacada. Oeste fechado. Leste é parapeito de 1,05 m. Norte é parapeito baixo,
+  // com a boca do corredor oeste em altura cheia.
+  wall(-73.7, 18.6, -73.3, 42.15, 3.4, 0, 'wood');
+  wall(-73.7, 45.85, -73.3, 46.4, 3.3, 0, 'wood');
+  wall(-67.35, 20.2, -66.95, 44.6, 1.05, 0, 'fence');
+  wall(-73.3, 45.15, -67.2, 45.55, 1.05, 0, 'fence');
+  lintel(-73.5, 19.7, -67.6, 20.15);
 
-  // Curral apertado em z=58. A boca em x=-132 fica aberta: a parede só fecha a partir de x=-129,6.
-  // Vão interno 1,70 m (faces em ±0,85 do eixo).
-  wall(-129.6, 56.75, -114.2, 57.15, 3.15, 0, 'wood');
-  wall(-129.6, 58.85, -114.2, 59.25, 3.15, 0, 'wood');
+  // Recarga oeste, saindo da sacada. Vão 3,4 m em z=44. Começa em x=-74 pra não
+  // cruzar o tiro que sai da sacada para o norte.
+  wall(-94.2, 42.25, -73.6, 42.65, 3.3, 0, 'wood');
+  wall(-94.2, 45.35, -73.6, 45.75, 3.3, 0, 'wood');
+  lintel(-74.2, 42.65, -73.7, 45.35);
 
-  // Rampa, laje e descida. O miolo tem 3,4 m.
-  ramp(-114, 56.3, -94, 59.7, 0, RAMP_RISE, 'x', 1);
-  wall(-114, 55.85, -94, 56.25, RAMP_RISE + 1.3, 0, 'wood');
-  wall(-114, 59.75, -94, 60.15, RAMP_RISE + 1.3, 0, 'wood');
-  slab(-94, 56.15, -76, 59.85, RAMP_RISE, 'wood', 0.28);
-  wall(-94, 55.85, -76, 56.2, 1.15, RAMP_RISE, 'fence');
-  wall(-94, 59.8, -76, 60.15, 1.15, RAMP_RISE, 'fence');
-  ramp(-76, 56.3, -56, 59.7, 0, RAMP_RISE, 'x', -1);
-  wall(-76, 55.85, -57.5, 56.25, RAMP_RISE + 1.1, 0, 'wood');
-  wall(-76, 59.75, -57.5, 60.15, RAMP_RISE + 1.1, 0, 'wood');
+  // Curral: vão interno 1,85 m (faces em z=43,075 e 44,925). Para antes da curva.
+  wall(-120.2, 42.65, -92.4, 43.075, 3.2, 0, 'wood');
+  wall(-120.2, 44.925, -92.4, 45.35, 3.2, 0, 'wood');
+  lintel(-92.8, 43.075, -92.3, 44.925);
 
-  // Silo, a leste do eixo x=-56, sem entrar no caminho.
-  add(-52.6, 0, 46.2, -48.8, 8.4, 50.2, { tone: 'silo' });
-  add(-51.6, 8.4, 47.2, -49.8, 9.3, 49.2, { tone: 'silo' });
-  add(-59.4, 0, 44.8, -58.5, 1.0, 46.6, { tone: 'hay' });
+  // Curva sul e rampa de subida. Miolo x=-123,7 a -120,3.
+  wall(-124.15, 24, -123.75, 45.8, 5.5, 0, 'wood');
+  wall(-120.25, 24.2, -119.85, 42.2, 5.5, 0, 'wood');
+  wall(-120.25, 45.4, -119.85, 46.2, 3.3, 0, 'wood');
+  ramp(-123.7, 24, -120.3, 44, 0, RAMP_RISE, 'z', -1);
+  lintel(-123.7, 43.5, -120.3, 43.95);
 
-  // Tulha. A parede sul fica em z=36,2, acima dos tiros do campo (z ≤ 33).
-  wall(-38.2, 36.15, -14.2, 36.55, 3.4, 0, 'barn');
-  wall(-38.2, 43.55, -14.2, 43.95, 3.4, 0, 'barn');
-  wall(-38.2, 36.55, -37.8, 38.5, 3.4, 0, 'barn');
-  wall(-38.2, 41.5, -37.8, 43.55, 3.4, 0, 'barn');
-  add(-34.5, 0, 41.6, -32.6, 0.9, 43.1, { tone: 'hay' });
-  add(-22.4, 0, 36.7, -20.6, 0.75, 38.1, { tone: 'hay' });
+  // Varal: laje 8,4 m × 28 m, guarda-corpo nas bordas.
+  slab(-126.3, -4.2, -117.7, 24.2, RAMP_RISE, 'wood', 0.3);
+  wall(-126.55, -4.2, -126.15, 24.2, 1.15, RAMP_RISE, 'fence');
+  wall(-117.85, -4.2, -117.45, 24.2, 1.15, RAMP_RISE, 'fence');
+  wall(-126.3, 23.8, -123.95, 24.25, 1.15, RAMP_RISE, 'fence');
+  wall(-120.05, 23.8, -117.7, 24.25, 1.15, RAMP_RISE, 'fence');
+  wall(-126.3, -4.55, -123.95, -4.15, 1.15, RAMP_RISE, 'fence');
+  wall(-120.05, -4.55, -117.7, -4.15, 1.15, RAMP_RISE, 'fence');
 
-  // Cerca do pasto, ao sul do fan de tiro.
-  wall(-120, 12.2, -40, 12.55, 1.05, 0, 'fence');
-  wall(-20, 12.2, 18, 12.55, 1.05, 0, 'fence');
-  add(14.6, 0, 35.2, 17.2, 0.4, 36.8, { tone: 'dirt' });
+  // Rampa de descida. A parede leste abre em z=-24 pra entrar no silo.
+  wall(-124.15, -24.2, -123.75, -4, 5.4, 0, 'wood');
+  wall(-120.25, -22.2, -119.85, -4.2, 5.4, 0, 'wood');
+  wall(-120.25, -26.2, -119.85, -24.6, 3.3, 0, 'wood');
+  ramp(-123.7, -24, -120.3, -4, 0, RAMP_RISE, 'z', 1);
+
+  // Silo: pátio 28 m × 10,4 m. Porta oeste e porta sul no fim.
+  wall(-119.5, -29.35, -95.9, -28.95, 3.3, 0, 'wood');
+  wall(-92.1, -29.35, -92.6, -28.95, 3.3, 0, 'wood');
+  lintel(-95.9, -29.35, -92.1, -28.95);
+  wall(-119.5, -19.05, -92.6, -18.65, 3.3, 0, 'wood');
+  wall(-119.9, -28.95, -119.5, -25.7, 3.3, 0, 'wood');
+  wall(-119.9, -22.3, -119.5, -19.05, 3.3, 0, 'wood');
+  wall(-92.95, -28.95, -92.55, -25.8, 3.3, 0, 'wood');
+  wall(-92.95, -22.2, -92.55, -19.05, 3.3, 0, 'wood');
+  lintel(-122.15, -25.7, -121.7, -22.3);
+  add(-111.2, 0, -18.55, -107.4, 7.4, -16.2, { tone: 'silo' });
+
+  // Recarga sul, vão 3,2 m em x=-94.
+  wall(-95.7, -44.2, -95.3, -28.7, 3.3, 0, 'wood');
+  wall(-92.7, -44.2, -92.3, -28.7, 3.3, 0, 'wood');
+  lintel(-95.3, -26.2, -92.7, -25.75);
+
+  // Tulha 28 m × 11 m. Portal sul e a faixa logo depois.
+  wall(-99.7, -80.4, -88.3, -80.0, 3.6, 0, 'barn');
+  wall(-99.7, -72.4, -88.3, -72.0, 1.15, 2.45, 'wood');
+  wall(-99.95, -80.0, -99.55, -43.6, 3.6, 0, 'barn');
+  wall(-88.45, -80.0, -88.05, -43.6, 3.6, 0, 'barn');
+  wall(-99.55, -44.05, -95.8, -43.65, 3.6, 0, 'barn');
+  wall(-92.2, -44.05, -88.45, -43.65, 3.6, 0, 'barn');
+  lintel(-95.8, -44.05, -92.2, -43.65);
+  wall(-96.3, -80.35, -95.9, -72.2, 3.4, 0, 'wood');
+  wall(-92.1, -80.35, -91.7, -72.2, 3.4, 0, 'wood');
   return out;
 }

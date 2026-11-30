@@ -1645,17 +1645,17 @@ addHotmilkNoite(MAPS, { B, R, building, fin, slab, crate });
   }));
   MAPS.push({
     id: GRANJA.map, name: GRANJA.title, course: true,
-    desc: 'Circuito da Carabina da Granja: seções de cinco placas, corredor pra recarregar, campo longo e um curral apertado.',
-    size: [170, 72], wallH: 3.2, wallColor: ['#8d6a3a', '#6a5648'],
+    desc: 'Circuito da Carabina da Granja: galpões fechados, corredores de recarga e um campo longo visto da sacada.',
+    size: [160, 120], wallH: 3.2, wallColor: ['#8d6a3a', '#6a5648'],
     palette: DAY({
-      sky: '#9fd0ea', fog: ['#d5e2b8', 90, 420],
+      sky: '#9fd0ea', fog: ['#d5e2b8', 110, 520],
       hemi: ['#fff2d0', '#6a8f4a', 0.85], sun: ['#ffe0a8', 1.15],
       ground: '#8fa85a', tiles: ['#9bb86a', '#7d9a48', 28, 8],
     }),
     ...fin(boxes), props: [],
     spawns: [[GRANJA.spawn[0], GRANJA.spawn[1]]],
     pickups: [],
-    showcase: [-140, 0, 6], view: [-148, 2.4, 10, GRANJA.spawnYaw, -0.12],
+    showcase: [-80, 0, 8], view: [-90, 3.2, 12, GRANJA.spawnYaw, -0.12],
   });
 }
 

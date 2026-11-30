@@ -238,9 +238,11 @@ function makeBoard(t, ground) {
     basket.position.set(0, h * 0.22, BOARD.d / 2 + 0.16);
     pivot.add(basket);
   }
+  const waved = PIT.map === 'granja';
+  if (waved) grp.visible = false;
   root.add(grp);
   return {
-    ...t, ground, groupY: ground, scale, spin: 0, grp, pivot, frame, phase: 'up', anim: 0,
+    ...t, ground, groupY: ground, scale, spin: 0, grp, pivot, frame, phase: waved ? 'down' : 'up', anim: 0,
     base: { x: t.x, y: t.y || 0, z: t.z, face: t.face, move: t.move, scale, kind: t.kind },
   };
 }
@@ -962,6 +964,13 @@ export function tickCourse(dt) {
         if (run.pops.has(id)) continue;
         run.pops.add(id);
         pushEvent('pop', { bay: id });
+        if (PIT.map === 'granja') {
+          for (const b of boards) if (b.bay === id && b.phase === 'down') {
+            b.grp.visible = true;
+            b.phase = 'rise';
+            b.anim = 0;
+          }
+        }
       }
       if (filled.length > before && zombiesAwake(filled)) wakeZeds();
     }
@@ -988,19 +997,16 @@ function mountFarm() {
   const hayMat = new THREE.MeshLambertMaterial({ color: 0xd7b15a });
   const hay = own(new THREE.InstancedMesh(hayGeo, hayMat, 8));
   const matrix = new THREE.Matrix4();
-  const spots = [[-150, -5.2], [-147, 6.2], [-120, 14], [-80, 13.2], [-40, 13.4], [4, 13.6], [-100, 44], [-70, 44.5]];
+  // Feno e mourões ficam a oeste da sacada. O pasto (x > -67) é o tiro longo e fica vazio.
+  const spots = [[-96.4, -5.4], [-96.2, 5.2], [-74.6, 5.6], [-109.2, -15.4], [-102.4, -58], [-102.2, -66], [-88.2, -52], [-88.4, -64]];
   for (let i = 0; i < spots.length; i++) {
     matrix.makeTranslation(spots[i][0], 0.35, spots[i][1]);
     hay.setMatrixAt(i, matrix);
   }
   hay.count = spots.length;
   let n = 0;
-  for (let x = -120; x <= 12; x += 8) {
-    matrix.makeTranslation(x, 0.55, 12.7);
-    posts.setMatrixAt(n++, matrix);
-  }
-  for (let z = 44; z <= 62; z += 3) {
-    matrix.makeTranslation(-138.5, 0.55, z);
+  for (let z = -8; z <= 40; z += 6) {
+    matrix.makeTranslation(-128.4, 0.55, z);
     posts.setMatrixAt(n++, matrix);
   }
   posts.count = n;
@@ -1014,7 +1020,7 @@ function mountFarm() {
   const tex = new THREE.CanvasTexture(sign);
   if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   const banner = own(new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
-  banner.position.set(-152.3, 3.15, 0);
+  banner.position.set(-99.2, 3.2, 0);
   banner.rotation.y = Math.PI / 2;
   root.add(posts, hay, banner);
 }

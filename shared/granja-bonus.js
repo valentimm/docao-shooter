@@ -5,16 +5,16 @@ export const BONUS_CUT = 2;
 export const BONUS_CENTER = -BONUS_CUT;
 export const BONUS_RING = BONUS_CUT;
 
-// ~110 m da sacada (x = -132). O miolo de 0,38 m é ~0,20° — tiro de luneta, no espírito do disco da Pocilga.
+// ~108 m da sacada (x = -70, z ≈ 32). Miolo de 0,38 m ≈ 0,20° na luneta.
 export const BONUS = {
   id: 'bonus',
-  x: -22,
-  y: 5.5,
+  x: 38,
+  y: 6.4,
   z: 36,
   yaw: Math.PI / 2,
   inner: 0.38,
-  outer: 1.7,
-  from: { minX: -140, maxX: -124, minY: 0.3, maxY: 3.4, minZ: 16, maxZ: 42 },
+  outer: 1.65,
+  from: { minX: -76, maxX: -64, minY: 0.4, maxY: 3.5, minZ: 18, maxZ: 46 },
 };
 
 const finite = (n) => typeof n === 'number' && Number.isFinite(n);

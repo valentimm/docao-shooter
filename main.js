@@ -7558,7 +7558,7 @@ function paintPitBlurb(id) {
   const el = $('pitBlurb'); if (!el) return;
   if (!paintPitBlurb.pocilga) paintPitBlurb.pocilga = el.innerHTML;
   if (id !== 'granja') { el.innerHTML = paintPitBlurb.pocilga; return; }
-  el.innerHTML = `<b>${GRANJA_TITLE}</b> é o circuito da <b>Carabina da Granja</b>. Cada seção tem cinco Barriguinhas, e entre elas um corredor pra recarregar andando. Tem campo longo, curral apertado e placas que se mexem. Civil azul soma 3 s. 3 estrelas até 0:50 sem civil, 2 até 1:04. Esc fecha o cartaz e R recomeça.`;
+  el.innerHTML = `<b>${GRANJA_TITLE}</b> é o circuito da <b>Carabina da Granja</b>. Cada seção tem cinco Barriguinhas, em ondas, e um corredor fechado pra recarregar andando. O campo é longe, visto da sacada. Civil azul soma 3 s. 3 estrelas até 0:58 sem civil, 2 até 1:14. Esc fecha o cartaz e R recomeça.`;
 }
 function setPitMap(id) {
   const next = id === 'granja' ? 'granja' : 'pocilga';
