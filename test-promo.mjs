@@ -45,7 +45,7 @@ ok(promoGuestText().includes('comanda') && promoGuestText().includes('500 Docoin
 }
 
 const migs = readdirSync(new URL('./server/migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort();
-ok(migs.includes('0009_promo_claims.sql') && migs.includes('0013_pocilga.sql') && migs.includes('0014_promo_config.sql') && migs[migs.length - 1] === '0014_promo_config.sql', `0009 e 0014 existem, a última migração é 0014 (${migs[migs.length - 1]})`);
+ok(migs.includes('0009_promo_claims.sql') && migs.includes('0013_pocilga.sql') && migs.includes('0014_promo_config.sql') && migs.includes('0016_pocilga_ghost.sql'), `0009, 0014 e o fantasma 0016 existem (última ${migs[migs.length - 1]})`);
 const mig = read('./server/migrations/0009_promo_claims.sql');
 ok(/CREATE TABLE IF NOT EXISTS promo_claims/i.test(mig) && /PRIMARY KEY\s*\(\s*account_id\s*,\s*promo_id\s*\)/i.test(mig), '0009 cria promo_claims com chave (account_id, promo_id)');
 ok(!/\b(DROP|TRUNCATE|DELETE FROM)\b/i.test(mig.replace(/--.*$/gm, '')), 'migração 0009 não apaga conta nem tabela');

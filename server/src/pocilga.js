@@ -4,6 +4,7 @@ import { rankedRun as pitRanked, formatPit } from '../../shared/pocilga.js';
 import { rankedRun as granjaRanked } from '../../shared/granja.js';
 import { bonusLine as pitBonusLine } from '../../shared/pocilga-bonus.js';
 import { bonusLine as granjaBonusLine } from '../../shared/granja-bonus.js';
+import { base64ToBytes, validateGhost } from '../../shared/ghost.js';
 
 export const PIT_MAPS = {
   pocilga: { rankedRun: pitRanked, bonusLine: pitBonusLine },
@@ -56,8 +57,70 @@ export async function pitRank(env, accountId, limit, map = 'pocilga') {
   return { map, rows, me };
 }
 
+async function leaderOf(env, map) {
+  return env.DB.prepare(
+    `SELECT t.account_id AS account_id, t.best_ms AS best_ms
+     FROM pocilga_times t WHERE t.map = ?1
+     ORDER BY t.best_ms ASC, t.account_id ASC LIMIT 1`,
+  ).bind(map).first();
+}
+
+// Gravação inválida não apaga o tempo. Só entra se esta corrida virou o #1.
+async function keepGhost(env, map, accountId, best, rawSec, ghost, took) {
+  if (!took) return null;
+  const prev = await env.DB.prepare(
+    'SELECT account_id, best_ms FROM pocilga_ghosts WHERE map = ?1',
+  ).bind(map).first();
+  const dropStale = async () => {
+    if (prev && (prev.account_id !== accountId || prev.best_ms !== best)) {
+      await env.DB.prepare('DELETE FROM pocilga_ghosts WHERE map = ?1').bind(map).run();
+    }
+  };
+  if (typeof ghost !== 'string' || !ghost) {
+    await dropStale();
+    return { ok: false, reason: 'sem gravação' };
+  }
+  const bytes = base64ToBytes(ghost);
+  const verdict = await validateGhost(bytes, { map, seconds: rawSec });
+  if (!verdict.ok) {
+    console.log('pocilga ghost reject', map, verdict.reason, verdict.bytes || 0);
+    await dropStale();
+    return { ok: false, reason: verdict.reason, bytes: verdict.bytes || 0 };
+  }
+  await env.DB.prepare(
+    `INSERT INTO pocilga_ghosts (map, account_id, best_ms, ghost, bytes, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+     ON CONFLICT(map) DO UPDATE SET
+       account_id = excluded.account_id,
+       best_ms = excluded.best_ms,
+       ghost = excluded.ghost,
+       bytes = excluded.bytes,
+       updated_at = excluded.updated_at`,
+  ).bind(map, accountId, best, ghost, verdict.bytes, now()).run();
+  return { ok: true, bytes: verdict.bytes };
+}
+
+export async function pitGhost(env, map) {
+  const lead = await env.DB.prepare(
+    `SELECT t.account_id AS account_id, t.best_ms AS best_ms, a.nick AS nick
+     FROM pocilga_times t JOIN accounts a ON a.id = t.account_id
+     WHERE t.map = ?1 ORDER BY t.best_ms ASC, a.nick ASC LIMIT 1`,
+  ).bind(map).first();
+  if (!lead) return { map, nick: null, best: null, clock: null, ghost: null, bytes: 0 };
+  const row = await env.DB.prepare(
+    `SELECT g.account_id AS account_id, g.best_ms AS best_ms, g.ghost AS ghost, g.bytes AS bytes
+     FROM pocilga_ghosts g WHERE g.map = ?1`,
+  ).bind(map).first();
+  const best = sec(lead.best_ms);
+  const head = { map, nick: lead.nick, best, clock: formatPit(best) };
+  if (!row || row.account_id !== lead.account_id || row.best_ms !== lead.best_ms) {
+    return { ...head, ghost: null, bytes: 0 };
+  }
+  return { ...head, ghost: row.ghost, bytes: row.bytes | 0 };
+}
+
 // Devolve { status, body }. best_ms só troca quando o novo final é menor, no mapa certo.
-export async function pitSave(env, accountId, events, map = 'pocilga') {
+export async function pitSave(env, accountId, events, map = 'pocilga', ghost = null) {
   const pack = PIT_MAPS[map] || PIT_MAPS.pocilga;
   const run = pack.rankedRun(events);
   if (!run.ranked) {
@@ -66,6 +129,7 @@ export async function pitSave(env, accountId, events, map = 'pocilga') {
   }
   const t = now();
   const best = ms(run.final), raw = ms(run.raw), pen = ms(run.penalty);
+  const before = await leaderOf(env, map);
   await env.DB.prepare(
     `INSERT INTO pocilga_times (account_id, map, best_ms, raw_ms, penalty_ms, civs, stars, runs, updated_at)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, ?8)
@@ -80,5 +144,18 @@ export async function pitSave(env, accountId, events, map = 'pocilga') {
   ).bind(accountId, map, best, raw, pen, run.civs, run.stars, t).run();
   const board = await pitRank(env, accountId, 10, map);
   const saved = !!(board.me && board.me.best <= run.final + 1e-6);
-  return { status: 200, body: { ok: true, saved, run: publicRun(run, map), ...board } };
+  const sent = typeof ghost === 'string' && ghost.length > 0;
+  let ghostNote = null;
+  try {
+    const after = await leaderOf(env, map);
+    const took = (!before || best < before.best_ms) && after && after.account_id === accountId && after.best_ms === best;
+    if (took) {
+      const note = await keepGhost(env, map, accountId, best, run.raw, sent ? ghost : null, true);
+      if (sent) ghostNote = note;
+    } else if (sent) ghostNote = { ok: false, reason: 'recorde' };
+  } catch (e) {
+    console.error('pocilga ghost', e && e.message);
+    if (sent) ghostNote = { ok: false, reason: 'banco' };
+  }
+  return { status: 200, body: { ok: true, saved, run: publicRun(run, map), ...(ghostNote ? { ghost: ghostNote } : {}), ...board } };
 }
