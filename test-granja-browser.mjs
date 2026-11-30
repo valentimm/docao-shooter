@@ -2,7 +2,7 @@
 // Sobe o site e o handler de conta sozinho.
 // Uso: node test-granja-browser.mjs
 import { createServer } from 'node:http';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { extname, join, normalize } from 'node:path';
 import { webkit } from 'playwright';
@@ -111,6 +111,22 @@ const boot = await page.evaluate(() => ({
   coach: window.__docao.pit.coach,
 }));
 ok(boot.map === 'granja' && boot.w === 6 && boot.enemies === 30 && boot.n === 32 && boot.coach, `Carabina e 30 placas (${JSON.stringify(boot)})`);
+
+const shots = [
+  ['granja-largada', -100, 0.05, 0, -Math.PI / 2],
+  ['granja-saida-celeiro', -72, 0.05, 3, Math.PI],
+  ['granja-curral', -90, 0.05, 36, 0],
+  ['granja-tulha', -70, 0.05, -48, 0],
+];
+mkdirSync('/opt/cursor/artifacts', { recursive: true });
+for (const [name, x, y, z, yaw] of shots) {
+  await page.evaluate(({ x, y, z, yaw }) => {
+    const p = window.__docao.player;
+    p.pos.set(x, y, z); p.vel.set(0, 0, 0); p.yaw = yaw; p.pitch = 0;
+  }, { x, y, z, yaw });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `/opt/cursor/artifacts/${name}.png` });
+}
 
 const go = (x, y, z, yaw = -Math.PI / 2) => page.evaluate(({ x, y, z, yaw }) => {
   const p = window.__docao.player;

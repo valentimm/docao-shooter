@@ -1636,26 +1636,27 @@ addHotmilkNoite(MAPS, { B, R, building, fin, slab, crate });
   const TONE = {
     barn: '#8d2a22', wood: '#8d6240', hay: '#d7b15a', fence: '#6a5648',
     silo: '#c5c8cc', ramp: '#b5793e', dirt: '#a8845a', metal: '#8a9298',
+    roof: '#5c2e24', hill: '#6d8a48',
   };
   const boxes = granjaPieces().map((p) => ({
     b: p.b,
-    c: p.ramp ? TONE.ramp : p.floor ? (p.tone === 'hay' ? TONE.hay : p.tone === 'wood' ? '#c4a574' : '#b7b3ac') : (TONE[p.tone] || TONE.wood),
+    c: p.ramp ? TONE.ramp : p.floor ? (p.tone === 'roof' ? TONE.roof : p.tone === 'hay' ? TONE.hay : p.tone === 'wood' ? '#c4a574' : '#b7b3ac') : (TONE[p.tone] || TONE.wood),
     ramp: p.ramp,
     hide: p.hide || undefined,
   }));
   MAPS.push({
     id: GRANJA.map, name: GRANJA.title, course: true,
     desc: 'Circuito da Carabina da Granja: galpões fechados, corredores de recarga e um campo longo visto da sacada.',
-    size: [160, 120], wallH: 3.2, wallColor: ['#8d6a3a', '#6a5648'],
+    size: [120, 88], wallH: 5.2, wallColor: ['#6a4a32', '#5a3e2a'],
     palette: DAY({
-      sky: '#9fd0ea', fog: ['#d5e2b8', 110, 520],
+      sky: '#9fd0ea', fog: ['#d5e2b8', 36, 280],
       hemi: ['#fff2d0', '#6a8f4a', 0.85], sun: ['#ffe0a8', 1.15],
-      ground: '#8fa85a', tiles: ['#9bb86a', '#7d9a48', 28, 8],
+      ground: '#a89060', tiles: ['#b59a68', '#8f7848', 18, 6],
     }),
     ...fin(boxes), props: [],
     spawns: [[GRANJA.spawn[0], GRANJA.spawn[1]]],
     pickups: [],
-    showcase: [-80, 0, 8], view: [-90, 3.2, 12, GRANJA.spawnYaw, -0.12],
+    showcase: [-100, 0, 0], view: [-100, 1.7, 0, GRANJA.spawnYaw, 0],
   });
 }
 

@@ -54,20 +54,28 @@ for (let i = 1; i < ordered.length; i++) {
 }
 const close = pitEnemies().filter((t) => t.close);
 ok(close.length === 5, 'o curral tem cinco placas de perto');
-const closeX = [...close].sort((a, b) => b.x - a.x);
-for (let i = 1; i < closeX.length; i++) {
-  ok(closeX[i - 1].x - closeX[i].x >= 5.5, `${closeX[i].id} fica a ${(closeX[i - 1].x - closeX[i].x).toFixed(1)} m do anterior`);
+const closeZ = [...close].sort((a, b) => b.z - a.z);
+for (let i = 1; i < closeZ.length; i++) {
+  ok(closeZ[i - 1].z - closeZ[i].z >= 5.5, `${closeZ[i].id} fica a ${(closeZ[i - 1].z - closeZ[i].z).toFixed(1)} m do anterior`);
 }
 ok(BOARD.w / 2 > 2.8 * 0.09, 'a meia-face cobre o spread 0,09 a 2,8 m');
 
 const parts = pathParts();
-for (const p of parts) {
-  if (p.approach) continue;
-  if (p.link === 'sobe' || p.link === 'desce') ok(Math.abs(p.len - RAMP_M) < 0.05 && Math.abs(p.y1 - p.y0) === RAMP_RISE, `rampa ${p.link} mede ${p.len} m`);
-  else if (p.link) ok(Math.abs(p.len - LINK_M) < 0.05, `corredor ${p.link} mede ${p.len} m`);
-  else if (p.section) ok(p.len + 0.05 >= SECTION_M || p.section === 'silo', `${p.section} mede ${p.len} m`);
-  else if (p.finish) ok(p.len > 3 && p.len < 8, `a faixa fica ${p.len} m depois da última seção`);
+const sumOf = (pred) => parts.filter(pred).reduce((s, p) => s + p.len, 0);
+for (const name of ['norte', 'oeste', 'sul']) {
+  const len = sumOf((p) => p.link === name);
+  ok(Math.abs(len - LINK_M) < 0.05, `corredor ${name} mede ${len.toFixed(1)} m`);
 }
+for (const name of ['sobe', 'desce']) {
+  const ramp = parts.find((p) => p.link === name);
+  ok(ramp && Math.abs(ramp.len - RAMP_M) < 0.05 && Math.abs(ramp.y1 - ramp.y0) === RAMP_RISE, `rampa ${name} mede ${ramp ? ramp.len : 0} m`);
+}
+for (const name of ['celeiro', 'campo', 'curral', 'varal', 'silo', 'tulha']) {
+  const len = sumOf((p) => p.section === name);
+  ok(len + 0.05 >= SECTION_M, `${name} mede ${len.toFixed(1)} m`);
+}
+const finishLen = sumOf((p) => p.finish);
+ok(finishLen > 3 && finishLen < 8, `a faixa fica ${finishLen.toFixed(1)} m depois da última seção`);
 const perfect = perfectClock();
 const stats = pathStats();
 ok(perfect > 38 && perfect < 44 && Math.abs(perfect - stats.total / SPEED) < 0.05, `corrida perfeita ${perfect} s em ${stats.total} m`);
@@ -138,6 +146,7 @@ for (const [id, targets] of bySection) {
 
 const map = getMap(GRANJA.map);
 ok(map && map.course && map.id === 'granja', 'o mapa entra como circuito');
+ok(map.size[0] <= 130 && map.size[1] <= 100 && map.wallH >= 4, `o limite abraça o percurso (${map.size.join('×')}, muro ${map.wallH} m)`);
 const solids = mapSolids(map);
 const P = createPhysics(solids, map.size, null);
 let stuck = null, hi = 0;
@@ -166,6 +175,36 @@ for (const z of [22, 32, 42]) {
   }
   ok(P.losClear(eye, { x: BONUS.x, y: BONUS.y, z: BONUS.z }), `linha livre de (${eye.z}) até o bônus`);
 }
+
+// Fechamento: fora da sacada, o olho bate em parede perto. Na sacada o pasto fica aberto de propósito.
+const onBalcony = (q) => q.x >= -73 && q.x <= -66.4 && q.z >= 11.5 && q.z <= 45.6;
+let openSide = null, openAhead = null;
+for (let i = 1; i < GRANJA.path.length && !openSide && !openAhead; i++) {
+  const a = GRANJA.path[i - 1], b = GRANJA.path[i];
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  const dx = (b.x - a.x) / len, dz = (b.z - a.z) / len;
+  const n = Math.max(1, Math.ceil(len / 1.5));
+  for (let k = 1; k <= n && !openSide && !openAhead; k++) {
+    const t = k / n;
+    const q = {
+      x: a.x + (b.x - a.x) * t,
+      z: a.z + (b.z - a.z) * t,
+      y: (a.y || 0) + ((b.y || 0) - (a.y || 0)) * t,
+    };
+    if (onBalcony(q)) continue;
+    const eye = { x: q.x, y: q.y + 1.6, z: q.z };
+    const cast = (sx, sz) => P.rayWorld(eye, { x: sx, y: 0, z: sz }, 80);
+    const left = cast(-dz, dx), right = cast(dz, -dx);
+    const walled = (d) => d != null && d <= 8;
+    const towardExit = (d) => d != null && d <= 35;
+    // Um lado é a parede da sala. O outro pode ser a porta, e aí a parede da sala seguinte fica a até 35 m.
+    if (!walled(left) && !walled(right) || !towardExit(left) || !towardExit(right)) openSide = { ...q, left, right };
+    const ahead = cast(dx, dz);
+    if (!towardExit(ahead)) openAhead = { ...q, ahead };
+  }
+}
+ok(!openSide, `paredes laterais a até 8 m${openSide ? ` (aberto em ${openSide.x.toFixed(1)},${openSide.z.toFixed(1)} esq=${openSide.left} dir=${openSide.right})` : ''}`);
+ok(!openAhead, `parede à frente a até 35 m${openAhead ? ` (aberto em ${openAhead.x.toFixed(1)},${openAhead.z.toFixed(1)} frente=${openAhead.ahead})` : ''}`);
 
 console.log(fails.length ? `\n${fails.length} FALHA(S)` : '\nTUDO OK');
 if (perfect) console.log('perfect', perfect, 'stars', GRANJA.star3, GRANJA.star2, 'floor', rankFloor());

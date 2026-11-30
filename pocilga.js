@@ -998,15 +998,15 @@ function mountFarm() {
   const hay = own(new THREE.InstancedMesh(hayGeo, hayMat, 8));
   const matrix = new THREE.Matrix4();
   // Feno e mourões ficam a oeste da sacada. O pasto (x > -67) é o tiro longo e fica vazio.
-  const spots = [[-96.4, -5.4], [-96.2, 5.2], [-74.6, 5.6], [-109.2, -15.4], [-102.4, -58], [-102.2, -66], [-88.2, -52], [-88.4, -64]];
+  const spots = [[-98.4, -5.6], [-98.2, 5.4], [-88.6, 5.2], [-86.4, -5.4], [-78.2, 4.8], [-76.4, -5.2], [-90.2, -5.8], [-84.2, 5.6]];
   for (let i = 0; i < spots.length; i++) {
     matrix.makeTranslation(spots[i][0], 0.35, spots[i][1]);
     hay.setMatrixAt(i, matrix);
   }
   hay.count = spots.length;
   let n = 0;
-  for (let z = -8; z <= 40; z += 6) {
-    matrix.makeTranslation(-128.4, 0.55, z);
+  for (let x = -104; x <= -80; x += 6) {
+    matrix.makeTranslation(x, 0.55, -6.4);
     posts.setMatrixAt(n++, matrix);
   }
   posts.count = n;
