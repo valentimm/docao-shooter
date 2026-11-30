@@ -29,8 +29,14 @@ const fillPops = (...a) => courseMod.fillPops(...a);
 const zombiesAwake = (...a) => courseMod.zombiesAwake(...a);
 const bonusLine = (zone) => (courseMod === granjaMod ? granjaBonus.bonusLine(zone) : pitBonusLine(zone));
 const BOARD = new Proxy(pitMod.BOARD, { get: (_t, k) => courseMod.BOARD[k] });
-import { loadPitRank, submitPit, getAccount, getToken } from './account.js';
+import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js';
 import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote } from './pocilga-rank.js';
+import { createGhost, poseGhost, disposeGhost } from './ghost-view.js';
+import {
+  GHOST_DT, GHOST_MAX_BYTES, coursePath, decodeGhost, encodeGhost, sampleAt, stampArcs,
+  liveDelta, projectPath, validateSamples, shouldUpload, formatDelta, formatGhostTime,
+  bytesToBase64, base64ToBytes,
+} from './shared/ghost.js';
 
 const LOCAL_KEY = 'docao.pocilga.best';
 const LINES = [
@@ -46,6 +52,7 @@ const ease = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 -
 let deps = null, root = null, boards = [], zeds = [], run = null, coach = null, natal = null, bits = null, arrival = null;
 let bannerUntil = 0, bannerText = '', warned = false, gen = 0, lineAt = 0;
 let shout = '', shoutUntil = 0;
+let ghost = null, leaderBest = null, leaderNick = '', ghostCache = null;
 
 function $(id) { return document.getElementById(id); }
 function bestKey() { return PIT.localKey || LOCAL_KEY; }
@@ -59,6 +66,39 @@ function writeBest(result) {
   const row = { final: result.final, raw: result.raw, penalty: result.penalty, civs: result.civs, stars: result.stars, at: Date.now() };
   try { localStorage.setItem(bestKey(), JSON.stringify(row)); } catch (e) { /* sem storage */ }
   return row;
+}
+const ghostChoiceKey = (map) => `docao.ghost.choice.${map || 'pocilga'}`;
+const ghostPbKey = (map) => `docao.ghost.pb.${map || 'pocilga'}`;
+function readChoice(map) {
+  try {
+    const v = localStorage.getItem(ghostChoiceKey(map));
+    return v === 'rank' || v === 'pb' ? v : 'off';
+  } catch (e) { return 'off'; }
+}
+function writeChoice(map, v) {
+  try { localStorage.setItem(ghostChoiceKey(map), v === 'rank' || v === 'pb' ? v : 'off'); } catch (e) { /* sem storage */ }
+}
+function localNick() {
+  const acc = getAccount();
+  if (acc && acc.nick && !acc.dev) return acc.nick;
+  try { return localStorage.getItem('docao.name') || 'você'; } catch (e) { return 'você'; }
+}
+function readLocalGhost(map) {
+  try {
+    const o = JSON.parse(localStorage.getItem(ghostPbKey(map)) || 'null');
+    return o && typeof o.ghost === 'string' && o.best >= 0 ? o : null;
+  } catch (e) { return null; }
+}
+async function saveLocalGhost(map, samples, meta) {
+  if (!samples || samples.length < 2) return null;
+  const bytes = await encodeGhost(samples);
+  if (!bytes || bytes.length > GHOST_MAX_BYTES) return null;
+  const row = { nick: meta.nick || localNick(), best: meta.best, raw: meta.raw, ghost: bytesToBase64(bytes), bytes: bytes.length };
+  try { localStorage.setItem(ghostPbKey(map), JSON.stringify(row)); } catch (e) { return null; }
+  return row;
+}
+function clearLocalGhost(map) {
+  try { localStorage.removeItem(ghostPbKey(map)); } catch (e) { /* sem storage */ }
 }
 const talkLines = () => (PIT.lines && PIT.lines.length ? PIT.lines : LINES);
 
@@ -772,6 +812,19 @@ function paintHud() {
       stars.innerHTML = [0, 1, 2].map((i) => `<i class="${i < n ? 'on' : 'off'}">★</i>`).join('');
     }
   }
+  const gh = $('pitGhostHud');
+  if (gh) {
+    if (ghost && ghost.best != null) {
+      const d = run.started ? ghost.delta : null;
+      const cls = d == null ? '' : d > 0.049 ? 'behind' : d < -0.049 ? 'ahead' : '';
+      const delta = d == null ? '' : ` <b class="${cls}">${formatDelta(d)}</b>`;
+      gh.classList.remove('hidden');
+      gh.innerHTML = `Ghost: ${esc(ghost.nick)} ${formatGhostTime(ghost.best)}${delta}`;
+    } else if (run.ghostMiss) {
+      gh.classList.remove('hidden');
+      gh.textContent = run.ghostMiss;
+    } else gh.classList.add('hidden');
+  }
   if (lb) lb.innerHTML = `<div class="lbh"><span>${PIT.title}</span><span>relógio</span></div><div class="row me"><span>1</span><span class="dot" style="background:#e07a6a"></span><span class="n">você</span><span class="k">${timer.textContent}</span></div>`;
   const ban = $('pitBanner');
   if (ban && performance.now() > bannerUntil) { ban.classList.add('hidden'); bannerText = ''; }
@@ -801,6 +854,12 @@ function paintCard(result, extra) {
   }
   const rows = (remote && remote.rows) || (extra && extra.rank && extra.rank.rows) || [];
   const me = (remote && remote.me) || (extra && extra.rank && extra.rank.me);
+  let ghostLine = '';
+  if (ghost && ghost.best != null && result.finished && result.final != null) {
+    const d = result.final - ghost.best;
+    const cls = d > 0.049 ? 'behind' : d < -0.049 ? 'ahead' : '';
+    ghostLine = `<p class="pit-split pit-ghost-delta">Contra o fantasma de ${esc(ghost.nick)}: <b class="${cls}">${formatDelta(d)} s</b></p>`;
+  }
   const enemies = pitEnemiesCount();
   const hitE = result.down ? result.down.length : 0;
   card.innerHTML = `
@@ -814,6 +873,7 @@ function paintCard(result, extra) {
     <p class="pit-split">Alvo: <span style="color:${result.bonusZone === 'center' ? '#7CFF6B' : result.bonusZone === 'ring' ? '#ff4b4b' : 'inherit'}">${bonusLine(result.bonusZone)}</span>${PIT.map === 'granja' ? ` · quickscope ${result.qs ? result.qs.toFixed(2) + ' s' : '—'}` : ''}</p>
     <p class="pit-sug">${result.finished ? `Sugestão do Docão: <b>${esc(sug.label)}</b> · ${esc(sug.hint)}` : 'A chegada não abriu.'}</p>
     <p class="pit-best">Seu melhor ${logged && me ? 'na conta' : 'neste navegador'}: <b>${best ? formatRankClock(best.final) + ' ' + starsTxt(best.stars) : '—'}</b>${me ? ` · ranking ${me.place}º (${esc(formatRankClock(me.best))})` : ''}</p>
+    ${ghostLine}
     <h3>Mais rápidos</h3>
     ${rankRows(rows, me && me.nick)}
     <p class="pit-note">${note}</p>
@@ -835,17 +895,33 @@ async function closeRun() {
   const mine = gen;
   run.done = true;
   run.result = inspectRun(run.events);
+  const prevBest = readBest();
   writeBest(run.result);
+  const fresh = !!(run.result.finished && (!prevBest || run.result.final < prevBest.final));
+  const samples = run.samples ? run.samples.slice() : null;
+  const map = PIT.map;
+  if (fresh && samples) {
+    const saved = await saveLocalGhost(map, samples, { nick: localNick(), best: run.result.final, raw: run.result.raw }).catch(() => null);
+    if (!saved) clearLocalGhost(map);
+  }
   shout = 'ISSO, PORQUINHO!';
   shoutUntil = performance.now() + 3200;
   if (coach && coach.model) setPose(coach.model, 'wave');
   burstConfetti();
   deps.sfx.fanfare();
   showResult(run.result, { remote: null, rank: null });
+  let ghostB64 = null;
+  if (samples && run.result.finished && shouldUpload(run.result.final, leaderBest)) {
+    try {
+      const bytes = await encodeGhost(samples);
+      if (bytes && bytes.length <= GHOST_MAX_BYTES) ghostB64 = bytesToBase64(bytes);
+    } catch (e) { /* a corrida segue sem gravação */ }
+  }
   const [remote, rank] = await Promise.all([
-    submitPit(run.events, PIT.map).catch(() => ({ ok: false, error: 'Sem conexão com o ranking' })),
-    loadPitRank(10, PIT.map).catch(() => null),
+    submitPit(run.events, map, ghostB64).catch(() => ({ ok: false, error: 'Sem conexão com o ranking' })),
+    loadPitRank(10, map).catch(() => null),
   ]);
+  if (rank && rank.rows && rank.rows[0]) { leaderBest = rank.rows[0].best; leaderNick = rank.rows[0].nick || ''; }
   if (mine !== gen || !run || !run.done || !cardOpen()) return;
   showResult(run.result, { remote, rank });
 }
@@ -907,6 +983,121 @@ function stepMovers(dt) {
   }
 }
 
+function pushSample(t, p) {
+  if (!run.samples) run.samples = [];
+  if (run.samples.length >= 8000) return;
+  const last = run.samples[run.samples.length - 1];
+  if (last && t < last.t) t = last.t;
+  if (last && Math.abs(t - last.t) < 0.008) {
+    if (run.shot) last.shot = 1;
+    if (run.reload || (deps.reloading && deps.reloading())) last.reload = 1;
+    run.shot = false;
+    run.reload = false;
+    return;
+  }
+  run.samples.push({
+    t: Math.round(t * 1000) / 1000,
+    x: p.pos.x, y: p.pos.y, z: p.pos.z,
+    yaw: p.yaw || 0, pitch: p.pitch || 0,
+    shot: run.shot ? 1 : 0,
+    reload: (run.reload || (deps.reloading && deps.reloading())) ? 1 : 0,
+    weapon: deps.weapon() | 0,
+  });
+  run.shot = false;
+  run.reload = false;
+}
+function captureSample(force) {
+  if (!run || !run.started || run.done || !deps) return;
+  const p = deps.player();
+  if (!p) return;
+  if (run.nextSample == null) run.nextSample = GHOST_DT;
+  if (force) { pushSample(run.clock, p); return; }
+  if (run.clock + 1e-6 < run.nextSample) return;
+  pushSample(run.clock, p);
+  while (run.nextSample <= run.clock + 1e-6) run.nextSample += GHOST_DT;
+}
+export function pitMarkShot() { if (run && run.started && !run.done) run.shot = true; }
+export function pitMarkReload() { if (run && run.started && !run.done) run.reload = true; }
+
+function dropGhost() {
+  if (!ghost) return;
+  disposeGhost(ghost.view);
+  ghost = null;
+}
+async function mountGhost(row, mine) {
+  if (!row || typeof row.ghost !== 'string' || !deps) return;
+  const bytes = base64ToBytes(row.ghost);
+  const samples = bytes ? await decodeGhost(bytes) : null;
+  if (mine !== gen || !run || !deps || !samples) return;
+  const check = validateSamples(samples, { map: PIT.map, seconds: samples[samples.length - 1].t });
+  if (!check.ok) return;
+  dropGhost();
+  const view = createGhost(root || deps.scene, PIT.pistol | 0);
+  ghost = {
+    view,
+    samples: stampArcs(samples, coursePath(PIT.map) || []),
+    nick: row.nick || '—',
+    best: row.best,
+    hint: 0,
+    delta: null,
+    miss: '',
+  };
+}
+function armGhost(mine) {
+  const map = PIT.map;
+  const choice = readChoice(map);
+  if (choice === 'pb') {
+    const row = readLocalGhost(map);
+    if (row) mountGhost(row, mine);
+    else if (run) run.ghostMiss = 'Ainda não há um melhor tempo neste navegador.';
+    return;
+  }
+  if (choice !== 'rank') return;
+  const cached = ghostCache && ghostCache.map === map && ghostCache.row && Date.now() - ghostCache.at < 20000 ? ghostCache.row : null;
+  const apply = (data) => {
+    if (mine !== gen || !run) return;
+    if (!data || !data.ghost) {
+      run.ghostMiss = data && data.nick ? `O recorde de ${data.nick} ainda não tem gravação.` : 'Ainda não há recorde neste mapa.';
+      return;
+    }
+    mountGhost(data, mine);
+  };
+  if (cached) { apply(cached); return; }
+  loadPitGhost(map).then((data) => {
+    if (data) ghostCache = { map, row: data, at: Date.now() };
+    apply(data);
+  }).catch(() => { if (mine === gen && run) run.ghostMiss = 'Não deu pra baixar o fantasma do #1.'; });
+}
+export function setGhostVisible(on) {
+  if (!ghost || !ghost.view) return;
+  ghost.forced = !!on;
+  ghost.view.model.group.visible = !!on;
+}
+function tickGhost(dt) {
+  if (!ghost || !ghost.view) return;
+  if (ghost.forced === false) { ghost.view.model.group.visible = false; ghost.view.flash.visible = false; return; }
+  const t = run && run.started ? run.clock : 0;
+  const pose = sampleAt(ghost.samples, t);
+  poseGhost(ghost.view, pose, dt || 0);
+  if (!run || !run.started || !deps) { ghost.delta = null; return; }
+  const p = deps.player();
+  const path = coursePath(PIT.map);
+  if (!p || !path) return;
+  ghost.hint = projectPath(path, p.pos.x, p.pos.z, ghost.hint);
+  ghost.delta = liveDelta(ghost.samples, ghost.hint, run.clock);
+}
+export async function sealCourseGhost() {
+  if (!run || !run.samples || run.samples.length < 2) return null;
+  const seconds = run.samples[run.samples.length - 1].t;
+  const best = run.result && run.result.final != null ? run.result.final : seconds;
+  const raw = run.result && run.result.raw != null ? run.result.raw : seconds;
+  return saveLocalGhost(PIT.map, run.samples, { nick: localNick(), best, raw });
+}
+export function courseSamples() {
+  if (!run || !run.samples) return [];
+  return run.samples.map((s) => ({ t: s.t, x: s.x, y: s.y, z: s.z, yaw: s.yaw, shot: s.shot, reload: s.reload }));
+}
+
 export function tickCourse(dt) {
   if (!run || !deps) return;
   lineAt += dt;
@@ -923,7 +1114,7 @@ export function tickCourse(dt) {
     }
     pose(b);
   }
-  if (run.done) { paintHud(); return; }
+  if (run.done) { tickGhost(dt); paintHud(); return; }
   const p = deps.player();
   if (!p) return;
   if (deps.weapon() !== PIT.pistol) deps.armPistol();
@@ -940,10 +1131,16 @@ export function tickCourse(dt) {
   if (!run.started && inGate(pos, PIT.gates[0])) {
     run.started = true;
     run.clock = 0;
+    run.samples = [];
+    run.nextSample = GHOST_DT;
+    run.shot = false;
+    run.reload = false;
     pushEvent('start');
+    pushSample(0, p);
     banner('JÁ!', false, 0.7);
   }
   if (run.started) run.clock += dt;
+  captureSample(false);
   if (run.started && deps.scoped && deps.scoped()) {
     if (run.scopeAt == null) run.scopeAt = run.clock;
   } else run.scopeAt = null;
@@ -979,6 +1176,7 @@ export function tickCourse(dt) {
     const view = inspectRun(run.events);
     if (view.missed.length === 0 && view.pops.length === PIT.bays.length) {
       pushEvent('finish', { x: ROUND2(pos.x), z: ROUND2(pos.z) });
+      captureSample(true);
       closeRun();
     } else if (!warned) {
       warned = true;
@@ -986,6 +1184,7 @@ export function tickCourse(dt) {
       banner(n ? (n === 1 ? 'Volta. Falta 1 Barriguinha.' : `Volta. Faltam ${n} Barriguinhas.`) : 'Ainda falta sala.', true, 1.6);
     }
   } else if (!onFinishLine(pos)) warned = false;
+  tickGhost(dt);
   paintHud();
 }
 
@@ -1049,9 +1248,10 @@ export function beginCourse(next) {
   else mountNatal();
   mountFinish();
   mountBonusTarget(root);
-  run = { clock: 0, moverT: 0, started: false, done: false, opened: false, events: [], pops: new Set(), said: new Set(), result: null };
+  run = { clock: 0, moverT: 0, started: false, done: false, opened: false, events: [], pops: new Set(), said: new Set(), result: null, samples: [], ghostMiss: '' };
   gen++;
   lineAt = 0;
+  armGhost(gen);
   deps.armPistol();
   deps.sfx.oink();
   document.body.classList.add('pit-on');
@@ -1068,6 +1268,7 @@ export function beginCourse(next) {
 
 export function clearCourse() {
   gen++;
+  dropGhost();
   if (root && deps) deps.scene.remove(root);
   if (root) root.traverse((o) => {
     if (!o.userData || !o.userData.own) return;
@@ -1137,19 +1338,80 @@ export function courseSnap() {
     card: $('pitOver') ? !$('pitOver').classList.contains('hidden') : false,
     coach: !!coach,
     bonus: bonusSnap(),
+    samples: run && run.samples ? run.samples.length : 0,
+    ghost: ghost ? {
+      on: true,
+      visible: !!(ghost.view && ghost.view.model.group.visible),
+      x: +ghost.view.model.group.position.x.toFixed(3),
+      y: +ghost.view.model.group.position.y.toFixed(3),
+      z: +ghost.view.model.group.position.z.toFixed(3),
+      yaw: +ghost.view.model.group.rotation.y.toFixed(3),
+      opacity: ghost.view.model.group.userData.ghostOpacity,
+      nick: ghost.nick,
+      best: ghost.best,
+      delta: ghost.delta,
+      hud: $('pitGhostHud') ? $('pitGhostHud').textContent : '',
+    } : { on: false, hud: $('pitGhostHud') ? $('pitGhostHud').textContent : '', miss: run ? run.ghostMiss : '' },
   };
 }
 
+function ghostToggleHtml(map, data, failed) {
+  const rows = data && Array.isArray(data.rows) ? data.rows : [];
+  const top = rows[0] || null;
+  const pb = readLocalGhost(map);
+  let choice = readChoice(map);
+  if (choice === 'rank' && (failed || !top)) choice = 'off';
+  if (choice === 'pb' && !pb) choice = 'off';
+  const rankNote = failed
+    ? 'Não deu pra carregar o ranking. O fantasma do #1 fica desligado.'
+    : top
+      ? `#1 ${esc(top.nick)} ${esc(formatRankClock(top.best))}`
+      : 'Ainda não há recorde neste mapa.';
+  const pbNote = pb
+    ? `Seu melhor ${formatPit(pb.best)} neste navegador. Funciona sem servidor.`
+    : 'Ainda não há um melhor tempo neste navegador.';
+  return `<fieldset class="pit-ghost"><legend>Fantasma</legend>
+    <label class="${top && !failed ? '' : 'off'}"><input type="radio" name="pitGhost" id="pitGhostRank" value="rank" ${top && !failed ? '' : 'disabled'} ${choice === 'rank' ? 'checked' : ''}> Correr contra o fantasma do #1</label>
+    <p class="pit-ghost-note">${rankNote}</p>
+    <label class="${pb ? '' : 'off'}"><input type="radio" name="pitGhost" id="pitGhostPb" value="pb" ${pb ? '' : 'disabled'} ${choice === 'pb' ? 'checked' : ''}> Correr contra o meu melhor tempo</label>
+    <p class="pit-ghost-note">${pbNote}</p>
+    <label><input type="radio" name="pitGhost" id="pitGhostOff" value="off" ${choice === 'off' ? 'checked' : ''}> Sem fantasma</label>
+  </fieldset>`;
+}
+function bindGhostToggle(map) {
+  const box = document.querySelector('#pitMenuRank .pit-ghost');
+  if (!box) return;
+  box.querySelectorAll('input[name=pitGhost]').forEach((el) => {
+    el.onchange = () => {
+      if (el.disabled) return;
+      writeChoice(map, el.value);
+      if (el.value === 'rank') {
+        loadPitGhost(map).then((data) => { if (data) ghostCache = { map, row: data, at: Date.now() }; }).catch(() => {});
+      }
+    };
+  });
+}
+function rememberLeader(data) {
+  const top = data && data.rows && data.rows[0];
+  leaderBest = top ? top.best : null;
+  leaderNick = top && top.nick ? top.nick : '';
+}
 export async function paintPitMenu(mapId) {
   if (!run) useCourse(mapId);
   const host = $('pitMenuRank');
   if (!host) return;
+  const map = PIT.map;
   const best = readBest();
-  host.innerHTML = `<p class="pit-best">Seu melhor aqui: <b>${best ? formatPit(best.final) + ' ' + starsTxt(best.stars) : '—'}</b></p><div id="pitRankList">carregando o ranking…</div>`;
-  const data = await loadPitRank(10, PIT.map).catch(() => null);
-  const list = $('pitRankList');
-  if (!list) return;
-  if (!data) { list.textContent = 'Ranking do servidor indisponível agora.'; return; }
-  const me = data.me;
-  list.innerHTML = rankRows(data.rows, me && me.nick) + (me ? `<p class="pit-best">Na sua conta: ${esc(me.clock)} · ${me.place}º</p>` : '');
+  host.innerHTML = `<p class="pit-best">Seu melhor aqui: <b>${best ? formatPit(best.final) + ' ' + starsTxt(best.stars) : '—'}</b></p>${ghostToggleHtml(map, null, false).replace('Ainda não há recorde neste mapa.', 'Carregando o ranking…')}<div id="pitRankList">carregando o ranking…</div>`;
+  const data = await loadPitRank(10, map).catch(() => null);
+  if (!$('pitRankList')) return;
+  rememberLeader(data);
+  if (readChoice(map) === 'rank' && !(data && data.rows && data.rows[0])) writeChoice(map, 'off');
+  if (readChoice(map) === 'pb' && !readLocalGhost(map)) writeChoice(map, 'off');
+  const me = data && data.me;
+  const list = data
+    ? rankRows(data.rows, me && me.nick) + (me ? `<p class="pit-best">Na sua conta: ${esc(me.clock)} · ${me.place}º</p>` : '')
+    : 'Ranking do servidor indisponível agora.';
+  host.innerHTML = `<p class="pit-best">Seu melhor aqui: <b>${best ? formatPit(best.final) + ' ' + starsTxt(best.stars) : '—'}</b></p>${ghostToggleHtml(map, data, !data)}<div id="pitRankList">${list}</div>`;
+  bindGhostToggle(map);
 }
