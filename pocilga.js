@@ -9,6 +9,7 @@ import { bonusLine } from './shared/pocilga-bonus.js';
 import { mountBonusTarget, clearBonusTarget, tickBonusTarget, offerBonus, armBonus, takeBonusShot, bonusAdjust, bonusSnap } from './pocilga-bonus.js';
 import { loadPitRank, submitPit, getAccount, getToken } from './account.js';
 import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote } from './pocilga-rank.js';
+import { clearPitRankCache } from './pocilga-tab.js';
 
 const LOCAL_KEY = 'docao.pocilga.best';
 const LINES = [
@@ -752,7 +753,7 @@ function paintCard(result, extra) {
     <p class="pit-split">Tempo ${formatPit(result.raw)} · penalidade +${(result.penalty || 0).toFixed(2)} s</p>
     <p class="pit-split">Alvo: <span style="color:${result.bonusZone === 'center' ? '#7CFF6B' : result.bonusZone === 'ring' ? '#ff4b4b' : 'inherit'}">${bonusLine(result.bonusZone)}</span></p>
     <p class="pit-sug">${result.finished ? `Sugestão do Docão: <b>${esc(sug.label)}</b> · ${esc(sug.hint)}` : 'A chegada não abriu.'}</p>
-    <p class="pit-best">Seu melhor ${logged && me ? 'na conta' : 'neste navegador'}: <b>${best ? formatRankClock(best.final) + ' ' + starsTxt(best.stars) : '—'}</b>${me ? ` · ranking ${me.place}º (${esc(formatRankClock(me.best))})` : ''}</p>
+    <p class="pit-best">Seu melhor ${logged && me ? 'na conta' : 'neste navegador'}: <b>${logged && me ? formatRankClock(me.best) + ' ' + starsTxt(me.stars) : (best ? formatRankClock(best.final) + ' ' + starsTxt(best.stars) : '—')}</b>${me ? ` · ranking ${me.place}º` : ''}</p>
     <h3>Mais rápidos</h3>
     ${rankRows(rows, me && me.nick)}
     <p class="pit-note">${note}</p>
@@ -781,10 +782,10 @@ async function closeRun() {
   burstConfetti();
   deps.sfx.fanfare();
   showResult(run.result, { remote: null, rank: null });
-  const [remote, rank] = await Promise.all([
-    submitPit(run.events).catch(() => ({ ok: false, error: 'Sem conexão com o ranking' })),
-    loadPitRank().catch(() => null),
-  ]);
+  // Primeiro grava o tempo; só depois busca o ranking. Em paralelo, o GET via o recorde antigo e o Tab cacheia isso.
+  const remote = await submitPit(run.events).catch(() => ({ ok: false, error: 'Sem conexão com o ranking' }));
+  clearPitRankCache();
+  const rank = (remote && remote.rows) ? null : await loadPitRank().catch(() => null);
   if (mine !== gen || !run || !run.done || !cardOpen()) return;
   showResult(run.result, { remote, rank });
 }

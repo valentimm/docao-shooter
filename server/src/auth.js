@@ -104,9 +104,13 @@ export async function recordStats(env, items) {
 
 // ---------- HTTP ----------
 const GENERIC = 'Apelido ou senha incorretos';
-async function readJson(req) {
-  const len = parseInt(req.headers.get('Content-Length') || '0'); if (len > 2048) return null;
-  try { const t = await req.text(); if (t.length > 2048) return null; const o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; }
+// Auth e loja cabem em 2 KB. O diário da Pocilga (tiros, bônus, coords) passa disso; 32 KB cobre o teto de 80 eventos.
+export const JSON_MAX = 2048;
+export const PIT_RUN_JSON_MAX = 32 * 1024;
+async function readJson(req, max = JSON_MAX) {
+  const cap = Number.isFinite(max) && max > 0 ? max : JSON_MAX;
+  const len = parseInt(req.headers.get('Content-Length') || '0'); if (len > cap) return null;
+  try { const t = await req.text(); if (t.length > cap) return null; const o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; }
 }
 const publicAcc = (a) => ({ nick: a.nick, skin: a.skin && skinOk(a.skin) ? a.skin : null });
 async function myStats(env, id) {
@@ -243,7 +247,7 @@ export async function handleAccountRoute(req, env, url, json) {
       const a = await accountFromToken(env, tokenFrom(req));
       if (!a) return json({ error: 'Entre na conta para entrar no ranking' }, 401);
       if (await rlCount(env, 'pit:' + a.id, 60) >= 8) return json({ error: 'Calma. Espera um instante para mandar de novo.' }, 429);
-      const b = await readJson(req);
+      const b = await readJson(req, PIT_RUN_JSON_MAX);
       if (!b || !Array.isArray(b.events)) return json({ error: 'Pedido inválido' }, 400);
       await rlHit(env, 'pit:' + a.id, 60);
       try { const r = await pitSave(env, a.id, b.events); return json(r.body, r.status); }
