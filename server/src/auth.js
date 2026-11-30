@@ -10,7 +10,7 @@ import { cleanNick, nickKey, nickError, passError } from '../../shared/nick.js';
 import { START_COINS } from '../../shared/closet.js';
 import { SKINS, skinOk } from '../../skins.js';
 import { ELO_START, ELO_MODES, ELO_MODE_IDS, eloSummary, computeCompEloDeltas, computeDmEloDeltas, eloEligible } from '../../shared/elo.js';
-import { coinCreditStmt, chalUpdates, wallet, buyItem, equipSkin, equipKnife, equipSniper, equipGun, grantLoginBox, grantPromo, getPromoState, buyBox, openBox, spinWheel } from './shop.js';
+import { coinCreditStmt, chalUpdates, wallet, buyItem, equipSkin, equipKnife, equipSniper, equipGun, grantLoginBox, grantPromo, grantSarkaoGift, getPromoState, buyBox, openBox, spinWheel } from './shop.js';
 import { publicPromo } from '../../shared/promo.js';
 import { pitRank, pitSave } from './pocilga.js';
 
@@ -295,9 +295,10 @@ export async function handleAccountRoute(req, env, url, json) {
       await unlockDevSkins(env, a.id, url);
       const boxGrant = await grantLoginBox(env, a.id);
       const promoGrant = await grantPromo(env, a.id);
+      const apologyGrant = await grantSarkaoGift(env, a.id);
       const promo = promoGrant.promo || publicPromo(await getPromoState(env));
       const w = await wallet(env, a.id);
-      return json({ account: { ...publicAcc(a), custom: w.custom, coins: w.coins, knife: w.knife, sniper: w.sniper, guns: w.guns, boxes: w.boxes, boxBought: w.boxBought }, stats: await myStats(env, a.id), elo: await myElo(env, a.id), items: w.items, earn: { today: w.earnToday, cap: w.dayCap }, chal: w.chal, boxGrant, promoGrant, promo });
+      return json({ account: { ...publicAcc(a), custom: w.custom, coins: w.coins, knife: w.knife, sniper: w.sniper, guns: w.guns, boxes: w.boxes, boxBought: w.boxBought }, stats: await myStats(env, a.id), elo: await myElo(env, a.id), items: w.items, earn: { today: w.earnToday, cap: w.dayCap }, chal: w.chal, boxGrant, promoGrant, apologyGrant, promo });
     }
     if (p === '/api/me/skin' && m === 'PUT') {
       const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);
