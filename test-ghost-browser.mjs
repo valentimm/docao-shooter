@@ -200,7 +200,23 @@ await page.evaluate(() => {
   window.__cam = { p: [g.x - dx / len * 3.2, g.y + 1.7, g.z - dz / len * 3.2], t: [g.x, g.y + 0.9, g.z], fov: 48 };
 });
 await page.waitForTimeout(250);
+await page.screenshot({ path: `${SHOTS}/ghost-outline-frente-1280x800.png` });
 await page.screenshot({ path: `${SHOTS}/ghost-corrida-1280x800.png` });
+const gpu = await page.evaluate(() => new Promise((res) => {
+  const r = window.__docao.renderer;
+  const t0 = performance.now();
+  let n = 0;
+  const step = () => {
+    n += 1;
+    if (performance.now() - t0 < 700) requestAnimationFrame(step);
+    else {
+      const i = r.info.render;
+      res({ fps: +((n / ((performance.now() - t0) / 1000)).toFixed(1)), calls: i.calls, triangles: i.triangles });
+    }
+  };
+  requestAnimationFrame(step);
+}));
+console.log('GPU com fantasma', JSON.stringify(gpu));
 await page.setViewportSize({ width: 1440, height: 900 });
 await page.waitForTimeout(200);
 await page.screenshot({ path: `${SHOTS}/ghost-corrida-1440x900.png` });
@@ -209,6 +225,19 @@ const g10 = await atClock(10);
 const e10 = sampleAt(ana, 10);
 const d10 = g10 && e10 ? Math.hypot(g10.x - e10.x, g10.z - e10.z) : 99;
 ok(g10 && g10.visible && d10 < 0.15, `fantasma da Ana aos 10 s (${d10.toFixed(3)} m)`);
+await page.setViewportSize({ width: 1280, height: 800 });
+await page.evaluate(() => {
+  const g = window.__docao.pit.ghost;
+  const p = window.__docao.player;
+  const dx = g.x - p.pos.x, dz = g.z - p.pos.z, len = Math.hypot(dx, dz) || 1;
+  p.pos.set(g.x - (dx / len) * 0.55, (g.y || 0), g.z - (dz / len) * 0.55);
+  p.vel.set(0, 0, 0);
+  window.__docao.pitStep(0.02);
+  window.__cam = { p: [g.x - (dx / len) * 1.5, (g.y || 0) + 1.35, g.z - (dz / len) * 1.5], t: [g.x, (g.y || 0) + 0.95, g.z], fov: 55 };
+});
+await page.waitForTimeout(220);
+await page.screenshot({ path: `${SHOTS}/ghost-outline-perto-1280x800.png` });
+await page.evaluate(() => { window.__cam = null; });
 
 for (const g of PIT.gates) {
   if (g.id === 'finish') continue;

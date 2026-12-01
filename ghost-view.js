@@ -1,39 +1,60 @@
-// Docão fantasma: o mesmo rig do jogador, translúcido, sem colisão e sem tiro.
+// Docão fantasma: só o contorno do rig, sem preenchimento, sem colisão e sem tiro.
 import * as THREE from 'three';
 import { makeDocao, setPose } from './docao.js';
-import { GHOST_OPACITY, GHOST_TINT } from './shared/ghost.js?v=fantasma-003';
+import { GHOST_OPACITY, GHOST_TINT } from './shared/ghost.js?v=fantasma-outline';
 
-const TINT = new THREE.Color(GHOST_TINT);
+const rimMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  depthTest: true,
+  toneMapped: false,
+  uniforms: {
+    uColor: { value: new THREE.Color(GHOST_TINT) },
+    uOpacity: { value: GHOST_OPACITY },
+    uCut: { value: 0.2 },
+  },
+  vertexShader: `
+    varying vec3 vNorm;
+    varying vec3 vView;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vNorm = normalize(mat3(modelViewMatrix) * normal);
+      vView = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    uniform float uCut;
+    varying vec3 vNorm;
+    varying vec3 vView;
+    void main() {
+      float d = abs(dot(normalize(vNorm), normalize(vView)));
+      if (d > uCut) discard;
+      gl_FragColor = vec4(uColor, uOpacity);
+    }
+  `,
+});
 
 function ghostify(group) {
-  const mats = [];
-  const seen = new Map();
+  const fills = [];
   group.traverse((o) => {
     o.raycast = () => {};
     o.castShadow = false;
     o.receiveShadow = false;
-    if (!o.material) return;
+    if (!o.isMesh || !o.material) return;
+    if (o.userData.isOutline) { o.visible = false; return; }
     const list = Array.isArray(o.material) ? o.material : [o.material];
-    const next = list.map((m) => {
-      if (seen.has(m)) return seen.get(m);
-      const c = m.clone();
-      c.transparent = true;
-      c.opacity = GHOST_OPACITY;
-      c.depthWrite = false;
-      if (c.color) c.color.lerp(TINT, 0.48);
-      if (c.emissive) { c.emissive.lerp(TINT, 0.2); c.emissive.multiplyScalar(0.12); }
-      seen.set(m, c);
-      mats.push(c);
-      return c;
-    });
-    o.material = Array.isArray(o.material) ? next : next[0];
+    for (const m of list) if (!fills.includes(m)) fills.push(m);
+    o.material = rimMat;
   });
-  return mats;
+  return fills;
 }
 
 export function createGhost(parent, weapon) {
-  // O corpo é o rig do Docão. A arma inteira do jogo puxa dezenas de malhas;
-  // aqui entra só o volume da Pistolinha ou da Carabina, na mão.
+  // O corpo é o rig do Docão. O preenchimento some; fica o filete da silhueta.
+  // A arma inteira do jogo puxa dezenas de malhas; aqui entra só o volume, no mesmo filete.
   const model = makeDocao('classico', { withGun: false });
   const gun = new THREE.Group();
   const long = (weapon | 0) === 6;
@@ -52,11 +73,11 @@ export function createGhost(parent, weapon) {
   gun.add(barrel);
   gun.position.set(0.12, 0.92, 0.38);
   model.group.add(gun);
-  const mats = ghostify(model.group);
+  const fills = ghostify(model.group);
   setPose(model, 'gun');
   const flash = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 8, 6),
-    new THREE.MeshBasicMaterial({ color: 0xd7e6ff, transparent: true, opacity: 0.7, depthWrite: false }),
+    new THREE.SphereGeometry(0.08, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xd7e6ff, transparent: true, opacity: 0.35, depthWrite: false }),
   );
   flash.raycast = () => {};
   flash.visible = false;
@@ -67,7 +88,7 @@ export function createGhost(parent, weapon) {
   model.group.userData.ghost = true;
   model.group.userData.ghostOpacity = GHOST_OPACITY;
   parent.add(model.group);
-  return { model, flash, mats, pose: 'gun', walk: 0, px: 0, pz: 0 };
+  return { model, flash, rim: rimMat, fills, pose: 'gun', walk: 0, px: 0, pz: 0 };
 }
 
 function nearMul(dist) {
@@ -108,16 +129,15 @@ export function poseGhost(view, sample, dt, eye) {
     const dz = (sample.z || 0) - eye.z;
     mul = nearMul(Math.hypot(dx, dy, dz));
   }
-  const op = GHOST_OPACITY * sample.fade * mul;
-  for (const m of view.mats) m.opacity = op;
-  view.flash.material.opacity = Math.min(0.22, GHOST_OPACITY * 1.5) * sample.fade * mul;
+  if (view.rim) view.rim.uniforms.uOpacity.value = GHOST_OPACITY * sample.fade * mul;
+  view.flash.material.opacity = 0.4 * sample.fade * mul;
 }
 
 export function disposeGhost(view) {
   if (!view) return;
   const g = view.model.group;
   if (g.parent) g.parent.remove(g);
-  for (const m of view.mats || []) m.dispose();
+  for (const m of view.fills || []) m.dispose();
   if (view.flash) {
     view.flash.geometry.dispose();
     view.flash.material.dispose();
