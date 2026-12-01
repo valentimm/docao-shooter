@@ -46,7 +46,7 @@ import { createInvMusic } from './invasion-music.js';
 import { makeZombie, makeMutant, animateZombie, dieZombie, applyHalloweenPalette, buildHalloween, makeFogWall, makeDropMesh, tickDrop, makeSpitMesh, makePowerPumpkin, makeRing, tickRing, makeLanternCone, setGhostLook, makeCrossMesh, setCrossProgress, tickCross } from './invasion-gfx.js';
 import { TRAIN, isTraining, dummyX } from './shared/training.js';
 import { PIT } from './shared/pocilga.js';
-import { beginCourse, clearCourse, tickCourse, pitRay, pitHit, pitMelee, pitSpeedMul, pitHolding, pitResultOn, pitFinished, pitEscQuiet, dismissResult, restartCourse, courseSnap, courseSamples, paintPitMenu, pitMarkShot, pitMarkReload, sealCourseGhost, setGhostVisible, pitBallShot } from './pocilga.js?v=fantasma-merge';
+import { beginCourse, clearCourse, tickCourse, pitRay, pitHit, pitMelee, pitSpeedMul, pitHolding, pitResultOn, pitFinished, pitEscQuiet, dismissResult, restartCourse, courseSnap, courseSamples, paintPitMenu, pitMarkShot, pitMarkReload, sealCourseGhost, setGhostVisible, pitBallShot } from './pocilga.js?v=tecla-t';
 import { GRANJA_TITLE } from './shared/granja.js';
 import { fillPitTab } from './pocilga-tab.js';
 import { buildWorld, disposeWorld, applyPalette, renderThumb, buildPropMesh, updateWeather } from './world.js';
@@ -7624,7 +7624,7 @@ function paintPitBlurb(id) {
   const el = $('pitBlurb'); if (!el) return;
   if (!paintPitBlurb.pocilga) paintPitBlurb.pocilga = el.innerHTML;
   if (id !== 'granja') { el.innerHTML = paintPitBlurb.pocilga; return; }
-  el.innerHTML = `<b>${GRANJA_TITLE}</b> é o circuito da <b>Carabina da Granja</b>. Cada seção tem cinco Barriguinhas, em ondas, e um corredor fechado pra recarregar andando. O campo é longe, visto da sacada. Civil azul soma 3 s. 3 estrelas até 0:58 sem civil, 2 até 1:14. Esc fecha o cartaz e R recomeça.`;
+  el.innerHTML = `<b>${GRANJA_TITLE}</b> é o circuito da <b>Carabina da Granja</b>. Cada seção tem cinco Barriguinhas, em ondas, e um corredor fechado pra recarregar andando. O campo é longe, visto da sacada. Civil azul soma 3 s. 3 estrelas até 0:58 sem civil, 2 até 1:14. Esc fecha o cartaz e R recomeça. <b>T</b> recomeça a qualquer momento.`;
 }
 function setPitMap(id) {
   const next = id === 'granja' ? 'granja' : 'pocilga';
@@ -8019,7 +8019,7 @@ function fillPauseBrief() {
   else if (mode === 'dom') obj = 'Segure a zona. O tempo do time decide.';
   else if (plantOn()) obj = compOn() ? 'Compre na preparação. Plante ou desarme.' : 'Plante o botijão ou desarme.';
   else if (training()) obj = 'Treino no estande. Sem placar.';
-  else if (pitMode()) obj = 'Derrube os Barriguinhas, poupe os civis e cruze a chegada.';
+  else if (pitMode()) obj = 'Derrube os Barriguinhas, poupe os civis e cruze a chegada. T recomeça.';
   else if (exploreMode()) obj = 'Passeio no mapa. N liga o noclip.';
   set('pauseObjective', obj);
   let score = p ? `${p.kills} abates` : '—';
@@ -8187,6 +8187,16 @@ document.addEventListener('keydown', (e) => {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (chatTyping()) { if (e.code === 'Escape') { e.preventDefault(); closeChat(true); } return; }
   if (pitEscQuiet() && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); return; }
+  // Pistoleiro: T recomeça pelo mesmo caminho do botão Reiniciar e do R da chegada.
+  // Ctrl/Cmd/Alt ficam com o navegador. Fora do Pistoleiro o T continua abrindo o chat.
+  if ((state === 'playing' || state === 'paused') && pitMode() && e.code === 'KeyT') {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.repeat || (e.target && e.target.isContentEditable)) return;
+    e.preventDefault();
+    if (state === 'paused') resume();
+    restartCourse();
+    return;
+  }
   if (pitFinished() && state === 'playing') {
     if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); restartCourse(); return; }
     if (pitResultOn() && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); dismissResult(); return; }
@@ -8519,7 +8529,7 @@ const MENU_RULES = {
   dm: 'Todos contra todos · vence quem fizer 20 abates ou liderar em 5 minutos',
   dom: 'Times · capture a zona · o primeiro a completar as capturas vence',
   treino: 'Estande do Docão: alvos que não atacam e voltam em 2 s. B/N/M trocam a arma, munição infinita, sem tempo.',
-  pocilga: 'PISTOLEIRO · Dois circuitos. Pocilga: só a Pistolinha, o mesmo percurso de sempre. Granja: só a Carabina, seções de cinco placas, corredor pra recarregar, campo longo e curral apertado. Barriguinha na placa cai; civil azul soma 3 s e tira as 3 estrelas. Placa esquecida trava a chegada. Esc fecha o cartaz e R volta pra largada.',
+  pocilga: 'PISTOLEIRO · Dois circuitos. Pocilga: só a Pistolinha, o mesmo percurso de sempre. Granja: só a Carabina, seções de cinco placas, corredor pra recarregar, campo longo e curral apertado. Barriguinha na placa cai; civil azul soma 3 s e tira as 3 estrelas. Placa esquecida trava a chegada. Esc fecha o cartaz e R volta pra largada. T recomeça a corrida a qualquer momento.',
   bomb: `💣 COMO JOGAR · Bomba (protótipo, estilo Valorant)\n🔥 Ataque: leve o Botijão até o site A ou B e segure ${BOMB.KEY_LABEL} por ${BOMB.PLANT} s pra plantar. Ele explode em ${BOMB.FUSE} s.\n🛡️ Defesa: impeça a plantação ou segure ${BOMB.KEY_LABEL} por ${BOMB.DEFUSE} s perto do Botijão pra desarmar.\n🔁 ${BOMB.PREP} s de preparação por rodada (dá pra trocar de arma com 1–9) · renascimento normal · primeiro a ${BOMB.WIN} rodadas · troca de lado depois da ${BOMB.HALF}ª.`,
   comp: `COMPETITIVO · 3 a 5 por time, só em mapa de plantar o botijão.\nA grana compra arma, colete, kit de desarmar, Copo Bomba, fumaça e flashbang na preparação (B). O kit corta o tempo de desarmar o botijão. Matar e ganhar a rodada pagam. Colete e capacete diminuem o dano e não aparecem na skin.\nSem bazuca, lança-milho, ray gun e saco de presentes. 4, 5 e 6 escolhem Copo Bomba, fumaça e flashbang (a rodinha também). Elas ficam na mão direita até soltar o clique. O esquerdo carrega a força. O direito joga na força mínima. Q escolhe o Copo Bomba.\nG joga a arma principal pra frente. X joga o botijão pra frente. Quem morre deixa a arma no chão. F troca pela arma que está perto — passar por cima não troca sozinho. A que está com você continua na rodada seguinte, skin inclusive. Só some a que ficou no chão, sem ninguém.\nAo morrer, aparece quem te derrubou e depois você assiste só os vivos do seu time (clique ou Q/E troca). Rodada de pistola no começo e sempre que troca quem planta. Primeiro a 13. 12 a 12 vai a dois, trocando o lado a cada rodada.`,
   inv: 'Invasão 🎃 · co-op contra 20 waves de Docões zumbis. 2 vidas cada, poderes caem dos zumbis (G usa, X troca) e a Névoa Assombrada fecha o mapa.',

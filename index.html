@@ -19,7 +19,7 @@
 </script>
 <title>Docão Shooter</title>
 <link rel="preload" href="assets/fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=fantasma-local">
+<link rel="stylesheet" href="style.css?v=tecla-t">
 <link rel="stylesheet" href="hud-death.css">
 <link rel="stylesheet" href="gunfight-hud.css">
 <link rel="stylesheet" href="acessorios.css">
@@ -57,6 +57,7 @@
     <div id="pitCodEnemy">INIMIGOS 0/25</div>
     <div id="pitCodCivil">CIVIS 0/5</div>
     <div id="pitCodStars" class="pit-cod-stars"><i class="off">★</i><i class="off">★</i><i class="off">★</i></div>
+    <div id="pitCodHint" class="pit-cod-hint">T recomeça</div>
     <div id="pitGhostHud" class="hidden"></div>
   </div>
   <div id="tl"><div id="lb"></div><div id="netbar" class="hidden"><span id="netRoom"></span> · <span id="netPing">-- ms</span><span id="netStatus"></span></div></div>
@@ -270,7 +271,7 @@
     <p id="botDiffNote" class="diffnote">Ceva: o Docão de sempre. A mira, a reação e o jeito de jogar mudam — a vida não.</p>
     <p id="survNote" class="diffnote hidden">Padrão: o loadout de sempre, sem loja na partida.</p>
     <div id="menuTrain" class="trainnote hidden">Treino: abre sempre no <b>Estande do Docão</b>. Os alvos não atacam e voltam em 2 s · B/N/M trocam a arma na hora · munição infinita · sem tempo.</div>
-    <div id="menuPit" class="trainnote hidden"><div class="pit-maps" id="pitMaps" role="group" aria-label="Mapa do Pistoleiro"><button type="button" data-pit-map="pocilga" class="on">Pocilga</button><button type="button" data-pit-map="granja">Granja</button></div><div id="pitBlurb"><b>Pistoleiro da Pocilga</b> é um circuito comprido: a disparada entra pelos fundos da sala da largada. Só a <b>Pistolinha</b>. Barriguinha de camisa vermelha cai; civil azul soma 3 s. Os alvos já nascem de pé. 3 estrelas até 0:52 sem civil, 2 até 1:06. Na chegada o jogo não pausa: <b>Esc</b> fecha o cartaz e <b>R</b> volta pra largada.</div><div id="pitMenuRank"></div></div>
+    <div id="menuPit" class="trainnote hidden"><div class="pit-maps" id="pitMaps" role="group" aria-label="Mapa do Pistoleiro"><button type="button" data-pit-map="pocilga" class="on">Pocilga</button><button type="button" data-pit-map="granja">Granja</button></div><div id="pitBlurb"><b>Pistoleiro da Pocilga</b> é um circuito comprido: a disparada entra pelos fundos da sala da largada. Só a <b>Pistolinha</b>. Barriguinha de camisa vermelha cai; civil azul soma 3 s. Os alvos já nascem de pé. 3 estrelas até 0:52 sem civil, 2 até 1:06. Na chegada o jogo não pausa: <b>Esc</b> fecha o cartaz e <b>R</b> volta pra largada. <b>T</b> recomeça a qualquer momento.</div><div id="pitMenuRank"></div></div>
     <div id="menuTeam" class="teampick hidden"><div class="label2">Seu time</div><div class="teamrow" id="menuTeamBtns"></div></div>
         <section id="trucoPanel" hidden aria-label="Truco Paulista">
           <img class="truco-cover" src="./assets/menu/docao-truco-capa.jpg" alt="Docão Truco, truco paulista na fazendinha">
@@ -362,6 +363,7 @@
       <b>Controles</b>
       <div>WASD mover · Mouse mirar · Espaço pular · Segurar Shift: agachar · Botão direito: mirar/zoom (com a faca: estocada)</div>
       <div>Exploração: N liga e desliga o noclip. WASD segue a mira, atravessa parede e não cai. Espaço sobe, Ctrl ou C desce, Shift acelera, a rodinha muda a velocidade. Nos outros modos o N não faz nada.</div>
+      <div>Pistoleiro: T recomeça a corrida a qualquer momento. Na chegada, R também volta pra largada.</div>
       <div>Clique atirar · R recarregar · 1 primária / 2 pistola / 3 faca (ou rodinha) · V faca rápida · I inspecionar · B dança (sem atirar até acabar)</div>
       <div>Na morte, na Bomba e entre waves a lista de classes abre na tela cheia. Na pausa, Trocar classe abre a mesma lista. 1–5 escolhe, W/S ou setas andam, U volta pra última, Espaço nasce</div>
       <div>Tampa do Tacho: clique dá a porrada · botão direito investe · no celular, um dedo golpeia e dois dedos investem</div>
@@ -856,7 +858,7 @@
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=fantasma-merge"></script>
+<script type="module" src="main.js?v=tecla-t"></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>
