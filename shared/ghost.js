@@ -7,7 +7,7 @@ import { SPEED } from './rules.js';
 import { PIT as POCILGA } from './pocilga.js';
 import { GRANJA } from './granja.js';
 
-export const GHOST_TOP = 5;
+export const GHOST_TOP = 10;
 export const GHOST_DT = 0.05;
 export const GHOST_HZ = 20;
 export const GHOST_MAX_BYTES = 12288;

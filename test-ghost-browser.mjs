@@ -36,7 +36,7 @@ function memory() {
 }
 const { env } = memory();
 const seeded = await pitGhostSeed(env);
-ok(seeded.status === 200 && seeded.body.rows.length === 5, 'cinco fantasmas de teste no D1');
+ok(seeded.status === 200 && seeded.body.rows.length === 10 && seeded.body.rows.every((r) => r.ghost && r.ghost.ok), 'dez fantasmas de teste no D1');
 const ana = scriptGhost('pocilga', 12, { weapon: 4 });
 ok(rankedRun(scriptRun({ finish: 18.6 })).ranked && rankedRun(scriptRun({ finish: 18.6 })).final === 18.6, '18,6 s continua uma corrida válida da Pocilga');
 
@@ -94,11 +94,18 @@ async function enter() {
   ok(!await page.$('.pit-ghost'), 'o menu não tem mais a caixa Fantasma');
   await page.click('#playBtn');
   await page.waitForFunction(() => window.__docao && window.__docao.state === 'playing' && window.__docao.pit && window.__docao.pit.on);
-  await page.waitForFunction(() => window.__docao.pit.balls && window.__docao.pit.balls.length >= 5, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__docao.pit.balls && window.__docao.pit.balls.length >= 10, null, { timeout: 15000 });
 }
 await enter();
 const balls0 = await page.evaluate(() => window.__docao.pit.balls);
-ok(balls0.length >= 5 && balls0.every((b) => !b.on) && balls0[0].nick === 'AnaQuadro', `quadro com ${balls0.length} bolinhas, nenhuma acesa`);
+ok(balls0.length >= 10 && balls0.every((b) => !b.on) && balls0[0].nick === 'AnaQuadro', `quadro com ${balls0.length} bolinhas, nenhuma acesa`);
+await page.evaluate(() => {
+  const msg = document.getElementById('centermsg'); if (msg) msg.textContent = '';
+  window.__cam = { p: [12.35, 1.72, -16.15], t: [16.02, 1.22, -16.15], fov: 60 };
+});
+await page.waitForTimeout(280);
+await page.screenshot({ path: `${SHOTS}/ghost-placa-dez-1280x800.png` });
+await page.evaluate(() => { window.__cam = null; });
 
 async function shoot(index) {
   const before = await page.evaluate(() => window.__docao.player.mag[window.__docao.player.weapon]);
@@ -130,6 +137,13 @@ async function shoot(index) {
 
 const first = await shoot(0);
 ok(first.mag === first.before && !first.started && first.events === 0 && first.balls.filter((b) => b.on).length === 1 && first.balls[0].on && /AnaQuadro/.test(first.hud) && /ativo/.test(first.hud), `primeira bolinha acende e o relógio não sai (${first.hud})`);
+await page.evaluate(() => {
+  const msg = document.getElementById('centermsg'); if (msg) msg.textContent = '';
+  window.__cam = { p: [12.35, 1.72, -16.15], t: [16.02, 1.22, -16.15], fov: 60 };
+});
+await page.waitForTimeout(250);
+await page.screenshot({ path: `${SHOTS}/ghost-placa-ativa-1280x800.png` });
+await page.evaluate(() => { window.__cam = null; });
 const second = await shoot(1);
 ok(second.mag === second.before && !second.started && second.events === 0 && second.balls.filter((b) => b.on).map((b) => b.nick).join() === 'BetoQuadro', 'atirar em outra troca o fantasma');
 const off = await shoot(1);
@@ -289,17 +303,17 @@ await page.click('#playBtn');
 await page.waitForFunction(() => window.__docao && window.__docao.pit && window.__docao.pit.balls && window.__docao.pit.balls.some((b) => b.kind === 'pb'), null, { timeout: 20000 });
 const listed = await page.evaluate(() => window.__docao.pit.balls.map((b) => ({ kind: b.kind, nick: b.nick, best: b.best, place: b.place, on: b.on })));
 const pbBall = listed.filter((b) => b.kind === 'pb');
-ok(listed.length === 6 && pbBall.length === 1 && pbBall[0].place === 6 && pbBall[0].best > 20 && /\(local\)/.test(pbBall[0].nick), `corrida lenta entra depois do 5º, com bolinha (${JSON.stringify(listed)})`);
+ok(listed.filter((b) => b.kind === 'rank').length === 10 && pbBall.length === 1 && pbBall[0].place === 6 && pbBall[0].best > 20 && /você/.test(pbBall[0].nick), `o tempo local entra na posição e não tira ninguém do top 10 (${JSON.stringify(listed)})`);
 const localIdx = await page.evaluate(() => window.__docao.pit.balls.findIndex((b) => b.kind === 'pb'));
 const localShot = await shoot(localIdx);
-ok(!localShot.started && localShot.events === 0 && localShot.mag === localShot.before && localShot.balls.filter((b) => b.on).length === 1 && localShot.balls[localIdx].on && /local/.test(localShot.hud) && /ativo/.test(localShot.hud), `a bolinha local liga o fantasma (${localShot.hud})`);
+ok(!localShot.started && localShot.events === 0 && localShot.mag === localShot.before && localShot.balls.filter((b) => b.on).length === 1 && localShot.balls[localIdx].on && /você/.test(localShot.hud) && /ativo/.test(localShot.hud), `a bolinha local liga o fantasma (${localShot.hud})`);
 await page.setViewportSize({ width: 1280, height: 800 });
 await page.evaluate(() => {
   const msg = document.getElementById('centermsg'); if (msg) msg.textContent = '';
-  window.__cam = { p: [14.15, 1.62, -18.55], t: [15.95, 1.32, -16.05], fov: 52 };
+  window.__cam = { p: [12.35, 1.72, -16.15], t: [16.02, 1.22, -16.15], fov: 60 };
 });
 await page.waitForTimeout(250);
-await page.screenshot({ path: `${SHOTS}/ghost-local-quadro-1280x800.png` });
+await page.screenshot({ path: `${SHOTS}/ghost-placa-voce-1280x800.png` });
 await page.evaluate(() => {
   const msg = document.getElementById('centermsg'); if (msg) msg.textContent = '';
   window.__cam = { p: [14.55, 1.38, -16.15], t: [16.02, 1.2, -16.15], fov: 38 };

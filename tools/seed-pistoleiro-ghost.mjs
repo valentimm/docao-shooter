@@ -1,4 +1,4 @@
-// Semeia cinco fantasmas de teste na Pocilga do D1 local.
+// Semeia dez fantasmas de teste na Pocilga do D1 local, um por jogador.
 // Não faz nada em produção: a rota só existe com ALLOW_TEST=1.
 //
 //   cd server && npx wrangler dev --var ALLOW_TEST:1

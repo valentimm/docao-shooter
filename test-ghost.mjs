@@ -121,7 +121,8 @@ const ahead = liveDelta(stamped, projectPath(path, stamped[140].x, stamped[140].
 ok(ahead < -0.5, `na frente dá delta negativo (${ahead && ahead.toFixed(2)})`);
 ok(formatDelta(0.41) === '+0.4' && formatDelta(-0.16) === '-0.2' && formatGhostTime(18.6) === '18.600', 'texto do HUD');
 ok(shouldUpload(18.6, null) && shouldUpload(18.6, 20) && !shouldUpload(21, 18.6), 'sobe gravação só se empata ou bate o #1 conhecido');
-ok(GHOST_TOP === 5 && shouldUploadTop(30, [{ best: 20 }, { best: 22 }, { best: 24 }, { best: 28 }, { best: 40 }], null) && !shouldUploadTop(30, [{ best: 20 }, { best: 22 }, { best: 24 }, { best: 28 }, { best: 40 }], 18), 'gravação entra no top 5 e só se supera o próprio melhor');
+const dezTempos = [20, 22, 24, 26, 28, 30, 32, 34, 36, 40].map((best) => ({ best }));
+ok(GHOST_TOP === 10 && shouldUploadTop(38, dezTempos, null) && !shouldUploadTop(42, dezTempos, null) && !shouldUploadTop(30, dezTempos, 18), 'gravação entra no top 10 e só se supera o próprio melhor');
 
 const b64 = bytesToBase64(legalBytes);
 ok(b64.length > legalBytes.length && base64ToBytes(b64).length === legalBytes.length, `base64 ${b64.length} B para ${legalBytes.length} B`);
@@ -196,7 +197,13 @@ const blocked = await pitGhostSeed(env);
 ok(blocked.status === 404, 'sem ALLOW_TEST a semeadura não existe');
 env.ALLOW_TEST = '1';
 const seeded = await pitGhostSeed(env);
-ok(seeded.status === 200 && seeded.body.rows.length === 5 && seeded.body.rows.every((r) => r.ghost && r.ghost.ok), 'ALLOW_TEST semeia cinco fantasmas de teste');
+ok(seeded.status === 200 && seeded.body.rows.length === 10, 'ALLOW_TEST semeia dez jogadores de teste');
+const anaMs = ghostOf('AnaQuadro', 'pocilga').best_ms;
+const anaPior = await pitSave(env, idOf('AnaQuadro'), pitScript({ finish: 40 }), 'pocilga', ghost40);
+const anaCount = db.prepare('SELECT COUNT(*) AS c FROM pocilga_ghosts g JOIN accounts a ON a.id = g.account_id WHERE a.nick = ? AND g.map = ?').get('AnaQuadro', 'pocilga').c;
+ok(anaPior.status === 200 && anaPior.body.ghost && anaPior.body.ghost.reason === 'recorde' && ghostOf('AnaQuadro', 'pocilga').best_ms === anaMs && anaCount === 1, 'o mesmo jogador fica com um só fantasma, o melhor');
+const dez = await pitRank(env, null, 10, 'pocilga');
+ok(dez.rows.length === 10 && new Set(dez.rows.map((r) => r.nick)).size === 10 && dez.rows.every((r) => r.ghostId) && !JSON.stringify(dez).includes(ghost40.slice(0, 24)), 'o ranking lista dez jogadores com id e sem os bytes');
 
 console.log(fails.length ? `FALHAS ${fails.length}` : 'ghost ok');
 if (fails.length) process.exit(1);

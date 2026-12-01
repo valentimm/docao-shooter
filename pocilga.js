@@ -36,7 +36,7 @@ import {
   GHOST_DT, GHOST_TOP, GHOST_MAX_BYTES, coursePath, decodeGhost, encodeGhost, sampleAt, stampArcs,
   liveDelta, projectPath, validateSamples, shouldUploadTop, formatDelta, formatGhostTime,
   bytesToBase64, base64ToBytes,
-} from './shared/ghost.js?v=fantasma-silhueta';
+} from './shared/ghost.js?v=fantasma-placa10';
 
 const LOCAL_KEY = 'docao.pocilga.best';
 const LINES = [
@@ -1089,30 +1089,35 @@ function localLabel() {
   if (!n || n.toLowerCase() === 'você' || n.toLowerCase() === 'voce') return 'Você';
   return n;
 }
+function localBoardNick() {
+  const label = localLabel();
+  return label === 'Você' ? 'Você' : `${label} · você`;
+}
 function sameNick(a, b) {
   return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 }
+const FACE_W = 1.42, FACE_H = 2.72, CANVAS_W = 1280, CANVAS_H = 2480;
 function mergeBoard(rows, pb) {
   const server = (Array.isArray(rows) ? rows : []).filter((r) => r && r.best >= 0);
   const top = server.slice(0, GHOST_TOP).map((r) => ({ ...r, local: false }));
   const label = localLabel();
   const logged = !!(getToken() && getAccount() && !getAccount().dev);
   const duplicated = logged && top.some((r) => sameNick(r.nick, label) || sameNick(r.nick, localNick()));
-  let lines = top;
+  const lines = top.slice();
   if (pb && pb.best >= 0 && typeof pb.ghost === 'string' && !duplicated) {
     const place = 1 + server.filter((r) => r.best < pb.best - 1e-9).length;
-    const local = { place, nick: `${label} (local)`, best: pb.best, local: true, kind: 'pb', ghostId: null };
-    if (place <= GHOST_TOP) {
-      lines = top.slice();
-      lines.splice(Math.min(place - 1, lines.length), 0, local);
-      lines = lines.slice(0, GHOST_TOP);
-    } else lines = top.concat([local]);
+    const local = { place, nick: localBoardNick(), best: pb.best, local: true, kind: 'pb', ghostId: null };
+    const at = Math.min(Math.max(place - 1, 0), lines.length);
+    lines.splice(at, 0, local);
   }
-  const step = lines.length > GHOST_TOP ? 145 : 165;
+  const n = Math.max(lines.length, 1);
+  const topY = 620;
+  const botY = CANVAS_H - 150;
+  const step = n <= 1 ? 0 : (botY - topY) / Math.max(n - 1, 1);
   return lines.map((r, i) => ({
     ...r,
-    place: r.local && r.place > GHOST_TOP ? r.place : i + 1,
-    y: 220 + i * step,
+    place: i + 1,
+    y: topY + i * step,
   }));
 }
 function paintBoard(rows, pb, note) {
@@ -1128,8 +1133,26 @@ function paintBoard(rows, pb, note) {
   c.font = '800 72px Fredoka, sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText('RANKING', w / 2, 100);
-  c.font = '700 44px Fredoka, sans-serif';
+  c.font = '800 52px Fredoka, sans-serif';
+  c.fillText('RANKING', w / 2, 150);
+  c.font = '800 78px Fredoka, sans-serif';
+  c.fillText('ATIRE NA BOLINHA', w / 2, 260);
+  c.fillText('PRA LIGAR O FANTASMA', w / 2, 360);
+  c.font = '700 40px Fredoka, sans-serif';
+  c.fillText('Atire na bolinha acesa de novo pra desligar.', w / 2, 450);
+  c.beginPath();
+  c.arc(w / 2 - 270, 540, 22, 0, Math.PI * 2);
+  c.fill();
+  c.font = '700 36px Fredoka, sans-serif';
+  c.textAlign = 'left';
+  c.fillText('ligado', w / 2 - 236, 540);
+  c.beginPath();
+  c.arc(w / 2 + 30, 540, 20, 0, Math.PI * 2);
+  c.lineWidth = 7;
+  c.stroke();
+  c.fillText('desligado', w / 2 + 62, 540);
+  c.textAlign = 'center';
+  c.font = '700 40px Fredoka, sans-serif';
   c.textAlign = 'left';
   const lines = mergeBoard(rows, pb);
   if (!lines.length) {
@@ -1139,9 +1162,9 @@ function paintBoard(rows, pb, note) {
   } else {
     lines.forEach((r) => {
       c.fillStyle = r.local ? '#6a3a18' : '#3a2416';
-      c.fillText(`${r.place}. ${r.nick}`, 48, r.y);
+      c.fillText(`${r.place}. ${r.nick}`, 56, r.y);
       c.textAlign = 'right';
-      c.fillText(formatRankClock(r.best), w - 210, r.y);
+      c.fillText(formatRankClock(r.best), w - 230, r.y);
       c.textAlign = 'left';
     });
   }
@@ -1154,12 +1177,13 @@ function paintBoard(rows, pb, note) {
   board.tex.needsUpdate = true;
 }
 function rowLocalY(canvasY) {
-  return 1.76 / 2 - (canvasY / 1280) * 1.76;
+  return FACE_H / 2 - (canvasY / CANVAS_H) * FACE_H;
 }
 function setBallOn(ball, on) {
   ball.on = !!on;
-  ball.mesh.material.color.set(on ? 0xf2c14d : 0x6a5438);
-  ball.glow.visible = !!on;
+  if (ball.fill) ball.fill.visible = !!on;
+  if (ball.ring) ball.ring.visible = !on;
+  if (ball.glow) ball.glow.visible = !!on;
 }
 function rememberPick(map, pick) {
   writePick(map, pick);
@@ -1193,7 +1217,7 @@ function resolvePick(rows, pb, mine) {
   const pick = readPick(map);
   const ranked = rows.filter((r) => r.ghostId);
   if (pick && pick.kind === 'pb' && pb) {
-    rememberPick(map, { kind: 'pb', nick: `${localLabel()} (local)`, best: pb.best });
+    rememberPick(map, { kind: 'pb', nick: localBoardNick(), best: pb.best });
     mountGhost(pb, mine);
     return;
   }
@@ -1211,7 +1235,7 @@ function resolvePick(rows, pb, mine) {
 }
 function layoutBalls(rows, pb) {
   if (!board) return;
-  for (const b of board.balls) board.group.remove(b.mesh, b.glow);
+  for (const b of board.balls) board.group.remove(b.fill, b.ring, b.glow);
   board.balls = [];
   const lines = [];
   mergeBoard(rows, pb).forEach((r) => {
@@ -1220,51 +1244,58 @@ function layoutBalls(rows, pb) {
   });
   const pick = readPick(PIT.map);
   lines.forEach((line) => {
-    const spot = { x: 0.46, y: line.y, z: 0.1 };
-    const mesh = new THREE.Mesh(
+    const spot = { x: 0.58, y: line.y, z: 0.1 };
+    const fill = new THREE.Mesh(
       new THREE.SphereGeometry(BALL_R, 16, 12),
-      new THREE.MeshBasicMaterial({ color: 0x6a5438 }),
+      new THREE.MeshBasicMaterial({ color: 0xf2c14d }),
     );
-    mesh.position.set(spot.x, spot.y, spot.z);
-    mesh.raycast = () => {};
+    fill.position.set(spot.x, spot.y, spot.z);
+    fill.raycast = () => {};
+    fill.visible = false;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(BALL_R * 0.82, 0.012, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0x3a2416 }),
+    );
+    ring.position.copy(fill.position);
+    ring.raycast = () => {};
     const glow = new THREE.Mesh(
-      new THREE.SphereGeometry(BALL_R * 1.45, 12, 8),
+      new THREE.SphereGeometry(BALL_R * 1.35, 12, 8),
       new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, depthWrite: false }),
     );
-    glow.position.copy(mesh.position);
+    glow.position.copy(fill.position);
     glow.visible = false;
     glow.raycast = () => {};
-    board.group.add(mesh, glow);
+    board.group.add(fill, ring, glow);
     const on = (pick && pick.kind === line.kind && (line.kind === 'pb' || pick.id === line.id));
-    const ball = { ...line, mesh, glow, on: false };
+    const ball = { ...line, fill, ring, mesh: fill, glow, on: false };
     board.balls.push(ball);
     setBallOn(ball, on);
   });
   board.group.updateMatrixWorld(true);
   const tmp = new THREE.Vector3();
   for (const b of board.balls) {
-    b.mesh.getWorldPosition(tmp);
+    b.fill.getWorldPosition(tmp);
     b.x = tmp.x; b.y = tmp.y; b.z = tmp.z;
   }
 }
 function mountBoard() {
   if (!BOARD_MAPS.has(PIT.map) || !root) return;
   const canvas = document.createElement('canvas');
-  canvas.width = 1024; canvas.height = 1280;
+  canvas.width = CANVAS_W; canvas.height = CANVAS_H;
   const tex = new THREE.CanvasTexture(canvas);
   if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   const group = new THREE.Group();
   group.name = 'quadro-ranking';
-  group.position.set(16.02, 1.38, -16.15);
+  group.position.set(16.02, 1.36, -16.15);
   group.rotation.y = -Math.PI / 2;
   const wood = new THREE.Mesh(
-    new THREE.BoxGeometry(1.28, 1.96, 0.06),
+    new THREE.BoxGeometry(FACE_W + 0.14, FACE_H + 0.14, 0.06),
     new THREE.MeshLambertMaterial({ color: 0x6a3a18 }),
   );
   wood.raycast = () => {};
   const face = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.12, 1.76),
+    new THREE.PlaneGeometry(FACE_W, FACE_H),
     new THREE.MeshBasicMaterial({ map: tex }),
   );
   face.position.z = 0.034;
@@ -1307,7 +1338,7 @@ export function pitBallShot(ox, oy, oz, dx, dy, dz) {
     const pb = readLocalGhost(map);
     if (!pb) return true;
     for (const b of board.balls) setBallOn(b, b === best);
-    rememberPick(map, { kind: 'pb', nick: best.nick || `${localLabel()} (local)`, best: pb.best });
+    rememberPick(map, { kind: 'pb', nick: best.nick || localBoardNick(), best: pb.best });
     mountGhost(pb, mine);
   } else {
     for (const b of board.balls) setBallOn(b, b === best);
@@ -1321,7 +1352,8 @@ function tickBalls() {
   if (!board) return;
   for (const b of board.balls) {
     const k = b.on ? 1 + Math.sin(lineAt * 5) * 0.08 : 1;
-    b.mesh.scale.setScalar(k);
+    b.fill.scale.setScalar(k);
+    b.ring.scale.setScalar(k);
     b.glow.scale.setScalar(k);
   }
 }

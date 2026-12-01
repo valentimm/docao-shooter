@@ -149,9 +149,14 @@ const SEED_ROWS = [
   ['CaioQuadro', 16],
   ['DudaQuadro', 18],
   ['LiaQuadro', 20],
+  ['EvaQuadro', 21],
+  ['GilQuadro', 22],
+  ['IvoQuadro', 23],
+  ['LeoQuadro', 24],
+  ['NiaQuadro', 26],
 ];
 
-// Só com ALLOW_TEST=1. Cria cinco tempos de teste com gravação válida na Pocilga.
+// Só com ALLOW_TEST=1. Cria dez tempos de teste, um por jogador, com gravação válida na Pocilga.
 export async function pitGhostSeed(env) {
   if (!env || env.ALLOW_TEST !== '1') return { status: 404, body: { error: 'não achei' } };
   const made = [];
