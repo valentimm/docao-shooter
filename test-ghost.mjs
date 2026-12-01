@@ -7,10 +7,10 @@ import { scriptRun as granjaScript, rankedRun as granjaRanked } from './shared/g
 import {
   GHOST_MAX_BYTES, GHOST_OPACITY, GHOST_TINT, MAP_BOUNDS,
   encodeGhost, decodeGhost, packSamples, scriptGhost, validateSamples, validateGhost,
-  shouldUpload, sampleAt, stampArcs, liveDelta, formatDelta, formatGhostTime, coursePath,
-  bytesToBase64, base64ToBytes, projectPath,
+  shouldUpload, shouldUploadTop, sampleAt, stampArcs, liveDelta, formatDelta, formatGhostTime, coursePath,
+  bytesToBase64, base64ToBytes, projectPath, GHOST_TOP,
 } from './shared/ghost.js';
-import { pitGhost, pitRank, pitSave } from './server/src/pocilga.js';
+import { pitGhost, pitGhostSeed, pitRank, pitSave } from './server/src/pocilga.js';
 import { handleAccountRoute, sha256hex } from './server/src/auth.js';
 
 const fails = [];
@@ -39,7 +39,7 @@ function memory() {
 }
 
 const mig = read('./server/migrations/0016_pocilga_ghost.sql');
-ok(/CREATE TABLE IF NOT EXISTS pocilga_ghosts/.test(mig) && /ghost TEXT NOT NULL/.test(mig), 'migração 0016 cria a gravação do #1');
+ok(/CREATE TABLE IF NOT EXISTS pocilga_ghosts/.test(mig) && /PRIMARY KEY \(map, account_id\)/.test(mig) && /ghost TEXT NOT NULL/.test(mig), 'migração 0016 guarda uma gravação por jogador');
 ok(!/\b(DROP|TRUNCATE|DELETE FROM)\b/i.test(mig.replace(/--.*$/gm, '')), '0016 não apaga tempo nem conta');
 
 const { db, env, migs } = memory();
@@ -121,6 +121,7 @@ const ahead = liveDelta(stamped, projectPath(path, stamped[140].x, stamped[140].
 ok(ahead < -0.5, `na frente dá delta negativo (${ahead && ahead.toFixed(2)})`);
 ok(formatDelta(0.41) === '+0.4' && formatDelta(-0.16) === '-0.2' && formatGhostTime(18.6) === '18.600', 'texto do HUD');
 ok(shouldUpload(18.6, null) && shouldUpload(18.6, 20) && !shouldUpload(21, 18.6), 'sobe gravação só se empata ou bate o #1 conhecido');
+ok(GHOST_TOP === 5 && shouldUploadTop(30, [{ best: 20 }, { best: 22 }, { best: 24 }, { best: 28 }, { best: 40 }], null) && !shouldUploadTop(30, [{ best: 20 }, { best: 22 }, { best: 24 }, { best: 28 }, { best: 40 }], 18), 'gravação entra no top 5 e só se supera o próprio melhor');
 
 const b64 = bytesToBase64(legalBytes);
 ok(b64.length > legalBytes.length && base64ToBytes(b64).length === legalBytes.length, `base64 ${b64.length} B para ${legalBytes.length} B`);
@@ -129,46 +130,49 @@ console.log('MEDIDA d1 base64', b64.length, 'binario', legalBytes.length);
 db.prepare('INSERT INTO accounts (nick, nick_key, pass_hash, created_at) VALUES (?, ?, ?, ?)').run('Joao', 'joao', 'x', 1);
 db.prepare('INSERT INTO accounts (nick, nick_key, pass_hash, created_at) VALUES (?, ?, ?, ?)').run('Paulo', 'paulo', 'x', 1);
 const idOf = (nick) => db.prepare('SELECT id FROM accounts WHERE nick = ?').get(nick).id;
-const ghostRow = (map) => db.prepare('SELECT account_id, best_ms, length(ghost) AS n, bytes FROM pocilga_ghosts WHERE map = ?').get(map);
+const ghostOf = (nick, map) => db.prepare('SELECT g.account_id, g.best_ms, length(g.ghost) AS n, g.bytes FROM pocilga_ghosts g JOIN accounts a ON a.id = g.account_id WHERE a.nick = ? AND g.map = ?').get(nick, map);
 
 const run40 = pitScript({ finish: 40 });
 const raw40 = pitRanked(run40).raw;
 const ghost40 = bytesToBase64(await encodeGhost(scriptGhost('pocilga', raw40, { weapon: 4 })));
 const first = await pitSave(env, idOf('Joao'), run40, 'pocilga', ghost40);
 ok(first.status === 200 && first.body.saved && first.body.ghost && first.body.ghost.ok, `recorde novo guarda a gravação (${first.body.ghost && first.body.ghost.bytes} B)`);
-ok(ghostRow('pocilga') && ghostRow('pocilga').bytes === first.body.ghost.bytes, 'a linha do D1 fica com o #1');
+ok(ghostOf('Joao', 'pocilga') && ghostOf('Joao', 'pocilga').bytes === first.body.ghost.bytes, 'a linha do D1 fica com o #1');
 console.log('MEDIDA d1 escrita base64', ghost40.length, 'binario', first.body.ghost.bytes);
 
-const worseGhost = bytesToBase64(await encodeGhost(scriptGhost('pocilga', 55, { weapon: 4 })));
-const worse = await pitSave(env, idOf('Paulo'), pitScript({ finish: 55 }), 'pocilga', worseGhost);
-ok(worse.status === 200 && worse.body.ghost && worse.body.ghost.reason === 'recorde' && ghostRow('pocilga').account_id === idOf('Joao') && ghostRow('pocilga').n === ghost40.length, 'corrida pior não substitui o fantasma');
+const pauloRaw = pitRanked(pitScript({ finish: 55 })).raw;
+const pauloFirst = bytesToBase64(await encodeGhost(scriptGhost('pocilga', pauloRaw, { weapon: 4 })));
+const pauloIn = await pitSave(env, idOf('Paulo'), pitScript({ finish: 55 }), 'pocilga', pauloFirst);
+ok(pauloIn.status === 200 && pauloIn.body.ghost && pauloIn.body.ghost.ok && ghostOf('Paulo', 'pocilga') && ghostOf('Joao', 'pocilga').n === ghost40.length, 'o segundo do top também guarda a própria gravação');
+const worse = await pitSave(env, idOf('Paulo'), pitScript({ finish: 70 }), 'pocilga', pauloFirst);
+ok(worse.status === 200 && worse.body.ghost && worse.body.ghost.reason === 'recorde' && ghostOf('Paulo', 'pocilga').best_ms === 55000, 'corrida pior não substitui o próprio fantasma');
 
 const board = await pitRank(env, idOf('Joao'), 10, 'pocilga');
-ok(!('ghost' in board) && !JSON.stringify(board).includes(ghost40.slice(0, 40)), 'o ranking não traz a gravação');
+ok(!('ghost' in board) && board.rows[0].ghostId && !JSON.stringify(board).includes(ghost40.slice(0, 32)), 'o ranking traz o id e não os bytes');
 console.log('MEDIDA d1 leitura ranking json', JSON.stringify(board).length);
 
-const served = await pitGhost(env, 'pocilga');
-ok(served.nick === 'Joao' && served.ghost === ghost40 && served.bytes === first.body.ghost.bytes, 'o fantasma só sai quando pedido');
+const served = await pitGhost(env, 'pocilga', board.rows.find((r) => r.nick === 'Joao').ghostId);
+ok(served.nick === 'Joao' && served.ghost === ghost40 && served.bytes === first.body.ghost.bytes, 'o fantasma só sai quando o id é pedido');
 console.log('MEDIDA d1 leitura fantasma base64', served.ghost.length, 'json', JSON.stringify(served).length);
 
 const fast = await pitSave(env, idOf('Paulo'), pitScript({ finish: 1 }), 'pocilga', ghost40);
-ok(fast.status === 422 && ghostRow('pocilga').n === ghost40.length, 'tempo abaixo do piso não mexe no fantasma');
+ok(fast.status === 422 && ghostOf('Joao', 'pocilga').n === ghost40.length, 'tempo abaixo do piso não mexe no fantasma');
 
 const jumpedB64 = bytesToBase64(await encodeGhost(jumped));
 const cheat = await pitSave(env, idOf('Paulo'), pitScript({ finish: 30 }), 'pocilga', jumpedB64);
-ok(cheat.status === 200 && cheat.body.saved && cheat.body.ghost && !cheat.body.ghost.ok && db.prepare('SELECT best_ms FROM pocilga_times t JOIN accounts a ON a.id = t.account_id WHERE a.nick = ? AND t.map = ?').get('Paulo', 'pocilga').best_ms === 30000, `gravação inválida não derruba o tempo (${cheat.body.ghost && cheat.body.ghost.reason})`);
-ok(!ghostRow('pocilga'), 'o #1 novo sem gravação válida tira o fantasma velho');
+ok(cheat.status === 200 && cheat.body.saved && cheat.body.ghost && !cheat.body.ghost.ok && db.prepare('SELECT best_ms FROM pocilga_times t JOIN accounts a ON a.id = t.account_id WHERE a.nick = ? AND t.map = ?').get('Paulo', 'pocilga').best_ms === 30000 && !ghostOf('Paulo', 'pocilga') && ghostOf('Joao', 'pocilga'), `gravação inválida não derruba o tempo nem o fantasma dos outros (${cheat.body.ghost && cheat.body.ghost.reason})`);
 
 const events28 = pitScript({ finish: 22 });
 const raw28 = pitRanked(events28).raw;
 const good30 = bytesToBase64(await encodeGhost(scriptGhost('pocilga', raw28, { weapon: 4 })));
 const again = await pitSave(env, idOf('Joao'), events28, 'pocilga', good30);
-ok(again.status === 200 && again.body.ghost && again.body.ghost.ok && ghostRow('pocilga').account_id === idOf('Joao'), 'quem retoma o recorde grava o fantasma de novo');
+ok(again.status === 200 && again.body.ghost && again.body.ghost.ok && ghostOf('Joao', 'pocilga').account_id === idOf('Joao'), 'quem melhora o próprio tempo troca só a própria gravação');
 
 const gRaw = granjaRanked(granjaScript({ finish: 48 })).raw;
 const gB64 = bytesToBase64(await encodeGhost(scriptGhost('granja', gRaw, { weapon: 6 })));
 const farm = await pitSave(env, idOf('Paulo'), granjaScript({ finish: 48 }), 'granja', gB64);
-ok(farm.status === 200 && farm.body.ghost && farm.body.ghost.ok && (await pitGhost(env, 'granja')).nick === 'Paulo' && (await pitGhost(env, 'pocilga')).nick === 'Joao', 'cada mapa tem o próprio fantasma');
+const farmBoard = await pitRank(env, idOf('Paulo'), 5, 'granja');
+ok(farm.status === 200 && farm.body.ghost && farm.body.ghost.ok && farmBoard.rows[0].ghostId && (await pitGhost(env, 'granja', farmBoard.rows[0].ghostId)).nick === 'Paulo' && ghostOf('Joao', 'pocilga'), 'cada mapa tem os próprios fantasmas');
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
 const token = 'ghosttoken00000000000000000001';
@@ -179,15 +183,20 @@ const posted = await handleAccountRoute(new Request('http://local/api/pocilga/ru
   body: JSON.stringify({ events: granjaScript({ finish: 44 }), map: 'granja', ghost: bytesToBase64(await encodeGhost(scriptGhost('granja', granjaRanked(granjaScript({ finish: 44 })).raw, { weapon: 6 }))) }),
 }), env, new URL('http://local/api/pocilga/run'), json);
 const postedBody = await posted.json();
-ok(posted.status === 200 && postedBody.ghost && postedBody.ghost.ok && (await pitGhost(env, 'granja')).best < 48, 'o POST do recorde novo troca a gravação');
+ok(posted.status === 200 && postedBody.ghost && postedBody.ghost.ok, 'o POST do recorde novo troca a gravação');
 const listed = await handleAccountRoute(new Request('http://local/api/pocilga/rank?map=granja'), env, new URL('http://local/api/pocilga/rank?map=granja'), json);
 const listedBody = await listed.json();
-ok(listed.status === 200 && !('ghost' in listedBody) && !JSON.stringify(listedBody).includes('ghost'), 'GET do ranking não entrega o fantasma');
-const got = await handleAccountRoute(new Request('http://local/api/pocilga/ghost?map=granja'), env, new URL('http://local/api/pocilga/ghost?map=granja'), json);
+ok(listed.status === 200 && listedBody.rows[0].ghostId && !JSON.stringify(listedBody).includes(gB64.slice(0, 24)), 'GET do ranking devolve o id e não os bytes');
+const got = await handleAccountRoute(new Request(`http://local/api/pocilga/ghost?map=granja&id=${encodeURIComponent(listedBody.rows[0].ghostId)}`), env, new URL(`http://local/api/pocilga/ghost?map=granja&id=${listedBody.rows[0].ghostId}`), json);
 const gotBody = await got.json();
-ok(got.status === 200 && gotBody.nick === 'Paulo' && typeof gotBody.ghost === 'string' && gotBody.ghost.length > 100, 'GET do fantasma entrega a gravação');
-const empty = await pitGhost(env, 'pocilga');
-ok(empty.nick === 'Joao' && typeof empty.ghost === 'string', 'a Pocilga continua com o fantasma do João');
+ok(got.status === 200 && gotBody.nick === 'Paulo' && typeof gotBody.ghost === 'string' && gotBody.ghost.length > 100, 'GET do fantasma entrega uma gravação por id');
+const missing = await handleAccountRoute(new Request('http://local/api/pocilga/ghost?map=pocilga'), env, new URL('http://local/api/pocilga/ghost?map=pocilga'), json);
+ok(missing.status === 400, 'sem id o fantasma não é servido');
+const blocked = await pitGhostSeed(env);
+ok(blocked.status === 404, 'sem ALLOW_TEST a semeadura não existe');
+env.ALLOW_TEST = '1';
+const seeded = await pitGhostSeed(env);
+ok(seeded.status === 200 && seeded.body.rows.length === 5 && seeded.body.rows.every((r) => r.ghost && r.ghost.ok), 'ALLOW_TEST semeia cinco fantasmas de teste');
 
 console.log(fails.length ? `FALHAS ${fails.length}` : 'ghost ok');
 if (fails.length) process.exit(1);

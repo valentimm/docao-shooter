@@ -7,6 +7,7 @@ import { SPEED } from './rules.js';
 import { PIT as POCILGA } from './pocilga.js';
 import { GRANJA } from './granja.js';
 
+export const GHOST_TOP = 5;
 export const GHOST_DT = 0.05;
 export const GHOST_HZ = 20;
 export const GHOST_MAX_BYTES = 12288;
@@ -278,6 +279,16 @@ export function shouldUpload(final, leaderBest) {
   if (!(final >= 0) || !Number.isFinite(final)) return false;
   if (leaderBest == null) return true;
   return final <= leaderBest + 1e-6;
+}
+
+// Manda a gravação se o tempo entra no top guardado e supera o melhor da própria conta.
+export function shouldUploadTop(final, rows, ownBest, top = GHOST_TOP) {
+  if (!(final >= 0) || !Number.isFinite(final)) return false;
+  if (ownBest != null && !(final < ownBest - 1e-9)) return false;
+  const list = Array.isArray(rows) ? rows.slice(0, top) : [];
+  if (list.length < top) return true;
+  const worst = list[list.length - 1] && list[list.length - 1].best;
+  return !(worst >= 0) || final <= worst + 1e-6;
 }
 
 export function projectPath(path, x, z, hint = null) {

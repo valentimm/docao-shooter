@@ -175,9 +175,11 @@ export async function loadPitRank(limit = 10, map) {
   const r = await api(`/api/pocilga/rank?limit=${n}${q}`, { auth: !!token });
   return r.ok ? r.data : null;
 }
-export async function loadPitGhost(map) {
-  const q = map ? `?map=${encodeURIComponent(map)}` : '';
-  const r = await api(`/api/pocilga/ghost${q}`);
+export async function loadPitGhost(map, id) {
+  const q = new URLSearchParams();
+  if (map) q.set('map', map);
+  if (id) q.set('id', id);
+  const r = await api(`/api/pocilga/ghost?${q}`);
   return r.ok ? r.data : null;
 }
 export async function submitPit(events, map, ghost) {

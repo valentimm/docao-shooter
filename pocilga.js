@@ -29,14 +29,14 @@ const fillPops = (...a) => courseMod.fillPops(...a);
 const zombiesAwake = (...a) => courseMod.zombiesAwake(...a);
 const bonusLine = (zone) => (courseMod === granjaMod ? granjaBonus.bonusLine(zone) : pitBonusLine(zone));
 const BOARD = new Proxy(pitMod.BOARD, { get: (_t, k) => courseMod.BOARD[k] });
-import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js';
+import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=fantasma-quadro';
 import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote } from './pocilga-rank.js';
-import { createGhost, poseGhost, disposeGhost } from './ghost-view.js';
+import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-quadro';
 import {
-  GHOST_DT, GHOST_MAX_BYTES, coursePath, decodeGhost, encodeGhost, sampleAt, stampArcs,
-  liveDelta, projectPath, validateSamples, shouldUpload, formatDelta, formatGhostTime,
+  GHOST_DT, GHOST_TOP, GHOST_MAX_BYTES, coursePath, decodeGhost, encodeGhost, sampleAt, stampArcs,
+  liveDelta, projectPath, validateSamples, shouldUploadTop, formatDelta, formatGhostTime,
   bytesToBase64, base64ToBytes,
-} from './shared/ghost.js';
+} from './shared/ghost.js?v=fantasma-quadro';
 
 const LOCAL_KEY = 'docao.pocilga.best';
 const LINES = [
@@ -52,7 +52,7 @@ const ease = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 -
 let deps = null, root = null, boards = [], zeds = [], run = null, coach = null, natal = null, bits = null, arrival = null;
 let bannerUntil = 0, bannerText = '', warned = false, gen = 0, lineAt = 0;
 let shout = '', shoutUntil = 0;
-let ghost = null, leaderBest = null, leaderNick = '', ghostCache = null;
+let ghost = null;
 
 function $(id) { return document.getElementById(id); }
 function bestKey() { return PIT.localKey || LOCAL_KEY; }
@@ -67,16 +67,30 @@ function writeBest(result) {
   try { localStorage.setItem(bestKey(), JSON.stringify(row)); } catch (e) { /* sem storage */ }
   return row;
 }
-const ghostChoiceKey = (map) => `docao.ghost.choice.${map || 'pocilga'}`;
 const ghostPbKey = (map) => `docao.ghost.pb.${map || 'pocilga'}`;
-function readChoice(map) {
+const ghostPickKey = (map) => `docao.ghost.pick.${map || 'pocilga'}`;
+const ghostBinKey = (map, id) => `docao.ghost.bin.${map}.${id}`;
+const ghostMem = new Map();
+function readPick(map) {
   try {
-    const v = localStorage.getItem(ghostChoiceKey(map));
-    return v === 'rank' || v === 'pb' ? v : 'off';
-  } catch (e) { return 'off'; }
+    const o = JSON.parse(localStorage.getItem(ghostPickKey(map)) || 'null');
+    return o && (o.kind === 'rank' || o.kind === 'pb' || o.kind === 'off') ? o : null;
+  } catch (e) { return null; }
 }
-function writeChoice(map, v) {
-  try { localStorage.setItem(ghostChoiceKey(map), v === 'rank' || v === 'pb' ? v : 'off'); } catch (e) { /* sem storage */ }
+function writePick(map, pick) {
+  try { localStorage.setItem(ghostPickKey(map), JSON.stringify(pick)); } catch (e) { /* sem storage */ }
+}
+function readBin(map, id) {
+  if (ghostMem.has(`${map}:${id}`)) return ghostMem.get(`${map}:${id}`);
+  try {
+    const o = JSON.parse(localStorage.getItem(ghostBinKey(map, id)) || 'null');
+    if (o && typeof o.ghost === 'string') { ghostMem.set(`${map}:${id}`, o); return o; }
+  } catch (e) { /* sem storage */ }
+  return null;
+}
+function writeBin(map, id, row) {
+  ghostMem.set(`${map}:${id}`, row);
+  try { localStorage.setItem(ghostBinKey(map, id), JSON.stringify(row)); } catch (e) { /* sem storage */ }
 }
 function localNick() {
   const acc = getAccount();
@@ -814,8 +828,8 @@ function paintHud() {
   }
   const gh = $('pitGhostHud');
   if (gh) {
-    if (ghost && ghost.best != null) {
-      const d = run.started ? ghost.delta : null;
+    if (ghost && ghost.best != null && run.started) {
+      const d = ghost.delta;
       const cls = d == null ? '' : d > 0.049 ? 'behind' : d < -0.049 ? 'ahead' : '';
       const delta = d == null ? '' : ` <b class="${cls}">${formatDelta(d)}</b>`;
       gh.classList.remove('hidden');
@@ -911,7 +925,7 @@ async function closeRun() {
   deps.sfx.fanfare();
   showResult(run.result, { remote: null, rank: null });
   let ghostB64 = null;
-  if (samples && run.result.finished && shouldUpload(run.result.final, leaderBest)) {
+  if (samples && run.result.finished && shouldUploadTop(run.result.final, knownRows, knownMe ? knownMe.best : null)) {
     try {
       const bytes = await encodeGhost(samples);
       if (bytes && bytes.length <= GHOST_MAX_BYTES) ghostB64 = bytesToBase64(bytes);
@@ -921,7 +935,7 @@ async function closeRun() {
     submitPit(run.events, map, ghostB64).catch(() => ({ ok: false, error: 'Sem conexão com o ranking' })),
     loadPitRank(10, map).catch(() => null),
   ]);
-  if (rank && rank.rows && rank.rows[0]) { leaderBest = rank.rows[0].best; leaderNick = rank.rows[0].nick || ''; }
+  if (rank && rank.rows) { knownRows = rank.rows; knownMe = rank.me || knownMe; }
   if (mine !== gen || !run || !run.done || !cardOpen()) return;
   showResult(run.result, { remote, rank });
 }
@@ -1043,30 +1057,234 @@ async function mountGhost(row, mine) {
     miss: '',
   };
 }
-function armGhost(mine) {
+const BOARD_MAPS = new Set(['pocilga']);
+const BALL_R = 0.09;
+let knownRows = [];
+let knownMe = null;
+let board = null;
+
+function raySphere(ox, oy, oz, dx, dy, dz, c, r) {
+  const lx = ox - c.x, ly = oy - c.y, lz = oz - c.z;
+  const b = lx * dx + ly * dy + lz * dz;
+  const disc = b * b - (lx * lx + ly * ly + lz * lz - r * r);
+  if (disc < 0) return null;
+  const t = -b - Math.sqrt(disc);
+  return t >= 0 && t < 40 ? t : null;
+}
+function paintBoard(rows, pb, note) {
+  if (!board) return;
+  const c = board.ctx, w = board.canvas.width, h = board.canvas.height;
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = '#c4924a';
+  c.fillRect(0, 0, w, h);
+  c.strokeStyle = '#3a2416';
+  c.lineWidth = 28;
+  c.strokeRect(16, 16, w - 32, h - 32);
+  c.fillStyle = '#3a2416';
+  c.font = '800 72px Fredoka, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('RANKING', w / 2, 100);
+  c.font = '700 48px Fredoka, sans-serif';
+  c.textAlign = 'left';
+  const lines = rows.slice(0, GHOST_TOP);
+  if (!lines.length && !(pb && pb.best >= 0)) {
+    c.textAlign = 'center';
+    c.font = '700 54px Fredoka, sans-serif';
+    c.fillText('Sem recordes ainda', w / 2, h / 2);
+  } else {
+    lines.forEach((r, i) => {
+      const y = 250 + i * 165;
+      c.fillStyle = '#3a2416';
+      c.fillText(`${r.place}. ${r.nick}`, 56, y);
+      c.textAlign = 'right';
+      c.fillText(formatRankClock(r.best), w - 230, y);
+      c.textAlign = 'left';
+    });
+    const y = 250 + lines.length * 165 + 16;
+    c.fillStyle = '#3a2416';
+    c.fillText('Meu melhor', 56, y);
+    c.textAlign = 'right';
+    c.fillText(pb && pb.best >= 0 ? formatRankClock(pb.best) : '—', w - 230, y);
+    c.textAlign = 'left';
+  }
+  if (note) {
+    c.fillStyle = '#6a3a18';
+    c.font = '700 32px Fredoka, sans-serif';
+    c.textAlign = 'center';
+    c.fillText(note, w / 2, h - 70);
+  }
+  board.tex.needsUpdate = true;
+}
+function rowLocalY(canvasY) {
+  return 1.76 / 2 - (canvasY / 1280) * 1.76;
+}
+function setBallOn(ball, on) {
+  ball.on = !!on;
+  ball.mesh.material.color.set(on ? 0xf2c14d : 0x6a5438);
+  ball.glow.visible = !!on;
+}
+function rememberPick(map, pick) {
+  writePick(map, pick);
+  if (run) {
+    if (!pick || pick.kind === 'off') run.ghostMiss = 'Sem fantasma';
+    else run.ghostMiss = `Fantasma: ${pick.nick} ${formatRankClock(pick.best)} ativo`;
+  }
+}
+async function useRankRow(row, mine) {
   const map = PIT.map;
-  const choice = readChoice(map);
-  if (choice === 'pb') {
-    const row = readLocalGhost(map);
-    if (row) mountGhost(row, mine);
-    else if (run) run.ghostMiss = 'Ainda não há um melhor tempo neste navegador.';
+  const cached = readBin(map, row.ghostId);
+  let data = cached;
+  if (!data || !data.ghost) {
+    data = await loadPitGhost(map, row.ghostId).catch(() => null);
+    if (data && data.ghost) writeBin(map, row.ghostId, data);
+  }
+  if (mine !== gen || !run) return;
+  if (!data || !data.ghost) {
+    rememberPick(map, { kind: 'off' });
+    dropGhost();
+    if (board) for (const b of board.balls) setBallOn(b, false);
+    if (run) run.ghostMiss = 'Esse recorde saiu. Sem fantasma.';
+    banner('Esse recorde saiu.', true, 1.6);
     return;
   }
-  if (choice !== 'rank') return;
-  const cached = ghostCache && ghostCache.map === map && ghostCache.row && Date.now() - ghostCache.at < 20000 ? ghostCache.row : null;
-  const apply = (data) => {
-    if (mine !== gen || !run) return;
-    if (!data || !data.ghost) {
-      run.ghostMiss = data && data.nick ? `O recorde de ${data.nick} ainda não tem gravação.` : 'Ainda não há recorde neste mapa.';
+  rememberPick(map, { kind: 'rank', id: row.ghostId, nick: data.nick || row.nick, best: data.best });
+  mountGhost({ nick: data.nick || row.nick, best: data.best, raw: data.best, ghost: data.ghost }, mine);
+}
+function resolvePick(rows, pb, mine) {
+  const map = PIT.map;
+  const pick = readPick(map);
+  const ranked = rows.filter((r) => r.ghostId);
+  if (pick && pick.kind === 'pb' && pb) {
+    rememberPick(map, { kind: 'pb', nick: pb.nick || 'você', best: pb.best });
+    mountGhost(pb, mine);
+    return;
+  }
+  if (pick && pick.kind === 'rank') {
+    const row = ranked.find((r) => r.ghostId === pick.id);
+    if (row) { useRankRow(row, mine); return; }
+    if (ranked[0]) {
+      banner('O recorde escolhido saiu. Vale o #1.', false, 1.8);
+      useRankRow(ranked[0], mine);
       return;
     }
-    mountGhost(data, mine);
-  };
-  if (cached) { apply(cached); return; }
-  loadPitGhost(map).then((data) => {
-    if (data) ghostCache = { map, row: data, at: Date.now() };
-    apply(data);
-  }).catch(() => { if (mine === gen && run) run.ghostMiss = 'Não deu pra baixar o fantasma do #1.'; });
+  }
+  if (pick && pick.kind === 'off') { dropGhost(); if (run) run.ghostMiss = ''; return; }
+  dropGhost();
+}
+function layoutBalls(rows, pb) {
+  if (!board) return;
+  for (const b of board.balls) board.group.remove(b.mesh, b.glow);
+  board.balls = [];
+  const lines = [];
+  rows.slice(0, GHOST_TOP).forEach((r, i) => { if (r.ghostId) lines.push({ kind: 'rank', id: r.ghostId, nick: r.nick, best: r.best, row: r, y: rowLocalY(250 + i * 165) }); });
+  if (pb && pb.best >= 0) lines.push({ kind: 'pb', id: 'pb', nick: pb.nick || 'você', best: pb.best, row: pb, y: rowLocalY(250 + Math.min(rows.length, GHOST_TOP) * 165 + 16) });
+  const pick = readPick(PIT.map);
+  lines.forEach((line) => {
+    const spot = { x: 0.46, y: line.y, z: 0.1 };
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(BALL_R, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0x6a5438 }),
+    );
+    mesh.position.set(spot.x, spot.y, spot.z);
+    mesh.raycast = () => {};
+    const glow = new THREE.Mesh(
+      new THREE.SphereGeometry(BALL_R * 1.45, 12, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, depthWrite: false }),
+    );
+    glow.position.copy(mesh.position);
+    glow.visible = false;
+    glow.raycast = () => {};
+    board.group.add(mesh, glow);
+    const on = (pick && pick.kind === line.kind && (line.kind === 'pb' || pick.id === line.id));
+    const ball = { ...line, mesh, glow, on: false };
+    board.balls.push(ball);
+    setBallOn(ball, on);
+  });
+  board.group.updateMatrixWorld(true);
+  const tmp = new THREE.Vector3();
+  for (const b of board.balls) {
+    b.mesh.getWorldPosition(tmp);
+    b.x = tmp.x; b.y = tmp.y; b.z = tmp.z;
+  }
+}
+function mountBoard() {
+  if (!BOARD_MAPS.has(PIT.map) || !root) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024; canvas.height = 1280;
+  const tex = new THREE.CanvasTexture(canvas);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const group = new THREE.Group();
+  group.name = 'quadro-ranking';
+  group.position.set(16.02, 1.38, -16.15);
+  group.rotation.y = -Math.PI / 2;
+  const wood = new THREE.Mesh(
+    new THREE.BoxGeometry(1.28, 1.96, 0.06),
+    new THREE.MeshLambertMaterial({ color: 0x6a3a18 }),
+  );
+  wood.raycast = () => {};
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.12, 1.76),
+    new THREE.MeshBasicMaterial({ map: tex }),
+  );
+  face.position.z = 0.034;
+  face.raycast = () => {};
+  group.add(wood, face);
+  root.add(group);
+  board = { group, canvas, ctx: canvas.getContext('2d'), tex, balls: [] };
+  paintBoard([], null, '');
+}
+async function loadBoard(mine) {
+  if (!BOARD_MAPS.has(PIT.map)) return;
+  const map = PIT.map;
+  const pb = readLocalGhost(map);
+  const data = await loadPitRank(GHOST_TOP, map).catch(() => null);
+  if (mine !== gen || !run || !board) return;
+  knownRows = data && data.rows ? data.rows : [];
+  knownMe = data && data.me ? data.me : null;
+  const note = data ? '' : 'Ranking indisponível';
+  paintBoard(knownRows, pb, note);
+  layoutBalls(knownRows, pb);
+  resolvePick(knownRows, pb, mine);
+}
+export function pitBallShot(ox, oy, oz, dx, dy, dz) {
+  if (!run || run.started || run.done || !board || !BOARD_MAPS.has(PIT.map)) return false;
+  let best = null, bestT = 1e9;
+  for (const b of board.balls) {
+    const t = raySphere(ox, oy, oz, dx, dy, dz, b, BALL_R);
+    if (t != null && t < bestT) { best = b; bestT = t; }
+  }
+  if (!best) return false;
+  const map = PIT.map;
+  const mine = gen;
+  const same = best.on && ((best.kind === 'pb' && readPick(map) && readPick(map).kind === 'pb') || (best.kind === 'rank' && readPick(map) && readPick(map).id === best.id));
+  if (same) {
+    writePick(map, { kind: 'off' });
+    dropGhost();
+    for (const b of board.balls) setBallOn(b, false);
+    if (run) run.ghostMiss = 'Sem fantasma';
+  } else if (best.kind === 'pb') {
+    const pb = readLocalGhost(map);
+    if (!pb) return true;
+    for (const b of board.balls) setBallOn(b, b === best);
+    rememberPick(map, { kind: 'pb', nick: pb.nick || 'você', best: pb.best });
+    mountGhost(pb, mine);
+  } else {
+    for (const b of board.balls) setBallOn(b, b === best);
+    rememberPick(map, { kind: 'rank', id: best.id, nick: best.nick, best: best.best });
+    useRankRow(best.row, mine);
+  }
+  if (deps && deps.sfx && deps.sfx.pickup) deps.sfx.pickup();
+  return true;
+}
+function tickBalls() {
+  if (!board) return;
+  for (const b of board.balls) {
+    const k = b.on ? 1 + Math.sin(lineAt * 5) * 0.08 : 1;
+    b.mesh.scale.setScalar(k);
+    b.glow.scale.setScalar(k);
+  }
 }
 export function setGhostVisible(on) {
   if (!ghost || !ghost.view) return;
@@ -1185,6 +1403,7 @@ export function tickCourse(dt) {
     }
   } else if (!onFinishLine(pos)) warned = false;
   tickGhost(dt);
+  tickBalls();
   paintHud();
 }
 
@@ -1251,7 +1470,8 @@ export function beginCourse(next) {
   run = { clock: 0, moverT: 0, started: false, done: false, opened: false, events: [], pops: new Set(), said: new Set(), result: null, samples: [], ghostMiss: '' };
   gen++;
   lineAt = 0;
-  armGhost(gen);
+  mountBoard();
+  loadBoard(gen);
   deps.armPistol();
   deps.sfx.oink();
   document.body.classList.add('pit-on');
@@ -1269,6 +1489,8 @@ export function beginCourse(next) {
 export function clearCourse() {
   gen++;
   dropGhost();
+  if (board && board.tex) board.tex.dispose();
+  board = null;
   if (root && deps) deps.scene.remove(root);
   if (root) root.traverse((o) => {
     if (!o.userData || !o.userData.own) return;
@@ -1352,66 +1574,23 @@ export function courseSnap() {
       delta: ghost.delta,
       hud: $('pitGhostHud') ? $('pitGhostHud').textContent : '',
     } : { on: false, hud: $('pitGhostHud') ? $('pitGhostHud').textContent : '', miss: run ? run.ghostMiss : '' },
+    events: run && run.events ? run.events.length : 0,
+    balls: board ? board.balls.map((b) => ({ id: b.id, kind: b.kind, on: !!b.on, nick: b.nick, best: b.best, x: +b.x.toFixed(3), y: +b.y.toFixed(3), z: +b.z.toFixed(3) })) : [],
   };
 }
 
-function ghostToggleHtml(map, data, failed) {
-  const rows = data && Array.isArray(data.rows) ? data.rows : [];
-  const top = rows[0] || null;
-  const pb = readLocalGhost(map);
-  let choice = readChoice(map);
-  if (choice === 'rank' && (failed || !top)) choice = 'off';
-  if (choice === 'pb' && !pb) choice = 'off';
-  const rankNote = failed
-    ? 'Não deu pra carregar o ranking. O fantasma do #1 fica desligado.'
-    : top
-      ? `#1 ${esc(top.nick)} ${esc(formatRankClock(top.best))}`
-      : 'Ainda não há recorde neste mapa.';
-  const pbNote = pb
-    ? `Seu melhor ${formatPit(pb.best)} neste navegador. Funciona sem servidor.`
-    : 'Ainda não há um melhor tempo neste navegador.';
-  return `<fieldset class="pit-ghost"><legend>Fantasma</legend>
-    <label class="${top && !failed ? '' : 'off'}"><input type="radio" name="pitGhost" id="pitGhostRank" value="rank" ${top && !failed ? '' : 'disabled'} ${choice === 'rank' ? 'checked' : ''}> Correr contra o fantasma do #1</label>
-    <p class="pit-ghost-note">${rankNote}</p>
-    <label class="${pb ? '' : 'off'}"><input type="radio" name="pitGhost" id="pitGhostPb" value="pb" ${pb ? '' : 'disabled'} ${choice === 'pb' ? 'checked' : ''}> Correr contra o meu melhor tempo</label>
-    <p class="pit-ghost-note">${pbNote}</p>
-    <label><input type="radio" name="pitGhost" id="pitGhostOff" value="off" ${choice === 'off' ? 'checked' : ''}> Sem fantasma</label>
-  </fieldset>`;
-}
-function bindGhostToggle(map) {
-  const box = document.querySelector('#pitMenuRank .pit-ghost');
-  if (!box) return;
-  box.querySelectorAll('input[name=pitGhost]').forEach((el) => {
-    el.onchange = () => {
-      if (el.disabled) return;
-      writeChoice(map, el.value);
-      if (el.value === 'rank') {
-        loadPitGhost(map).then((data) => { if (data) ghostCache = { map, row: data, at: Date.now() }; }).catch(() => {});
-      }
-    };
-  });
-}
-function rememberLeader(data) {
-  const top = data && data.rows && data.rows[0];
-  leaderBest = top ? top.best : null;
-  leaderNick = top && top.nick ? top.nick : '';
-}
 export async function paintPitMenu(mapId) {
   if (!run) useCourse(mapId);
   const host = $('pitMenuRank');
   if (!host) return;
   const map = PIT.map;
   const best = readBest();
-  host.innerHTML = `<p class="pit-best">Seu melhor aqui: <b>${best ? formatPit(best.final) + ' ' + starsTxt(best.stars) : '—'}</b></p>${ghostToggleHtml(map, null, false).replace('Ainda não há recorde neste mapa.', 'Carregando o ranking…')}<div id="pitRankList">carregando o ranking…</div>`;
+  host.innerHTML = `<p class="pit-best">Seu melhor aqui: <b>${best ? formatPit(best.final) + ' ' + starsTxt(best.stars) : '—'}</b></p><div id="pitRankList">carregando o ranking…</div>`;
   const data = await loadPitRank(10, map).catch(() => null);
-  if (!$('pitRankList')) return;
-  rememberLeader(data);
-  if (readChoice(map) === 'rank' && !(data && data.rows && data.rows[0])) writeChoice(map, 'off');
-  if (readChoice(map) === 'pb' && !readLocalGhost(map)) writeChoice(map, 'off');
-  const me = data && data.me;
-  const list = data
-    ? rankRows(data.rows, me && me.nick) + (me ? `<p class="pit-best">Na sua conta: ${esc(me.clock)} · ${me.place}º</p>` : '')
-    : 'Ranking do servidor indisponível agora.';
-  host.innerHTML = `<p class="pit-best">Seu melhor aqui: <b>${best ? formatPit(best.final) + ' ' + starsTxt(best.stars) : '—'}</b></p>${ghostToggleHtml(map, data, !data)}<div id="pitRankList">${list}</div>`;
-  bindGhostToggle(map);
+  const list = $('pitRankList');
+  if (!list) return;
+  if (data && data.rows) { knownRows = data.rows; knownMe = data.me || null; }
+  if (!data) { list.textContent = 'Ranking do servidor indisponível agora.'; return; }
+  const me = data.me;
+  list.innerHTML = rankRows(data.rows, me && me.nick) + (me ? `<p class="pit-best">Na sua conta: ${esc(me.clock)} · ${me.place}º</p>` : '');
 }

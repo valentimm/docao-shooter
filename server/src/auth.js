@@ -12,7 +12,7 @@ import { SKINS, skinOk } from '../../skins.js';
 import { ELO_START, ELO_MODES, ELO_MODE_IDS, eloSummary, computeCompEloDeltas, computeDmEloDeltas, eloEligible } from '../../shared/elo.js';
 import { coinCreditStmt, chalUpdates, wallet, buyItem, equipSkin, equipKnife, equipSniper, equipGun, grantLoginBox, grantPromo, getPromoState, buyBox, openBox, spinWheel } from './shop.js';
 import { publicPromo } from '../../shared/promo.js';
-import { normalizeMap, pitGhost, pitRank, pitSave } from './pocilga.js';
+import { normalizeMap, pitGhost, pitGhostSeed, pitRank, pitSave } from './pocilga.js';
 
 const ITERS = 100000; // teto do WebCrypto do Workers
 const SESSION_TTL = 30 * 24 * 3600; // s
@@ -186,7 +186,7 @@ export async function recordCompElo(env, payload) {
 // devolve Response ou null (rota não é de conta). json(obj, status, extraHeaders)
 export async function handleAccountRoute(req, env, url, json) {
   const p = url.pathname, m = req.method;
-  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/promo')) return null;
+  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo')) return null;
   if (!env.DB) return json({ error: 'Contas indisponíveis no momento. Você pode jogar como convidado.' }, 503);
   const ip = req.headers.get('CF-Connecting-IP') || 'local';
   try {
@@ -241,10 +241,27 @@ export async function handleAccountRoute(req, env, url, json) {
       try { return json(await pitRank(env, a && a.id, limit, map)); }
       catch (e) { return json({ rows: [], me: null, map, error: 'ranking indisponível' }); }
     }
+    if (p === '/api/pocilga/ghost-seed' && m === 'POST') {
+      if (env.ALLOW_TEST !== '1') return json({ error: 'não achei' }, 404);
+      try {
+        const r = await pitGhostSeed(env);
+        return json(r.body, r.status);
+      } catch (e) { console.error('pocilga seed', e && e.message); return json({ error: 'não deu para semear' }, 500); }
+    }
     if (p === '/api/pocilga/ghost' && m === 'GET') {
       const map = normalizeMap(url.searchParams.has('map') ? url.searchParams.get('map') : undefined);
       if (!map) return json({ error: 'Mapa inválido' }, 400);
-      try { return json(await pitGhost(env, map)); }
+      let id = url.searchParams.get('id');
+      if (!id && url.searchParams.get('rank')) {
+        const n = Math.max(1, Math.min(20, parseInt(url.searchParams.get('rank')) || 0));
+        try {
+          const board = await pitRank(env, null, n, map);
+          const row = board.rows[n - 1];
+          id = row && row.ghostId;
+        } catch (e) { id = null; }
+      }
+      if (!id) return json({ map, ghost: null, bytes: 0, error: 'id' }, 400);
+      try { return json(await pitGhost(env, map, id)); }
       catch (e) { console.error('pocilga ghost', e && e.message); return json({ map, nick: null, ghost: null, bytes: 0, error: 'fantasma indisponível' }); }
     }
     if (p === '/api/pocilga/run' && m === 'POST') {
