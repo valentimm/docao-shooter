@@ -1,7 +1,7 @@
 // Docão fantasma: o mesmo rig do jogador, translúcido, sem colisão e sem tiro.
 import * as THREE from 'three';
 import { makeDocao, setPose } from './docao.js';
-import { GHOST_OPACITY, GHOST_TINT } from './shared/ghost.js?v=fantasma-transparente';
+import { GHOST_OPACITY, GHOST_TINT } from './shared/ghost.js?v=fantasma-003';
 
 const TINT = new THREE.Color(GHOST_TINT);
 

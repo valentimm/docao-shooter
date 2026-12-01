@@ -31,12 +31,12 @@ const bonusLine = (zone) => (courseMod === granjaMod ? granjaBonus.bonusLine(zon
 const BOARD = new Proxy(pitMod.BOARD, { get: (_t, k) => courseMod.BOARD[k] });
 import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=fantasma-local';
 import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote } from './pocilga-rank.js';
-import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-transparente';
+import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-003';
 import {
   GHOST_DT, GHOST_TOP, GHOST_MAX_BYTES, coursePath, decodeGhost, encodeGhost, sampleAt, stampArcs,
   liveDelta, projectPath, validateSamples, shouldUploadTop, formatDelta, formatGhostTime,
   bytesToBase64, base64ToBytes,
-} from './shared/ghost.js?v=fantasma-transparente';
+} from './shared/ghost.js?v=fantasma-003';
 
 const LOCAL_KEY = 'docao.pocilga.best';
 const LINES = [
