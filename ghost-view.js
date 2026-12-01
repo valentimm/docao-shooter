@@ -1,7 +1,7 @@
 // Docão fantasma: o mesmo rig do jogador, translúcido, sem colisão e sem tiro.
 import * as THREE from 'three';
 import { makeDocao, setPose } from './docao.js';
-import { GHOST_OPACITY, GHOST_TINT } from './shared/ghost.js';
+import { GHOST_OPACITY, GHOST_TINT } from './shared/ghost.js?v=fantasma-transparente';
 
 const TINT = new THREE.Color(GHOST_TINT);
 
@@ -20,8 +20,8 @@ function ghostify(group) {
       c.transparent = true;
       c.opacity = GHOST_OPACITY;
       c.depthWrite = false;
-      if (c.color) c.color.lerp(TINT, 0.72);
-      if (c.emissive) { c.emissive.lerp(TINT, 0.45); c.emissive.multiplyScalar(0.35); }
+      if (c.color) c.color.lerp(TINT, 0.48);
+      if (c.emissive) { c.emissive.lerp(TINT, 0.2); c.emissive.multiplyScalar(0.12); }
       seen.set(m, c);
       mats.push(c);
       return c;
@@ -70,7 +70,13 @@ export function createGhost(parent, weapon) {
   return { model, flash, mats, pose: 'gun', walk: 0, px: 0, pz: 0 };
 }
 
-export function poseGhost(view, sample, dt) {
+function nearMul(dist) {
+  if (!(dist >= 0) || dist >= 1.2) return 1;
+  const t = dist / 1.2;
+  const s = t * t * (3 - 2 * t);
+  return 0.08 + 0.92 * s;
+}
+export function poseGhost(view, sample, dt, eye) {
   if (!view) return;
   const g = view.model.group;
   if (!sample || !(sample.fade > 0)) {
@@ -95,9 +101,16 @@ export function poseGhost(view, sample, dt) {
   }
   if (view.model.head) view.model.head.rotation.x = -(sample.pitch || 0) * 0.4;
   view.flash.visible = !!sample.shot && sample.fade > 0.25;
-  const op = GHOST_OPACITY * sample.fade;
+  let mul = 1;
+  if (eye && Number.isFinite(eye.x)) {
+    const dx = (sample.x || 0) - eye.x;
+    const dy = ((sample.y || 0) + 0.95) - eye.y;
+    const dz = (sample.z || 0) - eye.z;
+    mul = nearMul(Math.hypot(dx, dy, dz));
+  }
+  const op = GHOST_OPACITY * sample.fade * mul;
   for (const m of view.mats) m.opacity = op;
-  view.flash.material.opacity = 0.65 * sample.fade;
+  view.flash.material.opacity = Math.min(0.22, GHOST_OPACITY * 1.5) * sample.fade * mul;
 }
 
 export function disposeGhost(view) {

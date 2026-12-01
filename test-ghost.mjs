@@ -17,7 +17,7 @@ const fails = [];
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails.push(m); };
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
-ok(GHOST_OPACITY >= 0.35 && GHOST_OPACITY <= 0.45, `opacidade do fantasma ${GHOST_OPACITY}`);
+ok(GHOST_OPACITY === 0.06, `opacidade do fantasma ${GHOST_OPACITY}`);
 ok(GHOST_TINT === '#b7c6d6', 'tom prateado azulado');
 ok(PIT.rankMin === 10, 'o piso da Pocilga continua 10 s');
 

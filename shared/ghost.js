@@ -12,7 +12,7 @@ export const GHOST_DT = 0.05;
 export const GHOST_HZ = 20;
 export const GHOST_MAX_BYTES = 12288;
 export const GHOST_TIME_SLACK = 0.35;
-export const GHOST_OPACITY = 0.4;
+export const GHOST_OPACITY = 0.06;
 export const GHOST_TINT = '#b7c6d6';
 export const GHOST_FADE = 0.8;
 

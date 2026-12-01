@@ -31,12 +31,12 @@ const bonusLine = (zone) => (courseMod === granjaMod ? granjaBonus.bonusLine(zon
 const BOARD = new Proxy(pitMod.BOARD, { get: (_t, k) => courseMod.BOARD[k] });
 import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=fantasma-local';
 import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote } from './pocilga-rank.js';
-import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-local';
+import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-transparente';
 import {
   GHOST_DT, GHOST_TOP, GHOST_MAX_BYTES, coursePath, decodeGhost, encodeGhost, sampleAt, stampArcs,
   liveDelta, projectPath, validateSamples, shouldUploadTop, formatDelta, formatGhostTime,
   bytesToBase64, base64ToBytes,
-} from './shared/ghost.js?v=fantasma-local';
+} from './shared/ghost.js?v=fantasma-transparente';
 
 const LOCAL_KEY = 'docao.pocilga.best';
 const LINES = [
@@ -1335,7 +1335,9 @@ function tickGhost(dt) {
   if (ghost.forced === false) { ghost.view.model.group.visible = false; ghost.view.flash.visible = false; return; }
   const t = run && run.started ? run.clock : 0;
   const pose = sampleAt(ghost.samples, t);
-  poseGhost(ghost.view, pose, dt || 0);
+  const body = deps && deps.player && deps.player();
+  const eye = body && body.pos ? { x: body.pos.x, y: body.pos.y + 1.6, z: body.pos.z } : null;
+  poseGhost(ghost.view, pose, dt || 0, eye);
   if (!run || !run.started || !deps) { ghost.delta = null; return; }
   const p = deps.player();
   const path = coursePath(PIT.map);
