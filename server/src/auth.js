@@ -12,7 +12,7 @@ import { SKINS, skinOk } from '../../skins.js';
 import { ELO_START, ELO_MODES, ELO_MODE_IDS, eloSummary, computeCompEloDeltas, computeDmEloDeltas, eloEligible } from '../../shared/elo.js';
 import { coinCreditStmt, chalUpdates, wallet, buyItem, equipSkin, equipKnife, equipSniper, equipGun, grantLoginBox, grantPromo, grantSarkaoGift, getPromoState, buyBox, openBox, spinWheel } from './shop.js';
 import { publicPromo } from '../../shared/promo.js';
-import { pitRank, pitSave } from './pocilga.js';
+import { normalizeMap, pitGhost, pitGhostSeed, pitRank, pitSave } from './pocilga.js';
 
 const ITERS = 100000; // teto do WebCrypto do Workers
 const SESSION_TTL = 30 * 24 * 3600; // s
@@ -104,9 +104,9 @@ export async function recordStats(env, items) {
 
 // ---------- HTTP ----------
 const GENERIC = 'Apelido ou senha incorretos';
-// Auth e loja cabem em 2 KB. O diário da Pocilga (tiros, bônus, coords) passa disso; 32 KB cobre o teto de 80 eventos.
+// Auth e loja cabem em 2 KB. O diário da Pocilga passa disso. 64 KB cobre o teto de 80 eventos e a gravação do fantasma.
 export const JSON_MAX = 2048;
-export const PIT_RUN_JSON_MAX = 32 * 1024;
+export const PIT_RUN_JSON_MAX = 64 * 1024;
 async function readJson(req, max = JSON_MAX) {
   const cap = Number.isFinite(max) && max > 0 ? max : JSON_MAX;
   const len = parseInt(req.headers.get('Content-Length') || '0'); if (len > cap) return null;
@@ -190,7 +190,7 @@ export async function recordCompElo(env, payload) {
 // devolve Response ou null (rota não é de conta). json(obj, status, extraHeaders)
 export async function handleAccountRoute(req, env, url, json) {
   const p = url.pathname, m = req.method;
-  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/promo')) return null;
+  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo')) return null;
   if (!env.DB) return json({ error: 'Contas indisponíveis no momento. Você pode jogar como convidado.' }, 503);
   const ip = req.headers.get('CF-Connecting-IP') || 'local';
   try {
@@ -239,9 +239,34 @@ export async function handleAccountRoute(req, env, url, json) {
     }
     if (p === '/api/pocilga/rank' && m === 'GET') {
       const limit = Math.max(1, Math.min(20, parseInt(url.searchParams.get('limit')) || 10));
+      const map = normalizeMap(url.searchParams.has('map') ? url.searchParams.get('map') : undefined);
+      if (!map) return json({ rows: [], me: null, error: 'mapa' }, 400);
       const a = await accountFromToken(env, tokenFrom(req));
-      try { return json(await pitRank(env, a && a.id, limit)); }
-      catch (e) { return json({ rows: [], me: null, error: 'ranking indisponível' }); }
+      try { return json(await pitRank(env, a && a.id, limit, map)); }
+      catch (e) { return json({ rows: [], me: null, map, error: 'ranking indisponível' }); }
+    }
+    if (p === '/api/pocilga/ghost-seed' && m === 'POST') {
+      if (env.ALLOW_TEST !== '1') return json({ error: 'não achei' }, 404);
+      try {
+        const r = await pitGhostSeed(env);
+        return json(r.body, r.status);
+      } catch (e) { console.error('pocilga seed', e && e.message); return json({ error: 'não deu para semear' }, 500); }
+    }
+    if (p === '/api/pocilga/ghost' && m === 'GET') {
+      const map = normalizeMap(url.searchParams.has('map') ? url.searchParams.get('map') : undefined);
+      if (!map) return json({ error: 'Mapa inválido' }, 400);
+      let id = url.searchParams.get('id');
+      if (!id && url.searchParams.get('rank')) {
+        const n = Math.max(1, Math.min(20, parseInt(url.searchParams.get('rank')) || 0));
+        try {
+          const board = await pitRank(env, null, n, map);
+          const row = board.rows[n - 1];
+          id = row && row.ghostId;
+        } catch (e) { id = null; }
+      }
+      if (!id) return json({ map, ghost: null, bytes: 0, error: 'id' }, 400);
+      try { return json(await pitGhost(env, map, id)); }
+      catch (e) { console.error('pocilga ghost', e && e.message); return json({ map, nick: null, ghost: null, bytes: 0, error: 'fantasma indisponível' }); }
     }
     if (p === '/api/pocilga/run' && m === 'POST') {
       const a = await accountFromToken(env, tokenFrom(req));
@@ -249,8 +274,11 @@ export async function handleAccountRoute(req, env, url, json) {
       if (await rlCount(env, 'pit:' + a.id, 60) >= 8) return json({ error: 'Calma. Espera um instante para mandar de novo.' }, 429);
       const b = await readJson(req, PIT_RUN_JSON_MAX);
       if (!b || !Array.isArray(b.events)) return json({ error: 'Pedido inválido' }, 400);
+      const map = normalizeMap(b.map == null || b.map === '' ? undefined : b.map);
+      if (!map) return json({ error: 'Mapa inválido' }, 400);
       await rlHit(env, 'pit:' + a.id, 60);
-      try { const r = await pitSave(env, a.id, b.events); return json(r.body, r.status); }
+      const ghost = typeof b.ghost === 'string' ? b.ghost : null;
+      try { const r = await pitSave(env, a.id, b.events, map, ghost); return json(r.body, r.status); }
       catch (e) { console.error('pocilga', e && e.message); return json({ error: 'Não deu para guardar o tempo' }, 500); }
     }
     if (p === '/api/auth/register' && m === 'POST') {
