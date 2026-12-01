@@ -1,0 +1,115 @@
+/* Docão Shooter no celular/tablet. TUDO aqui depende de <html class="is-touch"> (marcado no <head> do index.html),
+   então o desktop não muda. Os botões de toque são criados pelo mobile.js. */
+html.is-touch{
+  --u:clamp(40px,12.5vh,62px);
+  --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);
+  overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+html.is-touch body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+html.is-touch input,html.is-touch textarea{-webkit-user-select:text;user-select:text}
+html.is-touch #game{touch-action:none}
+
+/* opção só do celular (ex.: Assistência de mira) */
+.touch-only{display:none!important}
+html.is-touch .touch-only{display:flex!important}
+
+/* ---------- zonas de toque (joystick à esquerda, olhar à direita) ---------- */
+#tzones,#tui,#trot,#tFsMenu{display:none}
+html.is-touch #tzones{display:block;position:fixed;inset:0;pointer-events:none}
+html.is-touch #tzones.on{pointer-events:auto}
+html.is-touch #tzMove,html.is-touch #tzLook{position:absolute;top:0;bottom:0;touch-action:none;pointer-events:none}
+html.is-touch #tzones.on #tzMove,html.is-touch #tzones.on #tzLook{pointer-events:auto}
+html.is-touch #tzMove{left:0;width:46%}
+html.is-touch #tzLook{left:46%;right:0}
+html.is-touch #tjoy{position:fixed;width:calc(var(--u)*2.7);height:calc(var(--u)*2.7);margin:calc(var(--u)*-1.35) 0 0 calc(var(--u)*-1.35);pointer-events:none;opacity:0;transition:opacity .15s}
+html.is-touch #tjoy i{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(20,12,8,.28);box-shadow:0 0 0 2px rgba(42,20,16,.5)}
+html.is-touch #tjoy b{position:absolute;left:50%;top:50%;width:calc(var(--u)*1.1);height:calc(var(--u)*1.1);margin:calc(var(--u)*-.55) 0 0 calc(var(--u)*-.55);border-radius:50%;background:rgba(255,230,170,.85);border:3px solid #2a1410;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+html.is-touch #tjoy.live{opacity:1}
+html.is-touch.t-play #tjoy.idle{opacity:.5;left:calc(var(--sal) + var(--u)*2);top:calc(100% - var(--sab) - var(--u)*2)}
+html.is-touch.t-play #tjoy.idle b{opacity:.5}
+
+/* ---------- botões ---------- */
+html.is-touch #tui{display:block;position:fixed;inset:0;pointer-events:none;z-index:10}
+html.is-touch .tbtn{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:50%;border:3px solid #2a1410;background:rgba(255,236,190,.82);color:#2a1410;font:700 calc(var(--u)*.2)/1.05 var(--font,inherit);box-shadow:0 4px 0 rgba(42,20,16,.6);padding:0;margin:0;cursor:default;-webkit-user-select:none;user-select:none;transition:transform .05s,background .05s}
+html.is-touch .tbtn[hidden]{display:none}
+html.is-touch .tbtn span{display:block;pointer-events:none;letter-spacing:.2px}
+html.is-touch .tbtn small{display:block;font-size:calc(var(--u)*.15);margin-top:1px;opacity:.85;letter-spacing:0}
+html.is-touch .tbtn.on{transform:translateY(3px);box-shadow:0 1px 0 rgba(42,20,16,.6);background:#ffd27a}
+html.is-touch .tbtn.lock{background:#7DF9FF;border-color:#0d4a52}
+html.is-touch #tMain .tbtn{--s:calc(var(--u)*1.15);width:var(--s);height:var(--s)}
+html.is-touch #tb_fire{--s:calc(var(--u)*1.95);right:calc(var(--sar) + var(--u)*.5);bottom:calc(var(--sab) + var(--u)*.45);background:rgba(230,57,70,.88);color:#fff;font-size:calc(var(--u)*.3);border-color:#5a0f18;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+html.is-touch #tb_fire.on{background:#ff7a85}
+html.is-touch #tb_jump{--s:calc(var(--u)*1.3);right:calc(var(--sar) + var(--u)*2.65);bottom:calc(var(--sab) + var(--u)*.35)}
+html.is-touch #tb_ads{--s:calc(var(--u)*1.3);right:calc(var(--sar) + var(--u)*.55);bottom:calc(var(--sab) + var(--u)*2.65)}
+html.is-touch #tb_reload{--s:calc(var(--u)*1.05);right:calc(var(--sar) + var(--u)*2.8);bottom:calc(var(--sab) + var(--u)*1.85);font-size:calc(var(--u)*.145)}
+html.is-touch #tb_swap{--s:calc(var(--u)*1.05);right:calc(var(--sar) + var(--u)*4.15);bottom:calc(var(--sab) + var(--u)*.5)}
+html.is-touch #tb_crouch{--s:calc(var(--u)*1.05);right:calc(var(--sar) + var(--u)*4.15);bottom:calc(var(--sab) + var(--u)*1.7)}
+html.is-touch #tSide{position:absolute;right:calc(var(--sar) + var(--u)*.45);bottom:calc(var(--sab) + var(--u)*4.05);display:grid;grid-template-columns:repeat(3,calc(var(--u)*.94));gap:calc(var(--u)*.14);direction:rtl;pointer-events:none}
+html.is-touch #tSide .tbtn{position:static;width:calc(var(--u)*.94);height:calc(var(--u)*.9);direction:ltr;border-radius:calc(var(--u)*.26);background:rgba(255,236,190,.8)}
+html.is-touch #tSide .tbtn span{font-size:calc(var(--u)*.38);line-height:1}
+html.is-touch #tSide .tbtn small{font-size:calc(var(--u)*.135)}
+html.is-touch #tTop{position:absolute;right:calc(var(--sar) + var(--u)*.3);top:calc(var(--sat) + var(--u)*.2);display:flex;gap:calc(var(--u)*.16);pointer-events:none}
+html.is-touch #tTop .tbtn{position:static;width:calc(var(--u)*.78);height:calc(var(--u)*.78);font-size:calc(var(--u)*.36);border-radius:calc(var(--u)*.2);background:rgba(20,12,8,.55);color:#fff;border-color:rgba(255,255,255,.55);box-shadow:none}
+html.is-touch #tTop .tbtn.on{background:rgba(255,210,122,.8)}
+html.is-touch #tFsMenu{position:fixed;left:auto;width:auto;height:auto;min-height:44px;right:calc(var(--sar) + 10px);bottom:calc(var(--sab) + 10px);z-index:20;padding:10px 14px;border-radius:12px;border:3px solid #2a1410;background:rgba(255,236,190,.92);color:#2a1410;font:700 14px var(--font,inherit);box-shadow:0 3px 0 rgba(42,20,16,.6)}
+html.is-touch #tFsMenu:not([hidden]){display:block}
+
+/* ---------- aviso "gire o celular" ---------- */
+html.is-touch #trot:not([hidden]){display:flex;position:fixed;inset:0;z-index:100000;align-items:center;justify-content:center;background:#1a0f0a;color:#fff0cc;text-align:center;padding:24px}
+html.is-touch .trot-card h2{font:700 28px var(--font,inherit);margin:16px 0 8px;color:#ffd27a}
+html.is-touch .trot-card p{font-size:16px;line-height:1.4;margin:0}
+html.is-touch .trot-phone{width:54px;height:90px;margin:0 auto;border:5px solid #ffd27a;border-radius:12px;position:relative;animation:trotTurn 2.2s ease-in-out infinite}
+html.is-touch .trot-phone:after{content:"";position:absolute;left:50%;bottom:6px;width:16px;height:4px;margin-left:-8px;border-radius:2px;background:#ffd27a}
+@keyframes trotTurn{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+
+/* ---------- HUD da partida, menor e fora do caminho dos dedos ---------- */
+html.is-touch #tl{zoom:.62;top:calc(var(--sat) + 4px);left:calc(var(--sal) + 8px)}
+html.is-touch #topbar{zoom:.62;top:calc(var(--sat) + 4px)}
+html.is-touch #score{display:none}
+html.is-touch #killfeed{zoom:.62;left:auto;right:calc(var(--sar) + var(--u)*3.9);top:calc(var(--sat) + 8px);bottom:auto;align-items:flex-end;flex-direction:column}
+html.is-touch #bottomleft{zoom:.72;left:calc(var(--sal) + 10px);bottom:calc(var(--sab) + 8px)}
+html.is-touch #bottomright{zoom:.56;right:auto;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 4px);text-align:center;width:max-content;max-width:60vw}
+html.is-touch #bottomright #ammo{font-size:44px}
+html.is-touch #streakBar{zoom:.6;right:auto;left:calc(var(--sal) + 6px);bottom:calc(var(--sab) + var(--u)*4.6)}
+html.is-touch #centermsg{font-size:18px;top:58%}
+html.is-touch #crosshair{width:18px;height:18px}
+html.is-touch #gear .slot,html.is-touch #slots .slot{pointer-events:auto;min-width:46px;min-height:34px;touch-action:manipulation}
+html.is-touch #slots{pointer-events:auto}
+html.is-touch #socialHud{top:calc(var(--sat) + var(--u)*1.25);right:calc(var(--sar) + 8px);width:min(300px,34vw);max-height:36vh;zoom:.85}
+html.is-touch #socialHud:has(#chat.open){left:calc(var(--sal) + 8px);right:auto;top:calc(var(--sat) + 4px);width:min(78vw,560px);max-height:60vh;z-index:30;zoom:1}
+html.is-touch #hBar{right:auto;left:calc(var(--sal) + 10px);bottom:calc(var(--sab) + var(--u)*3.2);zoom:.7}
+html.is-touch #pitCod{top:calc(var(--sat) + var(--u)*1.1);zoom:.7;right:calc(var(--sar) + 8px)}
+html.is-touch #invhud,html.is-touch #domhud,html.is-touch #bombhud{zoom:.7}
+html.is-touch #ac130Hud .ac-fire{display:none!important}
+html.is-touch #tabboard{min-width:0;width:min(86vw,560px);max-height:84vh;overflow:auto;zoom:.8;padding:12px 16px}
+html.is-touch #deathpick{max-height:calc(100vh - var(--sat) - var(--sab) - 16px);bottom:calc(var(--sab) + 6px);width:min(1000px,calc(100vw - var(--sal) - var(--sar) - 16px));-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+html.is-touch #respawnBtn{min-height:48px}
+
+/* ---------- menus com o dedo ---------- */
+html.is-touch .menu-key-hints{display:none!important}
+html.is-touch button,html.is-touch select,html.is-touch summary{touch-action:manipulation}
+html.is-touch #menu button:not(.gun-step):not(.tbtn),html.is-touch .overlay .panel button,html.is-touch .overlay .ticket-panel button,html.is-touch #pause button{min-height:44px}
+html.is-touch #menu .gun-step{width:34px;height:34px;top:18px;min-height:0}
+html.is-touch input:not([type=range]):not([type=checkbox]):not([type=radio]),html.is-touch select,html.is-touch textarea{font-size:16px!important;min-height:44px} /* 16px: o iOS não dá zoom ao focar */
+html.is-touch input[type=checkbox],html.is-touch input[type=radio]{width:24px;height:24px}
+html.is-touch .overlay .panel,html.is-touch .overlay .ticket-panel,html.is-touch #pause .panel{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* celular deitado (altura ~360-430px): mantém a cena do desktop, mas encolhe logo e rodapé pra sobrar área de rolagem no meio do painel */
+@media (orientation:landscape) and (max-height:560px) and (min-width:721px){
+  html.is-touch #menu{padding-top:calc(var(--sat) + 6px);padding-bottom:calc(var(--sab) + 6px)}
+  html.is-touch #menu .menu-panel{height:calc(100dvh - var(--sat) - var(--sab) - 12px)}
+  html.is-touch #menu .menu-header{padding-bottom:6px}
+  html.is-touch #menu .menu-logo img{max-height:56px;width:auto}
+  html.is-touch #menu .hub-link{padding:4px 10px;font-size:11px;min-height:0!important}
+  html.is-touch #menu .menu-content{padding:14px 16px 8px}
+  html.is-touch #menu .menu-footer{padding:6px 16px 10px}
+  html.is-touch #menu .menu-footer .rules{display:none}
+  html.is-touch #menu .playrow{flex-direction:row;gap:10px}
+  html.is-touch #menu .playrow button{flex:1;font-size:22px;padding:6px 10px;min-height:48px}
+  html.is-touch #menu .playrow button.online{font-size:15px}
+  html.is-touch #menu{--menu-width:min(47vw,420px)}
+  html.is-touch #menu .loadout-dock{left:calc(var(--sal) + var(--menu-width) + 40px)!important;top:calc(var(--sat) + 40px)!important;width:138px;gap:5px}
+  html.is-touch #menu .loadout-dock .gun-card{width:100%}
+  html.is-touch #menu .showcase-actions{bottom:calc(var(--sab) + 6px)}
+  html.is-touch #menu .menu-tools{top:calc(var(--sat) + 6px);right:calc(var(--sar) + 10px)}
+}

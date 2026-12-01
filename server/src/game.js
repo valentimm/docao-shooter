@@ -57,7 +57,7 @@ import { DOM, pickZone, newZoneState, zoneCounts, stepZone, canJoinTeam, smaller
 import { BOMB, W_BOMB, bombLayout, newBombState, startRound, stepBomb, blastVictims, packBomb, spawnList, botObjective, bombFrozen, releaseBomb } from '../../shared/bomb.js';
 import { GF, createGunfight, startRound as gfStartRound, stepGunfight, onKill as gfOnKill, packGunfight, equipGunfight, sideForRound, spawnSide, gunfightFrozen, allowsRespawn } from '../../shared/gunfight.js';
 import { GF_MAP_POOL, gfSpawns } from '../../shared/gunfight-maps.js';
-import { COMP, isComp, normSide, armComp, mitigate, payKill, payObj, payRound, compEnterRound, buyWeapon, buyArmor, buyUtil, applyBuy, isPistolRound, flashSeconds, deathGun, primaryGun, packGun, tossSpot, dropFromHand, takeGun } from '../../shared/comp.js';
+import { COMP, isComp, normSide, armComp, mitigate, payKill, payObj, payRound, compEnterRound, buyWeapon, buyArmor, buyUtil, buyDefuseKit, applyBuy, isPistolRound, flashSeconds, deathGun, primaryGun, packGun, tossSpot, dropFromHand, takeGun } from '../../shared/comp.js';
 import { rounds, spendRound, drumsFull, drumsEmpty, refillDrums, resetDrums, setDrum, pickBotSecondary, akimboReady, ammoLow } from '../../shared/revolver.js';
 import { SABER_KIT, profileOf as saberProfile, moveScale, ensureSaber, stepStamina, guardOpen, inFront, payGuard, payProjectile, bladeTouch, peekSwing, applySwing, tryDash, trySpecial, spinDue, catchBlade, botSkill, botPlan, targetsInArc } from '../../shared/saber.js';
 for (const [id, boxes] of [[BREEZE_ID, BREEZE_BOXES], [DUST2_ID, DUST2_BOXES]]) setGlbBoxes(getMap(id), boxes); // mapas GLB: a colisão vem do JSON (o cliente baixa o mesmo arquivo)
@@ -256,7 +256,7 @@ export class Game {
   }
   entInfo(e) { const o = { id: e.id, name: e.name, skin: e.skin, bot: e.bot, tag: e.tag, kills: e.kills, deaths: e.deaths, alive: e.alive, primary: e.primary, w: e.weapon, team: e.team, caps: e.caps, pend: e.pendingTeam ? 1 : 0, kn: e.knife || undefined, sn: e.sniper || undefined, gn: e.guns && Object.keys(e.guns).length ? e.guns : undefined };
     if (this.armsMode) { o.arms = [e.armsStage, e.armsKills]; }
-    if (this.compMode) o.gr = [e.cash | 0, e.armor | 0, e.helmet ? 1 : 0, (e.slots && e.slots[0]) ?? e.primary, (e.slots && e.slots[1]) ?? PISTOL, (e.slots && e.slots[2]) ?? KNIFE, e.weapon, e.nades | 0, e.smokeNades | 0, e.flashNades | 0];
+    if (this.compMode) o.gr = [e.cash | 0, e.armor | 0, e.helmet ? 1 : 0, (e.slots && e.slots[0]) ?? e.primary, (e.slots && e.slots[1]) ?? PISTOL, (e.slots && e.slots[2]) ?? KNIFE, e.weapon, e.nades | 0, e.smokeNades | 0, e.flashNades | 0, e.defuseKit ? 1 : 0];
     if (e.zt) { o.zt = e.zt; o.hp = Math.round(e.hp); o.mx = Math.round(e.maxHp || 100); if (e.pose) o.zp = Math.max(0, ZPOSE.indexOf(e.pose)); if (e.feral) o.fr = 1; if (e.parts && e.parts.length) o.mu = e.parts; if (e.egg) o.eg = e.egg; }
     if (e.soul) o.soul = e.soul;
     if (isHistoria(this.cfg.mode) && !e.zt) { o.hu = e.hUps || []; o.hpss = e.hPass || {}; o.hut = e.hUlt || ''; o.lives = e.lives | 0; }
@@ -768,6 +768,7 @@ startMsg() {
     if (!e.alive) return;
     if (k === 'by') return this.compBuy(e, ev[1]);
     if (k === 'dg') return this.dropPrimary(e);
+    if (k === 'wg') return this.grabGround(e, ev[1]);
     if (k === 'db') return this.dropBomb(e);
     if (k === 'tn') return this.humanTac(e, ev[1], ev[2], ev[3]);
     if (this.compMode && (k === 'r' || k === 'cn' || k === 'ry' || k === 'gp' || k === 'sk' || k === 'ks')) return;
@@ -2100,7 +2101,7 @@ startMsg() {
     for (let i = this.ground.length - 1; i >= 0; i--) {
       const g = this.ground[i];
       for (const e of this.ents.values()) {
-        if (!e.alive || e.zt) continue;
+        if (!e.alive || e.zt || !e.bot) continue;
         if (g.ignore === e.id && this.T < g.until) continue;
         const dx = e.pos.x - g.x, dz = e.pos.z - g.z;
         if (dx * dx + dz * dz > R * R || Math.abs(e.pos.y - g.y) > 1.7) continue;
@@ -2116,15 +2117,32 @@ startMsg() {
       }
     }
   }
+  grabGround(e, id) {
+    if (!this.compMode || !e || !e.alive) return;
+    const i = (this.ground || []).findIndex((g) => g.id === id);
+    if (i < 0) return;
+    const g = this.ground[i];
+    if (g.ignore === e.id && this.T < g.until) return;
+    const dx = e.pos.x - g.x, dz = e.pos.z - g.z;
+    if (dx * dx + dz * dz > 1.35 * 1.35 || Math.abs(e.pos.y - g.y) > 1.7) return;
+    const r = takeGun(e, g);
+    this.ground.splice(i, 1);
+    this.events.push(['wx', g.id]);
+    if (r.ok) {
+      if (r.dumped) this.spawnGround(r.dumped, { x: g.x, y: g.y, z: g.z }, e.id);
+      this.pushWw(e);
+      this.pushGuns(e);
+    }
+  }
   pushGr(e) {
     if (!e) return;
     const s = e.slots || [e.primary, PISTOL, KNIFE];
-    this.events.push(['gr', e.id, e.cash | 0, e.armor | 0, e.helmet ? 1 : 0, s[0], s[1], s[2], e.weapon, e.nades | 0, e.smokeNades | 0, e.flashNades | 0]);
+    this.events.push(['gr', e.id, e.cash | 0, e.armor | 0, e.helmet ? 1 : 0, s[0], s[1], s[2], e.weapon, e.nades | 0, e.smokeNades | 0, e.flashNades | 0, e.defuseKit ? 1 : 0]);
   }
   compBuy(e, what) {
     if (!this.compMode || !bombFrozen(this.bomb)) { this.toMe(e, ['grn', 'A loja só abre na preparação.']); return; }
     const pistol = isPistolRound(this.bomb.round);
-    const r = what === 'nade' || what === 'smoke' || what === 'flash' ? buyUtil(e, what) : typeof what === 'string' ? buyArmor(e, what) : buyWeapon(e, what | 0, pistol);
+    const r = what === 'defuseKit' ? buyDefuseKit(e) : what === 'nade' || what === 'smoke' || what === 'flash' ? buyUtil(e, what) : typeof what === 'string' ? buyArmor(e, what) : buyWeapon(e, what | 0, pistol);
     if (!r.ok) { this.toMe(e, ['grn', r.why || 'Não deu.']); return; }
     if (r.id != null) applyBuy(e, r);
     this.pushGr(e);

@@ -26,6 +26,7 @@ export const COMP = {
   VEST: 650,
   HELM: 350,
   KIT: 1000,
+  KIT_DEFUSE: 400,
   ARMOR: 100,
   NADE: 300,
   SMOKE: 300,
@@ -180,6 +181,13 @@ export function buyArmor(e, kind) {
   }
   return { ok: false, why: 'Não tem isso na loja.' };
 }
+export function buyDefuseKit(e) {
+  if (!e) return { ok: false, why: 'Não deu.' };
+  if (e.defuseKit) return { ok: false, why: 'Você já tem o kit de desarmar.' };
+  if ((e.cash | 0) < COMP.KIT_DEFUSE) return { ok: false, why: 'Grana curta.' };
+  e.cash -= COMP.KIT_DEFUSE; e.defuseKit = true;
+  return { ok: true, cost: COMP.KIT_DEFUSE };
+}
 
 const UTIL = {
   nade: ['nades', COMP.NADE, COMP.NADE_MAX],
@@ -286,11 +294,11 @@ export function compEnterRound(e, round) {
   if (pistol) {
     e.cash = COMP.START;
     stripToPistol(e);
-    e.armor = 0; e.helmet = false;
+    e.armor = 0; e.helmet = false; e.defuseKit = false;
     clearUtil(e);
   } else if (!e.keepKit) {
     stripToPistol(e);
-    e.armor = 0; e.helmet = false;
+    e.armor = 0; e.helmet = false; e.defuseKit = false;
     clearUtil(e);
   }
   if (e.bot) for (const r of botShop(e)) if (r.id != null) applyBuy(e, r);
@@ -396,7 +404,8 @@ export function compWheel(e) {
 }
 
 export function armorLabel(e) {
-  if (!e || !(e.armor > 0)) return 'sem colete';
-  return e.helmet ? `colete ${e.armor | 0} + capacete` : `colete ${e.armor | 0}`;
+  const kit = e && e.defuseKit ? ' · kit de desarmar' : '';
+  if (!e || !(e.armor > 0)) return 'sem colete' + kit;
+  return (e.helmet ? `colete ${e.armor | 0} + capacete` : `colete ${e.armor | 0}`) + kit;
 }
 export function cashLabel(n) { return `$${n | 0}`; }

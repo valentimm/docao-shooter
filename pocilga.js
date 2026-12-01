@@ -29,14 +29,15 @@ const fillPops = (...a) => courseMod.fillPops(...a);
 const zombiesAwake = (...a) => courseMod.zombiesAwake(...a);
 const bonusLine = (zone) => (courseMod === granjaMod ? granjaBonus.bonusLine(zone) : pitBonusLine(zone));
 const BOARD = new Proxy(pitMod.BOARD, { get: (_t, k) => courseMod.BOARD[k] });
-import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=fantasma-local';
+import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=fantasma-merge';
 import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote } from './pocilga-rank.js';
 import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-silhueta';
 import {
   GHOST_DT, GHOST_TOP, GHOST_MAX_BYTES, coursePath, decodeGhost, encodeGhost, sampleAt, stampArcs,
   liveDelta, projectPath, validateSamples, shouldUploadTop, formatDelta, formatGhostTime,
   bytesToBase64, base64ToBytes,
-} from './shared/ghost.js?v=fantasma-placa10';
+} from './shared/ghost.js?v=fantasma-merge';
+import { clearPitRankCache } from './pocilga-tab.js?v=fantasma-merge';
 
 const LOCAL_KEY = 'docao.pocilga.best';
 const LINES = [
@@ -899,7 +900,7 @@ function paintCard(result, extra) {
     <p class="pit-split">Tempo ${formatPit(result.raw)} · penalidade +${(result.penalty || 0).toFixed(2)} s</p>
     <p class="pit-split">Alvo: <span style="color:${result.bonusZone === 'center' ? '#7CFF6B' : result.bonusZone === 'ring' ? '#ff4b4b' : 'inherit'}">${bonusLine(result.bonusZone)}</span>${PIT.map === 'granja' ? ` · quickscope ${result.qs ? result.qs.toFixed(2) + ' s' : '—'}` : ''}</p>
     <p class="pit-sug">${result.finished ? `Sugestão do Docão: <b>${esc(sug.label)}</b> · ${esc(sug.hint)}` : 'A chegada não abriu.'}</p>
-    <p class="pit-best">Seu melhor ${logged && me ? 'na conta' : 'neste navegador'}: <b>${best ? formatRankClock(best.final) + ' ' + starsTxt(best.stars) : '—'}</b>${me ? ` · ranking ${me.place}º (${esc(formatRankClock(me.best))})` : ''}</p>
+    <p class="pit-best">Seu melhor ${logged && me ? 'na conta' : 'neste navegador'}: <b>${logged && me ? formatRankClock(me.best) + ' ' + starsTxt(me.stars) : (best ? formatRankClock(best.final) + ' ' + starsTxt(best.stars) : '—')}</b>${me ? ` · ranking ${me.place}º` : ''}</p>
     ${ghostLine}
     <h3>Mais rápidos</h3>
     ${rankRows(rows, me && me.nick)}
@@ -944,11 +945,12 @@ async function closeRun() {
       if (bytes && bytes.length <= GHOST_MAX_BYTES) ghostB64 = bytesToBase64(bytes);
     } catch (e) { /* a corrida segue sem gravação */ }
   }
-  const [remote, rank] = await Promise.all([
-    submitPit(run.events, map, ghostB64).catch(() => ({ ok: false, error: 'Sem conexão com o ranking' })),
-    loadPitRank(10, map).catch(() => null),
-  ]);
-  if (rank && rank.rows) { knownRows = rank.rows; knownMe = rank.me || knownMe; }
+  // Primeiro grava o tempo; só depois busca o ranking. Em paralelo, o GET via o recorde antigo e o Tab cacheia isso.
+  const remote = await submitPit(run.events, map, ghostB64).catch(() => ({ ok: false, error: 'Sem conexão com o ranking' }));
+  clearPitRankCache();
+  const rank = (remote && remote.rows) ? null : await loadPitRank(GHOST_TOP, map).catch(() => null);
+  const freshRows = (remote && remote.rows) || (rank && rank.rows);
+  if (freshRows) { knownRows = freshRows; knownMe = (remote && remote.me) || (rank && rank.me) || knownMe; }
   if (mine !== gen || !run || !run.done || !cardOpen()) return;
   showResult(run.result, { remote, rank });
 }

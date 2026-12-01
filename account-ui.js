@@ -8,7 +8,7 @@ import { COIN_ICON, CURRENCY } from './shared/closet.js';
 import { BOX_PRICE } from './shared/lootbox.js';
 import { TIERS } from './shared/challenges.js';
 import { ELO_START, ELO_TIERS, ELO_MODES, eloMode, eloSummary, isMaxEloTier } from './shared/elo.js';
-import { PROMO_ID, PROMO_COINS, PROMO_BOXES, PROMO_TITLE, PROMO_KICKER, PROMO_CREDIT_OK, PROMO_GUEST_OK, PROMO_GUEST_SKIP, promoCreditHtml, promoGuestHtml } from './shared/promo.js';
+import { PROMO_ID, PROMO_COINS, PROMO_BOXES, PROMO_TITLE, PROMO_KICKER, PROMO_CREDIT_OK, PROMO_GUEST_OK, PROMO_GUEST_SKIP, promoCreditHtml, promoGuestHtml, SARKAO_GIFT_ID, SARKAO_GIFT_BOXES, SARKAO_GIFT_TITLE, SARKAO_GIFT_KICKER, SARKAO_GIFT_OK, SARKAO_GIFT_TEXT } from './shared/promo.js';
 import { renderPitRank, PIT_RANK_LIMIT } from './pocilga-rank.js';
 import { GRANJA_TITLE } from './shared/granja.js';
 
@@ -67,8 +67,22 @@ function promoExpires() {
   const t = p && Number(p.expiresAt);
   return Number.isFinite(t) ? t : undefined;
 }
-function openPromo({ guest }) {
+function openPromo({ guest, grant } = {}) {
   const modal = $('promoModal'); if (!modal) return;
+  if (grant && grant.id === SARKAO_GIFT_ID) {
+    $('promoKicker').textContent = SARKAO_GIFT_KICKER;
+    $('promoTitle').textContent = SARKAO_GIFT_TITLE;
+    const coins = $('promoCoins');
+    coins.classList.remove('hidden');
+    coins.innerHTML = `<span class="promo-reward">🌽 <b>${SARKAO_GIFT_BOXES}</b> <small>caixote</small></span>`;
+    $('promoBody').textContent = grant.text || SARKAO_GIFT_TEXT;
+    $('promoOk').textContent = SARKAO_GIFT_OK;
+    $('promoSkip').classList.add('hidden');
+    modal.dataset.kind = 'credit';
+    modal.classList.remove('hidden');
+    $('promoOk').focus();
+    return;
+  }
   $('promoKicker').textContent = PROMO_KICKER;
   $('promoTitle').textContent = PROMO_TITLE;
   const coins = $('promoCoins');
@@ -334,7 +348,7 @@ export function initAccountUI() {
   for (const id of ['acctModal', 'rankModal', 'eloModal', 'promoModal']) { const el = $(id); if (!el) continue; el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') el.classList.add('hidden'); }); el.addEventListener('mousedown', (e) => e.stopPropagation()); }
   $('promoOk').onclick = onPromoOk;
   $('promoSkip').onclick = closePromo;
-  onPromoGrant(() => openPromo({ guest: false }));
+  onPromoGrant((grant) => openPromo({ guest: false, grant }));
   onAccount((a) => { renderStrip(a); renderUser(); renderDaily(); paintCompEloBtn(); });
   renderStrip(getAccount()); renderDaily(); paintCompEloBtn(); setMode(false);
   $('dailyPanel').addEventListener('click', (e) => { if (e.target.closest('[data-daily-enter]')) openAcct(); });

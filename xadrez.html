@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xadrez do Docão</title>
+<link rel="stylesheet" href="xadrez.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="tabuleiro"></canvas>
+<div id="hud">
+  <header class="top">
+    <a class="back" href="./hub.html">Quermesse</a>
+    <div class="board" id="placar"></div>
+    <button type="button" id="vista" class="chip">Vista de cima</button>
+    <button type="button" id="de-novo" class="chip">De novo</button>
+  </header>
+  <p id="fala"></p>
+  <p id="dica">Clique na sua peça e no destino. Arraste pra girar a mesa. A peça pula em 3D. Quem come, vira bacon.</p>
+</div>
+<section id="lobby">
+  <form id="comanda">
+    <p class="eyebrow">Tabuleiro da fazendinha</p>
+    <h1>Xadrez do Docão</h1>
+    <p class="lead">Cada peça veio de um jogo da quermesse. O rei é o Docão, e quem é comido vira bacon.</p>
+    <ul class="legend">
+      <li><b>Rei</b> Docão do tiroteio</li>
+      <li><b>Dama</b> Manilha do truco</li>
+      <li><b>Torre</b> Bolas do snooker</li>
+      <li><b>Bispo</b> Bandeira do minado</li>
+      <li><b>Cavalo</b> Saque do tênis</li>
+      <li><b>Peão</b> Carta do UNO</li>
+    </ul>
+    <fieldset>
+      <legend>Mesa</legend>
+      <label><input type="radio" name="mesa" value="bot" checked> Contra o Barriguinha</label>
+      <label><input type="radio" name="mesa" value="quente"> Mesa quente</label>
+    </fieldset>
+    <fieldset id="cor-field">
+      <legend>Você joga de</legend>
+      <label><input type="radio" name="cor" value="w" checked> Porcada</label>
+      <label><input type="radio" name="cor" value="b"> Barriguinha</label>
+    </fieldset>
+    <fieldset id="nivel-field">
+      <legend>O Barriguinha</legend>
+      <label><input type="radio" name="nivel" value="facil"> Cevinha</label>
+      <label><input type="radio" name="nivel" value="medio" checked> Granja</label>
+      <label><input type="radio" name="nivel" value="dificil"> Docão</label>
+    </fieldset>
+    <button type="submit" class="go">Abrir o tabuleiro</button>
+  </form>
+</section>
+<section id="promo" hidden>
+  <div class="sheet">
+    <h2>O peão chegou</h2>
+    <p>Escolhe em quem a carta do UNO vira.</p>
+    <div class="acts" id="promo-acts"></div>
+    <button type="button" id="promo-fecha" class="quiet">Deixa quieto</button>
+  </div>
+</section>
+<section id="fim" hidden>
+  <div class="sheet">
+    <h2 id="fim-titulo">Fim de jogo</h2>
+    <p id="fim-texto"></p>
+    <button type="button" id="fim-de-novo">Outra partida</button>
+    <button type="button" id="fim-mesa" class="quiet">Trocar mesa</button>
+    <a href="./hub.html">Voltar à quermesse</a>
+  </div>
+</section>
+<script type="module" src="./xadrez/main.js"></script>
+</body>
+</html>

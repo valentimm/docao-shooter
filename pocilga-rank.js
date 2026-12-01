@@ -67,6 +67,7 @@ export function createRankCache({ load, now = () => Date.now(), ttl = PIT_TAB_CA
   let slot = null, pending = null;
   return {
     peek() { return slot && now() - slot.at < ttl ? slot.data : null; },
+    clear() { slot = null; pending = null; },
     async get() {
       if (slot && now() - slot.at < ttl) return slot.data;
       if (pending) return pending;

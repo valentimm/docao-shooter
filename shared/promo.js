@@ -85,3 +85,13 @@ export function promoCreditHtml(coins = PROMO_COINS, boxes = PROMO_BOXES, expire
 export function promoGuestHtml(coins = PROMO_COINS, boxes = PROMO_BOXES, expires = PROMO_EXPIRES_AT) {
   return `O Integra pingou, mas a Porca Véia só deposita <b>${coins} Docoins</b> e <b>${boxes} caixotes</b> pra quem tem comanda. Entra ou cria a conta pra ir pra festa: até ${promoUntilLabel(expires)}.`;
 }
+
+// Caixa de desculpas: só a conta SARKAO do ranking da Pocilga (id confirmado no D1).
+export const SARKAO_GIFT_ID = 'sarkao-pocilga-desculpas';
+export const SARKAO_GIFT_NICK = 'SARKAO';
+export const SARKAO_GIFT_ACCOUNT_ID = 13;
+export const SARKAO_GIFT_BOXES = 1;
+export const SARKAO_GIFT_TITLE = 'Foi mal, SARKAO';
+export const SARKAO_GIFT_KICKER = 'Pistoleiro da Pocilga';
+export const SARKAO_GIFT_OK = 'VALEU';
+export const SARKAO_GIFT_TEXT = 'Foi mal, SARKAO! Um bug no Pistoleiro da Pocilga comeu teu recorde. Toma uma caixa de desculpas.';

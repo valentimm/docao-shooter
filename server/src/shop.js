@@ -8,7 +8,7 @@ import { SKINS, skinOk } from '../../skins.js';
 import { ITEMS, itemById, parseLook, lookItemIds, isFreeItem, knifeKind, sniperKind, gunKey, parseGuns, GUN_EQUIP_KEYS, EARN } from '../../shared/closet.js';
 import { spDay, parseChal, applyChal, chalView } from '../../shared/challenges.js';
 import { rollBox, BOX_NAME, BOX_PRICE, wheelInputs, rollWheel } from '../../shared/lootbox.js';
-import { PROMO_ID, PROMO_NAME, PROMO_COINS, PROMO_BOXES, PROMO_CONFIG_ID, promoFromConfig, publicPromo } from '../../shared/promo.js';
+import { PROMO_ID, PROMO_NAME, PROMO_COINS, PROMO_BOXES, PROMO_CONFIG_ID, promoFromConfig, publicPromo, SARKAO_GIFT_ID, SARKAO_GIFT_NICK, SARKAO_GIFT_ACCOUNT_ID, SARKAO_GIFT_BOXES, SARKAO_GIFT_TEXT } from '../../shared/promo.js';
 
 const now = () => Math.floor(Date.now() / 1000);
 export const dayNow = () => Math.floor(now() / 86400);
@@ -197,6 +197,27 @@ export async function grantPromo(env, id, now = Date.now()) {
     const msg = String(e && e.message || e);
     if (/unique|constraint/i.test(msg)) return { granted: false };
     console.error('promo', msg);
+    return { granted: false, error: true };
+  }
+}
+
+// Uma caixa de desculpas, uma vez, só para a conta SARKAO (id + apelido). Nenhuma outra conta leva.
+export async function grantSarkaoGift(env, id, now = Date.now()) {
+  if ((id | 0) !== SARKAO_GIFT_ACCOUNT_ID) return { granted: false };
+  const acc = await env.DB.prepare('SELECT id, nick FROM accounts WHERE id = ?1').bind(id).first();
+  if (!acc || acc.id !== SARKAO_GIFT_ACCOUNT_ID || acc.nick !== SARKAO_GIFT_NICK) return { granted: false };
+  const t = Math.floor(now / 1000);
+  try {
+    const out = await env.DB.batch([
+      env.DB.prepare('INSERT INTO promo_claims (account_id, promo_id, coins, claimed_at) VALUES (?1, ?2, 0, ?3)').bind(id, SARKAO_GIFT_ID, t),
+      env.DB.prepare('UPDATE accounts SET boxes = boxes + ?3 WHERE id = ?1 AND nick = ?2').bind(id, SARKAO_GIFT_NICK, SARKAO_GIFT_BOXES),
+    ]);
+    if (!out[0].meta || !out[0].meta.changes) return { granted: false };
+    return { granted: true, coins: 0, boxes: SARKAO_GIFT_BOXES, id: SARKAO_GIFT_ID, name: 'Desculpas', text: SARKAO_GIFT_TEXT };
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    if (/unique|constraint/i.test(msg)) return { granted: false };
+    console.error('sarkao-gift', msg);
     return { granted: false, error: true };
   }
 }

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { PIT, minPlausible, rankFloor, rankedRun, scriptRun } from './shared/pocilga.js';
 import { BONUS, aimAt } from './shared/pocilga-bonus.js';
 import { pitRank, pitSave } from './server/src/pocilga.js';
-import { handleAccountRoute, sha256hex } from './server/src/auth.js';
+import { handleAccountRoute, sha256hex, JSON_MAX, PIT_RUN_JSON_MAX } from './server/src/auth.js';
 import { GUEST_RANK_NOTE, PIT_RANK_LIMIT, PIT_TAB_CACHE_MS, formatRankClock, pitBoardRows, renderPitRank, createRankCache, rankRejectNote } from './pocilga-rank.js';
 
 const fails = [];
@@ -117,6 +117,10 @@ const c = await cache.get();
 now += 2;
 const d = await cache.get();
 ok(calls === 2 && a === b && b === c && d !== c, `cache curto: duas aberturas no prazo usam a mesma resposta (${calls} buscas)`);
+cache.clear();
+now += 1;
+const e = await cache.get();
+ok(calls === 3 && e !== d, 'limpar o cache força uma busca nova, mesmo dentro do prazo');
 
 {
   add('Lia');
@@ -131,6 +135,41 @@ ok(calls === 2 && a === b && b === c && d !== c, `cache curto: duas aberturas no
   ok(saved.status === 200 && saved.body.saved && saved.body.run.bonus === -PIT.bonusCut && saved.body.run.raw === clock && saved.body.run.final === clock - PIT.bonusCut, `miolo grava o relógio menos ${PIT.bonusCut} s (${saved.body.run && saved.body.run.final})`);
   ok(row && row.best_ms === Math.round((clock - PIT.bonusCut) * 1000), `a linha da Lia é ${row && row.best_ms} ms`);
   ok(line && line.best === clock - PIT.bonusCut && formatRankClock(line.best) === '0:38,000', `a linha do Tab seria ${line && formatRankClock(line.best)}`);
+}
+
+
+{
+  add('PauloPit'); add('MatheusPit');
+  const paulo = await pitSave(env, idOf('PauloPit'), scriptRun({ finish: 18.7 }));
+  const first = await pitSave(env, idOf('MatheusPit'), scriptRun({ finish: 19.13 }));
+  const better = await pitSave(env, idOf('MatheusPit'), scriptRun({ finish: 18.99 }));
+  const row = rowOf('MatheusPit');
+  const board = await pitRank(env, idOf('MatheusPit'), 10);
+  ok(paulo.body.saved && first.body.saved && better.status === 200 && better.body.saved, 'corrida melhor é aceita mesmo sem passar quem está à frente');
+  ok(row && row.best_ms === Math.round(18.99 * 1000) && row.runs === 2, `o recorde pessoal troca para 18,99 (${row && row.best_ms} ms, ${row && row.runs} corridas)`);
+  ok(board.me && board.me.best === 18.99 && board.me.place === 2 && board.rows[0].nick === 'PauloPit' && board.rows[1].nick === 'MatheusPit', `continua em 2º, com o novo tempo (${board.me && board.me.place}º ${board.me && board.me.best})`);
+}
+
+{
+  add('GordoDiario');
+  const events = scriptRun({ finish: 19.5 });
+  const finish = events.pop();
+  let t = events[events.length - 1].t + 0.001;
+  while (JSON.stringify({ events: events.concat([finish]) }).length <= JSON_MAX) {
+    events.push({ k: 'hit', id: 'e1', w: PIT.pistol, t });
+    t += 0.001;
+    if (events.length > 78) break;
+  }
+  events.push(finish);
+  const body = JSON.stringify({ events });
+  ok(body.length > JSON_MAX && body.length < PIT_RUN_JSON_MAX && events.length <= 80, `diário maior que 2 KB ainda é válido (${body.length} bytes, ${events.length} eventos)`);
+  const fatToken = 'pitranktoken000000000000000002';
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  db.prepare('INSERT INTO sessions (token_hash, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run(await sha256hex(fatToken), idOf('GordoDiario'), exp - 10, exp);
+  const fat = await handleAccountRoute(post('/api/pocilga/run', { events }, fatToken), env, new URL('http://local/api/pocilga/run'), json);
+  const fatBody = await fat.json();
+  const row = rowOf('GordoDiario');
+  ok(fat.status === 200 && fatBody.saved && row && row.best_ms === Math.round(19.5 * 1000), `corrida com diário > 2 KB grava o recorde (${fat.status})`);
 }
 
 console.log(fails.length ? `\n${fails.length} FALHA(S)` : '\nTUDO OK');

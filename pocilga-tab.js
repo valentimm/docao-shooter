@@ -9,6 +9,7 @@ function cacheFor(map) {
   if (!caches.has(id)) caches.set(id, createRankCache({ load: () => loadPitRank(10, id), ttl: PIT_TAB_CACHE_MS }));
   return caches.get(id);
 }
+export function clearPitRankCache() { caches.clear(); }
 const titleOf = (map) => map === 'granja' ? GRANJA_TITLE : 'Pistoleiro da Pocilga';
 
 export function pitRankLogged() {

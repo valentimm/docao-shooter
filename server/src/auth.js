@@ -10,7 +10,7 @@ import { cleanNick, nickKey, nickError, passError } from '../../shared/nick.js';
 import { START_COINS } from '../../shared/closet.js';
 import { SKINS, skinOk } from '../../skins.js';
 import { ELO_START, ELO_MODES, ELO_MODE_IDS, eloSummary, computeCompEloDeltas, computeDmEloDeltas, eloEligible } from '../../shared/elo.js';
-import { coinCreditStmt, chalUpdates, wallet, buyItem, equipSkin, equipKnife, equipSniper, equipGun, grantLoginBox, grantPromo, getPromoState, buyBox, openBox, spinWheel } from './shop.js';
+import { coinCreditStmt, chalUpdates, wallet, buyItem, equipSkin, equipKnife, equipSniper, equipGun, grantLoginBox, grantPromo, grantSarkaoGift, getPromoState, buyBox, openBox, spinWheel } from './shop.js';
 import { publicPromo } from '../../shared/promo.js';
 import { normalizeMap, pitGhost, pitGhostSeed, pitRank, pitSave } from './pocilga.js';
 
@@ -104,9 +104,13 @@ export async function recordStats(env, items) {
 
 // ---------- HTTP ----------
 const GENERIC = 'Apelido ou senha incorretos';
-async function readJson(req, max = 2048) {
-  const len = parseInt(req.headers.get('Content-Length') || '0'); if (len > max) return null;
-  try { const t = await req.text(); if (t.length > max) return null; const o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; }
+// Auth e loja cabem em 2 KB. O diário da Pocilga passa disso. 64 KB cobre o teto de 80 eventos e a gravação do fantasma.
+export const JSON_MAX = 2048;
+export const PIT_RUN_JSON_MAX = 64 * 1024;
+async function readJson(req, max = JSON_MAX) {
+  const cap = Number.isFinite(max) && max > 0 ? max : JSON_MAX;
+  const len = parseInt(req.headers.get('Content-Length') || '0'); if (len > cap) return null;
+  try { const t = await req.text(); if (t.length > cap) return null; const o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; }
 }
 const publicAcc = (a) => ({ nick: a.nick, skin: a.skin && skinOk(a.skin) ? a.skin : null });
 async function myStats(env, id) {
@@ -268,7 +272,7 @@ export async function handleAccountRoute(req, env, url, json) {
       const a = await accountFromToken(env, tokenFrom(req));
       if (!a) return json({ error: 'Entre na conta para entrar no ranking' }, 401);
       if (await rlCount(env, 'pit:' + a.id, 60) >= 8) return json({ error: 'Calma. Espera um instante para mandar de novo.' }, 429);
-      const b = await readJson(req, 65536);
+      const b = await readJson(req, PIT_RUN_JSON_MAX);
       if (!b || !Array.isArray(b.events)) return json({ error: 'Pedido inválido' }, 400);
       const map = normalizeMap(b.map == null || b.map === '' ? undefined : b.map);
       if (!map) return json({ error: 'Mapa inválido' }, 400);
@@ -319,9 +323,10 @@ export async function handleAccountRoute(req, env, url, json) {
       await unlockDevSkins(env, a.id, url);
       const boxGrant = await grantLoginBox(env, a.id);
       const promoGrant = await grantPromo(env, a.id);
+      const apologyGrant = await grantSarkaoGift(env, a.id);
       const promo = promoGrant.promo || publicPromo(await getPromoState(env));
       const w = await wallet(env, a.id);
-      return json({ account: { ...publicAcc(a), custom: w.custom, coins: w.coins, knife: w.knife, sniper: w.sniper, guns: w.guns, boxes: w.boxes, boxBought: w.boxBought }, stats: await myStats(env, a.id), elo: await myElo(env, a.id), items: w.items, earn: { today: w.earnToday, cap: w.dayCap }, chal: w.chal, boxGrant, promoGrant, promo });
+      return json({ account: { ...publicAcc(a), custom: w.custom, coins: w.coins, knife: w.knife, sniper: w.sniper, guns: w.guns, boxes: w.boxes, boxBought: w.boxBought }, stats: await myStats(env, a.id), elo: await myElo(env, a.id), items: w.items, earn: { today: w.earnToday, cap: w.dayCap }, chal: w.chal, boxGrant, promoGrant, apologyGrant, promo });
     }
     if (p === '/api/me/skin' && m === 'PUT') {
       const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);
