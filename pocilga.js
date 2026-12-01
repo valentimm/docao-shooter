@@ -817,7 +817,7 @@ function paintHud() {
   if (!run.started) timer.textContent = 'LARGADA';
   else timer.textContent = clockText;
   let lead = PIT.leadIdle || 'O Barriguinha explica. Camisa vermelha cai. Azul é civil.';
-  if (run.done) lead = 'Missão cumprida. R tenta de novo.';
+  if (run.done) lead = 'Missão cumprida. R ou T tenta de novo.';
   else if (run.started && onSprint(deps.player().pos.x, deps.player().pos.y, deps.player().pos.z)) lead = 'CRUZE A LINHA';
   else if (run.started) {
     const left = view ? view.missed.length : 0;
@@ -905,8 +905,8 @@ function paintCard(result, extra) {
     <h3>Mais rápidos</h3>
     ${rankRows(rows, me && me.nick)}
     <p class="pit-note">${note}</p>
-    <p class="pit-how">R volta pra largada e começa outra. Esc ou FECHAR só tira este cartaz: você continua andando no mapa, e R recomeça.</p>
-    <div class="pit-actions"><button type="button" id="pitAgain">DE NOVO · R</button><button type="button" id="pitClose" class="secondary">FECHAR · ESC</button></div>`;
+    <p class="pit-how">R ou T volta pra largada e começa outra. Esc ou FECHAR só tira este cartaz: você continua andando no mapa, e R ou T recomeça.</p>
+    <div class="pit-actions"><button type="button" id="pitAgain">DE NOVO · R / T</button><button type="button" id="pitClose" class="secondary">FECHAR · ESC</button></div>`;
   const again = $('pitAgain'), close = $('pitClose'), x = $('pitDismiss');
   if (again) again.onclick = () => restartCourse();
   if (close) close.onclick = () => dismissResult();
@@ -1611,6 +1611,7 @@ export function restartCourse() {
   p.yaw = PIT.spawnYaw;
   p.pitch = -0.5;
   p.alive = true;
+  p.hp = p.hpCap > 100 ? p.hpCap : 100;
   deps.lock();
 }
 
