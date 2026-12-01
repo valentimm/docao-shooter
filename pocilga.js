@@ -29,14 +29,14 @@ const fillPops = (...a) => courseMod.fillPops(...a);
 const zombiesAwake = (...a) => courseMod.zombiesAwake(...a);
 const bonusLine = (zone) => (courseMod === granjaMod ? granjaBonus.bonusLine(zone) : pitBonusLine(zone));
 const BOARD = new Proxy(pitMod.BOARD, { get: (_t, k) => courseMod.BOARD[k] });
-import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=fantasma-quadro';
+import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=fantasma-local';
 import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote } from './pocilga-rank.js';
-import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-quadro';
+import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-local';
 import {
   GHOST_DT, GHOST_TOP, GHOST_MAX_BYTES, coursePath, decodeGhost, encodeGhost, sampleAt, stampArcs,
   liveDelta, projectPath, validateSamples, shouldUploadTop, formatDelta, formatGhostTime,
   bytesToBase64, base64ToBytes,
-} from './shared/ghost.js?v=fantasma-quadro';
+} from './shared/ghost.js?v=fantasma-local';
 
 const LOCAL_KEY = 'docao.pocilga.best';
 const LINES = [
@@ -103,16 +103,29 @@ function readLocalGhost(map) {
     return o && typeof o.ghost === 'string' && o.best >= 0 ? o : null;
   } catch (e) { return null; }
 }
+function storeJson(key, json) {
+  const write = () => localStorage.setItem(key, json);
+  try { write(); return true; }
+  catch (e) {
+    try {
+      const drop = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('docao.ghost.bin.')) drop.push(k);
+      }
+      drop.forEach((k) => localStorage.removeItem(k));
+      write();
+      return true;
+    } catch (e2) { return false; }
+  }
+}
 async function saveLocalGhost(map, samples, meta) {
   if (!samples || samples.length < 2) return null;
   const bytes = await encodeGhost(samples);
   if (!bytes || bytes.length > GHOST_MAX_BYTES) return null;
   const row = { nick: meta.nick || localNick(), best: meta.best, raw: meta.raw, ghost: bytesToBase64(bytes), bytes: bytes.length };
-  try { localStorage.setItem(ghostPbKey(map), JSON.stringify(row)); } catch (e) { return null; }
+  if (!storeJson(ghostPbKey(map), JSON.stringify(row))) return null;
   return row;
-}
-function clearLocalGhost(map) {
-  try { localStorage.removeItem(ghostPbKey(map)); } catch (e) { /* sem storage */ }
 }
 const talkLines = () => (PIT.lines && PIT.lines.length ? PIT.lines : LINES);
 
@@ -909,14 +922,14 @@ async function closeRun() {
   const mine = gen;
   run.done = true;
   run.result = inspectRun(run.events);
-  const prevBest = readBest();
   writeBest(run.result);
-  const fresh = !!(run.result.finished && (!prevBest || run.result.final < prevBest.final));
   const samples = run.samples ? run.samples.slice() : null;
   const map = PIT.map;
-  if (fresh && samples) {
-    const saved = await saveLocalGhost(map, samples, { nick: localNick(), best: run.result.final, raw: run.result.raw }).catch(() => null);
-    if (!saved) clearLocalGhost(map);
+  const prevGhost = readLocalGhost(map);
+  const finished = !!(run.result && run.result.finished && run.result.final >= 0);
+  const betterGhost = !prevGhost || !(prevGhost.best >= 0) || run.result.final < prevGhost.best - 1e-9;
+  if (finished && samples && betterGhost) {
+    await saveLocalGhost(map, samples, { nick: localNick(), best: run.result.final, raw: run.result.raw }).catch(() => null);
   }
   shout = 'ISSO, PORQUINHO!';
   shoutUntil = performance.now() + 3200;
@@ -1071,6 +1084,37 @@ function raySphere(ox, oy, oz, dx, dy, dz, c, r) {
   const t = -b - Math.sqrt(disc);
   return t >= 0 && t < 40 ? t : null;
 }
+function localLabel() {
+  const n = localNick();
+  if (!n || n.toLowerCase() === 'você' || n.toLowerCase() === 'voce') return 'Você';
+  return n;
+}
+function sameNick(a, b) {
+  return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+}
+function mergeBoard(rows, pb) {
+  const server = (Array.isArray(rows) ? rows : []).filter((r) => r && r.best >= 0);
+  const top = server.slice(0, GHOST_TOP).map((r) => ({ ...r, local: false }));
+  const label = localLabel();
+  const logged = !!(getToken() && getAccount() && !getAccount().dev);
+  const duplicated = logged && top.some((r) => sameNick(r.nick, label) || sameNick(r.nick, localNick()));
+  let lines = top;
+  if (pb && pb.best >= 0 && typeof pb.ghost === 'string' && !duplicated) {
+    const place = 1 + server.filter((r) => r.best < pb.best - 1e-9).length;
+    const local = { place, nick: `${label} (local)`, best: pb.best, local: true, kind: 'pb', ghostId: null };
+    if (place <= GHOST_TOP) {
+      lines = top.slice();
+      lines.splice(Math.min(place - 1, lines.length), 0, local);
+      lines = lines.slice(0, GHOST_TOP);
+    } else lines = top.concat([local]);
+  }
+  const step = lines.length > GHOST_TOP ? 145 : 165;
+  return lines.map((r, i) => ({
+    ...r,
+    place: r.local && r.place > GHOST_TOP ? r.place : i + 1,
+    y: 220 + i * step,
+  }));
+}
 function paintBoard(rows, pb, note) {
   if (!board) return;
   const c = board.ctx, w = board.canvas.width, h = board.canvas.height;
@@ -1085,28 +1129,21 @@ function paintBoard(rows, pb, note) {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillText('RANKING', w / 2, 100);
-  c.font = '700 48px Fredoka, sans-serif';
+  c.font = '700 44px Fredoka, sans-serif';
   c.textAlign = 'left';
-  const lines = rows.slice(0, GHOST_TOP);
-  if (!lines.length && !(pb && pb.best >= 0)) {
+  const lines = mergeBoard(rows, pb);
+  if (!lines.length) {
     c.textAlign = 'center';
     c.font = '700 54px Fredoka, sans-serif';
     c.fillText('Sem recordes ainda', w / 2, h / 2);
   } else {
-    lines.forEach((r, i) => {
-      const y = 250 + i * 165;
-      c.fillStyle = '#3a2416';
-      c.fillText(`${r.place}. ${r.nick}`, 56, y);
+    lines.forEach((r) => {
+      c.fillStyle = r.local ? '#6a3a18' : '#3a2416';
+      c.fillText(`${r.place}. ${r.nick}`, 48, r.y);
       c.textAlign = 'right';
-      c.fillText(formatRankClock(r.best), w - 230, y);
+      c.fillText(formatRankClock(r.best), w - 210, r.y);
       c.textAlign = 'left';
     });
-    const y = 250 + lines.length * 165 + 16;
-    c.fillStyle = '#3a2416';
-    c.fillText('Meu melhor', 56, y);
-    c.textAlign = 'right';
-    c.fillText(pb && pb.best >= 0 ? formatRankClock(pb.best) : '—', w - 230, y);
-    c.textAlign = 'left';
   }
   if (note) {
     c.fillStyle = '#6a3a18';
@@ -1156,7 +1193,7 @@ function resolvePick(rows, pb, mine) {
   const pick = readPick(map);
   const ranked = rows.filter((r) => r.ghostId);
   if (pick && pick.kind === 'pb' && pb) {
-    rememberPick(map, { kind: 'pb', nick: pb.nick || 'você', best: pb.best });
+    rememberPick(map, { kind: 'pb', nick: `${localLabel()} (local)`, best: pb.best });
     mountGhost(pb, mine);
     return;
   }
@@ -1177,8 +1214,10 @@ function layoutBalls(rows, pb) {
   for (const b of board.balls) board.group.remove(b.mesh, b.glow);
   board.balls = [];
   const lines = [];
-  rows.slice(0, GHOST_TOP).forEach((r, i) => { if (r.ghostId) lines.push({ kind: 'rank', id: r.ghostId, nick: r.nick, best: r.best, row: r, y: rowLocalY(250 + i * 165) }); });
-  if (pb && pb.best >= 0) lines.push({ kind: 'pb', id: 'pb', nick: pb.nick || 'você', best: pb.best, row: pb, y: rowLocalY(250 + Math.min(rows.length, GHOST_TOP) * 165 + 16) });
+  mergeBoard(rows, pb).forEach((r) => {
+    if (r.local) lines.push({ kind: 'pb', id: 'pb', nick: r.nick, best: r.best, place: r.place, row: pb, y: rowLocalY(r.y) });
+    else if (r.ghostId) lines.push({ kind: 'rank', id: r.ghostId, nick: r.nick, best: r.best, place: r.place, row: r, y: rowLocalY(r.y) });
+  });
   const pick = readPick(PIT.map);
   lines.forEach((line) => {
     const spot = { x: 0.46, y: line.y, z: 0.1 };
@@ -1268,7 +1307,7 @@ export function pitBallShot(ox, oy, oz, dx, dy, dz) {
     const pb = readLocalGhost(map);
     if (!pb) return true;
     for (const b of board.balls) setBallOn(b, b === best);
-    rememberPick(map, { kind: 'pb', nick: pb.nick || 'você', best: pb.best });
+    rememberPick(map, { kind: 'pb', nick: best.nick || `${localLabel()} (local)`, best: pb.best });
     mountGhost(pb, mine);
   } else {
     for (const b of board.balls) setBallOn(b, b === best);
@@ -1575,7 +1614,7 @@ export function courseSnap() {
       hud: $('pitGhostHud') ? $('pitGhostHud').textContent : '',
     } : { on: false, hud: $('pitGhostHud') ? $('pitGhostHud').textContent : '', miss: run ? run.ghostMiss : '' },
     events: run && run.events ? run.events.length : 0,
-    balls: board ? board.balls.map((b) => ({ id: b.id, kind: b.kind, on: !!b.on, nick: b.nick, best: b.best, x: +b.x.toFixed(3), y: +b.y.toFixed(3), z: +b.z.toFixed(3) })) : [],
+    balls: board ? board.balls.map((b) => ({ id: b.id, kind: b.kind, on: !!b.on, nick: b.nick, best: b.best, place: b.place, x: +b.x.toFixed(3), y: +b.y.toFixed(3), z: +b.z.toFixed(3) })) : [],
   };
 }
 

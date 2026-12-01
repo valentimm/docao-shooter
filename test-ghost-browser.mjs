@@ -244,8 +244,25 @@ await page.goto(SITE, { waitUntil: 'load', timeout: 60000 });
 await page.selectOption('#modeSel', 'pocilga');
 await page.click('#playBtn');
 await page.waitForFunction(() => window.__docao && window.__docao.pit && window.__docao.pit.balls && window.__docao.pit.balls.some((b) => b.kind === 'pb'), null, { timeout: 20000 });
-const pbBall = await page.evaluate(() => window.__docao.pit.balls.filter((b) => b.kind === 'pb').map((b) => ({ on: b.on, nick: b.nick, best: b.best })));
-ok(pbBall.length === 1 && pbBall[0].best > 0, `o quadro mostra Meu melhor com bolinha (${JSON.stringify(pbBall)})`);
+const listed = await page.evaluate(() => window.__docao.pit.balls.map((b) => ({ kind: b.kind, nick: b.nick, best: b.best, place: b.place, on: b.on })));
+const pbBall = listed.filter((b) => b.kind === 'pb');
+ok(listed.length === 6 && pbBall.length === 1 && pbBall[0].place === 6 && pbBall[0].best > 20 && /\(local\)/.test(pbBall[0].nick), `corrida lenta entra depois do 5º, com bolinha (${JSON.stringify(listed)})`);
+const localIdx = await page.evaluate(() => window.__docao.pit.balls.findIndex((b) => b.kind === 'pb'));
+const localShot = await shoot(localIdx);
+ok(!localShot.started && localShot.events === 0 && localShot.mag === localShot.before && localShot.balls.filter((b) => b.on).length === 1 && localShot.balls[localIdx].on && /local/.test(localShot.hud) && /ativo/.test(localShot.hud), `a bolinha local liga o fantasma (${localShot.hud})`);
+await page.setViewportSize({ width: 1280, height: 800 });
+await page.evaluate(() => {
+  const msg = document.getElementById('centermsg'); if (msg) msg.textContent = '';
+  window.__cam = { p: [14.15, 1.62, -18.55], t: [15.95, 1.32, -16.05], fov: 52 };
+});
+await page.waitForTimeout(250);
+await page.screenshot({ path: `${SHOTS}/ghost-local-quadro-1280x800.png` });
+await page.evaluate(() => {
+  const msg = document.getElementById('centermsg'); if (msg) msg.textContent = '';
+  window.__cam = { p: [14.55, 1.38, -16.15], t: [16.02, 1.2, -16.15], fov: 38 };
+});
+await page.waitForTimeout(200);
+await page.screenshot({ path: `${SHOTS}/ghost-local-hud-1280x800.png` });
 
 await browser.close();
 await new Promise((r) => api.close(r));
