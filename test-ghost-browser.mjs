@@ -195,13 +195,17 @@ const d5 = g5 && e5 ? Math.hypot(g5.x - e5.x, g5.z - e5.z) : 99;
 ok(g5 && g5.visible && d5 < 0.15, `fantasma da Ana aos 5 s (${d5.toFixed(3)} m)`);
 await page.evaluate(() => {
   const g = window.__docao.pit.ghost;
-  const p = window.__docao.player.pos;
-  const dx = g.x - p.x, dz = g.z - p.z, len = Math.hypot(dx, dz) || 1;
-  window.__cam = { p: [g.x - dx / len * 3.2, g.y + 1.7, g.z - dz / len * 3.2], t: [g.x, g.y + 0.9, g.z], fov: 48 };
+  const yaw = g.yaw;
+  const face = [Math.sin(yaw), Math.cos(yaw)];
+  const right = [Math.cos(yaw), -Math.sin(yaw)];
+  const aim = (ox, oy, oz) => {
+    window.__cam = { p: [g.x + ox, (g.y || 0) + oy, g.z + oz], t: [g.x, (g.y || 0) + 0.95, g.z], fov: 42 };
+  };
+  window.__docao._aimGhost = { face, right, aim };
+  aim(face[0] * 4, 1.15, face[1] * 4);
 });
 await page.waitForTimeout(250);
-await page.screenshot({ path: `${SHOTS}/ghost-outline-frente-1280x800.png` });
-await page.screenshot({ path: `${SHOTS}/ghost-corrida-1280x800.png` });
+await page.screenshot({ path: `${SHOTS}/ghost-silhueta-frente-1280x800.png` });
 const gpu = await page.evaluate(() => new Promise((res) => {
   const r = window.__docao.renderer;
   const t0 = performance.now();
@@ -211,16 +215,26 @@ const gpu = await page.evaluate(() => new Promise((res) => {
     if (performance.now() - t0 < 700) requestAnimationFrame(step);
     else {
       const i = r.info.render;
-      res({ fps: +((n / ((performance.now() - t0) / 1000)).toFixed(1)), calls: i.calls, triangles: i.triangles });
+      const gl = r.getContext();
+      res({ fps: +((n / ((performance.now() - t0) / 1000)).toFixed(1)), calls: i.calls, triangles: i.triangles, stencil: !!(gl.getContextAttributes() && gl.getContextAttributes().stencil) });
     }
   };
   requestAnimationFrame(step);
 }));
 console.log('GPU com fantasma', JSON.stringify(gpu));
-await page.setViewportSize({ width: 1440, height: 900 });
-await page.waitForTimeout(200);
-await page.screenshot({ path: `${SHOTS}/ghost-corrida-1440x900.png` });
-await page.setViewportSize({ width: 1280, height: 800 });
+await page.evaluate(() => {
+  const a = window.__docao._aimGhost;
+  a.aim(a.right[0] * 4, 1.05, a.right[1] * 4);
+});
+await page.waitForTimeout(180);
+await page.screenshot({ path: `${SHOTS}/ghost-silhueta-lado-1280x800.png` });
+await page.evaluate(() => {
+  const a = window.__docao._aimGhost;
+  a.aim(-a.face[0] * 4, 1.1, -a.face[1] * 4);
+});
+await page.waitForTimeout(180);
+await page.screenshot({ path: `${SHOTS}/ghost-silhueta-costas-1280x800.png` });
+await page.evaluate(() => { window.__cam = null; });
 const g10 = await atClock(10);
 const e10 = sampleAt(ana, 10);
 const d10 = g10 && e10 ? Math.hypot(g10.x - e10.x, g10.z - e10.z) : 99;
@@ -236,7 +250,7 @@ await page.evaluate(() => {
   window.__cam = { p: [g.x - (dx / len) * 1.5, (g.y || 0) + 1.35, g.z - (dz / len) * 1.5], t: [g.x, (g.y || 0) + 0.95, g.z], fov: 55 };
 });
 await page.waitForTimeout(220);
-await page.screenshot({ path: `${SHOTS}/ghost-outline-perto-1280x800.png` });
+await page.screenshot({ path: `${SHOTS}/ghost-silhueta-perto-1280x800.png` });
 await page.evaluate(() => { window.__cam = null; });
 
 for (const g of PIT.gates) {

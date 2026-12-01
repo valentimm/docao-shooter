@@ -1,37 +1,58 @@
-// Docão fantasma: só o contorno do rig, sem preenchimento, sem colisão e sem tiro.
+// Docão fantasma: só a silhueta externa do corpo inteiro, sem preenchimento e sem linhas internas.
 import * as THREE from 'three';
 import { makeDocao, setPose } from './docao.js';
-import { GHOST_OPACITY, GHOST_TINT } from './shared/ghost.js?v=fantasma-outline';
+import { GHOST_OPACITY, GHOST_TINT } from './shared/ghost.js?v=fantasma-silhueta';
+
+const PX = 2.0;
+
+const stencilMat = new THREE.MeshBasicMaterial({
+  colorWrite: false,
+  depthWrite: false,
+  depthTest: true,
+  side: THREE.DoubleSide,
+  stencilWrite: true,
+  stencilRef: 1,
+  stencilFunc: THREE.AlwaysStencilFunc,
+  stencilZPass: THREE.ReplaceStencilOp,
+  stencilFail: THREE.KeepStencilOp,
+  stencilZFail: THREE.KeepStencilOp,
+});
 
 const rimMat = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   depthTest: true,
   toneMapped: false,
+  side: THREE.FrontSide,
+  stencilWrite: true,
+  stencilRef: 1,
+  stencilFunc: THREE.NotEqualStencilFunc,
+  stencilZPass: THREE.KeepStencilOp,
+  stencilFail: THREE.KeepStencilOp,
+  stencilZFail: THREE.KeepStencilOp,
   uniforms: {
     uColor: { value: new THREE.Color(GHOST_TINT) },
     uOpacity: { value: GHOST_OPACITY },
-    uCut: { value: 0.2 },
+    uPx: { value: PX },
+    uRes: { value: new THREE.Vector2(1280, 800) },
   },
   vertexShader: `
-    varying vec3 vNorm;
-    varying vec3 vView;
+    uniform float uPx;
+    uniform vec2 uRes;
     void main() {
-      vec4 mv = modelViewMatrix * vec4(position, 1.0);
-      vNorm = normalize(mat3(modelViewMatrix) * normal);
-      vView = normalize(-mv.xyz);
-      gl_Position = projectionMatrix * mv;
+      vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec3 n = normalize(normalMatrix * normal);
+      vec2 dir = (projectionMatrix * vec4(n, 0.0)).xy;
+      float len = length(dir);
+      dir = len > 1e-5 ? dir / len : vec2(1.0, 0.0);
+      clip.xy += dir * uPx * clip.w * (2.0 / uRes);
+      gl_Position = clip;
     }
   `,
   fragmentShader: `
     uniform vec3 uColor;
     uniform float uOpacity;
-    uniform float uCut;
-    varying vec3 vNorm;
-    varying vec3 vView;
     void main() {
-      float d = abs(dot(normalize(vNorm), normalize(vView)));
-      if (d > uCut) discard;
       gl_FragColor = vec4(uColor, uOpacity);
     }
   `,
@@ -43,44 +64,36 @@ function ghostify(group) {
     o.raycast = () => {};
     o.castShadow = false;
     o.receiveShadow = false;
-    if (!o.isMesh || !o.material) return;
     if (o.userData.isOutline) { o.visible = false; return; }
+    if (!o.isMesh || !o.material || o.userData.ghostRim) return;
     const list = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of list) if (!fills.includes(m)) fills.push(m);
-    o.material = rimMat;
+    o.material = stencilMat;
+    o.renderOrder = 2;
+    const rim = new THREE.Mesh(o.geometry, rimMat);
+    rim.userData.ghostRim = true;
+    rim.raycast = () => {};
+    rim.castShadow = false;
+    rim.receiveShadow = false;
+    rim.renderOrder = 3;
+    o.add(rim);
   });
   return fills;
 }
 
 export function createGhost(parent, weapon) {
-  // O corpo é o rig do Docão. O preenchimento some; fica o filete da silhueta.
-  // A arma inteira do jogo puxa dezenas de malhas; aqui entra só o volume, no mesmo filete.
+  // O rig continua animando. O stencil marca a união de todas as peças;
+  // a linha só aparece fora dessa máscara, então olhos e emendas internas somem.
   const model = makeDocao('classico', { withGun: false });
-  const gun = new THREE.Group();
-  const long = (weapon | 0) === 6;
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(long ? 0.07 : 0.07, long ? 0.09 : 0.08, long ? 0.46 : 0.26),
-    new THREE.MeshBasicMaterial({ color: long ? 0xd7b07a : 0xff9fb6 }),
-  );
-  body.position.z = long ? 0.08 : 0.04;
-  gun.add(body);
-  const barrel = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.015, 0.016, long ? 0.28 : 0.12, 6),
-    new THREE.MeshBasicMaterial({ color: 0x2a2d35 }),
-  );
-  barrel.rotation.x = Math.PI / 2;
-  barrel.position.set(0, 0.02, long ? 0.36 : 0.2);
-  gun.add(barrel);
-  gun.position.set(0.12, 0.92, 0.38);
-  model.group.add(gun);
   const fills = ghostify(model.group);
   setPose(model, 'gun');
   const flash = new THREE.Mesh(
-    new THREE.SphereGeometry(0.08, 8, 6),
+    new THREE.SphereGeometry(0.06, 8, 6),
     new THREE.MeshBasicMaterial({ color: 0xd7e6ff, transparent: true, opacity: 0.35, depthWrite: false }),
   );
   flash.raycast = () => {};
   flash.visible = false;
+  flash.renderOrder = 4;
   flash.position.set(0, 1.02, 0.85);
   model.group.add(flash);
   model.group.visible = false;
@@ -88,7 +101,7 @@ export function createGhost(parent, weapon) {
   model.group.userData.ghost = true;
   model.group.userData.ghostOpacity = GHOST_OPACITY;
   parent.add(model.group);
-  return { model, flash, rim: rimMat, fills, pose: 'gun', walk: 0, px: 0, pz: 0 };
+  return { model, flash, rim: rimMat, fills, pose: 'gun', walk: 0, px: 0, pz: 0, weapon: weapon | 0 };
 }
 
 function nearMul(dist) {
@@ -96,6 +109,11 @@ function nearMul(dist) {
   const t = dist / 1.2;
   const s = t * t * (3 - 2 * t);
   return 0.08 + 0.92 * s;
+}
+function viewSize() {
+  const c = document.querySelector('canvas');
+  if (!c) return [1280, 800];
+  return [c.width || c.clientWidth || 1280, c.height || c.clientHeight || 800];
 }
 export function poseGhost(view, sample, dt, eye) {
   if (!view) return;
@@ -129,8 +147,10 @@ export function poseGhost(view, sample, dt, eye) {
     const dz = (sample.z || 0) - eye.z;
     mul = nearMul(Math.hypot(dx, dy, dz));
   }
-  if (view.rim) view.rim.uniforms.uOpacity.value = GHOST_OPACITY * sample.fade * mul;
-  view.flash.material.opacity = 0.4 * sample.fade * mul;
+  const size = viewSize();
+  view.rim.uniforms.uRes.value.set(size[0], size[1]);
+  view.rim.uniforms.uOpacity.value = GHOST_OPACITY * sample.fade * mul;
+  view.flash.material.opacity = 0.35 * sample.fade * mul;
 }
 
 export function disposeGhost(view) {
