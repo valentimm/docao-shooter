@@ -45,7 +45,7 @@ ok(promoGuestText().includes('comanda') && promoGuestText().includes('500 Docoin
 }
 
 const migs = readdirSync(new URL('./server/migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort();
-ok(migs.includes('0009_promo_claims.sql') && migs.includes('0014_promo_config.sql') && migs.includes('0015_promo_paulo.sql') && migs[migs.length - 1] === '0015_promo_paulo.sql', `0009, 0014 e 0015 existem, a última migração é 0015 (${migs[migs.length - 1]})`);
+ok(migs.includes('0009_promo_claims.sql') && migs.includes('0014_promo_config.sql') && migs.includes('0017_promo_paulo.sql') && migs[migs.length - 1] === '0017_promo_paulo.sql', `0009, 0014 e 0017 existem, a última migração é 0017 (${migs[migs.length - 1]})`);
 const mig = read('./server/migrations/0009_promo_claims.sql');
 ok(/CREATE TABLE IF NOT EXISTS promo_claims/i.test(mig) && /PRIMARY KEY\s*\(\s*account_id\s*,\s*promo_id\s*\)/i.test(mig), '0009 cria promo_claims com chave (account_id, promo_id)');
 ok(!/\b(DROP|TRUNCATE|DELETE FROM)\b/i.test(mig.replace(/--.*$/gm, '')), 'migração 0009 não apaga conta nem tabela');
@@ -54,10 +54,10 @@ ok(/CREATE TABLE IF NOT EXISTS promo_config/i.test(migCfg) && /promo_id TEXT PRI
 ok(/INSERT OR IGNORE INTO promo_config/i.test(migCfg) && /'integra'/i.test(migCfg) && /2026-11-25T00:00:00\.000-03:00/i.test(migCfg) && /2026-11-29T23:59:59\.999-03:00/i.test(migCfg), '0014 semeia a linha integra com as datas ISO em Brasília');
 ok(/enabled[\s\S]{0,40}0/.test(migCfg) && !/enabled[\s,\)]{0,20}1/.test(migCfg.split('VALUES')[1] || ''), 'seed da Integra nasce desligada (enabled=0)');
 ok(!/\b(DROP|TRUNCATE|DELETE FROM)\b/i.test(migCfg.replace(/--.*$/gm, '')), 'migração 0014 não apaga conta nem tabela');
-const migPaulo = read('./server/migrations/0015_promo_paulo.sql');
-ok(/INSERT OR IGNORE INTO promo_config/i.test(migPaulo) && /'paulo-xadrez'/i.test(migPaulo) && /2026-11-28T18:00:00\.000-03:00/i.test(migPaulo) && /2026-12-01T23:59:59\.999-03:00/i.test(migPaulo), '0015 semeia a linha paulo-xadrez com as datas ISO em Brasília');
+const migPaulo = read('./server/migrations/0017_promo_paulo.sql');
+ok(/INSERT OR IGNORE INTO promo_config/i.test(migPaulo) && /'paulo-xadrez'/i.test(migPaulo) && /2026-11-28T18:00:00\.000-03:00/i.test(migPaulo) && /2026-12-01T23:59:59\.999-03:00/i.test(migPaulo), '0017 semeia a linha paulo-xadrez com as datas ISO em Brasília');
 ok(/enabled[\s\S]{0,40}0/.test(migPaulo) && !/enabled[\s,\)]{0,20}1/.test(migPaulo.split('VALUES')[1] || ''), 'seed do Valeu, Paulo nasce desligada (enabled=0)');
-ok(!/\b(DROP|TRUNCATE|DELETE FROM)\b/i.test(migPaulo.replace(/--.*$/gm, '')), 'migração 0015 não apaga conta nem tabela');
+ok(!/\b(DROP|TRUNCATE|DELETE FROM)\b/i.test(migPaulo.replace(/--.*$/gm, '')), 'migração 0017 não apaga conta nem tabela');
 ok(PROMO_CACHE_MS === 45_000, 'cache da config dura 45 s');
 
 function memory() {
@@ -222,7 +222,7 @@ try {
 
   // sem a 0014: cai no fallback desligado e não credita, mesmo dentro da janela
   const noCfg = new DatabaseSync(':memory:');
-  for (const f of migs.filter((f) => f !== '0014_promo_config.sql' && f !== '0015_promo_paulo.sql')) noCfg.exec(read('./server/migrations/' + f));
+  for (const f of migs.filter((f) => f !== '0014_promo_config.sql' && f !== '0017_promo_paulo.sql')) noCfg.exec(read('./server/migrations/' + f));
   const wrapCfg = (sql, args = []) => ({ sql, args, bind(...a) { return wrapCfg(sql, a); },
     async all() { return { results: noCfg.prepare(sql).all(...bound(sql, args)) }; },
     async first() { return noCfg.prepare(sql).get(...bound(sql, args)) || null; },
