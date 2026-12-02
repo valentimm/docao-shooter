@@ -118,7 +118,7 @@ legend{
   padding:12px 12px 28px;
   background:
     linear-gradient(#1a120ccc,#1a120ccc),
-    url("./assets/menu/fazendinha-entardecer.webp") center/cover no-repeat;
+    url("./assets/menu/fazendinha-entardecer.webp?v=natal") center/cover no-repeat;
 }
 .hud{
   width:min(100%,920px);
