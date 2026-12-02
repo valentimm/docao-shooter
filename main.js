@@ -98,7 +98,7 @@ import { normBotDiff, botDiffMeta, applyBotDiff, profileOf, nextThink, considerT
 import { SHIELD, isShieldW, shieldRaised, shieldOnBack, resetShield, shieldStage, bulletOnShield, splashOnShield, meleeOnShield, hurtShield, noteBlocked, shieldBashHit, classifyRay, raisedAt, shieldAim, aimOffset, botWantsShield } from './shared/shield.js';
 import { makeFPShield } from './shield-view.js';
 import { rounds, spendRound, drumsFull, drumsEmpty, refillDrums, resetDrums, setDrum, rollFumble, pickBotSecondary, akimboReady, ammoLow } from './shared/revolver.js';
-import { getAccount, getItems, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin, dropSession } from './account.js?v=fantasma-merge';
+import { getAccount, getItems, getToken, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin } from './account.js?v=fantasma-merge';
 import { knifeKind, knifeFinish, sniperKind, itemById, gunPaint, GUN_EQUIP_KEYS } from './shared/closet.js';
 import { lootItems } from './shared/lootbox.js';
 import { deathSkinShow } from './shared/death-skin.js';
@@ -9449,7 +9449,17 @@ function leaveOnline(silent) {
 }
 function onNetStatus(st, detail) {
   if (!online) return; online.status = st;
-  if (st === 'error' && /^Sessão expirada/.test(detail || '')) { dropSession(); leaveOnline(); flashMenuErr(detail); return; } // token vencido: volta a convidado
+  if (st === 'error' && /^Sessão expirada/.test(detail || '')) {
+    leaveOnline();
+    // A sala recusou o token. Só apaga o login se o /api/me também disser 401.
+    // Assim um erro pontual (D1, rede, teto de sessões já evictado noutro aparelho)
+    // não limpa um token que ainda vale.
+    const check = getToken() ? loadMe() : Promise.resolve(null);
+    check.then(() => {
+      flashMenuErr(getToken() ? 'Não deu para entrar na sala com a conta. Tente de novo.' : (detail || 'Sessão expirada. Entre de novo na sua conta (ou jogue como convidado).'));
+    });
+    return;
+  }
   const txt = st === 'reconnecting' ? 'Reconectando…' : st === 'connecting' ? 'Conectando…' : st === 'error' ? (detail || 'Erro de conexão') : '';
   $('lobbyStatus').textContent = txt; $('netStatus').textContent = st === 'open' ? '' : ' · ' + txt;
   if (st === 'error') {
