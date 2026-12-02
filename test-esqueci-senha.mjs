@@ -1,4 +1,4 @@
-// Teste do "esqueci minha senha" SEM rede e SEM Cloudflare: D1 simulado com node:sqlite (migrações reais) e Email Service simulado.
+// Teste do "esqueci minha senha" SEM rede: D1 simulado com node:sqlite (migrações reais) e Resend HTTP API simulada (fetch).
 // Uso: node test-esqueci-senha.mjs
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -19,8 +19,19 @@ const stmt = (sql, args = []) => ({
 });
 const DB = { prepare: (sql) => stmt(sql), batch: async (list) => { sqlite.exec('BEGIN'); try { const out = []; for (const s of list) out.push(await s.run()); sqlite.exec('COMMIT'); return out; } catch (e) { sqlite.exec('ROLLBACK'); throw e; } } };
 const sent = []; let mailFail = false;
-const EMAIL = { send: async (m) => { if (mailFail) { const e = new Error('domínio não liberado'); e.code = 'E_SENDER_DOMAIN_NOT_AVAILABLE'; throw e; } sent.push(m); return { messageId: 'x' + sent.length }; } };
-const env = { DB, EMAIL, RATE_REG_MAX: '500' };
+const TEST_KEY = 're_test_not_a_real_key'; // só o teste; nunca é a chave de produção
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, opts = {}) => {
+  if (String(url) !== 'https://api.resend.com/emails') return realFetch(url, opts);
+  const headers = opts.headers || {};
+  const auth = headers.Authorization || headers.authorization || '';
+  if (auth !== 'Bearer ' + TEST_KEY) return new Response(JSON.stringify({ message: 'unauthorized' }), { status: 401 });
+  if (mailFail) return new Response(JSON.stringify({ message: 'domain not verified' }), { status: 403 });
+  const body = JSON.parse(opts.body);
+  sent.push(body);
+  return new Response(JSON.stringify({ id: 'x' + sent.length }), { status: 200 });
+};
+const env = { DB, RESEND_API_KEY: TEST_KEY, RATE_REG_MAX: '500' };
 const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...extra } });
 const pending = []; const ctx = { waitUntil: (p) => pending.push(p) };
 let ipN = 0;
@@ -53,9 +64,9 @@ const msgBefore = sent.length;
 const rA = await call('POST', '/api/auth/forgot', { id: A }), rMail = await call('POST', '/api/auth/forgot', { id: 'Ana' + tag + '@exemplo.com' });
 const rNoMail = await call('POST', '/api/auth/forgot', { id: B }), rGhost = await call('POST', '/api/auth/forgot', { id: nick('Fantasma') }), rGhostMail = await call('POST', '/api/auth/forgot', { id: 'ninguem' + tag + '@exemplo.com' });
 ok([rA, rMail, rNoMail, rGhost, rGhostMail].every((x) => x.status === 200) && new Set([rA, rMail, rNoMail, rGhost, rGhostMail].map((x) => JSON.stringify(x.data))).size === 1, 'resposta idêntica: conta com e-mail, sem e-mail, e-mail/apelido inexistentes');
-ok(sent.length - msgBefore === 2 && sent.every((m) => m.to === 'ana' + tag + '@exemplo.com'), 'só a conta com e-mail recebeu (2 pedidos: por apelido e por e-mail)');
+ok(sent.length - msgBefore === 2 && sent.every((m) => (Array.isArray(m.to) ? m.to[0] : m.to) === 'ana' + tag + '@exemplo.com'), 'só a conta com e-mail recebeu (2 pedidos: por apelido e por e-mail)');
 const m1 = sent[sent.length - 1];
-ok(m1.from.email === 'noreply@mvalentim.dev' && m1.from.name === 'Docão Shooter' && /^Seu código do Docão Shooter: \d{6}$/.test(m1.subject) && m1.text.includes(lastCode()) && m1.html.includes(lastCode()), 'e-mail: remetente, assunto, texto e html com o código');
+ok(m1.from === 'Docão Shooter <noreply@mvalentim.dev>' && /^Seu código do Docão Shooter: \d{6}$/.test(m1.subject) && m1.text.includes(lastCode()) && m1.html.includes(lastCode()), 'e-mail: remetente, assunto, texto e html com o código');
 const row = sqlite.prepare('SELECT * FROM password_resets ORDER BY id DESC LIMIT 1').get();
 ok(row.code_hash.length === 64 && !JSON.stringify(row).includes(lastCode()) && row.expires_at - row.created_at === 900 && row.attempts === 0, 'só o hash fica no banco; validade 15 min');
 ok(sqlite.prepare('SELECT COUNT(*) n FROM password_resets WHERE account_id = (SELECT id FROM accounts WHERE nick = ?) AND used_at IS NULL').get(A).n === 1, 'código novo invalida o anterior (só 1 ativo)');
@@ -102,10 +113,10 @@ ok(JSON.stringify(sqlite.prepare('SELECT pass_hash FROM accounts WHERE nick = ?'
 
 // ---- envio falhando não vaza nem derruba ----
 mailFail = true; const F = nick('Fabi'); await reg(F, { email: 'fabi' + tag + '@exemplo.com' });
-r = await call('POST', '/api/auth/forgot', { id: F }); ok(r.status === 200 && r.data.ok, 'Email Service recusando: a resposta continua genérica 200');
-mailFail = false; const noBind = { ...env, EMAIL: undefined };
+r = await call('POST', '/api/auth/forgot', { id: F }); ok(r.status === 200 && r.data.ok, 'Resend recusando: a resposta continua genérica 200');
+mailFail = false; const noKey = { ...env, RESEND_API_KEY: undefined };
 const req0 = new Request('https://x/api/auth/forgot', { method: 'POST', headers: { 'CF-Connecting-IP': '5.5.5.5' }, body: JSON.stringify({ id: F }) });
-const res0 = await handleAccountRoute(req0, noBind, new URL(req0.url), json, ctx); await Promise.all(pending.splice(0)); ok(res0.status === 200, 'sem o binding EMAIL: 200 genérico, sem erro');
+const res0 = await handleAccountRoute(req0, noKey, new URL(req0.url), json, ctx); await Promise.all(pending.splice(0)); ok(res0.status === 200, 'sem RESEND_API_KEY: 200 genérico, sem erro');
 
 // ---- e-mail pelo perfil ----
 const G = nick('Gabi'); r = await reg(G); const tokG = r.data.token;

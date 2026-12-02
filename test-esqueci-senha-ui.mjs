@@ -1,6 +1,7 @@
 // Teste de tela do "esqueci minha senha" (e-mail opcional no cadastro, aviso, perfil, recuperação).
 // Precisa: cd server && npx wrangler d1 migrations apply docao-contas --local && npx wrangler dev --port 8799 --var RATE_REG_MAX:500 > /tmp/wdev.log
-// (o Email Service roda simulado: o código aparece no log do wrangler). Site: python3 -m http.server 8124
+// O envio de verdade (Resend) é coberto por test-esqueci-senha.mjs (fetch simulado).
+// Este teste de tela ainda lê o assunto no log do wrangler se houver um interceptador local; o caminho feliz do código vive no teste de API.
 // Uso: node test-esqueci-senha-ui.mjs [urlSite] [urlServidor] [logDoWrangler]
 import { chromium } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';

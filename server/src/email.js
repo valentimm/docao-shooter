@@ -1,9 +1,11 @@
 // ============================================================
-//  Envio de e-mail (Cloudflare Email Service, binding `send_email` chamado EMAIL no wrangler.jsonc).
-//  Só e-mail transacional: hoje, o código de "esqueci minha senha". Sem o binding (ou sem o domínio
-//  liberado no painel) o envio falha em silêncio e o Worker segue respondendo igual (ver auth.js).
+//  Envio de e-mail (Resend HTTP API). Só e-mail transacional: hoje, o código de
+//  "esqueci minha senha". A chave fica no segredo do Worker `RESEND_API_KEY`
+//  (nunca no código). Sem a chave, ou se o Resend recusar, o envio falha em
+//  silêncio e o Worker segue respondendo igual (ver auth.js).
 // ============================================================
-export const MAIL_FROM = { email: 'noreply@mvalentim.dev', name: 'Docão Shooter' };
+export const MAIL_FROM = 'Docão Shooter <noreply@mvalentim.dev>';
+export const RESEND_URL = 'https://api.resend.com/emails';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function resetMessage({ to, nick, code, minutes = 15 }) {
@@ -28,9 +30,18 @@ export function resetMessage({ to, nick, code, minutes = 15 }) {
   return { to, from: MAIL_FROM, subject: `Seu código do Docão Shooter: ${code}`, text, html };
 }
 
-// true se o Email Service aceitou a mensagem. Nunca lança e nunca registra o código nem o endereço.
+// true se o Resend aceitou a mensagem. Nunca lança e nunca registra o código, o endereço nem a chave.
 export async function sendResetEmail(env, { to, nick, code }) {
-  if (!env.EMAIL || typeof env.EMAIL.send !== 'function') { console.error('email: binding EMAIL ausente'); return false; }
-  try { await env.EMAIL.send(resetMessage({ to, nick, code })); return true; }
-  catch (e) { console.error('email', (e && e.code) || '', e && e.message); return false; }
+  const key = typeof env.RESEND_API_KEY === 'string' ? env.RESEND_API_KEY.trim() : '';
+  if (!key) { console.error('email: RESEND_API_KEY ausente'); return false; }
+  const msg = resetMessage({ to, nick, code });
+  try {
+    const r = await fetch(RESEND_URL, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: msg.from, to: [msg.to], subject: msg.subject, text: msg.text, html: msg.html }),
+    });
+    if (!r.ok) { console.error('email: Resend recusou', r.status); return false; }
+    return true;
+  } catch (e) { console.error('email: falha ao chamar o Resend'); return false; }
 }
