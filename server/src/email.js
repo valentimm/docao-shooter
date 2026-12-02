@@ -27,7 +27,7 @@ export function resetMessage({ to, nick, code, minutes = 15 }) {
 <p style="margin:0 0 8px;font-size:13px">Ele vale por ${minutes} minutos e só funciona uma vez.</p>
 <p style="margin:0;font-size:13px;color:#5b4a2c">Se não foi você que pediu, ignore este e-mail: sua senha continua a mesma.</p>
 </div></body></html>`;
-  return { to, from: MAIL_FROM, subject: `Seu código do Docão Shooter: ${code}`, text, html };
+  return { to, from: MAIL_FROM, subject: 'Seu código do Docão Shooter', text, html }; // código só no corpo: no assunto o Gmail trata como phishing e o teste simples chegou, o com código não
 }
 
 // true se o Resend aceitou a mensagem. Nunca lança e nunca registra o código, o endereço nem a chave.
@@ -41,7 +41,18 @@ export async function sendResetEmail(env, { to, nick, code }) {
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: msg.from, to: [msg.to], subject: msg.subject, text: msg.text, html: msg.html }),
     });
-    if (!r.ok) { console.error('email: Resend recusou', r.status); return false; }
+    if (!r.ok) {
+      let detail = '';
+      try {
+        const j = JSON.parse(await r.text());
+        detail = String(j.name || j.message || j.error || '').slice(0, 80)
+          .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[email]')
+          .replace(/\b\d{6}\b/g, '[code]');
+      } catch (e) { /* corpo não-JSON */ }
+      console.error('email: Resend recusou', r.status, detail);
+      return false;
+    }
+    console.log('email: Resend aceitou', r.status);
     return true;
   } catch (e) { console.error('email: falha ao chamar o Resend'); return false; }
 }

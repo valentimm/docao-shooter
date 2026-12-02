@@ -374,8 +374,9 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
           env.DB.prepare('UPDATE password_resets SET used_at = ?1 WHERE account_id = ?2 AND used_at IS NULL').bind(t, acc.id), // o código novo invalida o anterior
           env.DB.prepare('INSERT INTO password_resets (account_id, code_hash, created_at, expires_at) VALUES (?, ?, ?, ?)').bind(acc.id, hash, t, t + RESET_TTL),
         ]);
-        const send = sendResetEmail(env, { to: acc.email, nick: acc.nick, code });
-        if (ctx && ctx.waitUntil) ctx.waitUntil(send); else await send; // com waitUntil a resposta sai no mesmo tempo exista a conta ou não
+        // espera o Resend responder aqui: com waitUntil o pedido era gravado no D1 e a resposta saía, mas o envio podia morrer no fundo
+        const sent = await sendResetEmail(env, { to: acc.email, nick: acc.nick, code });
+        if (!sent) console.error('email: pedido de código não saiu');
       }
       await housekeeping(env);
       return json({ ok: true, message: FORGOT_OK });

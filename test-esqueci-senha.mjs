@@ -43,7 +43,7 @@ async function call(method, path, body, token, ip = '1.1.1.' + (++ipN)) {
 const tag = Math.random().toString(36).slice(2, 6), nick = (n) => `${n}${tag}`;
 const reg = (n, extra = {}) => call('POST', '/api/auth/register', { nick: n, password: 'senha-forte-123', ...extra });
 const login = (n, p) => call('POST', '/api/auth/login', { nick: n, password: p });
-const lastCode = () => /(\d{6})/.exec(sent[sent.length - 1].subject)[1];
+const lastCode = () => /(\d{6})/.exec(sent[sent.length - 1].text)[1];
 
 // ---- validação de e-mail ----
 ok(emailError('ana@exemplo.com.br') === null && emailError('A.B+x@sub.dominio.io') === null, 'e-mails normais passam');
@@ -66,7 +66,7 @@ const rNoMail = await call('POST', '/api/auth/forgot', { id: B }), rGhost = awai
 ok([rA, rMail, rNoMail, rGhost, rGhostMail].every((x) => x.status === 200) && new Set([rA, rMail, rNoMail, rGhost, rGhostMail].map((x) => JSON.stringify(x.data))).size === 1, 'resposta idêntica: conta com e-mail, sem e-mail, e-mail/apelido inexistentes');
 ok(sent.length - msgBefore === 2 && sent.every((m) => (Array.isArray(m.to) ? m.to[0] : m.to) === 'ana' + tag + '@exemplo.com'), 'só a conta com e-mail recebeu (2 pedidos: por apelido e por e-mail)');
 const m1 = sent[sent.length - 1];
-ok(m1.from === 'Docão Shooter <noreply@mvalentim.dev>' && /^Seu código do Docão Shooter: \d{6}$/.test(m1.subject) && m1.text.includes(lastCode()) && m1.html.includes(lastCode()), 'e-mail: remetente, assunto, texto e html com o código');
+ok(m1.from === 'Docão Shooter <noreply@mvalentim.dev>' && m1.subject === 'Seu código do Docão Shooter' && !/\d{6}/.test(m1.subject) && m1.text.includes(lastCode()) && m1.html.includes(lastCode()), 'e-mail: remetente, assunto sem o código, texto e html com o código');
 const row = sqlite.prepare('SELECT * FROM password_resets ORDER BY id DESC LIMIT 1').get();
 ok(row.code_hash.length === 64 && !JSON.stringify(row).includes(lastCode()) && row.expires_at - row.created_at === 900 && row.attempts === 0, 'só o hash fica no banco; validade 15 min');
 ok(sqlite.prepare('SELECT COUNT(*) n FROM password_resets WHERE account_id = (SELECT id FROM accounts WHERE nick = ?) AND used_at IS NULL').get(A).n === 1, 'código novo invalida o anterior (só 1 ativo)');
