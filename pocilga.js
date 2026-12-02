@@ -30,7 +30,7 @@ const zombiesAwake = (...a) => courseMod.zombiesAwake(...a);
 const bonusLine = (zone) => (courseMod === granjaMod ? granjaBonus.bonusLine(zone) : pitBonusLine(zone));
 const BOARD = new Proxy(pitMod.BOARD, { get: (_t, k) => courseMod.BOARD[k] });
 import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=fantasma-merge';
-import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote } from './pocilga-rank.js';
+import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote, pickPitBoard, pitBoardRows } from './pocilga-rank.js?v=rank-cartaz';
 import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-silhueta';
 import {
   GHOST_DT, GHOST_TOP, GHOST_MAX_BYTES, coursePath, decodeGhost, encodeGhost, sampleAt, stampArcs,
@@ -860,9 +860,10 @@ function paintHud() {
 }
 function pitEnemiesCount() { return pitTargets().filter((t) => t.kind === 'enemy').length; }
 
-function rankRows(rows, meNick) {
-  if (!rows || !rows.length) return '<p class="pit-empty">Ranking ainda vazio. O primeiro tempo com conta abre a lista.</p>';
-  return `<ol class="pit-rank">${rows.map((r) => `<li class="${meNick && r.nick === meNick ? 'me' : ''}"><b>${r.place}. ${esc(r.nick)}</b><span>${esc(formatRankClock(r.best))} ${starsTxt(r.stars | 0)}</span></li>`).join('')}</ol>`;
+function rankRows(rows, meNick, me) {
+  const list = pitBoardRows({ rows, me }, { logged: !!(me && me.nick) });
+  if (!list.length) return '<p class="pit-empty">Ranking ainda vazio. O primeiro tempo com conta abre a lista.</p>';
+  return `<ol class="pit-rank">${list.map((r) => `<li class="${meNick && r.nick === meNick ? 'me' : ''}"><b>${r.place}. ${esc(r.nick)}</b><span>${esc(formatRankClock(r.best))} ${starsTxt(r.stars | 0)}</span></li>`).join('')}</ol>`;
 }
 
 function paintCard(result, extra) {
@@ -880,8 +881,9 @@ function paintCard(result, extra) {
     else if (remote.error) note = esc(remote.error);
     else note = rankRejectNote(remote.run);
   }
-  const rows = (remote && remote.rows) || (extra && extra.rank && extra.rank.rows) || [];
-  const me = (remote && remote.me) || (extra && extra.rank && extra.rank.me);
+  const boardData = pickPitBoard(remote, extra && extra.rank, { rows: knownRows, me: knownMe });
+  const rows = boardData.rows;
+  const me = boardData.me;
   let ghostLine = '';
   if (ghost && ghost.best != null && result.finished && result.final != null) {
     const d = result.final - ghost.best;
@@ -903,7 +905,7 @@ function paintCard(result, extra) {
     <p class="pit-best">Seu melhor ${logged && me ? 'na conta' : 'neste navegador'}: <b>${logged && me ? formatRankClock(me.best) + ' ' + starsTxt(me.stars) : (best ? formatRankClock(best.final) + ' ' + starsTxt(best.stars) : '—')}</b>${me ? ` · ranking ${me.place}º` : ''}</p>
     ${ghostLine}
     <h3>Mais rápidos</h3>
-    ${rankRows(rows, me && me.nick)}
+    ${rankRows(rows, me && me.nick, me)}
     <p class="pit-note">${note}</p>
     <p class="pit-how">R ou T volta pra largada e começa outra. Esc ou FECHAR só tira este cartaz: você continua andando no mapa, e R ou T recomeça.</p>
     <div class="pit-actions"><button type="button" id="pitAgain">DE NOVO · R / T</button><button type="button" id="pitClose" class="secondary">FECHAR · ESC</button></div>`;
@@ -937,7 +939,7 @@ async function closeRun() {
   if (coach && coach.model) setPose(coach.model, 'wave');
   burstConfetti();
   deps.sfx.fanfare();
-  showResult(run.result, { remote: null, rank: null });
+  showResult(run.result, { remote: null, rank: { rows: knownRows, me: knownMe } });
   let ghostB64 = null;
   if (samples && run.result.finished && shouldUploadTop(run.result.final, knownRows, knownMe ? knownMe.best : null)) {
     try {
@@ -949,8 +951,16 @@ async function closeRun() {
   const remote = await submitPit(run.events, map, ghostB64).catch(() => ({ ok: false, error: 'Sem conexão com o ranking' }));
   clearPitRankCache();
   const rank = (remote && remote.rows) ? null : await loadPitRank(GHOST_TOP, map).catch(() => null);
-  const freshRows = (remote && remote.rows) || (rank && rank.rows);
-  if (freshRows) { knownRows = freshRows; knownMe = (remote && remote.me) || (rank && rank.me) || knownMe; }
+  const fresh = pickPitBoard(remote, rank, { rows: knownRows, me: knownMe });
+  if (fresh.rows) {
+    knownRows = fresh.rows;
+    knownMe = fresh.me || knownMe;
+    if (board && BOARD_MAPS.has(PIT.map)) {
+      const pb = readLocalGhost(map);
+      paintBoard(knownRows, pb, '');
+      layoutBalls(knownRows, pb);
+    }
+  }
   if (mine !== gen || !run || !run.done || !cardOpen()) return;
   showResult(run.result, { remote, rank });
 }
@@ -1668,5 +1678,5 @@ export async function paintPitMenu(mapId) {
   if (data && data.rows) { knownRows = data.rows; knownMe = data.me || null; }
   if (!data) { list.textContent = 'Ranking do servidor indisponível agora.'; return; }
   const me = data.me;
-  list.innerHTML = rankRows(data.rows, me && me.nick) + (me ? `<p class="pit-best">Na sua conta: ${esc(me.clock)} · ${me.place}º</p>` : '');
+  list.innerHTML = rankRows(data.rows, me && me.nick, me) + (me ? `<p class="pit-best">Na sua conta: ${esc(me.clock)} · ${me.place}º</p>` : '');
 }

@@ -35,6 +35,16 @@ export function starsRank(n) {
   return '★'.repeat(k) + '☆'.repeat(3 - k);
 }
 
+// Cartaz da chegada: usa a resposta nova, o GET, ou a mesma lista já pintada no quadro da largada.
+export function pickPitBoard(remote, rank, known) {
+  const has = (d) => !!(d && Array.isArray(d.rows));
+  const src = has(remote) ? remote : has(rank) ? rank : has(known) ? known : { rows: [], me: null };
+  return {
+    rows: src.rows,
+    me: (remote && remote.me) || (rank && rank.me) || (known && known.me) || null,
+  };
+}
+
 // Top e, se a conta logada ficou de fora, a linha dela com a posição real.
 export function pitBoardRows(data, { logged = false } = {}) {
   const rows = Array.isArray(data && data.rows) ? data.rows.slice(0, PIT_RANK_LIMIT) : [];

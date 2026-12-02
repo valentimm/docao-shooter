@@ -6,7 +6,7 @@ import { PIT, minPlausible, rankFloor, rankedRun, scriptRun } from './shared/poc
 import { BONUS, aimAt } from './shared/pocilga-bonus.js';
 import { pitRank, pitSave } from './server/src/pocilga.js';
 import { handleAccountRoute, sha256hex, JSON_MAX, PIT_RUN_JSON_MAX } from './server/src/auth.js';
-import { GUEST_RANK_NOTE, PIT_RANK_LIMIT, PIT_TAB_CACHE_MS, formatRankClock, pitBoardRows, renderPitRank, createRankCache, rankRejectNote } from './pocilga-rank.js';
+import { GUEST_RANK_NOTE, PIT_RANK_LIMIT, PIT_TAB_CACHE_MS, formatRankClock, pitBoardRows, pickPitBoard, renderPitRank, createRankCache, rankRejectNote } from './pocilga-rank.js';
 
 const fails = [];
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails.push(m); };
@@ -170,6 +170,29 @@ ok(calls === 3 && e !== d, 'limpar o cache força uma busca nova, mesmo dentro d
   const fatBody = await fat.json();
   const row = rowOf('GordoDiario');
   ok(fat.status === 200 && fatBody.saved && row && row.best_ms === Math.round(19.5 * 1000), `corrida com diário > 2 KB grava o recorde (${fat.status})`);
+}
+
+
+{
+  const src = read('./pocilga.js');
+  ok(src.includes('rank: { rows: knownRows, me: knownMe }'), 'o cartaz da chegada abre com a mesma lista do quadro da largada');
+  ok(src.includes('pickPitBoard(remote, extra && extra.rank, { rows: knownRows, me: knownMe })'), 'o cartaz reaproveita o ranking já carregado se o envio ainda não trouxe a lista');
+  const live = {
+    rows: [
+      { place: 1, nick: 'Ony', best: 18.1, stars: 3, ghostId: '2:18100' },
+      { place: 2, nick: 'FLP', best: 18.24, stars: 3, ghostId: '11:18240' },
+      { place: 3, nick: 'CaptainCluck67', best: 18.329, stars: 3, ghostId: '8:18329' },
+      { place: 4, nick: 'SARKAO', best: 19.133, stars: 3, ghostId: null },
+      { place: 5, nick: 'big', best: 19.367, stars: 3, ghostId: null },
+    ],
+    me: null,
+  };
+  const onBoard = pitBoardRows(live, { logged: false });
+  ok(onBoard[3] && onBoard[3].nick === 'SARKAO' && onBoard[3].best === 19.133, 'o quadro da largada inclui o SARKAO em 4º, mesmo sem fantasma');
+  const sending = pickPitBoard(null, null, live);
+  const failed = pickPitBoard({ ok: false, error: 'Sem conexão com o ranking' }, null, live);
+  const fresh = pickPitBoard({ ok: true, saved: true, rows: live.rows, me: live.me }, null, { rows: [], me: null });
+  ok(sending.rows[3].nick === 'SARKAO' && failed.rows[3].nick === 'SARKAO' && fresh.rows[3].nick === 'SARKAO' && formatRankClock(sending.rows[3].best) === '0:19,133', 'o cartaz final mostra o SARKAO na mesma posição e com o tempo certo, inclusive enquanto o envio não devolveu a lista');
 }
 
 console.log(fails.length ? `\n${fails.length} FALHA(S)` : '\nTUDO OK');
