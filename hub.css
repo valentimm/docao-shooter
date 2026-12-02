@@ -19,7 +19,7 @@ body{
   position:fixed;inset:0;
   background:
     linear-gradient(100deg,#1a120ccc 0%,#1a120c88 34%,#1a120c33 68%,#1a120c55 100%),
-    url("./assets/menu/fazendinha-entardecer.webp") center/cover no-repeat;
+    url("./assets/menu/fazendinha-entardecer.webp?v=natal") center/cover no-repeat;
 }
 .fair{
   position:relative;z-index:1;

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { kickRecoil, stepRecoil, resetRecoil, cancelRecoilReturn } from './shared/recoil.js';
 import { makeWardrobeCase } from './menu-wardrobe.js';
-import { makeMenuBackdrop } from './menu-backdrop.js';
+import { makeMenuBackdrop } from './menu-backdrop.js?v=natal';
+import { startMenuSnow } from './menu-neve.js?v=natal';
 import { makeDocao, rottenCast, makeFPArms, makeFPForearm, poseFPForearm, setPose, setCrouchPose, setDownPose, poseDig, clearDigPose, poseHistoria, clearHistoriaPose, fpHistoriaPose, toon, outline, makeCup, makeRocket, drawLogo, makeKnife, applyKnifeSkin, poseButterfly, setExpression, updateExpression, makeNukeRider, gloveMat, gloveSparkles, KARAMBIT_RING_Z, SKELETON_HOLE } from './docao.js';
 import { DANCES, PAID_DANCE_LIST, isPaidDance, normDance, poseVictory, makeShadowDancer, hideVictoryGuns, resetVictoryPose } from './victory-dance.js';
 import { DANCE_TIME, danceId } from './shared/emote.js';
@@ -6734,6 +6735,7 @@ for (const id of ['sens', 'sensAds']) {
 const menuScene = new THREE.Scene();
 menuScene.background = new THREE.Color(0xdfb477);
 const menuBackdrop = makeMenuBackdrop(THREE, menuScene, camera);
+startMenuSnow();
 menuScene.add(new THREE.HemisphereLight(0xffe6bd, 0x79522f, 2.1));
 const menuSun = new THREE.DirectionalLight(0xffd292, 2.4);
 menuSun.position.set(-3, 7, 5); menuScene.add(menuSun);
