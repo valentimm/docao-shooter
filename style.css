@@ -504,7 +504,7 @@ body.pit-on #timer{visibility:hidden}
 #pitTalk{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:6;max-width:min(520px,86vw);pointer-events:none;background:#fff6e4;color:#2a1410;border:3px solid #2a1410;border-radius:16px;padding:8px 14px;font:700 16px/1.3 Fredoka,sans-serif;text-align:center;box-shadow:0 4px 0 #2a1410}
 #pitBanner.bad{color:#ffd0d0}
 #pitOver{z-index:30;background:rgba(41,30,24,.38)}
-.pit-card{position:relative;width:min(520px,92vw);max-height:min(88dvh,760px);overflow:auto;background:#f6e4bd;color:#2a1410;border:3px solid #2a1410;border-radius:16px;box-shadow:0 10px 0 #2a1410;padding:16px 18px 14px}
+.pit-card{position:relative;display:flex;flex-direction:column;width:min(520px,92vw);max-height:min(88dvh,760px);overflow:auto;background:#f6e4bd;color:#2a1410;border:3px solid #2a1410;border-radius:16px;box-shadow:0 10px 0 #2a1410;padding:16px 18px 14px}
 .pit-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:2px solid #2a1410;border-radius:8px;background:#fff6e4;color:#2a1410;font:800 20px/1 Fredoka,sans-serif;cursor:pointer}
 .pit-how{margin:8px 0 0;font:700 14px/1.35 Fredoka,sans-serif;text-align:center}
 .pit-card h2{margin:0;font:900 48px/1 Fredoka,sans-serif;text-align:center}
@@ -512,11 +512,11 @@ body.pit-on #timer{visibility:hidden}
 .pit-stars{margin:4px 0;text-align:center;font-size:28px;letter-spacing:4px;color:#c0392b}
 .pit-split,.pit-sug,.pit-best,.pit-note{margin:4px 0;font:700 14px/1.35 Fredoka,sans-serif;text-align:center}
 .pit-card h3{margin:10px 0 4px;font:800 14px Fredoka,sans-serif}
-.pit-rank{list-style:none;margin:0;padding:0}
+.pit-rank{list-style:none;margin:0;padding:0;overflow:auto;min-height:7.5em;flex:1 1 auto}
 .pit-rank li{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-radius:8px;background:#fff6e4;margin:3px 0;font:700 13px Fredoka,sans-serif}
 .pit-rank li.me{outline:2px solid #c0392b}
 .pit-empty{margin:6px 0;text-align:center;font:700 13px Fredoka,sans-serif}
-.pit-actions{display:flex;gap:8px;margin-top:10px}
+.pit-actions{display:flex;gap:8px;margin-top:10px;flex:none}
 .pit-actions button{flex:1;font:800 14px Fredoka,sans-serif;padding:8px;border-radius:10px;border:2px solid #2a1410;background:#e63946;color:#fff6e4;cursor:pointer}
 .pit-actions button.secondary{background:#fff6e4;color:#2a1410}
 #pitGhostHud{margin-top:6px;padding-top:4px;border-top:1px solid #fff6e455;font:800 13px/1.25 Fredoka,sans-serif;text-align:right}
