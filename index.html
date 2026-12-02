@@ -19,7 +19,7 @@
 </script>
 <title>Docão Shooter</title>
 <link rel="preload" href="assets/fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=tecla-t">
+<link rel="stylesheet" href="style.css?v=email-popup">
 <link rel="stylesheet" href="hud-death.css">
 <link rel="stylesheet" href="gunfight-hud.css">
 <link rel="stylesheet" href="acessorios.css">
@@ -233,7 +233,6 @@
       <span id="acctTxt" class="acct-txt">Convidado · crie uma conta para ter apelido só seu, skin guardada e ranking</span>
       <span class="acct-btns"><button type="button" id="acctBtn">ENTRAR</button><button type="button" id="closetBtn">🧺 BRECHÓ</button><button type="button" id="rankBtn">RANKING</button><button type="button" id="eloStripBtn">ELO</button></span>
     </div>
-    <div id="acctMailHint" class="acct-mail-hint hidden" role="note"><span>📧 Sem e-mail na conta: se esquecer a senha, não dá para recuperar.</span><button type="button" id="acctMailHintAdd">Cadastrar e-mail</button><button type="button" id="acctMailHintX" aria-label="Dispensar aviso">×</button></div>
     <div id="dailyPanel" class="daily-panel" aria-label="Desafios do dia"></div>
     <div class="mappick">
       <div class="label2">Mapa</div>
@@ -524,6 +523,21 @@
       <button type="button" id="acctLogout" class="ticket-btn alt">SAIR DA CONTA</button>
     </div>
     <button type="button" id="acctClose" class="ticket-btn ghost">VOLTAR</button>
+  </div>
+</div>
+
+
+<div id="acctMailModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="acctMailPopupTxt">
+  <div class="ticket-panel">
+    <h2>Comanda do Docão</h2>
+    <p id="acctMailPopupTxt" class="acct-mail-popup-txt">A Porca Véia aqui não esquece de nada... mas você esquece a senha! 🐷 Cadastra teu email pra recuperar a conta se der branco.</p>
+    <button type="button" id="acctMailPopupAdd" class="ticket-btn">Cadastrar email</button>
+    <form id="acctMailPopupForm" class="hidden" autocomplete="off" novalidate>
+      <label>E-mail<input id="acctMailPopupIn" type="email" inputmode="email" maxlength="254" autocomplete="email" spellcheck="false"></label>
+      <label>Senha atual<input id="acctMailPopupPass" type="password" maxlength="128" autocomplete="current-password"></label>
+      <div id="acctMailPopupErr" class="acct-err" role="alert"></div>
+      <button type="submit" id="acctMailPopupSave" class="ticket-btn">SALVAR E-MAIL</button>
+    </form>
   </div>
 </div>
 
@@ -884,7 +898,7 @@
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=esqueci-senha"></script>
+<script type="module" src="main.js?v=email-popup"></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>

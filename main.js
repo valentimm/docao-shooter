@@ -104,7 +104,7 @@ import { lootItems } from './shared/lootbox.js';
 import { deathSkinShow } from './shared/death-skin.js';
 import { createDeathSkinFx } from './death-skin-fx.js';
 import { applyGunPaint } from './gun-paint.js';
-import { initAccountUI } from './account-ui.js';
+import { initAccountUI } from './account-ui.js?v=email-popup';
 import { initCloset, refreshWardrobeLook, setLootThumbSource } from './closet-ui.js';
 import { bindGrenadeVoice, playGrenadeVoice, grenadeVoiceEnabled, setGrenadeVoiceEnabled } from './grenade-voice.js';
 import { POWER_UPS, normHand, clampLoadout, botPool, powerOn, savedToLimits, limitsToSaved } from './shared/loadout.js';

@@ -173,27 +173,41 @@ async function resendForgot() {
   if (r.error) err.textContent = r.error; else $('acctFMsg').textContent = 'Pedido enviado. Se a conta tiver e-mail, um código novo chega em instantes (o anterior deixa de valer).';
 }
 
-// ---------- e-mail da conta (perfil) + aviso discreto para quem ainda não cadastrou ----------
-const HINT_KEY = 'docao.mailhint';
-function hintDismissed() { try { return Date.now() - Number(localStorage.getItem(HINT_KEY) || 0) < 14 * 864e5; } catch (e) { return true; } }
+// ---------- e-mail da conta (perfil) + aviso bloqueante para quem ainda não cadastrou ----------
+const MAIL_POPUP_TXT = 'A Porca Véia aqui não esquece de nada... mas você esquece a senha! 🐷 Cadastra teu email pra recuperar a conta se der branco.';
 function showMailForm(on) {
   const f = $('acctMailForm'); if (!f) return; f.classList.toggle('hidden', !on); $('acctMailBtn').classList.toggle('hidden', on);
   $('acctMailErr').textContent = ''; $('acctMailPass').value = ''; if (on) { $('acctMailIn').value = ''; $('acctMailIn').focus(); }
 }
+function showPopupMailForm(on) {
+  const f = $('acctMailPopupForm'); if (!f) return;
+  f.classList.toggle('hidden', !on); $('acctMailPopupAdd').classList.toggle('hidden', on);
+  $('acctMailPopupErr').textContent = ''; $('acctMailPopupPass').value = '';
+  if (on) { $('acctMailPopupIn').value = ''; $('acctMailPopupIn').focus(); }
+}
 function renderMail() {
-  const a = getAccount(), box = $('acctMail'), hint = $('acctMailHint'); if (!box || !hint) return;
+  const a = getAccount(), box = $('acctMail'), pop = $('acctMailModal'); if (!box || !pop) return;
   const none = !!a && !a.dev && a.email === null, has = !!a && !a.dev && typeof a.email === 'string' && !!a.email; // undefined = servidor ainda sem a migração: não mostra nada
-  hint.classList.toggle('hidden', !(none && !hintDismissed())); box.classList.toggle('hidden', !(none || has));
+  box.classList.toggle('hidden', !(none || has));
   if (none) { $('acctMailTxt').textContent = '📧 Sem e-mail cadastrado: se esquecer a senha, não dá para recuperar a conta.'; $('acctMailBtn').textContent = 'Adicionar e-mail'; }
   else if (has) { $('acctMailTxt').innerHTML = `📧 E-mail da conta: <b>${esc(a.email)}</b>. Serve só para recuperar a senha.`; $('acctMailBtn').textContent = 'Trocar e-mail'; }
+  const wasHidden = pop.classList.contains('hidden');
+  pop.classList.toggle('hidden', !none); // bloqueia o menu enquanto a conta não tiver e-mail; some sozinho depois de cadastrar
+  if (none) $('acctMailPopupTxt').textContent = MAIL_POPUP_TXT;
+  if (!none) showPopupMailForm(false);
+  else if (wasHidden) showPopupMailForm(false);
 }
-async function submitMail(ev) {
-  ev.preventDefault(); if (busy) return; const err = $('acctMailErr'); err.textContent = '';
-  const email = cleanEmail($('acctMailIn').value), pass = $('acctMailPass').value;
+async function submitMail(ev, src = 'perfil') {
+  ev.preventDefault(); if (busy) return;
+  const fromPop = src === 'popup';
+  const err = $(fromPop ? 'acctMailPopupErr' : 'acctMailErr'); err.textContent = '';
+  const email = cleanEmail($(fromPop ? 'acctMailPopupIn' : 'acctMailIn').value);
+  const pass = $(fromPop ? 'acctMailPopupPass' : 'acctMailPass').value;
+  const save = $(fromPop ? 'acctMailPopupSave' : 'acctMailSave');
   const e = emailError(email) || (!pass ? 'Digite sua senha atual' : null); if (e) { err.textContent = e; return; }
-  busy = true; $('acctMailSave').disabled = true; const r = await setEmail(email, pass); busy = false; $('acctMailSave').disabled = false;
-  if (r.error) { err.textContent = r.error; $('acctMailPass').value = ''; return; }
-  showMailForm(false); renderMail(); renderUser();
+  busy = true; save.disabled = true; const r = await setEmail(email, pass); busy = false; save.disabled = false;
+  if (r.error) { err.textContent = r.error; $(fromPop ? 'acctMailPopupPass' : 'acctMailPass').value = ''; return; }
+  showMailForm(false); showPopupMailForm(false); renderMail(); renderUser();
 }
 
 function rankChrome(pit) {
@@ -412,11 +426,13 @@ export function initAccountUI() {
   $('acctForgot').onclick = () => setForgot(true); $('acctFBack').onclick = () => setForgot(false);
   $('acctForgotForm').addEventListener('submit', submitForgot);
   $('acctFHave').onclick = () => forgotStep2('Digite o código que chegou no e-mail e escolha a senha nova.'); $('acctFResend').onclick = resendForgot;
-  $('acctMailBtn').onclick = () => showMailForm(true); $('acctMailForm').addEventListener('submit', submitMail);
-  $('acctMailHintAdd').onclick = () => { openAcct(); showMailForm(true); };
-  $('acctMailHintX').onclick = () => { try { localStorage.setItem(HINT_KEY, String(Date.now())); } catch (e) { /* sem storage */ } renderMail(); };
+  $('acctMailBtn').onclick = () => showMailForm(true); $('acctMailForm').addEventListener('submit', (ev) => submitMail(ev, 'perfil'));
+  $('acctMailPopupAdd').onclick = () => showPopupMailForm(true);
+  $('acctMailPopupForm').addEventListener('submit', (ev) => submitMail(ev, 'popup'));
   $('acctLogout').onclick = async () => { await logout(); renderUser(); $('acctNick').focus(); };
   for (const id of ['acctModal', 'rankModal', 'eloModal', 'promoModal']) { const el = $(id); if (!el) continue; el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') el.classList.add('hidden'); }); el.addEventListener('mousedown', (e) => e.stopPropagation()); }
+  const mailPop = $('acctMailModal');
+  if (mailPop) { mailPop.addEventListener('keydown', (e) => { e.stopPropagation(); }); mailPop.addEventListener('mousedown', (e) => e.stopPropagation()); } // sem Escape, sem X, sem clique fora: só some quando a conta ganha e-mail
   $('promoOk').onclick = onPromoOk;
   $('promoSkip').onclick = closePromo;
   onPromoGrant((grant) => openPromo({ guest: false, grant }));
