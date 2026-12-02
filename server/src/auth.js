@@ -16,7 +16,10 @@ import { normalizeMap, pitGhost, pitGhostSeed, pitRank, pitSave } from './pocilg
 
 const ITERS = 100000; // teto do WebCrypto do Workers
 const SESSION_TTL = 30 * 24 * 3600; // s
-const MAX_SESSIONS = 8;
+// 32 aparelhos/logins simultâneos. O teto antigo (8) derrubava o token de
+// quem jogava em mais de um lugar, porque cada login novo abre sessão e o
+// dropSession do cliente não apaga a linha no D1.
+export const MAX_SESSIONS = 32;
 const LOGIN_WINDOW = 600, LOGIN_MAX_PAIR = 5, LOGIN_MAX_IP = 30; // 5 erros por (IP+apelido) e 30 por IP a cada 10 min
 const REG_WINDOW = 3600;
 export const RANK_MODES = ['all', 'dm', 'dom', 'bomb', 'inv'];
@@ -69,7 +72,7 @@ async function newSession(env, accountId) {
   const token = b64url(crypto.getRandomValues(new Uint8Array(32))), t = now();
   await env.DB.batch([
     env.DB.prepare('INSERT INTO sessions (token_hash, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)').bind(await sha256hex(token), accountId, t, t + SESSION_TTL),
-    env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1 AND token_hash NOT IN (SELECT token_hash FROM sessions WHERE account_id = ?1 ORDER BY created_at DESC LIMIT ?2)').bind(accountId, MAX_SESSIONS),
+    env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1 AND token_hash NOT IN (SELECT token_hash FROM (SELECT token_hash FROM sessions WHERE account_id = ?1 ORDER BY created_at DESC LIMIT ?2))').bind(accountId, MAX_SESSIONS),
     env.DB.prepare('UPDATE accounts SET last_login = ? WHERE id = ?').bind(t, accountId),
   ]);
   return token;
@@ -78,6 +81,13 @@ async function newSession(env, accountId) {
 export async function accountFromToken(env, token) {
   if (!env.DB || typeof token !== 'string' || !/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   return env.DB.prepare('SELECT a.id, a.nick, a.skin, a.knife, a.sniper, a.guns FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ? AND s.expires_at > ?').bind(await sha256hex(token), now()).first();
+}
+// Renova o prazo de 30 dias quando a conta é lida. Sem isso a sessão morre na data do login, mesmo quem joga todo dia.
+async function touchSession(env, token) {
+  try {
+    const t = now();
+    await env.DB.prepare('UPDATE sessions SET expires_at = ?1 WHERE token_hash = ?2 AND expires_at > ?3').bind(t + SESSION_TTL, await sha256hex(token), t).run();
+  } catch (e) { console.error('sessão', e && e.message); }
 }
 // apelido pertence a uma conta? (convidados não podem usar)
 export async function nickRegistered(env, raw) {
@@ -320,6 +330,7 @@ export async function handleAccountRoute(req, env, url, json) {
     }
     if (p === '/api/me' && m === 'GET') {
       const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);
+      await touchSession(env, tok);
       await unlockDevSkins(env, a.id, url);
       const boxGrant = await grantLoginBox(env, a.id);
       const promoGrant = await grantPromo(env, a.id);
