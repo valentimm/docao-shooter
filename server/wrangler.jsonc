@@ -12,5 +12,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["TrucoRoom"] }, { "tag": "v3", "new_sqlite_classes": ["UnoRoom"] }],
   // Contas (login opcional). D1 de produção criado (docao-contas). Em `wrangler dev` o D1 é simulado local. Ver docs/LOGIN-DEPLOY.md
   "d1_databases": [{ "binding": "DB", "database_name": "docao-contas", "database_id": "992d49c8-9c5f-48e9-80d0-d79c595ae896", "migrations_dir": "migrations" }],
+  // E-mail do "esqueci minha senha" (Cloudflare Email Service). O domínio mvalentim.dev precisa estar liberado em Compute > Email Service > Email Sending.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["noreply@mvalentim.dev"] }],
   "observability": { "enabled": true }
 }

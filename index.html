@@ -233,6 +233,7 @@
       <span id="acctTxt" class="acct-txt">Convidado · crie uma conta para ter apelido só seu, skin guardada e ranking</span>
       <span class="acct-btns"><button type="button" id="acctBtn">ENTRAR</button><button type="button" id="closetBtn">🧺 BRECHÓ</button><button type="button" id="rankBtn">RANKING</button><button type="button" id="eloStripBtn">ELO</button></span>
     </div>
+    <div id="acctMailHint" class="acct-mail-hint hidden" role="note"><span>📧 Sem e-mail na conta: se esquecer a senha, não dá para recuperar.</span><button type="button" id="acctMailHintAdd">Cadastrar e-mail</button><button type="button" id="acctMailHintX" aria-label="Dispensar aviso">×</button></div>
     <div id="dailyPanel" class="daily-panel" aria-label="Desafios do dia"></div>
     <div class="mappick">
       <div class="label2">Mapa</div>
@@ -480,20 +481,45 @@
   <div class="ticket-panel">
     <h2 id="acctTitle">Comanda do Docão</h2>
     <div id="acctGuest">
-      <div class="otabs"><button type="button" id="acctTabLogin" class="otab active">Entrar</button><button type="button" id="acctTabReg" class="otab">Criar conta</button></div>
+      <div class="otabs" id="acctTabs"><button type="button" id="acctTabLogin" class="otab active">Entrar</button><button type="button" id="acctTabReg" class="otab">Criar conta</button></div>
       <form id="acctForm" autocomplete="on" novalidate>
         <label>Apelido<input id="acctNick" maxlength="16" autocomplete="username" spellcheck="false"></label>
         <label>Senha<input id="acctPass" type="password" maxlength="128" autocomplete="current-password"></label>
         <label id="acctPass2Row" class="hidden">Repita a senha<input id="acctPass2" type="password" maxlength="128" autocomplete="new-password"></label>
+        <label id="acctEmailRow" class="hidden">E-mail <small>(opcional · para recuperar a senha)</small><input id="acctEmail" type="email" inputmode="email" maxlength="254" autocomplete="email" spellcheck="false"></label>
         <p class="acct-help" id="acctHelp">Entre com o apelido e a senha da sua comanda.</p>
         <div id="acctErr" class="acct-err" role="alert"></div>
         <button type="submit" id="acctSubmit" class="ticket-btn">ENTRAR</button>
       </form>
-      <p class="acct-note">Conta é <b>opcional</b>: como convidado você joga igual. Com conta, o apelido é só seu, a skin fica guardada e você aparece no ranking.</p>
+      <button type="button" id="acctForgot" class="acct-link">Esqueci minha senha</button>
+      <form id="acctForgotForm" class="hidden" autocomplete="off" novalidate>
+        <h3 class="acct-sub">Recuperar a senha</h3>
+        <label>Apelido ou e-mail<input id="acctFId" maxlength="254" autocomplete="username" spellcheck="false"></label>
+        <div id="acctFStep2" class="hidden">
+          <label>Código de 6 dígitos<input id="acctFCode" class="acct-code" inputmode="numeric" maxlength="7" autocomplete="one-time-code" spellcheck="false" placeholder="000000"></label>
+          <label>Senha nova<input id="acctFPass" type="password" maxlength="128" autocomplete="new-password"></label>
+          <label>Repita a senha nova<input id="acctFPass2" type="password" maxlength="128" autocomplete="new-password"></label>
+        </div>
+        <p class="acct-help" id="acctFMsg">Digite o apelido ou o e-mail da conta. Só dá certo se a conta tiver e-mail cadastrado.</p>
+        <div id="acctFErr" class="acct-err" role="alert"></div>
+        <button type="submit" id="acctFSend" class="ticket-btn">ENVIAR CÓDIGO</button>
+        <div class="acct-links"><button type="button" id="acctFHave" class="acct-link">Já tenho um código</button><button type="button" id="acctFResend" class="acct-link hidden">Pedir outro código</button><button type="button" id="acctFBack" class="acct-link">← Voltar</button></div>
+      </form>
+      <p class="acct-note" id="acctNote">Conta é <b>opcional</b>: como convidado você joga igual. Com conta, o apelido é só seu, a skin fica guardada e você aparece no ranking.</p>
     </div>
     <div id="acctUser" class="hidden">
       <p class="acct-hello">🐷 <b id="acctNickView"></b></p>
       <div id="acctStats" class="acct-stats"></div>
+      <div id="acctMail" class="acct-mail hidden">
+        <p id="acctMailTxt" class="acct-help"></p>
+        <button type="button" id="acctMailBtn" class="acct-link">Adicionar e-mail</button>
+        <form id="acctMailForm" class="hidden" autocomplete="off" novalidate>
+          <label>E-mail<input id="acctMailIn" type="email" inputmode="email" maxlength="254" autocomplete="email" spellcheck="false"></label>
+          <label>Senha atual<input id="acctMailPass" type="password" maxlength="128" autocomplete="current-password"></label>
+          <div id="acctMailErr" class="acct-err" role="alert"></div>
+          <button type="submit" id="acctMailSave" class="ticket-btn">SALVAR E-MAIL</button>
+        </form>
+      </div>
       <button type="button" id="acctRank" class="ticket-btn">VER RANKING</button>
       <button type="button" id="acctLogout" class="ticket-btn alt">SAIR DA CONTA</button>
     </div>
@@ -858,7 +884,7 @@
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=sessao-cap"></script>
+<script type="module" src="main.js?v=esqueci-senha"></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>

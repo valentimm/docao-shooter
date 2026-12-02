@@ -19,3 +19,11 @@ Sem o binding `DB` o servidor responde 503 nas rotas de conta e o jogo segue com
 - Gravar ranking: abates e mortes são somados em memória e gravados em lote só quando o jogador sai da sala ou a partida acaba (1 escrita por jogador logado por vez; visitante e Treino: 0).
 - Ranking: soma a tabela inteira; a resposta fica 60 s no cache da borda (no máx. ~1 leitura da tabela por minuto por filtro).
 - Limpeza de sessões/limites vencidos: 5% das requisições, em lote.
+
+## "Esqueci minha senha" (e-mail opcional na conta)
+- Migração `0018_email_reset.sql`: coluna `accounts.email` (índice único sem diferenciar caixa) e tabela `password_resets`. **Aplicar no D1 antes do deploy do Worker.**
+- Rotas: `POST /api/auth/forgot` (apelido ou e-mail; resposta sempre igual), `POST /api/auth/reset` (código de 6 dígitos + senha nova), `PUT /api/me/email` (exige a senha atual).
+- Código: só o hash fica no D1 (opcional: segredo `RESET_PEPPER`), vale 15 min, 5 tentativas; 3 pedidos/h por conta e 5/h por IP. Trocar a senha apaga todas as sessões da conta.
+- Envio: Cloudflare Email Service pelo binding `send_email` chamado `EMAIL` (`noreply@mvalentim.dev`, nome "Docão Shooter"). Sem o binding ou sem o domínio liberado o Worker responde igual e só registra o erro no log.
+- Para o e-mail sair de verdade: o domínio `mvalentim.dev` precisa estar em Compute > Email Service > Email Sending (a zona precisa estar na Cloudflare) e a conta precisa do plano Workers Paid (no Free só vai para endereços verificados). O deploy por API precisa incluir o binding `{ "type": "send_email", "name": "EMAIL" }` nos metadados.
+- Testes: `node test-esqueci-senha.mjs` (sem rede, D1 e e-mail simulados) e `node test-esqueci-senha-ui.mjs` (navegador + `wrangler dev` local).

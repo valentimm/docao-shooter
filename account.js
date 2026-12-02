@@ -59,14 +59,33 @@ async function api(path, { method = 'GET', body, auth = false } = {}) {
   let r; try { r = await fetch(HTTP_URL + path, { method, headers, body: body ? JSON.stringify(body) : undefined }); } catch (e) { return { ok: false, status: 0, data: { error: 'Sem conexão com o servidor' } }; }
   const data = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, data };
 }
-async function enter(path, nick, password) {
+async function enter(path, nick, password, email) {
   if (DEV_LOCAL) return { account };
-  const r = await api(path, { method: 'POST', body: { nick, password } });
+  const r = await api(path, { method: 'POST', body: email ? { nick, password, email } : { nick, password } });
   if (!r.ok || !r.data.token) return { error: r.data.error || 'Não deu certo. Tente de novo.' };
   setToken(r.data.token); account = r.data.account; stats = null; items = []; elo = null; emit(); refreshStats(); return { account };
 }
-export const register = (nick, password) => enter('/api/auth/register', nick, password);
+export const register = (nick, password, email) => enter('/api/auth/register', nick, password, email); // e-mail é opcional (só serve para recuperar a senha)
 export const login = (nick, password) => enter('/api/auth/login', nick, password);
+// ---- esqueci minha senha / e-mail da conta ----
+export async function requestReset(id) { // apelido ou e-mail; a resposta é sempre a mesma (não diz se a conta existe)
+  if (DEV_LOCAL) return { error: 'Indisponível no modo DEV local' };
+  const r = await api('/api/auth/forgot', { method: 'POST', body: { id } });
+  return r.ok ? { ok: true, message: r.data.message || '' } : { error: r.data.error || 'Não deu certo. Tente de novo.' };
+}
+export async function confirmReset(id, code, password) {
+  if (DEV_LOCAL) return { error: 'Indisponível no modo DEV local' };
+  const r = await api('/api/auth/reset', { method: 'POST', body: { id, code, password } });
+  return r.ok ? { ok: true, nick: r.data.nick } : { error: r.data.error || 'Não deu certo. Tente de novo.' };
+}
+export async function setEmail(email, password) { // exige a senha atual; e-mail vazio remove
+  if (DEV_LOCAL) return { error: 'Indisponível no modo DEV local' };
+  if (!token || !account) return { error: 'Entre na sua conta' };
+  const r = await api('/api/me/email', { method: 'PUT', body: { email, password }, auth: true });
+  if (r.status === 401) { dropSession(); return { error: 'Sessão expirada. Entre de novo.' }; }
+  if (!r.ok) return { error: r.data.error || 'Não deu pra salvar' };
+  if (account) { account.email = r.data.email || null; emit(); } return { ok: true, email: account ? account.email : null };
+}
 export async function logout() { if (DEV_LOCAL) return; const t = token; if (t) await api('/api/auth/logout', { method: 'POST', auth: true }); setToken(''); account = null; stats = null; items = []; elo = null; emit(); }
 export function dropSession() { if (DEV_LOCAL) return; setToken(''); account = null; stats = null; items = []; elo = null; emit(); } // token vencido/recusado pelo servidor da sala
 export async function refreshStats() {

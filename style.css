@@ -2393,3 +2393,17 @@ body.subido #hud::after{content:'';position:fixed;inset:0;pointer-events:none;ba
 #menu .gfx-ticket #gfxAaHint{color:var(--red)}
 #pause .gfx-pause{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:10px 12px;border:2px solid #9b7c4f;background:#fff0d0;font-weight:700}
 #pause .gfx-pause select{font:700 14px var(--font);padding:6px 8px;border:2px solid #9b7c4f;background:#fff8e6;color:var(--ink)}
+
+/* ---- e-mail da conta e "esqueci minha senha" ---- */
+.ticket-panel label small{font:700 10px var(--font);letter-spacing:.4px;text-transform:none;color:#5b4a2c}
+.ticket-panel .acct-sub{margin:10px 0 0;font:900 17px var(--font);color:var(--ink)}
+.ticket-panel input.acct-code{font:900 24px var(--font);letter-spacing:6px;text-align:center}
+.acct-link{display:inline-block;margin:10px 0 0;padding:2px 0;background:none;border:0;box-shadow:none;font:900 12px var(--font);letter-spacing:.5px;color:var(--red);text-decoration:underline;cursor:pointer}
+.acct-link:hover{filter:brightness(1.15)}
+.acct-links{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.acct-mail{margin:10px 0 4px;padding:8px 10px;border:2px dashed #9f8b66;border-radius:4px;background:#fff5d34d}
+.acct-mail .acct-help{margin:0}.acct-mail form{margin-top:6px}
+#menu .acct-mail-hint{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:5px 8px;border:1px dashed #9f8b66;border-radius:4px;background:#fff5d333;font:700 11px/1.3 var(--font);color:var(--ink)}
+#menu .acct-mail-hint span{flex:1;min-width:0}
+#menu .acct-mail-hint button{margin:0;width:auto;padding:2px 6px;background:none;border:0;box-shadow:none;font:900 11px var(--font);color:var(--red);text-decoration:underline;cursor:pointer}
+#menu .acct-mail-hint button#acctMailHintX{color:var(--ink);text-decoration:none;font-size:16px;line-height:1}

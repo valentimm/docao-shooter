@@ -13,6 +13,8 @@ import { ELO_START, ELO_MODES, ELO_MODE_IDS, eloSummary, computeCompEloDeltas, c
 import { coinCreditStmt, chalUpdates, wallet, buyItem, equipSkin, equipKnife, equipSniper, equipGun, grantLoginBox, grantPromo, grantSarkaoGift, getPromoState, buyBox, openBox, spinWheel } from './shop.js';
 import { publicPromo } from '../../shared/promo.js';
 import { normalizeMap, pitGhost, pitGhostSeed, pitRank, pitSave } from './pocilga.js';
+import { cleanEmail, emailError, maskEmail, RESET_CODE_LEN } from '../../shared/email.js';
+import { sendResetEmail } from './email.js';
 
 const ITERS = 100000; // teto do WebCrypto do Workers
 const SESSION_TTL = 30 * 24 * 3600; // s
@@ -22,6 +24,10 @@ const SESSION_TTL = 30 * 24 * 3600; // s
 export const MAX_SESSIONS = 32;
 const LOGIN_WINDOW = 600, LOGIN_MAX_PAIR = 5, LOGIN_MAX_IP = 30; // 5 erros por (IP+apelido) e 30 por IP a cada 10 min
 const REG_WINDOW = 3600;
+// "Esqueci minha senha": código de 6 dígitos (só o hash fica no D1), 15 min de validade, 5 tentativas, 3 pedidos/h por conta e 5/h por IP.
+const RESET_TTL = 15 * 60, RESET_TRIES = 5, RESET_WINDOW = 3600, RESET_MAX_ACCT = 3, RESET_MAX_IP = 5, RESET_FAIL_IP = 20;
+const FORGOT_OK = 'Se existir uma conta com e-mail cadastrado para esse dado, enviamos um código de 6 dígitos. Ele vale por 15 minutos.';
+const RESET_BAD = 'Código inválido ou vencido. Peça um novo código.';
 export const RANK_MODES = ['all', 'dm', 'dom', 'bomb', 'inv'];
 const STAT_MODES = ['dm', 'dom', 'bomb', 'inv'];
 const enc = new TextEncoder();
@@ -64,7 +70,32 @@ const rlClear = (env, key) => env.DB.prepare('DELETE FROM rate_limits WHERE key 
 async function housekeeping(env) { // de vez em quando limpa o que venceu
   if (Math.random() > 0.05) return; const t = now();
   await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(t), env.DB.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(t - 7200)]);
+  try { await env.DB.prepare('DELETE FROM password_resets WHERE expires_at < ?').bind(t - 86400).run(); } catch (e) { /* migração 0018 ainda não aplicada */ }
 }
+
+// e-mail da conta já mascarado (null = sem e-mail; undefined = coluna ainda não existe no D1, aí o cliente não mostra o aviso)
+async function myEmail(env, id) {
+  try { const r = await env.DB.prepare('SELECT email FROM accounts WHERE id = ?').bind(id).first(); return r && r.email ? maskEmail(r.email) : null; }
+  catch (e) { return undefined; }
+}
+// ---------- esqueci minha senha ----------
+const resetHash = (env, accountId, code) => sha256hex(`docao-reset:${accountId}:${code}:${env.RESET_PEPPER || ''}`);
+function resetCode() { // 6 dígitos sem viés (descarta o resto que não fecha 1.000.000)
+  const lim = 4294000000, u = new Uint32Array(1);
+  do crypto.getRandomValues(u); while (u[0] >= lim);
+  return String(u[0] % 1000000).padStart(RESET_CODE_LEN, '0');
+}
+// aceita apelido OU e-mail; devolve { id, nick, email } ou null
+async function accountForReset(env, raw) {
+  const s = String(raw || '').trim(); if (!s || s.length > 254) return null;
+  if (s.includes('@')) {
+    const e = cleanEmail(s); if (emailError(e)) return null;
+    return env.DB.prepare('SELECT id, nick, email FROM accounts WHERE lower(email) = ?').bind(e).first();
+  }
+  const key = nickKey(s); if (!key) return null;
+  return env.DB.prepare('SELECT id, nick, email FROM accounts WHERE nick_key = ?').bind(key).first();
+}
+const emailTaken = async (env, email, exceptId = 0) => !!(await env.DB.prepare('SELECT 1 AS x FROM accounts WHERE lower(email) = ? AND id != ?').bind(email, exceptId).first());
 
 // ---------- sessão ----------
 export const tokenFrom = (req) => { const m = /^Bearer ([A-Za-z0-9_-]{20,64})$/.exec(req.headers.get('Authorization') || ''); return m ? m[1] : ''; };
@@ -198,9 +229,9 @@ export async function recordCompElo(env, payload) {
 }
 
 // devolve Response ou null (rota não é de conta). json(obj, status, extraHeaders)
-export async function handleAccountRoute(req, env, url, json) {
+export async function handleAccountRoute(req, env, url, json, ctx) {
   const p = url.pathname, m = req.method;
-  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo')) return null;
+  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/email' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo')) return null;
   if (!env.DB) return json({ error: 'Contas indisponíveis no momento. Você pode jogar como convidado.' }, 503);
   const ip = req.headers.get('CF-Connecting-IP') || 'local';
   try {
@@ -297,16 +328,24 @@ export async function handleAccountRoute(req, env, url, json) {
       if (await rlCount(env, 'rg:' + ip, REG_WINDOW) >= regMax) return json({ error: 'Muitos cadastros por aqui. Tente de novo mais tarde.' }, 429);
       const nick = cleanNick(b.nick), e1 = nickError(nick) || passError(b.password);
       if (e1) return json({ error: e1 }, 400);
+      const email = typeof b.email === 'string' && b.email.trim() ? cleanEmail(b.email) : ''; // e-mail é opcional
+      if (b.email != null && typeof b.email !== 'string') return json({ error: 'E-mail inválido' }, 400);
+      if (email && emailError(email)) return json({ error: emailError(email) }, 400);
       const key = nickKey(nick);
       if (await env.DB.prepare('SELECT 1 AS x FROM accounts WHERE nick_key = ?').bind(key).first()) return json({ error: 'Esse apelido já tem dono' }, 409);
+      if (email && await emailTaken(env, email)) return json({ error: 'Esse e-mail já está em outra conta' }, 409);
       await rlHit(env, 'rg:' + ip, REG_WINDOW);
       const hash = await hashPassword(b.password), t = now();
       let id;
-      try { id = (await env.DB.prepare('INSERT INTO accounts (nick, nick_key, pass_hash, created_at, coins) VALUES (?, ?, ?, ?, ?)').bind(nick, key, hash, t, START_COINS).run()).meta.last_row_id; }
-      catch (e) { return json({ error: 'Esse apelido já tem dono' }, 409); } // corrida: UNIQUE barrou
+      try {
+        id = (await (email
+          ? env.DB.prepare('INSERT INTO accounts (nick, nick_key, pass_hash, created_at, coins, email) VALUES (?, ?, ?, ?, ?, ?)').bind(nick, key, hash, t, START_COINS, email)
+          : env.DB.prepare('INSERT INTO accounts (nick, nick_key, pass_hash, created_at, coins) VALUES (?, ?, ?, ?, ?)').bind(nick, key, hash, t, START_COINS)).run()).meta.last_row_id;
+      }
+      catch (e) { return json({ error: email && /email/i.test(String(e && e.message)) ? 'Esse e-mail já está em outra conta' : 'Esse apelido já tem dono' }, 409); } // corrida: UNIQUE barrou
       const token = await newSession(env, id);
       await housekeeping(env);
-      return json({ token, account: { nick, skin: null, coins: START_COINS } }, 201);
+      return json({ token, account: { nick, skin: null, coins: START_COINS, email: email ? maskEmail(email) : null } }, 201);
     }
     if (p === '/api/auth/login' && m === 'POST') {
       const b = await readJson(req); if (!b || typeof b.nick !== 'string' || typeof b.password !== 'string' || b.password.length > 128 || b.nick.length > 64) return json({ error: GENERIC }, 401);
@@ -318,6 +357,54 @@ export async function handleAccountRoute(req, env, url, json) {
       await rlClear(env, kPair);
       const token = await newSession(env, acc.id); await housekeeping(env);
       return json({ token, account: publicAcc(acc) });
+    }
+    if (p === '/api/auth/forgot' && m === 'POST') {
+      const b = await readJson(req); if (!b || typeof b.id !== 'string' || !b.id.trim() || b.id.length > 254) return json({ error: 'Informe o apelido ou o e-mail' }, 400);
+      const maxIp = parseInt(env.RESET_MAX_IP) || RESET_MAX_IP, maxAcct = parseInt(env.RESET_MAX_ACCT) || RESET_MAX_ACCT, kIp = 'pf:ip:' + ip;
+      if (await rlCount(env, kIp, RESET_WINDOW) >= maxIp) return json({ error: 'Muitos pedidos por aqui. Tente de novo mais tarde.' }, 429);
+      await rlHit(env, kIp, RESET_WINDOW);
+      const acc = await accountForReset(env, b.id);
+      // o limite por conta conta também apelido/e-mail que não existem, então a resposta nunca entrega se a conta existe
+      const kAcc = 'pf:a:' + (acc ? acc.id : 'x:' + (await sha256hex(cleanEmail(b.id))).slice(0, 24));
+      const limited = await rlCount(env, kAcc, RESET_WINDOW) >= maxAcct;
+      await rlHit(env, kAcc, RESET_WINDOW);
+      if (acc && acc.email && !limited) {
+        const code = resetCode(), t = now(), hash = await resetHash(env, acc.id, code);
+        await env.DB.batch([
+          env.DB.prepare('UPDATE password_resets SET used_at = ?1 WHERE account_id = ?2 AND used_at IS NULL').bind(t, acc.id), // o código novo invalida o anterior
+          env.DB.prepare('INSERT INTO password_resets (account_id, code_hash, created_at, expires_at) VALUES (?, ?, ?, ?)').bind(acc.id, hash, t, t + RESET_TTL),
+        ]);
+        const send = sendResetEmail(env, { to: acc.email, nick: acc.nick, code });
+        if (ctx && ctx.waitUntil) ctx.waitUntil(send); else await send; // com waitUntil a resposta sai no mesmo tempo exista a conta ou não
+      }
+      await housekeeping(env);
+      return json({ ok: true, message: FORGOT_OK });
+    }
+    if (p === '/api/auth/reset' && m === 'POST') {
+      const b = await readJson(req);
+      if (!b || typeof b.id !== 'string' || typeof b.code !== 'string' || typeof b.password !== 'string' || b.id.length > 254) return json({ error: RESET_BAD }, 400);
+      const code = b.code.replace(/\s+/g, ''), kIp = 'pr:ip:' + ip;
+      if (!new RegExp(`^\\d{${RESET_CODE_LEN}}$`).test(code)) return json({ error: RESET_BAD }, 400);
+      if (await rlCount(env, kIp, RESET_WINDOW) >= RESET_FAIL_IP) return json({ error: 'Muitas tentativas. Tente de novo mais tarde.' }, 429);
+      const pe = passError(b.password); if (pe) return json({ error: pe }, 400); // não gasta tentativa do código
+      const bad = async () => { await rlHit(env, kIp, RESET_WINDOW); return json({ error: RESET_BAD }, 400); };
+      const acc = await accountForReset(env, b.id); if (!acc) return bad();
+      const t = now();
+      const row = await env.DB.prepare('SELECT id, code_hash FROM password_resets WHERE account_id = ?1 AND used_at IS NULL AND expires_at > ?2 AND attempts < ?3 ORDER BY id DESC LIMIT 1').bind(acc.id, t, RESET_TRIES).first();
+      if (!row) return bad();
+      // gasta a tentativa ANTES de conferir: pedidos em paralelo não passam de 5 palpites
+      const burn = await env.DB.prepare('UPDATE password_resets SET attempts = attempts + 1 WHERE id = ?1 AND used_at IS NULL AND attempts < ?2').bind(row.id, RESET_TRIES).run();
+      if (!burn.meta || burn.meta.changes !== 1) return bad();
+      if (!safeEq(enc.encode(row.code_hash), enc.encode(await resetHash(env, acc.id, code)))) return bad();
+      const use = await env.DB.prepare('UPDATE password_resets SET used_at = ?1 WHERE id = ?2 AND used_at IS NULL').bind(t, row.id).run();
+      if (!use.meta || use.meta.changes !== 1) return bad();
+      const hash = await hashPassword(b.password);
+      await env.DB.batch([
+        env.DB.prepare('UPDATE accounts SET pass_hash = ?1 WHERE id = ?2').bind(hash, acc.id),
+        env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(acc.id), // senha nova: todos os aparelhos precisam entrar de novo
+        env.DB.prepare('UPDATE password_resets SET used_at = ?1 WHERE account_id = ?2 AND used_at IS NULL').bind(t, acc.id),
+      ]);
+      return json({ ok: true, nick: acc.nick });
     }
     if (p === '/api/promo' && m === 'GET') {
       const promo = publicPromo(await getPromoState(env));
@@ -337,7 +424,25 @@ export async function handleAccountRoute(req, env, url, json) {
       const apologyGrant = await grantSarkaoGift(env, a.id);
       const promo = promoGrant.promo || publicPromo(await getPromoState(env));
       const w = await wallet(env, a.id);
-      return json({ account: { ...publicAcc(a), custom: w.custom, coins: w.coins, knife: w.knife, sniper: w.sniper, guns: w.guns, boxes: w.boxes, boxBought: w.boxBought }, stats: await myStats(env, a.id), elo: await myElo(env, a.id), items: w.items, earn: { today: w.earnToday, cap: w.dayCap }, chal: w.chal, boxGrant, promoGrant, apologyGrant, promo });
+      return json({ account: { ...publicAcc(a), email: await myEmail(env, a.id), custom: w.custom, coins: w.coins, knife: w.knife, sniper: w.sniper, guns: w.guns, boxes: w.boxes, boxBought: w.boxBought }, stats: await myStats(env, a.id), elo: await myElo(env, a.id), items: w.items, earn: { today: w.earnToday, cap: w.dayCap }, chal: w.chal, boxGrant, promoGrant, apologyGrant, promo });
+    }
+    if (p === '/api/me/email' && m === 'PUT') {
+      const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);
+      const b = await readJson(req); if (!b || typeof b.password !== 'string' || typeof b.email !== 'string' || b.password.length > 128) return json({ error: 'Pedido inválido' }, 400);
+      const email = cleanEmail(b.email), kPw = 'pe:' + a.id; // e-mail vazio = remover
+      if (email && emailError(email)) return json({ error: emailError(email) }, 400);
+      if (await rlCount(env, kPw, LOGIN_WINDOW) >= LOGIN_MAX_PAIR) return json({ error: 'Muitas tentativas. Espere uns minutos e tente de novo.' }, 429);
+      const row = await env.DB.prepare('SELECT pass_hash FROM accounts WHERE id = ?').bind(a.id).first();
+      if (!row || !(await verifyPassword(b.password, row.pass_hash))) { await rlHit(env, kPw, LOGIN_WINDOW); return json({ error: 'Senha atual incorreta' }, 403); }
+      await rlClear(env, kPw);
+      if (email && await emailTaken(env, email, a.id)) return json({ error: 'Esse e-mail já está em outra conta' }, 409);
+      try {
+        await env.DB.batch([
+          env.DB.prepare('UPDATE accounts SET email = ?1 WHERE id = ?2').bind(email || null, a.id),
+          env.DB.prepare('UPDATE password_resets SET used_at = ?1 WHERE account_id = ?2 AND used_at IS NULL').bind(now(), a.id), // código mandado ao e-mail antigo deixa de valer
+        ]);
+      } catch (e) { return json({ error: 'Esse e-mail já está em outra conta' }, 409); }
+      return json({ ok: true, email: email ? maskEmail(email) : null });
     }
     if (p === '/api/me/skin' && m === 'PUT') {
       const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);
