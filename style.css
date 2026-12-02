@@ -6,6 +6,9 @@ input,select,textarea{font-family:inherit}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:var(--font);color:#fff;user-select:none}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#menuNeve{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0}
+#menu>.menu-panel{position:relative;z-index:2}
+#menu>.showcase-actions,#menu>.menu-tools,#menu>.menu-key-hints{z-index:2}
 .hidden{display:none!important}
 .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,20,40,.35)}
 .panel{background:rgba(20,22,38,.88);border:4px solid #2a1410;border-radius:22px;padding:22px 34px;max-height:96vh;overflow-y:auto;min-width:420px;max-width:640px;text-align:center;box-shadow:0 8px 0 #2a1410,0 0 40px rgba(125,249,255,.35)}
