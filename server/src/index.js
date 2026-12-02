@@ -30,7 +30,7 @@ const guestName = (raw) => cleanName(Array.from(cleanName(raw)).slice(0, NAME_MA
 const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'docao-shooter-server' });
@@ -93,7 +93,7 @@ export default {
       }
       return json({ error: 'Não deu pra gerar um código de sala' }, 503);
     }
-    const acctRes = await handleAccountRoute(req, env, url, json); if (acctRes) return acctRes;
+    const acctRes = await handleAccountRoute(req, env, url, json, ctx); if (acctRes) return acctRes;
     const m = url.pathname.match(/^\/(api\/rooms|ws)\/([A-Za-z]{4})\/?$/);
     if (m) {
       const code = m[2].toUpperCase(); const stub = env.ROOMS.get(env.ROOMS.idFromName(code));

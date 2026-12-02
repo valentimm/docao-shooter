@@ -19,3 +19,11 @@ Sem o binding `DB` o servidor responde 503 nas rotas de conta e o jogo segue com
 - Gravar ranking: abates e mortes são somados em memória e gravados em lote só quando o jogador sai da sala ou a partida acaba (1 escrita por jogador logado por vez; visitante e Treino: 0).
 - Ranking: soma a tabela inteira; a resposta fica 60 s no cache da borda (no máx. ~1 leitura da tabela por minuto por filtro).
 - Limpeza de sessões/limites vencidos: 5% das requisições, em lote.
+
+## "Esqueci minha senha" (e-mail opcional na conta)
+- Migração `0018_email_reset.sql`: coluna `accounts.email` (índice único sem diferenciar caixa) e tabela `password_resets`. **Aplicar no D1 antes do deploy do Worker.**
+- Rotas: `POST /api/auth/forgot` (apelido ou e-mail; resposta sempre igual), `POST /api/auth/reset` (código de 6 dígitos + senha nova), `PUT /api/me/email` (exige a senha atual).
+- Código: só o hash fica no D1 (opcional: segredo `RESET_PEPPER`), vale 15 min, 5 tentativas; 3 pedidos/h por conta e 5/h por IP. Trocar a senha apaga todas as sessões da conta.
+- Envio: Resend (`POST https://api.resend.com/emails`), from `Docão Shooter <noreply@mvalentim.dev>`. A chave é o segredo do Worker `RESEND_API_KEY` (`printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY` na pasta `server/`, sem imprimir o valor). Sem a chave, ou se o Resend recusar, o Worker responde igual e só registra o erro no log (sem código, e-mail ou chave).
+- Para o e-mail sair de verdade: o domínio `mvalentim.dev` precisa estar verificado no painel do Resend; depois grave o segredo no Worker e faça o deploy. A migration `0018` continua sendo aplicada no D1 antes do Worker.
+- Testes: `node test-esqueci-senha.mjs` (sem rede, D1 e e-mail simulados) e `node test-esqueci-senha-ui.mjs` (navegador + `wrangler dev` local).

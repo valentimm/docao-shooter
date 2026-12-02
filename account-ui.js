@@ -2,8 +2,9 @@
 //  Telas de conta e ranking (menu): faixa "Convidado / Logado", janela de entrar/criar conta e ranking.
 //  Textos em pt-BR, estilo comanda. Não mexe no jogo: só avisa quem mudou via onAccount.
 // ============================================================
-import { DEV_LOCAL, getAccount, getToken, getStats, getChal, getElo, onAccount, onPromoGrant, register, login, logout, loadRank, loadEloRank, loadPitRank, refreshStats, loadPromo, getPromo } from './account.js';
+import { DEV_LOCAL, getAccount, getToken, getStats, getChal, getElo, onAccount, onPromoGrant, register, login, logout, loadRank, loadEloRank, loadPitRank, refreshStats, loadPromo, getPromo, requestReset, confirmReset, setEmail } from './account.js';
 import { nickError, passError, cleanNick } from './shared/nick.js';
+import { emailError, cleanEmail } from './shared/email.js';
 import { COIN_ICON, CURRENCY } from './shared/closet.js';
 import { BOX_PRICE } from './shared/lootbox.js';
 import { TIERS } from './shared/challenges.js';
@@ -54,9 +55,9 @@ function renderUser() {
 }
 function setMode(isReg) {
   reg = isReg; $('acctTabLogin').classList.toggle('active', !reg); $('acctTabReg').classList.toggle('active', reg);
-  $('acctPass2Row').classList.toggle('hidden', !reg); $('acctSubmit').textContent = reg ? 'CRIAR CONTA' : 'ENTRAR'; $('acctErr').textContent = '';
+  $('acctPass2Row').classList.toggle('hidden', !reg); $('acctEmailRow').classList.toggle('hidden', !reg); $('acctForgot').classList.toggle('hidden', reg); $('acctSubmit').textContent = reg ? 'CRIAR CONTA' : 'ENTRAR'; $('acctErr').textContent = '';
   $('acctPass').autocomplete = reg ? 'new-password' : 'current-password';
-  $('acctHelp').textContent = reg ? 'Apelido de 3 a 16 letras/números (pode ter espaço . - _). Ele fica fixo e é só seu. Senha de pelo menos 8 caracteres.' : 'Entre com o apelido e a senha da sua comanda.';
+  $('acctHelp').textContent = reg ? 'Apelido de 3 a 16 letras/números (pode ter espaço . - _). Ele fica fixo e é só seu. Senha de pelo menos 8 caracteres. O e-mail é opcional e só serve para recuperar a senha.' : 'Entre com o apelido e a senha da sua comanda.';
 }
 const guestPromoKey = () => `docao.promo.${PROMO_ID}.guest`;
 function guestPromoSeen() { try { return localStorage.getItem(guestPromoKey()) === '1'; } catch (e) { return true; } }
@@ -114,21 +115,99 @@ function onPromoOk() {
   if (guest && !getAccount()) openAcct();
 }
 
-function openAcct() { $('acctErr').textContent = ''; $('acctPass').value = ''; $('acctPass2').value = ''; renderUser(); $('acctModal').classList.remove('hidden'); if (getAccount()) refreshStats(); else $('acctNick').focus(); }
+function openAcct() { $('acctErr').textContent = ''; $('acctPass').value = ''; $('acctPass2').value = ''; setForgot(false); showMailForm(false); renderUser(); $('acctModal').classList.remove('hidden'); if (getAccount()) refreshStats(); else $('acctNick').focus(); }
 const closeAcct = () => $('acctModal').classList.add('hidden');
 
 async function submit(ev) {
   ev.preventDefault(); if (busy) return; const err = $('acctErr'); err.textContent = '';
   const nick = cleanNick($('acctNick').value), pass = $('acctPass').value;
+  const email = reg ? cleanEmail($('acctEmail').value) : '';
   if (reg) {
-    const e = nickError(nick) || passError(pass) || (pass !== $('acctPass2').value ? 'As senhas não são iguais' : null);
+    const e = nickError(nick) || passError(pass) || (pass !== $('acctPass2').value ? 'As senhas não são iguais' : null) || (email ? emailError(email) : null);
     if (e) { err.textContent = e; return; }
   } else if (!nick || !pass) { err.textContent = 'Preencha apelido e senha'; return; }
   busy = true; $('acctSubmit').disabled = true;
-  const r = await (reg ? register(nick, pass) : login(nick, pass));
+  const r = await (reg ? register(nick, pass, email) : login(nick, pass));
   busy = false; $('acctSubmit').disabled = false;
   if (r.error) { err.textContent = r.error; $('acctPass').value = ''; $('acctPass2').value = ''; return; }
-  $('acctPass').value = ''; $('acctPass2').value = ''; closeAcct();
+  $('acctPass').value = ''; $('acctPass2').value = ''; $('acctEmail').value = ''; closeAcct();
+}
+
+// ---------- "esqueci minha senha": apelido/e-mail → código de 6 dígitos no e-mail → senha nova ----------
+let fStep = 1, fBusy = false;
+function setForgot(on) {
+  for (const id of ['acctTabs', 'acctForm', 'acctNote']) $(id).classList.toggle('hidden', on);
+  $('acctForgot').classList.toggle('hidden', on || reg); $('acctForgotForm').classList.toggle('hidden', !on);
+  if (!on) return;
+  fStep = 1; $('acctFStep2').classList.add('hidden'); $('acctFHave').classList.remove('hidden'); $('acctFResend').classList.add('hidden');
+  $('acctFSend').textContent = 'ENVIAR CÓDIGO'; $('acctFErr').textContent = ''; $('acctFCode').value = ''; $('acctFPass').value = ''; $('acctFPass2').value = '';
+  $('acctFMsg').textContent = 'Digite o apelido ou o e-mail da conta. Só dá certo se a conta tiver e-mail cadastrado.';
+  $('acctFId').value = $('acctNick').value; $('acctFId').focus();
+}
+function forgotStep2(msg) {
+  fStep = 2; $('acctFStep2').classList.remove('hidden'); $('acctFHave').classList.add('hidden'); $('acctFResend').classList.remove('hidden');
+  $('acctFSend').textContent = 'TROCAR SENHA'; $('acctFMsg').textContent = msg; $('acctFCode').focus();
+}
+async function submitForgot(ev) {
+  ev.preventDefault(); if (fBusy) return; const err = $('acctFErr'); err.textContent = '';
+  const id = $('acctFId').value.trim();
+  if (!id) { err.textContent = 'Digite o apelido ou o e-mail'; return; }
+  if (id.includes('@') && emailError(id)) { err.textContent = emailError(id); return; }
+  if (fStep === 1) {
+    fBusy = true; $('acctFSend').disabled = true; const r = await requestReset(id); fBusy = false; $('acctFSend').disabled = false;
+    if (r.error) { err.textContent = r.error; return; }
+    forgotStep2(r.message || 'Se existir uma conta com e-mail cadastrado, enviamos um código de 6 dígitos. Ele vale por 15 minutos.'); return;
+  }
+  const code = $('acctFCode').value.replace(/\D/g, ''), p1 = $('acctFPass').value;
+  const e = code.length !== 6 ? 'O código tem 6 dígitos' : passError(p1) || (p1 !== $('acctFPass2').value ? 'As senhas não são iguais' : null);
+  if (e) { err.textContent = e; return; }
+  fBusy = true; $('acctFSend').disabled = true; const r = await confirmReset(id, code, p1); fBusy = false; $('acctFSend').disabled = false;
+  if (r.error) { err.textContent = r.error; return; }
+  setForgot(false); setMode(false); $('acctNick').value = r.nick || id; $('acctPass').value = '';
+  $('acctHelp').textContent = 'Senha trocada! Entre com a senha nova (os outros aparelhos precisam entrar de novo).'; $('acctPass').focus();
+}
+async function resendForgot() {
+  if (fBusy) return; const id = $('acctFId').value.trim(), err = $('acctFErr'); err.textContent = '';
+  if (!id) { err.textContent = 'Digite o apelido ou o e-mail'; return; }
+  fBusy = true; const r = await requestReset(id); fBusy = false;
+  if (r.error) err.textContent = r.error; else $('acctFMsg').textContent = 'Pedido enviado. Se a conta tiver e-mail, um código novo chega em instantes (o anterior deixa de valer).';
+}
+
+// ---------- e-mail da conta (perfil) + aviso bloqueante para quem ainda não cadastrou ----------
+const MAIL_POPUP_TXT = 'A Porca Véia aqui não esquece de nada... mas você esquece a senha! 🐷 Cadastra teu email pra recuperar a conta se der branco.';
+function showMailForm(on) {
+  const f = $('acctMailForm'); if (!f) return; f.classList.toggle('hidden', !on); $('acctMailBtn').classList.toggle('hidden', on);
+  $('acctMailErr').textContent = ''; $('acctMailPass').value = ''; if (on) { $('acctMailIn').value = ''; $('acctMailIn').focus(); }
+}
+function showPopupMailForm(on) {
+  const f = $('acctMailPopupForm'); if (!f) return;
+  f.classList.toggle('hidden', !on); $('acctMailPopupAdd').classList.toggle('hidden', on);
+  $('acctMailPopupErr').textContent = ''; $('acctMailPopupPass').value = '';
+  if (on) { $('acctMailPopupIn').value = ''; $('acctMailPopupIn').focus(); }
+}
+function renderMail() {
+  const a = getAccount(), box = $('acctMail'), pop = $('acctMailModal'); if (!box || !pop) return;
+  const none = !!a && !a.dev && a.email === null, has = !!a && !a.dev && typeof a.email === 'string' && !!a.email; // undefined = servidor ainda sem a migração: não mostra nada
+  box.classList.toggle('hidden', !(none || has));
+  if (none) { $('acctMailTxt').textContent = '📧 Sem e-mail cadastrado: se esquecer a senha, não dá para recuperar a conta.'; $('acctMailBtn').textContent = 'Adicionar e-mail'; }
+  else if (has) { $('acctMailTxt').innerHTML = `📧 E-mail da conta: <b>${esc(a.email)}</b>. Serve só para recuperar a senha.`; $('acctMailBtn').textContent = 'Trocar e-mail'; }
+  const wasHidden = pop.classList.contains('hidden');
+  pop.classList.toggle('hidden', !none); // bloqueia o menu enquanto a conta não tiver e-mail; some sozinho depois de cadastrar
+  if (none) $('acctMailPopupTxt').textContent = MAIL_POPUP_TXT;
+  if (!none) showPopupMailForm(false);
+  else if (wasHidden) showPopupMailForm(false);
+}
+async function submitMail(ev, src = 'perfil') {
+  ev.preventDefault(); if (busy) return;
+  const fromPop = src === 'popup';
+  const err = $(fromPop ? 'acctMailPopupErr' : 'acctMailErr'); err.textContent = '';
+  const email = cleanEmail($(fromPop ? 'acctMailPopupIn' : 'acctMailIn').value);
+  const pass = $(fromPop ? 'acctMailPopupPass' : 'acctMailPass').value;
+  const save = $(fromPop ? 'acctMailPopupSave' : 'acctMailSave');
+  const e = emailError(email) || (!pass ? 'Digite sua senha atual' : null); if (e) { err.textContent = e; return; }
+  busy = true; save.disabled = true; const r = await setEmail(email, pass); busy = false; save.disabled = false;
+  if (r.error) { err.textContent = r.error; $(fromPop ? 'acctMailPopupPass' : 'acctMailPass').value = ''; return; }
+  showMailForm(false); showPopupMailForm(false); renderMail(); renderUser();
 }
 
 function rankChrome(pit) {
@@ -344,13 +423,21 @@ export function initAccountUI() {
   if ($('eloModes')) $('eloModes').onclick = (e) => { const b = e.target.closest('button[data-elo]'); if (!b) return; eloPick = b.dataset.elo; renderEloModal(); };
   $('acctTabLogin').onclick = () => setMode(false); $('acctTabReg').onclick = () => setMode(true);
   $('acctForm').addEventListener('submit', submit);
+  $('acctForgot').onclick = () => setForgot(true); $('acctFBack').onclick = () => setForgot(false);
+  $('acctForgotForm').addEventListener('submit', submitForgot);
+  $('acctFHave').onclick = () => forgotStep2('Digite o código que chegou no e-mail e escolha a senha nova.'); $('acctFResend').onclick = resendForgot;
+  $('acctMailBtn').onclick = () => showMailForm(true); $('acctMailForm').addEventListener('submit', (ev) => submitMail(ev, 'perfil'));
+  $('acctMailPopupAdd').onclick = () => showPopupMailForm(true);
+  $('acctMailPopupForm').addEventListener('submit', (ev) => submitMail(ev, 'popup'));
   $('acctLogout').onclick = async () => { await logout(); renderUser(); $('acctNick').focus(); };
   for (const id of ['acctModal', 'rankModal', 'eloModal', 'promoModal']) { const el = $(id); if (!el) continue; el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') el.classList.add('hidden'); }); el.addEventListener('mousedown', (e) => e.stopPropagation()); }
+  const mailPop = $('acctMailModal');
+  if (mailPop) { mailPop.addEventListener('keydown', (e) => { e.stopPropagation(); }); mailPop.addEventListener('mousedown', (e) => e.stopPropagation()); } // sem Escape, sem X, sem clique fora: só some quando a conta ganha e-mail
   $('promoOk').onclick = onPromoOk;
   $('promoSkip').onclick = closePromo;
   onPromoGrant((grant) => openPromo({ guest: false, grant }));
-  onAccount((a) => { renderStrip(a); renderUser(); renderDaily(); paintCompEloBtn(); });
-  renderStrip(getAccount()); renderDaily(); paintCompEloBtn(); setMode(false);
+  onAccount((a) => { renderStrip(a); renderUser(); renderMail(); renderDaily(); paintCompEloBtn(); });
+  renderStrip(getAccount()); renderMail(); renderDaily(); paintCompEloBtn(); setMode(false);
   $('dailyPanel').addEventListener('click', (e) => { if (e.target.closest('[data-daily-enter]')) openAcct(); });
   if (!DEV_LOCAL && !getToken()) showPromoGuestOnce();
   clearInterval(dailyTimer); dailyTimer = setInterval(() => { if (getAccount() && !document.getElementById('menu').classList.contains('hidden')) renderDaily(); }, 30000); // só o relógio anda (sem rede)
