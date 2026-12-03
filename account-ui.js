@@ -387,10 +387,13 @@ async function renderEloModal() {
   $('eloHero').innerHTML = logged
     ? `<div class="elo-badge">${crest}</div><div><b>${esc(meta.name)} · ${esc(t.name)}</b><span class="elo-rating">${v.rating}</span><small>${v.games | 0} partidas · ${v.wins | 0} vitórias · pico ${v.peak | v.rating}</small>${v.max ? '' : `<small>Próxima: ${esc(v.next.name)} (${v.next.min}+)</small>`}</div>`
     : `<div class="elo-badge">${crest}</div><div><b>${esc(meta.name)} · ${esc(t.name)}</b><span class="elo-rating">${ELO_START}</span><small>${a?.dev ? 'DEV local não grava Elo' : 'Entre na conta para começar a subir'}</small></div>`;
-  const eloLine = pick === 'dm'
+  const eloLine = pick === 'xadrez'
+    ? '<p><b>Elo:</b> vitória sobe, derrota desce e empate reparte. Quanto maior a diferença de elo, maior a zebra e menor o ganho de quem já era favorito.</p>'
+    : pick === 'dm'
     ? '<p><b>Elo:</b> quem termina na frente sobe mais, e ficar perto do primeiro dói menos do que tomar um banho de abates. O Elo de cada um na sala muda o tamanho disso.</p>'
     : '<p><b>Elo:</b> sobe na vitória e cai na derrota. O quanto muda depende do Elo médio do outro lado e da sua performance.</p>';
-  $('eloHow').innerHTML = `<p>${esc(meta.how)}</p>${eloLine}<p><b>Sem killstreak:</b> quando a partida vale Elo, Olho, míssil, gavião, chopper, grelha e fim da chapa ficam de fora.</p>`;
+  const streak = pick === 'xadrez' ? '' : '<p><b>Sem killstreak:</b> quando a partida vale Elo, Olho, míssil, gavião, chopper, grelha e fim da chapa ficam de fora.</p>';
+  $('eloHow').innerHTML = `<p>${esc(meta.how)}</p>${eloLine}${streak}`;
   $('eloTiers').innerHTML = ELO_TIERS.map((x) => `<div class="elo-tier${t.id === x.id ? ' on' : ''}"><div class="elo-tier-seal">${eloBrasaoHtml(x.min, ELO_SEAL[x.id], x.emoji, x.id)}</div><b>${esc(x.name)}</b><em>${x.min}+</em><small>${esc(x.blurb)}</small></div>`).join('');
   const wrap = $('eloLadderWrap'), box = $('eloLadder');
   const title = wrap && wrap.querySelector('.elo-ladder-title');

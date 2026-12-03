@@ -18,6 +18,7 @@
     <a class="back" href="./hub.html">Quermesse</a>
     <div class="board" id="placar"></div>
     <button type="button" id="vista" class="chip">Vista de cima</button>
+    <button type="button" id="desistir" class="chip" hidden>Desistir</button>
     <button type="button" id="de-novo" class="chip">De novo</button>
   </header>
   <p id="fala"></p>
@@ -40,7 +41,9 @@
       <legend>Mesa</legend>
       <label><input type="radio" name="mesa" value="bot" checked> Contra o Barriguinha</label>
       <label><input type="radio" name="mesa" value="quente"> Mesa quente</label>
+      <label><input type="radio" name="mesa" value="online"> Procurar online</label>
     </fieldset>
+    <p id="elo-linha" hidden></p>
     <fieldset id="cor-field">
       <legend>Você joga de</legend>
       <label><input type="radio" name="cor" value="w" checked> Porcada</label>
@@ -52,8 +55,15 @@
       <label><input type="radio" name="nivel" value="medio" checked> Granja</label>
       <label><input type="radio" name="nivel" value="dificil"> Docão</label>
     </fieldset>
-    <button type="submit" class="go">Abrir o tabuleiro</button>
+    <button type="submit" class="go" id="abrir">Abrir o tabuleiro</button>
   </form>
+</section>
+<section id="busca" hidden>
+  <div class="sheet">
+    <h2>Procurando</h2>
+    <p id="busca-texto">Puxando o oponente de elo mais perto.</p>
+    <button type="button" id="busca-cancela" class="quiet">Cancelar</button>
+  </div>
 </section>
 <section id="promo" hidden>
   <div class="sheet">

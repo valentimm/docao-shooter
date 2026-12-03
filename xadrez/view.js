@@ -144,11 +144,15 @@ export function createView(canvas, { onPick, onImpact } = {}) {
     group.visible = false;
     let t = 0;
     let waiting = delay;
+    let shown = false;
     jobs.push({
       step(dt) {
         if (waiting > 0) {
           waiting -= dt;
           if (waiting > 0) return true;
+        }
+        if (!shown) {
+          shown = true;
           group.visible = true;
           group.position.copy(from);
         }
