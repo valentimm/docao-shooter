@@ -99,7 +99,7 @@ import { normBotDiff, botDiffMeta, applyBotDiff, profileOf, nextThink, considerT
 import { SHIELD, isShieldW, shieldRaised, shieldOnBack, resetShield, shieldStage, bulletOnShield, splashOnShield, meleeOnShield, hurtShield, noteBlocked, shieldBashHit, classifyRay, raisedAt, shieldAim, aimOffset, botWantsShield } from './shared/shield.js';
 import { makeFPShield } from './shield-view.js';
 import { rounds, spendRound, drumsFull, drumsEmpty, refillDrums, resetDrums, setDrum, rollFumble, pickBotSecondary, akimboReady, ammoLow } from './shared/revolver.js';
-import { getAccount, getItems, getToken, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin } from './account.js?v=fantasma-merge';
+import { getAccount, getItems, getToken, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin } from './account.js?v=login-persist';
 import { knifeKind, knifeFinish, sniperKind, itemById, gunPaint, GUN_EQUIP_KEYS } from './shared/closet.js';
 import { lootItems } from './shared/lootbox.js';
 import { deathSkinShow } from './shared/death-skin.js';

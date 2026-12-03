@@ -1,10 +1,12 @@
 // ============================================================
 //  Conta do jogador (login OPCIONAL): fala com o Worker (/api/auth, /api/me, /api/rank). Sem Three.js.
-//  O token fica só no navegador (localStorage 'docao.auth'); convidado = sem token, o jogo funciona igual.
+//  O token fica no navegador (localStorage 'docao.auth' e cookie 'docao_auth' por 30 dias);
+//  convidado = sem token, o jogo funciona igual.
 // ============================================================
 import { HTTP_URL } from './config.js';
 import { ITEMS, parseLook, knifeKind, sniperKind, gunKey, parseGuns } from './shared/closet.js';
 import { localCosmeticsEnabled } from './shared/local-dev.js';
+import { loadToken, saveToken, loadAccountSnap, saveAccountSnap } from './shared/auth-store.js';
 
 export const DEV_LOCAL = localCosmeticsEnabled(location);
 const DEV_KEY = 'docao.dev.cosmetics';
@@ -28,9 +30,8 @@ function equipDevSkin(field, id, valid) {
   return { ok: true, [field]: account[field] };
 }
 
-const KEY = 'docao.auth';
-let token = ''; try { if (!DEV_LOCAL) token = localStorage.getItem(KEY) || ''; } catch (e) { /* sem storage */ }
-let account = DEV_LOCAL ? devProfile() : null, stats = null, items = [], earn = { today: 0, cap: 0 }, elo = null; // { nick, skin, custom, coins } · mochila · ganho · stats · elo competitivo
+let token = ''; if (!DEV_LOCAL) token = loadToken();
+let account = DEV_LOCAL ? devProfile() : (token ? loadAccountSnap() : null), stats = null, items = [], earn = { today: 0, cap: 0 }, elo = null; // { nick, skin, custom, coins } · mochila · ganho · stats · elo competitivo
 const subs = new Set();
 const emit = () => subs.forEach((f) => { try { f(account, stats); } catch (e) { console.error(e); } });
 export const getToken = () => token;
@@ -52,7 +53,8 @@ export async function loadPromo() {
   promoInfo = r.ok && r.data && r.data.promo ? r.data.promo : null;
   return promoInfo;
 }
-function setToken(t) { token = t || ''; try { if (token) localStorage.setItem(KEY, token); else localStorage.removeItem(KEY); } catch (e) { /* sem storage */ } }
+function setToken(t) { token = saveToken(t); if (!token) saveAccountSnap(null); }
+function rememberAccount() { if (account && !account.dev) saveAccountSnap(account); }
 
 async function api(path, { method = 'GET', body, auth = false } = {}) {
   const headers = {}; if (body) headers['Content-Type'] = 'application/json'; if (auth && token) headers.Authorization = 'Bearer ' + token;
@@ -63,7 +65,7 @@ async function enter(path, nick, password, email) {
   if (DEV_LOCAL) return { account };
   const r = await api(path, { method: 'POST', body: email ? { nick, password, email } : { nick, password } });
   if (!r.ok || !r.data.token) return { error: r.data.error || 'Não deu certo. Tente de novo.' };
-  setToken(r.data.token); account = r.data.account; stats = null; items = []; elo = null; emit(); refreshStats(); return { account };
+  setToken(r.data.token); account = r.data.account; stats = null; items = []; elo = null; rememberAccount(); emit(); refreshStats(); return { account };
 }
 export const register = (nick, password, email) => enter('/api/auth/register', nick, password, email); // e-mail é opcional (só serve para recuperar a senha)
 export const login = (nick, password) => enter('/api/auth/login', nick, password);
@@ -84,15 +86,18 @@ export async function setEmail(email, password) { // exige a senha atual; e-mail
   const r = await api('/api/me/email', { method: 'PUT', body: { email, password }, auth: true });
   if (r.status === 401) { dropSession(); return { error: 'Sessão expirada. Entre de novo.' }; }
   if (!r.ok) return { error: r.data.error || 'Não deu pra salvar' };
-  if (account) { account.email = r.data.email || null; emit(); } return { ok: true, email: account ? account.email : null };
+  if (account) { account.email = r.data.email || null; rememberAccount(); emit(); } return { ok: true, email: account ? account.email : null };
 }
 export async function logout() { if (DEV_LOCAL) return; const t = token; if (t) await api('/api/auth/logout', { method: 'POST', auth: true }); setToken(''); account = null; stats = null; items = []; elo = null; emit(); }
 export function dropSession() { if (DEV_LOCAL) return; setToken(''); account = null; stats = null; items = []; elo = null; emit(); } // token vencido/recusado pelo servidor da sala
 export async function refreshStats() {
   if (DEV_LOCAL) { emit(); return { account, items: getItems() }; }
-  if (!token) return null; const r = await api('/api/me', { auth: true });
+  if (!token) return null;
+  let r = await api('/api/me', { auth: true });
+  // um 401 isolado (rede, Worker acordando) não pode apagar um token que ainda vale
+  if (r.status === 401) { await new Promise((ok) => setTimeout(ok, 400)); r = await api('/api/me', { auth: true }); }
   if (r.status === 401) { dropSession(); return null; }
-  if (r.ok) { account = r.data.account; stats = r.data.stats; elo = r.data.elo || null; items = r.data.items || []; earn = r.data.earn || earn; chal = r.data.chal || null; chalAt = Date.now(); if (r.data.promo) promoInfo = r.data.promo; emit(); const gifts = []; if (r.data.apologyGrant && r.data.apologyGrant.granted) gifts.push(r.data.apologyGrant); if (r.data.promoGrant && r.data.promoGrant.granted) gifts.push(r.data.promoGrant); gifts.forEach((g) => promoSubs.forEach((f) => { try { f(g); } catch (e) { console.error(e); } })); } return r.ok ? r.data : null;
+  if (r.ok) { account = r.data.account; stats = r.data.stats; elo = r.data.elo || null; items = r.data.items || []; earn = r.data.earn || earn; chal = r.data.chal || null; chalAt = Date.now(); if (r.data.promo) promoInfo = r.data.promo; rememberAccount(); emit(); const gifts = []; if (r.data.apologyGrant && r.data.apologyGrant.granted) gifts.push(r.data.apologyGrant); if (r.data.promoGrant && r.data.promoGrant.granted) gifts.push(r.data.promoGrant); gifts.forEach((g) => promoSubs.forEach((f) => { try { f(g); } catch (e) { console.error(e); } })); } return r.ok ? r.data : null;
 }
 export const loadMe = refreshStats; // no começo: confere o token guardado (se vencer, volta a convidado)
 let skinTimer = 0, skinWant = '';

@@ -57,13 +57,17 @@ export function safeNextPath(raw, fallback = '/') {
   }
 }
 
-export function cookieHeader(token, { secure = true } = {}) {
+export function cookieHeader(token, { secure = true, now = Date.now() } = {}) {
+  // Max-Age e Expires juntos: alguns navegadores (e o fechar o app no celular)
+  // tratam cookie só com Max-Age como cookie de sessão e apagam ao fechar a aba.
+  const expires = new Date(now + MAX_AGE * 1000).toUTCString();
   const parts = [
     `${COOKIE}=${token}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
     `Max-Age=${MAX_AGE}`,
+    `Expires=${expires}`,
   ];
   if (secure) parts.push('Secure');
   return parts.join('; ');
