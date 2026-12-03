@@ -9,7 +9,7 @@ import { unlockDevSkins } from './dev-skins.js';
 import { cleanNick, nickKey, nickError, passError } from '../../shared/nick.js';
 import { START_COINS } from '../../shared/closet.js';
 import { SKINS, skinOk } from '../../skins.js';
-import { ELO_START, ELO_MODES, ELO_MODE_IDS, eloSummary, computeCompEloDeltas, computeDmEloDeltas, eloEligible } from '../../shared/elo.js';
+import { ELO_START, ELO_MODES, ELO_MODE_IDS, eloSummary, computeCompEloDeltas, computeDmEloDeltas, computePairEloDeltas, eloEligible } from '../../shared/elo.js';
 import { coinCreditStmt, chalUpdates, wallet, buyItem, equipSkin, equipKnife, equipSniper, equipGun, grantLoginBox, grantPromo, getPromoState, buyBox, openBox, spinWheel } from './shop.js';
 import { publicPromo } from '../../shared/promo.js';
 import { pitRank, pitSave } from './pocilga.js';
@@ -157,6 +157,7 @@ export async function myElo(env, id) {
 export async function recordCompElo(env, payload) {
   if (!env.DB || !payload) return null;
   const mode = ELO_MODE_IDS.includes(payload.mode) ? payload.mode : (!payload.mode ? 'comp' : '');
+  if (mode === 'xadrez') return { skipped: 'par', deltas: [] };
   const humans = (payload.players || []).filter((p) => p && (p.acct | 0) > 0);
   const eloOn = mode === 'comp' || !!payload.eloOn;
   if (!mode || !eloEligible({ fillBots: !!payload.fillBots, hasBots: !!payload.hasBots, humans, mode, eloOn })) return { skipped: 'bots', deltas: [] };
@@ -181,6 +182,34 @@ export async function recordCompElo(env, payload) {
   });
   await env.DB.batch(stmts);
   return { deltas, mode };
+}
+
+// Xadrez online. result: 'w' | 'b' | 'draw'. Sem conta dos dois lados, não grava.
+export async function recordChessElo(env, whiteAcct, blackAcct, result) {
+  if (!env.DB) return { skipped: 'db', deltas: [] };
+  const white = whiteAcct | 0;
+  const black = blackAcct | 0;
+  if (white <= 0 || black <= 0 || white === black) return { skipped: 'guest', deltas: [] };
+  if (result !== 'w' && result !== 'b' && result !== 'draw') return { skipped: 'result', deltas: [] };
+  const ratings = await loadEloRows(env, [white, black], 'xadrez');
+  const deltas = computePairEloDeltas(
+    { id: white, rating: ratings.get(white).rating, games: ratings.get(white).games },
+    { id: black, rating: ratings.get(black).rating, games: ratings.get(black).games },
+    result,
+  );
+  if (!deltas.length) return { skipped: 'empty', deltas: [] };
+  const t = now();
+  const stmts = deltas.map((d) => {
+    const prev = ratings.get(d.id);
+    const games = (prev.games | 0) + 1;
+    const wins = (prev.wins | 0) + (d.won ? 1 : 0);
+    const peak = Math.max(prev.peak | 0, d.after);
+    return env.DB.prepare(
+      'INSERT INTO mode_elo (account_id, mode, rating, games, wins, peak, updated_at) VALUES (?1, ?7, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(account_id, mode) DO UPDATE SET rating = ?2, games = ?3, wins = ?4, peak = ?5, updated_at = ?6',
+    ).bind(d.id, d.after, games, wins, peak, t, 'xadrez');
+  });
+  await env.DB.batch(stmts);
+  return { deltas };
 }
 
 // devolve Response ou null (rota não é de conta). json(obj, status, extraHeaders)

@@ -12,11 +12,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { TrucoRoom } from './truco-room.js';
 import { UnoRoom } from './uno-room.js';
-export { TrucoRoom, UnoRoom };
+import { ChessRoom } from './chess-room.js';
+export { TrucoRoom, UnoRoom, ChessRoom };
 import { Game } from './game.js';
 import { SKINS } from '../../skins.js';
-import { handleAccountRoute, accountFromToken, nickRegistered, saveSkin, recordStats, recordCompElo } from './auth.js';
-import { eloTier, eloMode } from '../../shared/elo.js';
+import { handleAccountRoute, accountFromToken, nickRegistered, saveSkin, recordStats, recordCompElo, myElo } from './auth.js';
+import { eloTier, eloMode, ELO_START } from '../../shared/elo.js';
 import { equipKnife, equipSniper, equipGun } from './shop.js';
 import { knifeKind, sniperKind } from '../../shared/closet.js';
 import { cleanName, NAME_MAX } from '../../shared/names.js';
@@ -83,6 +84,29 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'Esperado WebSocket' }, 426);
       const code = unoWs[1].toUpperCase(); const stub = env.UNO_ROOMS.get(env.UNO_ROOMS.idFromName('uno:' + code));
       return stub.fetch(new Request('https://uno/ws' + url.search, { method: 'GET', headers: req.headers }));
+    }
+    if (url.pathname === '/ws/xadrez') {
+      if (!env.XADREZ) return json({ error: 'Xadrez online indisponível' }, 503);
+      if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'Esperado WebSocket' }, 426);
+      const h = new Headers(req.headers);
+      h.delete('x-docao-chess'); h.delete('x-docao-proto');
+      const protos = (req.headers.get('Sec-WebSocket-Protocol') || '').split(',').map((x) => x.trim()).filter(Boolean);
+      const tk = protos.find((x) => x.startsWith('tk.'));
+      if (protos.includes('docao')) h.set('x-docao-proto', 'docao');
+      let nick = cleanName(url.searchParams.get('name'));
+      let acct = 0, rating = ELO_START, games = 0;
+      if (tk) {
+        const acc = await accountFromToken(env, tk.slice(3));
+        if (acc) {
+          acct = acc.id; nick = acc.nick;
+          const elo = await myElo(env, acc.id);
+          const row = elo && elo.modes && elo.modes.xadrez;
+          if (row) { rating = row.rating | 0; games = row.games | 0; }
+        }
+      }
+      h.set('x-docao-chess', JSON.stringify({ acct, nick, rating, games }));
+      const stub = env.XADREZ.get(env.XADREZ.idFromName('xadrez'));
+      return stub.fetch(new Request('https://xadrez/ws', { method: 'GET', headers: h }));
     }
     if (url.pathname === '/api/rooms' && req.method === 'POST') {
       let body = {}; try { body = await req.json(); } catch (e) { /* corpo vazio */ }

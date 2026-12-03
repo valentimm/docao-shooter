@@ -17,6 +17,7 @@ export const ELO_MODES = [
   { id: 'gf', name: 'Duelo', always: false, how: 'Gunfight em rounds, primeiro a 6. O Elo do time sobe ou cai junto. Só conta se a sala foi criada valendo Elo, sem bots.' },
   { id: 'x1', name: 'X1', always: false, how: '1 contra 1, primeiro a 10 abates. Quem tem mais abates sobe; empate não mexe. Só conta se a sala foi criada valendo Elo, sem bots.' },
   { id: 'comp', name: 'Competitivo', always: true, how: 'Times de 3 a 5, primeiro a 13, planta o botijão. Sempre vale Elo, sem bots e sem cheat.' },
+  { id: 'xadrez', name: 'Xadrez', always: true, how: '1 contra 1 no tabuleiro da quermesse. O elo sobe, desce ou fica conforme a diferença entre os dois e o resultado: vitória, derrota ou empate. A fila puxa o oponente de elo mais perto. Sem conta, a partida é amistosa.' },
 ];
 export const ELO_MODE_IDS = ELO_MODES.map((m) => m.id);
 export const eloMode = (id) => ELO_MODES.find((m) => m.id === id) || null;
@@ -171,11 +172,38 @@ export function computeDmEloDeltas(players) {
 
 export function eloEligible({ fillBots, hasBots, humans, mode, eloOn } = {}) {
   const m = mode || 'comp'; // chamada antiga (sem mode) é o competitivo
-  if (!ELO_MODE_IDS.includes(m)) return false;
-  if (m !== 'comp' && eloOn !== true) return false;
+  const spec = eloMode(m);
+  if (!spec) return false;
+  if (!spec.always && eloOn !== true) return false;
   if (fillBots || hasBots) return false;
   const n = (humans || []).length;
   return n >= 2; // precisa de gente dos dois lados (checado em compute)
+}
+
+/**
+ * Xadrez, 1 contra 1. white e black: { id, rating, games }.
+ * result: 'w' | 'b' | 'draw'. Empate mexe quando os elos são diferentes.
+ * returns [{ id, before, after, delta, tier, won }]
+ */
+export function computePairEloDeltas(white, black, result) {
+  if (!white || !black || (result !== 'w' && result !== 'b' && result !== 'draw')) return [];
+  const sides = [
+    [white, black, result === 'w' ? 1 : result === 'draw' ? 0.5 : 0, result === 'w'],
+    [black, white, result === 'b' ? 1 : result === 'draw' ? 0.5 : 0, result === 'b'],
+  ];
+  return sides.map(([p, opp, score, won]) => {
+    const expect = expectedScore(p.rating, opp.rating);
+    const k = eloK(p.rating, p.games);
+    let delta = Math.round(k * (score - expect));
+    if (result !== 'draw') {
+      if (won && delta < 1) delta = 1;
+      if (!won && delta > -1) delta = -1;
+    }
+    const before = Math.max(ELO_FLOOR, p.rating | 0);
+    let after = before + delta;
+    if (after < ELO_FLOOR) { delta = ELO_FLOOR - before; after = ELO_FLOOR; }
+    return { id: p.id, before, after, delta, tier: eloTier(after).id, won: !!won };
+  });
 }
 
 export function eloSummary(rating, games = 0) {
