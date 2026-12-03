@@ -40,6 +40,25 @@ const pageHtml = await page.text();
 ok(page.status === 401 && /DOCÃO/.test(pageHtml) && /Entrar no jogo/.test(pageHtml) && /Portão da fazendinha/.test(pageHtml) && /name="password"/.test(pageHtml), 'GET sem cookie devolve a página de senha em pt-BR');
 ok(!/teste-local-123/.test(pageHtml) && !pageHtml.includes(token), 'a página de senha não vaza a senha nem o token');
 
+ok(/rel="icon" href="\/favicon\.ico"/.test(pageHtml) && /apple-touch-icon/.test(pageHtml) && /site\.webmanifest/.test(pageHtml), 'a página de senha aponta o favicon e o manifest');
+
+const fav = await gate(req('https://docao.mvalentim.dev/favicon.ico'), env);
+ok(fav === null, 'GET /favicon.ico sem cookie é liberado (ícone do portão)');
+const favPng = await gate(req('https://docao.mvalentim.dev/favicon-32.png'), env);
+const touch = await gate(req('https://docao.mvalentim.dev/apple-touch-icon.png'), env);
+const ico192 = await gate(req('https://docao.mvalentim.dev/icon-192.png'), env);
+const ico512 = await gate(req('https://docao.mvalentim.dev/icon-512.png'), env);
+const manifest = await gate(req('https://docao.mvalentim.dev/site.webmanifest'), env);
+ok(favPng === null && touch === null && ico192 === null && ico512 === null && manifest === null, 'PNG do ícone, apple-touch, 192, 512 e manifest também passam sem cookie');
+const favHead = await gate(req('https://docao.mvalentim.dev/favicon.ico', { method: 'HEAD' }), env);
+ok(favHead === null, 'HEAD /favicon.ico sem cookie também é liberado');
+const favPost = await gate(req('https://docao.mvalentim.dev/favicon.ico', { method: 'POST', body: 'x', type: 'text/plain' }), env);
+ok(favPost && favPost.status === 401, 'POST /favicon.ico não fura o portão');
+const favQuery = await gate(req('https://docao.mvalentim.dev/main.js?next=/favicon.ico'), env);
+ok(favQuery && favQuery.status === 401, 'query string com favicon não libera o JS do jogo');
+const noSecretFav = await gate(req('https://docao.mvalentim.dev/favicon.ico'), {});
+ok(noSecretFav === null, 'GET /favicon.ico é liberado mesmo sem SITE_PASSWORD');
+
 const js = await gate(req('https://docao.mvalentim.dev/main.js'), env);
 const jsBody = await js.text();
 ok(js.status === 401 && /Entrar no jogo/.test(jsBody) && !/function|export|import/.test(jsBody.slice(0, 80)), 'GET /main.js sem cookie não serve o JS do jogo');

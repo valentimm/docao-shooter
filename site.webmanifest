@@ -1,0 +1,19 @@
+{
+  "name": "Docão Shooter",
+  "short_name": "Docão",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#1a0f0a",
+  "background_color": "#ffe9c4",
+  "display": "standalone"
+}
