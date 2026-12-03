@@ -33,6 +33,7 @@ const skinId = await page.evaluate(() => { const chips = [...document.querySelec
 if (skinId) { await page.evaluate(() => document.querySelector('[data-menu-view=operator]').click()); await wait(400); await page.evaluate((id) => { document.querySelector(`.skinchip[data-id="${id}"]`).click(); }, skinId); await wait(800); }
 const tok = await page.evaluate(() => localStorage.getItem('docao.auth'));
 ok(!!tok, 'token guardado no navegador');
+ok(await page.evaluate((t) => document.cookie.split(';').some((p) => p.trim() === 'docao_auth=' + t), tok), 'token também fica no cookie docao_auth');
 const me = await (await fetch(SERVER.replace(/^ws/, 'http') + '/api/me', { headers: { Authorization: 'Bearer ' + tok } })).json();
 ok(!skinId || me.account.skin === skinId, 'skin escolhida ficou guardada na conta (' + (me.account && me.account.skin) + ')');
 // recarregar: continua logado
@@ -57,7 +58,7 @@ await page.click('#rankClose');
 // sair da conta → convidado
 await page.click('#acctBtn'); await page.screenshot({ path: `${SHOTS}/5-minha-conta.png` }); await page.click('#acctLogout'); await wait(500); await page.click('#acctClose');
 ok(/Convidado/.test(await page.textContent('#acctTxt')), 'sair da conta volta pra Convidado');
-ok(await page.evaluate(() => !localStorage.getItem('docao.auth') && !document.getElementById('nameInput').readOnly), 'token apagado e nome liberado de novo');
+ok(await page.evaluate(() => !localStorage.getItem('docao.auth') && !document.cookie.split(';').some((p) => p.trim().startsWith('docao_auth=')) && !document.getElementById('nameInput').readOnly), 'token apagado (storage e cookie) e nome liberado de novo');
 // login com senha errada
 await page.click('#acctBtn'); await page.fill('#acctNick', NICK); await page.fill('#acctPass', 'senha-errada-000'); await page.click('#acctSubmit'); await wait(800);
 ok(/incorretos/.test(await page.textContent('#acctErr')), 'senha errada: mensagem genérica na tela');

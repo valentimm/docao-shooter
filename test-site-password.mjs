@@ -25,6 +25,8 @@ ok(readCookie(`${COOKIE}=aaa; other=1`, COOKIE) === 'aaa' && readCookie('x=1', C
 
 const header = cookieHeader('tokenteste', { secure: true });
 ok(header.includes(`${COOKIE}=tokenteste`) && header.includes('HttpOnly') && header.includes('Secure') && header.includes('SameSite=Lax') && header.includes('Path=/') && header.includes(`Max-Age=${MAX_AGE}`), 'cookie é HttpOnly, Secure, SameSite=Lax, Path=/ e dura 30 dias');
+const fixed = cookieHeader('tokenteste', { secure: true, now: Date.parse('2026-12-03T13:00:00Z') });
+ok(fixed.includes('Expires=Sat, 02 Jan 2027 13:00:00 GMT'), 'cookie também tem Expires daqui a 30 dias (não some ao fechar a aba)');
 ok(!cookieHeader('t', { secure: false }).includes('Secure'), 'em HTTP local o cookie não pede Secure');
 
 const token = await gateToken(PASS);

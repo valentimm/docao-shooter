@@ -29,7 +29,7 @@ const fillPops = (...a) => courseMod.fillPops(...a);
 const zombiesAwake = (...a) => courseMod.zombiesAwake(...a);
 const bonusLine = (zone) => (courseMod === granjaMod ? granjaBonus.bonusLine(zone) : pitBonusLine(zone));
 const BOARD = new Proxy(pitMod.BOARD, { get: (_t, k) => courseMod.BOARD[k] });
-import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=fantasma-merge';
+import { loadPitRank, loadPitGhost, submitPit, getAccount, getToken } from './account.js?v=login-persist';
 import { formatRankClock, GUEST_RANK_NOTE, rankRejectNote, pickPitBoard, pitBoardRows } from './pocilga-rank.js?v=rank-cartaz';
 import { createGhost, poseGhost, disposeGhost } from './ghost-view.js?v=fantasma-silhueta';
 import {
