@@ -32,7 +32,8 @@ export function resetMessage({ to, nick, code, minutes = 15 }) {
 
 // true se o Resend aceitou a mensagem. Nunca lança e nunca registra o código, o endereço nem a chave.
 export async function sendResetEmail(env, { to, nick, code }) {
-  const key = typeof env.RESEND_API_KEY === 'string' ? env.RESEND_API_KEY.trim() : '';
+  // o segredo colado no painel às vezes vai com aspas, espaço, quebra de linha ou "Bearer ": limpa antes de usar
+  const key = typeof env.RESEND_API_KEY === 'string' ? env.RESEND_API_KEY.replace(/^[\s"']+|[\s"']+$/g, '').replace(/^Bearer\s+/i, '').trim() : '';
   if (!key) { console.error('email: RESEND_API_KEY ausente'); return false; }
   const msg = resetMessage({ to, nick, code });
   try {
@@ -49,7 +50,9 @@ export async function sendResetEmail(env, { to, nick, code }) {
           .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[email]')
           .replace(/\b\d{6}\b/g, '[code]');
       } catch (e) { /* corpo não-JSON */ }
-      console.error('email: Resend recusou', r.status, detail);
+      // só o formato da chave (nunca o valor), para ver se o segredo do Worker é o certo
+      const shape = `len=${key.length} re_=${key.startsWith('re_')} espaco=${/\s/.test(key)} aspas=${/["']/.test(key)}`;
+      console.error('email: Resend recusou', r.status, detail, shape);
       return false;
     }
     console.log('email: Resend aceitou', r.status);
