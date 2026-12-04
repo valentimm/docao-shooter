@@ -40,6 +40,16 @@ export const getStats = () => stats;
 export const getElo = () => elo;
 export const getItems = () => DEV_LOCAL ? ITEMS.map(item => item.id) : items.slice(); // mochila no cliente: vem do /api/me e da compra (sem polling)
 export const getEarn = () => earn;
+// Passe de Batalha: vem no /api/me (pass) e na resposta do resgate. null = sem conta ou passe desligado no servidor.
+let pass = null;
+const DEV_PASS_KEY = 'docao.dev.pass';
+function devPass() { // DEV local: XP de mentira para ver a trilha (dá pra mudar com localStorage docao.dev.pass = {"xp":30000})
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(DEV_PASS_KEY) || '{}') || {}; } catch {}
+  const xp = Number.isFinite(saved.xp) ? saved.xp | 0 : 12450;
+  const claimed = Array.isArray(saved.claimed) ? saved.claimed : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  return { season: 's1', xp, level: Math.min(30, Math.floor(xp / 1000)), claimed, today: 640, dayCap: 2000, active: true, dev: true };
+}
+export const getPass = () => (DEV_LOCAL ? devPass() : pass);
 let chal = null, chalAt = 0; // desafios do dia (vêm no /api/me; o relógio do reset anda no cliente)
 export const getChal = () => (chal ? { ...chal, resetIn: Math.max(0, Math.round(chal.resetIn - (Date.now() - chalAt) / 1000)) } : null);
 export const onAccount = (f) => { subs.add(f); return () => subs.delete(f); };
@@ -88,8 +98,8 @@ export async function setEmail(email, password) { // exige a senha atual; e-mail
   if (!r.ok) return { error: r.data.error || 'Não deu pra salvar' };
   if (account) { account.email = r.data.email || null; rememberAccount(); emit(); } return { ok: true, email: account ? account.email : null };
 }
-export async function logout() { if (DEV_LOCAL) return; const t = token; if (t) await api('/api/auth/logout', { method: 'POST', auth: true }); setToken(''); account = null; stats = null; items = []; elo = null; emit(); }
-export function dropSession() { if (DEV_LOCAL) return; setToken(''); account = null; stats = null; items = []; elo = null; emit(); } // token vencido/recusado pelo servidor da sala
+export async function logout() { if (DEV_LOCAL) return; const t = token; if (t) await api('/api/auth/logout', { method: 'POST', auth: true }); setToken(''); account = null; stats = null; items = []; elo = null; pass = null; emit(); }
+export function dropSession() { if (DEV_LOCAL) return; setToken(''); account = null; stats = null; items = []; elo = null; pass = null; emit(); } // token vencido/recusado pelo servidor da sala
 export async function refreshStats() {
   if (DEV_LOCAL) { emit(); return { account, items: getItems() }; }
   if (!token) return null;
@@ -97,9 +107,27 @@ export async function refreshStats() {
   // um 401 isolado (rede, Worker acordando) não pode apagar um token que ainda vale
   if (r.status === 401) { await new Promise((ok) => setTimeout(ok, 400)); r = await api('/api/me', { auth: true }); }
   if (r.status === 401) { dropSession(); return null; }
-  if (r.ok) { account = r.data.account; stats = r.data.stats; elo = r.data.elo || null; items = r.data.items || []; earn = r.data.earn || earn; chal = r.data.chal || null; chalAt = Date.now(); if (r.data.promo) promoInfo = r.data.promo; rememberAccount(); emit(); const gifts = []; if (r.data.apologyGrant && r.data.apologyGrant.granted) gifts.push(r.data.apologyGrant); if (r.data.promoGrant && r.data.promoGrant.granted) gifts.push(r.data.promoGrant); gifts.forEach((g) => promoSubs.forEach((f) => { try { f(g); } catch (e) { console.error(e); } })); } return r.ok ? r.data : null;
+  if (r.ok) { pass = r.data.pass || null; account = r.data.account; stats = r.data.stats; elo = r.data.elo || null; items = r.data.items || []; earn = r.data.earn || earn; chal = r.data.chal || null; chalAt = Date.now(); if (r.data.promo) promoInfo = r.data.promo; rememberAccount(); emit(); const gifts = []; if (r.data.apologyGrant && r.data.apologyGrant.granted) gifts.push(r.data.apologyGrant); if (r.data.promoGrant && r.data.promoGrant.granted) gifts.push(r.data.promoGrant); gifts.forEach((g) => promoSubs.forEach((f) => { try { f(g); } catch (e) { console.error(e); } })); } return r.ok ? r.data : null;
 }
-export const loadMe = refreshStats; // no começo: confere o token guardado (se vencer, volta a convidado)
+export const loadMe = refreshStats;
+// Resgate do passe: level = número do nível ou 'all'. O servidor confere XP e se já foi resgatado, e entrega o prêmio.
+export async function claimPass(level) {
+  if (DEV_LOCAL) {
+    const p = devPass(), have = new Set(p.claimed);
+    const want = level === 'all' ? Array.from({ length: p.level }, (_, i) => i + 1).filter((n) => !have.has(n)) : [level | 0];
+    if (!want.length || want.some((n) => n > p.level || have.has(n))) return { error: 'Nada novo para resgatar' };
+    try { localStorage.setItem(DEV_PASS_KEY, JSON.stringify({ xp: p.xp, claimed: [...have, ...want] })); } catch {}
+    emit(); return { ok: true, granted: want };
+  }
+  if (!token || !account) return { error: 'Entre na sua conta para resgatar' };
+  const r = await api('/api/pass/claim', { method: 'POST', body: level === 'all' ? { all: true } : { level: level | 0 }, auth: true });
+  if (r.status === 401) { dropSession(); return { error: 'Sessão expirada. Entre de novo.' }; }
+  if (!r.ok) return { error: r.data.error || 'Não deu pra resgatar' };
+  for (const id of r.data.items || []) if (!items.includes(id)) items.push(id);
+  account.coins = r.data.coins | 0; account.boxes = r.data.boxes | 0; if (r.data.pass) pass = r.data.pass;
+  rememberAccount(); emit();
+  return { ok: true, granted: r.data.granted || [], rewards: r.data.rewards || [] };
+} // no começo: confere o token guardado (se vencer, volta a convidado)
 let skinTimer = 0, skinWant = '';
 export function saveSkin(skin) { // pula de skin em skin sem gravar a cada clique: espera 700 ms parado (menos escrita no D1)
   if (DEV_LOCAL) { account.skin = skin; if (parseLook(skin)) account.custom = skin; saveDevProfile(); return; }

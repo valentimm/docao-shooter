@@ -99,6 +99,7 @@ export async function equipKnife(env, id, itemId) {
 export async function buyItem(env, id, itemId) {
   const it = typeof itemId === 'string' ? itemById(itemId) : null; if (!it) return { status: 400, error: 'Item inexistente' };
   if (it.loot) return { status: 400, error: `Essa skin não se compra. Ela sai no ${BOX_NAME}.` };
+  if (it.pass) return { status: 400, error: 'Esse prêmio não se compra. Ele sai no Passe de Batalha.' };
   if (isFreeItem(it.id)) return { status: 409, error: 'Esse item já é seu: é padrão e de graça' }; // sem escrita no D1, sem debitar Docoin
   const t = now();
   const [a, inv] = await env.DB.batch([

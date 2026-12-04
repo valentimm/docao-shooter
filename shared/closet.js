@@ -369,6 +369,76 @@ ITEMS.push({
   id: 'a38', name: 'Fuzil · Asiimov', emoji: '🔶', weight: 1250, loot: true,
   gun: 'rifle', paint: 'asiimov', line: 'Branco com faixas laranja e detalhes em grafite no Fuzil Pururuca.',
 });
+// ---------- PASSE DE BATALHA · Temporada 1: Ano do Porco 🏮 ----------
+// Não se compram nem saem no caixote: só pelo passe (shared/battlepass.js diz o nível). pass = id da temporada.
+// Sem price e sem loot: isFreeItem barra pass, então equipar exige a linha na mochila (o servidor grava no resgate).
+ITEMS.push(
+  { id: 'h18', name: 'Chapéu Cônico de Arroz', emoji: '🎋', pass: 's1', line: 'Palha trançada e fita vermelha', part: { type: 'conicalHat', color: '#e2c97a', band: '#c8102e' } },
+  { id: 'w4', name: 'Lanterninha de Cinto', emoji: '🏮', pass: 's1', line: 'Lanterna de papel pendurada no quadril', part: { type: 'beltLantern', color: '#d8261c', gold: '#f2c14e' } },
+  { id: 'c25', name: 'Panda do Bambuzal', emoji: '🐼', pass: 's1', line: 'Capuz de panda, orelhinhas pretas e bambu nas costas', costume: {
+    shirt: { color: '#f4f4f2', trim: '#15151a', sleeves: 'long', sleeveColor: '#15151a' }, pants: '#15151a',
+    parts: [
+      { type: 'pandaHead', color: '#f6f6f2', dark: '#17171b' },
+      { type: 'bambooBack', color: '#5aa83a', dark: '#2f6b22' },
+      { type: 'longPants', color: '#15151a' },
+      { type: 'shoes', color: '#15151a', sole: '#f4f4f2' },
+    ] } },
+  { id: 'c26', name: 'Lanterna Vermelha', emoji: '🏮', pass: 's1', line: 'Túnica vermelha com botões de nó e lanterna no ombro', costume: {
+    shirt: { color: '#c8102e', trim: '#f2c14e', sleeves: 'long', details: [{ type: 'frogs', color: '#f2c14e' }, { type: 'clouds', color: '#f2c14e', y: 0.5 }] }, pants: '#15151a',
+    parts: [
+      { type: 'roundCap', color: '#15151a', knot: '#c8102e' },
+      { type: 'mandarinCollar', color: '#c8102e', edge: '#f2c14e' },
+      { type: 'lanternPole', color: '#d8261c', gold: '#f2c14e', pole: '#6b4423' },
+      { type: 'longPants', color: '#15151a' },
+      { type: 'shoes', color: '#15151a', sole: '#c8102e' },
+    ] } },
+  { id: 'c27', name: 'Monge Shaolin', emoji: '🥋', pass: 's1', line: 'Túnica açafrão, colar de contas e faixas nos braços', costume: {
+    shirt: { color: '#ef8a1f', trim: '#b4501a', sleeves: 'long', details: [{ type: 'tunicWrap', color: '#c2591c', inner: '#f6b552' }] }, pants: '#b4501a',
+    parts: [
+      { type: 'bald' },
+      { type: 'monkBeads', color: '#5a3018', big: '#c8102e' },
+      { type: 'sash', color: '#c2591c', belt: '#8a3a12', buckle: '#f2c14e' },
+      { type: 'armWraps', color: '#f4efe2' },
+      { type: 'longPants', color: '#b4501a' },
+      { type: 'shoes', color: '#3a2414', sole: '#1d1410' },
+    ] } },
+  { id: 'c28', name: 'Guerreiro de Terracota', emoji: '🗿', pass: 's1', line: 'Armadura de plaquinhas de barro e coque no alto da cabeça', costume: {
+    shirt: { color: '#a65e3c', trim: '#6e3a22', sleeves: 'long', sleeveColor: '#8f4e30', details: [{ type: 'lamellar', color: '#c47a52', edge: '#5e311c', rivet: '#e0a07a' }] }, pants: '#7d4429',
+    parts: [
+      { type: 'topknot', color: '#3a2414', tie: '#a65e3c' },
+      { type: 'epaulettes', color: '#b86a44' },
+      { type: 'santaBelt', color: '#5e311c', buckle: '#c47a52' },
+      { type: 'longPants', color: '#7d4429' },
+      { type: 'shoes', color: '#5e311c', sole: '#3a1e10' },
+    ] } },
+  { id: 'c29', name: 'Dança do Leão', emoji: '🦁', pass: 's1', line: 'Cabeçona de leão chinês com juba dourada e chifrinho', costume: {
+    shirt: { color: '#d8261c', trim: '#f2c14e', sleeves: 'long', details: [{ type: 'zigzag', color: '#f2c14e', y: 0.5 }, { type: 'clouds', color: '#ffe08a', y: 0.86 }] }, pants: '#f2c14e',
+    parts: [
+      { type: 'lionHead', color: '#d8261c', mane: '#f2c14e', trim: '#2a8a5a', horn: '#f6f0e0' },
+      { type: 'furTrim', color: '#f2c14e' },
+      { type: 'longPants', color: '#f2c14e' },
+      { type: 'shoes', color: '#d8261c', sole: '#f2c14e' },
+    ] } },
+  { id: 'c30', name: 'Imperador Dragão', emoji: '🐉', pass: 's1', line: 'Manto dourado com dragão bordado e coroa de contas', costume: {
+    shirt: { color: '#e8b923', trim: '#c8102e', sleeves: 'long', details: [{ type: 'dragon', color: '#c8102e', belly: '#ffe08a', eye: '#15151a' }, { type: 'clouds', color: '#c8102e', y: 0.5 }] }, pants: '#c8102e',
+    parts: [
+      { type: 'emperorHat', color: '#15151a', board: '#15151a', gold: '#f2c14e', beads: '#c8102e' },
+      { type: 'santaBelt', color: '#c8102e', buckle: '#f2c14e' },
+      { type: 'mandarinCollar', color: '#c8102e', edge: '#f2c14e' },
+      { type: 'longPants', color: '#c8102e' },
+      { type: 'shoes', color: '#15151a', sole: '#f2c14e' },
+    ] } },
+  { id: 'd9', name: 'Reverência 谢谢', emoji: '🙇', pass: 's1', dance: 'reverencia', line: 'Uma reverência, um balão de 谢谢 e a musiquinha' },
+);
+// Pinturas de arma do passe: ids fixos (a39–a44) depois da a38, para não deslocar nada.
+ITEMS.push(
+  { id: 'a39', name: 'Pistola · Laca Imperial', emoji: '🧧', pass: 's1', gun: 'pistol', paint: 'laca', line: 'Laca vermelha com filete e nuvens douradas.' },
+  { id: 'a40', name: 'P90 · Jade Celestial', emoji: '🟢', pass: 's1', gun: 'p90', paint: 'jade', line: 'Jade verde polido com veios claros.' },
+  { id: 'a41', name: 'Carabina · Bombinha', emoji: '🧨', pass: 's1', gun: 'carabina', paint: 'bombinha', line: 'Rolinho de bombinha: vermelho, faixas douradas e o caractere 福.' },
+  { id: 'a42', name: 'Sniper Torresmo · Porcelana Ming', emoji: '🏺', pass: 's1', gun: 'sniper', paint: 'porcelana', sniper: 'porcelana', line: 'Porcelana branca com flores azuis.' },
+  { id: 'a43', name: 'Pistola · Nuvem da Sorte', emoji: '☁️', pass: 's1', gun: 'pistol', paint: 'nuvem', line: 'Azul-petróleo com nuvens da sorte em dourado.' },
+  { id: 'a44', name: 'Fuzil · Dragão Imperial', emoji: '🐲', pass: 's1', gun: 'rifle', paint: 'dragao', line: 'Escamas de dragão em vermelho e ouro, com brilho.' },
+);
 for (const it of ITEMS) it.slot = it.id[0];
 export const COSTUME_SLOT = 'c', DANCE_SLOT = 'd', KNIFE_SLOT = 'k';
 export const isLookSlot = (k) => SLOTS.some(([x]) => x === k);
@@ -390,12 +460,14 @@ export function parseGuns(raw) {
   return out;
 }
 export const teamItems = (team) => ITEMS.filter((i) => i.team === team).sort((a, b) => (a.teamOrder | 0) - (b.teamOrder | 0) || (a.id < b.id ? -1 : 1));
-export const itemPrice = (id) => { const i = itemById(id); return i && !i.loot && i.price > 0 ? i.price : 0; };
+export const itemPrice = (id) => { const i = itemById(id); return i && !i.loot && !i.pass && i.price > 0 ? i.price : 0; };
 export const itemWeight = (id) => { const i = itemById(id); return i && i.weight > 0 ? i.weight : 0; };
 // Padrão de graça: não passa pela compra nem precisa de linha na mochila. Preço 0 sozinho também conta, pra não cobrar por engano.
 // Skin de caixote (loot) nunca é grátis: sem a linha na mochila, não equipa.
 export const isLootItem = (id) => { const i = itemById(id); return !!(i && i.loot); };
-export const isFreeItem = (id) => { const i = itemById(id); return !!(i && !i.loot && (i.free || !(i.price > 0))); };
+// Item do Passe de Batalha também nunca é grátis: só equipa quem resgatou o nível.
+export const isPassItem = (id) => { const i = itemById(id); return !!(i && i.pass); };
+export const isFreeItem = (id) => { const i = itemById(id); return !!(i && !i.loot && !i.pass && (i.free || !(i.price > 0))); };
 
 // ---------- visual personalizado ----------
 export const LOOK_PREFIX = 'x1.';

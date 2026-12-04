@@ -1,0 +1,199 @@
+// ============================================================
+//  Passe de Batalha 🏮 (menu): trilha horizontal com os 30 níveis, barra de XP e botão de resgatar.
+//  Nada aqui decide XP ou prêmio: o servidor soma o XP e entrega o que foi resgatado. A tela só mostra e pede.
+//  Prévia 3D própria (mesmo esquema do Brechó: um renderizador criado uma vez, laço de desenho só com a janela aberta).
+// ============================================================
+import * as THREE from 'three';
+import { makeDocao } from './docao.js';
+import './costumes.js';
+import { poseVictory, resetVictoryPose } from './victory-dance.js';
+import { getAccount, getPass, getItems, onAccount, refreshStats, claimPass } from './account.js';
+import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays } from './shared/battlepass.js';
+import { itemById, encodeLook, DEFAULT_LOOK } from './shared/closet.js';
+import { XIEXIE_DANCE, makeXiexieBubble, poseXiexieBubble, createXiexieSfx } from './xiexie-emote.js';
+import { sharedAudio, resumeAudio } from './audio.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let thumbOf = () => '';
+export function setPassThumbSource(fn) { thumbOf = typeof fn === 'function' ? fn : () => ''; }
+
+let sel = 0, busy = false, three = null, raf = 0;
+const shots = new Map(); // id do item → dataURL do Docão vestido (feito uma vez)
+const sfx = createXiexieSfx();
+
+const lookFor = (it) => {
+  if (!it) return 'classico';
+  if (it.costume) return encodeLook({ ...DEFAULT_LOOK, items: { c: it.id } });
+  if (it.part) return encodeLook({ ...DEFAULT_LOOK, items: { [it.slot]: it.id } });
+  return 'classico';
+};
+// A foto da arma (mesma do Brechó) vem com muita borda vazia: corta no contorno pra arma aparecer grande no card.
+const trimmed = new Map();
+function gunThumb(it) {
+  if (trimmed.has(it.id)) return trimmed.get(it.id);
+  const src = thumbOf(it); if (!src) return '';
+  trimmed.set(it.id, src);
+  const img = new Image(); img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+      for (let y = 0; y < c.height; y++) for (let k = 0; k < c.width; k++) if (d[(y * c.width + k) * 4 + 3] > 8) { if (k < x0) x0 = k; if (k > x1) x1 = k; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < x0) return; const pad = 3, w = x1 - x0 + 1 + pad * 2, h = y1 - y0 + 1 + pad * 2;
+      const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, x0 - pad, y0 - pad, w, h, 0, 0, w, h);
+      trimmed.set(it.id, o.toDataURL('image/png'));
+      document.querySelectorAll(`img[data-gun="${it.id}"]`).forEach((el) => { el.src = trimmed.get(it.id); });
+    } catch (e) { /* fica a foto inteira */ }
+  };
+  img.src = src; return src;
+}
+const msg = (t, ok = false) => { const m = $('passMsg'); if (!m) return; m.textContent = t || ''; m.style.color = ok ? '#2a6f4a' : ''; };
+
+// ---------- 3D: prévia grande + fotinhos dos cards ----------
+function startThree() {
+  if (three) return;
+  const canvas = $('passCanvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(260, 300, false);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 260 / 300, 0.1, 50); cam.position.set(0, 1.35, 6.0); cam.lookAt(0, 1.15, 0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8f7a55, 1.8)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 3, 3); scene.add(sun);
+  const bubble = makeXiexieBubble(); scene.add(bubble);
+  three = { renderer, scene, cam, model: null, key: '', dance: '', t: 0, last: 0, bubble, yaw: 0.35 };
+}
+function snapshot(it) { // foto 120x140 do Docão com a skin (para o card)
+  if (shots.has(it.id) || !three) return shots.get(it.id) || '';
+  const r = three.renderer, prev = three.model; if (prev) prev.group.visible = false;
+  const m = makeDocao(lookFor(it), { withGun: false, pose: 'idle' }); m.group.rotation.y = 0.3; three.scene.add(m.group);
+  if (it.dance) { m.danceBase = { x: 0, y: 0, z: 0, yaw: 0.5 }; poseVictory(m, it.dance, 1.4); }
+  three.bubble.visible = false;
+  const cp = three.cam.position.clone(); three.cam.position.set(0, 1.2, 4.4); three.cam.lookAt(0, 1.05, 0);
+  r.render(three.scene, three.cam); const url = r.domElement.toDataURL('image/png');
+  three.cam.position.copy(cp); three.cam.lookAt(0, 1.15, 0);
+  three.scene.remove(m.group); if (prev) prev.group.visible = true; shots.set(it.id, url); return url;
+}
+function showModel() {
+  if (!three) return; const v = rewardView(REWARDS[sel]); const it = v && v.item ? itemById(v.item) : null;
+  const want = it && !it.gun ? lookFor(it) + '|' + it.id : '';
+  $('passCanvas').classList.toggle('hidden', !want); $('passBig').classList.toggle('hidden', !!want);
+  if (!want) {
+    const url = it && it.gun ? gunThumb(it) : '';
+    $('passBig').innerHTML = url ? `<img src="${esc(url)}" data-gun="${it.id}" alt="${esc(it.name)}">` : `<span>${v ? v.emoji : '🎁'}</span>`;
+    return;
+  }
+  if (three.key === want && three.model) return;
+  if (three.model) three.scene.remove(three.model.group); three.key = want;
+  three.model = makeDocao(lookFor(it), { withGun: false, pose: 'idle' }); three.scene.add(three.model.group);
+  three.dance = it.dance || ''; three.t = 0;
+}
+function loop(now) {
+  if (!three || $('passModal').classList.contains('hidden')) { raf = 0; return; }
+  const dt = Math.min(0.05, three.last ? (now - three.last) / 1000 : 0.016); three.last = now;
+  const m = three.model;
+  if (m) {
+    if (three.dance) {
+      three.t += dt; const T = 3.2, u = three.t % (T + 0.8);
+      m.danceBase = { x: 0, y: 0, z: 0, yaw: three.yaw };
+      if (u < T) poseVictory(m, three.dance, u); else { resetVictoryPose(m); m.group.rotation.y = three.yaw; }
+      if (three.dance === XIEXIE_DANCE) poseXiexieBubble(three.bubble, u < T ? u : 99, { x: 0, y: 0, z: 0 }); else three.bubble.visible = false;
+    } else { m.group.rotation.y = three.yaw + Math.sin(now / 1400) * 0.35; three.bubble.visible = false; }
+  }
+  three.renderer.render(three.scene, three.cam); raf = requestAnimationFrame(loop);
+}
+
+// ---------- telas ----------
+function cardThumb(v) {
+  const it = v.item ? itemById(v.item) : null;
+  if (it && it.gun) { const url = gunThumb(it); if (url) return `<img src="${esc(url)}" data-gun="${it.id}" alt="" class="gun">`; }
+  if (it && (it.costume || it.part || it.dance)) { const url = snapshot(it); if (url) return `<img src="${esc(url)}" alt="">`; }
+  return `<span class="pass-emoji">${v.emoji}</span>`;
+}
+function render() {
+  const a = getAccount(), p = getPass();
+  $('passGuest').classList.toggle('hidden', !!a); $('passMain').classList.toggle('hidden', !a);
+  if (!a) return;
+  if (!p) { $('passOff').classList.remove('hidden'); $('passBody').classList.add('hidden'); return; }
+  $('passOff').classList.add('hidden'); $('passBody').classList.remove('hidden');
+  const pr = progressOf(p.xp), claimed = claimedSet(p.claimed), left = seasonLeftDays();
+  $('passHead').innerHTML = `<div class="pass-level"><small>NÍVEL</small><b>${pr.level}</b><small>de ${MAX_LEVEL}</small></div>`
+    + `<div class="pass-xp"><div class="pass-xp-top"><b>${pr.level >= MAX_LEVEL ? 'Passe completo! 🎉' : `Nível ${pr.level + 1}: ${pr.into} / ${pr.need} XP`}</b><span>${p.active ? `Termina em ${left} dia${left === 1 ? '' : 's'}` : 'Temporada encerrada · ainda dá pra resgatar'}</span></div>`
+    + `<div class="pass-bar"><i style="width:${pr.pct}%"></i></div>`
+    + `<small>XP total: <b>${pr.xp}</b> / ${MAX_LEVEL * 1000} · partidas hoje: ${p.today | 0}/${p.dayCap | 0} XP</small></div>`;
+  const pend = REWARDS.filter((r) => r.level <= pr.level && !claimed.has(r.level)).length;
+  $('passClaimAll').disabled = !pend; $('passClaimAll').textContent = pend ? `RESGATAR TUDO (${pend})` : 'NADA PARA RESGATAR';
+  $('passTrack').innerHTML = REWARDS.map((r, i) => {
+    const v = rewardView(r), got = claimed.has(r.level), open = r.level <= pr.level;
+    const state = got ? 'got' : open ? 'open' : 'locked';
+    const btn = got ? '<span class="pass-done">✓ RESGATADO</span>' : open ? `<button type="button" data-claim="${r.level}">RESGATAR</button>` : '<span class="pass-lock">🔒</span>';
+    return `<div class="pass-card ${state}${v.final ? ' final' : ''}${i === sel ? ' sel' : ''}${r.level === pr.level + 1 ? ' next' : ''}" data-pick="${i}" role="button" tabindex="0" aria-label="Nível ${r.level}: ${esc(v.name)}">`
+      + `<div class="pass-num">${r.level}</div><div class="pass-thumb">${cardThumb(v)}</div><div class="pass-name">${esc(v.name)}</div><div class="pass-kind">${esc(v.kind)}</div>${btn}</div>`;
+  }).join('');
+  renderDetail();
+}
+function renderDetail() {
+  const r = REWARDS[sel], v = rewardView(r), p = getPass(); if (!v || !p) return;
+  const claimed = claimedSet(p.claimed), it = v.item ? itemById(v.item) : null;
+  const got = claimed.has(r.level), open = r.level <= progressOf(p.xp).level;
+  const status = got ? '✓ Já é seu' : open ? 'Liberado! Resgate na trilha' : `Libera no nível ${r.level}`;
+  let extra = '';
+  if (it && it.dance) extra = `<p class="closet-note">No jogo: escolha em <b>Brechó → Personalizar → Dança da vitória</b> e aperte <b>B</b> (no celular, o botão 💃 DANÇA). Todo mundo da sala vê o balão e ouve a musiquinha.</p>`
+    + (got ? `<button type="button" id="passUseDance" class="ticket-btn alt">USAR NO B</button>` : '') + `<button type="button" id="passPlay" class="ticket-btn ghost">▶ VER O GESTO</button>`;
+  else if (it && it.gun) extra = '<p class="closet-note">Equipe no Brechó → Personalizar ou no Arsenal.</p>';
+  else if (it) extra = '<p class="closet-note">Equipe no Brechó → Personalizar.</p>';
+  $('passDetail').innerHTML = `<small class="pass-kicker">NÍVEL ${r.level} · ${esc(v.kind.toUpperCase())}</small><h3>${v.emoji} ${esc(v.name)}</h3>${v.line ? `<p>${esc(v.line)}</p>` : ''}<p class="pass-status ${got ? 'got' : open ? 'open' : ''}">${status}</p>${extra}`;
+  showModel();
+}
+function playXiexie() {
+  if (!three || !three.model) return; three.t = 0;
+  const ctx = sharedAudio(); if (!ctx) return; resumeAudio();
+  if (!sfx.ready()) { const out = ctx.createGain(); out.gain.value = 0.5; out.connect(ctx.destination); sfx.bind(ctx, out); }
+  sfx.play(1);
+}
+export function openPass(level) {
+  msg(''); $('passModal').classList.remove('hidden');
+  const p = getPass(); const lvl = level | 0 || (p ? Math.min(MAX_LEVEL, progressOf(p.xp).level + 1) : 1);
+  sel = Math.max(0, Math.min(REWARDS.length - 1, lvl - 1));
+  if (getAccount()) { startThree(); render(); if (!raf) raf = requestAnimationFrame(loop); refreshStats().then(() => { if (!$('passModal').classList.contains('hidden')) render(); }); }
+  else render();
+  requestAnimationFrame(() => { const c = document.querySelector(`#passTrack [data-pick="${sel}"]`); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+}
+function closePass() { $('passModal').classList.add('hidden'); if (raf) cancelAnimationFrame(raf); raf = 0; }
+async function doClaim(level) {
+  if (busy) return; busy = true; msg('Resgatando…');
+  const r = await claimPass(level); busy = false;
+  if (r.error) { msg(r.error); render(); return; }
+  const names = (r.rewards && r.rewards.length ? r.rewards : (r.granted || []).map((n) => rewardView(REWARDS[n - 1]))).filter(Boolean).map((v) => `${v.emoji} ${v.name}`);
+  msg(names.length === 1 ? `Resgatou: ${names[0]}!` : `Resgatou ${names.length} prêmios! ${names.slice(0, 4).join(' · ')}${names.length > 4 ? '…' : ''}`, true);
+  render();
+}
+export function passBadge() { // quantos níveis liberados esperando resgate (para o botão do menu)
+  const p = getPass(); if (!p) return 0; const c = claimedSet(p.claimed), lvl = progressOf(p.xp).level;
+  return REWARDS.filter((r) => r.level <= lvl && !c.has(r.level)).length;
+}
+function paintButton() {
+  const b = $('passBtn'); if (!b) return; const n = getAccount() ? passBadge() : 0;
+  b.innerHTML = `${SEASON.emoji} PASSE${n ? ` <i class="pass-dot">${n}</i>` : ''}`;
+}
+export function initPass() {
+  paintButton(); onAccount(() => { paintButton(); if (!$('passModal').classList.contains('hidden')) render(); });
+  $('passTitle').textContent = `${PASS_NAME} ${SEASON.emoji}`; $('passSeason').textContent = SEASON.title;
+  $('passHow').innerHTML = `<b>Como ganhar XP</b> (partidas <b>online com conta</b>; Treino não conta):<ul>`
+    + `<li>Abate: <b>+${XP.kill}</b> · fim de partida: <b>+${XP.finish}</b> · vitória: <b>+${XP.win}</b></li>`
+    + `<li>Invasão: waves também rendem XP · Pistoleiro: <b>+${XP.pit}</b> por corrida válida</li>`
+    + `<li>Desafio do dia completo: <b>+${XP.chal}</b> · primeira entrada do dia: <b>+${XP.login}</b></li>`
+    + `<li>Até <b>${XP.dayCap}</b> XP por dia em partidas (desafios e entrada ficam fora do teto). Cada nível = 1.000 XP.</li></ul>`;
+  $('passBtn').onclick = () => openPass(); $('passClose').onclick = closePass;
+  $('passLogin').onclick = () => { closePass(); const b = $('acctBtn'); if (b) b.click(); };
+  $('passClaimAll').onclick = () => doClaim('all');
+  $('passModal').addEventListener('click', (e) => {
+    const t = e.target; if (t === $('passModal')) { closePass(); return; }
+    const c = t.closest('[data-claim]'); if (c) { e.stopPropagation(); doClaim(+c.dataset.claim); return; }
+    const pk = t.closest('[data-pick]'); if (pk) { sel = +pk.dataset.pick; document.querySelectorAll('#passTrack .pass-card').forEach((el, i) => el.classList.toggle('sel', i === sel)); renderDetail(); return; }
+    if (t.closest('#passPlay')) { playXiexie(); return; }
+    if (t.closest('#passUseDance')) { const it = itemById(rewardView(REWARDS[sel]).item); if (it && getItems().includes(it.id)) { try { localStorage.setItem('docao.dance', it.dance); } catch (er) { /* sem storage */ } document.dispatchEvent(new CustomEvent('docao-dance-pick', { detail: it.dance })); msg('Pronto! A Reverência 谢谢 roda no B durante a partida.', true); } }
+  });
+  $('passTrack').addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('passTrack').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  document.addEventListener('click', (e) => { // Brechó → "VER NO PASSE"
+    const b = e.target.closest && e.target.closest('[data-open-pass]'); if (!b || b.disabled) return;
+    e.stopPropagation(); const close = $('closetClose'); if (close && !$('closetModal').classList.contains('hidden')) close.click(); openPass(+b.dataset.openPass);
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('passModal').classList.contains('hidden')) closePass(); });
+}

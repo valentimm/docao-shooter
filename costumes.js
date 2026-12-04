@@ -1146,3 +1146,151 @@ Object.assign(PARTS, {
     return null;
   },
 });
+
+// ---------- Passe de Batalha · Temporada 1: Ano do Porco 🏮 ----------
+// Peças novas das skins chinesas. Mesmo estilo das outras: toon + contorno, nada de textura pesada.
+function paperLantern(o, scale = 1) { // lanterna de papel vermelha com tampas douradas e franja
+  const g = new THREE.Group(); const red = toonWarm(o.color || '#d8261c', 0.25), gold = toon(o.gold || '#f2c14e');
+  const body = M(new THREE.SphereGeometry(0.16 * scale, 20, 14), red, g, 0.008); body.scale.set(1, 0.82, 1);
+  for (let i = 0; i < 6; i++) { const rib = M(new THREE.TorusGeometry(0.16 * scale, 0.006 * scale, 4, 24, Math.PI), toon('#8a1410'), g, 0); rib.rotation.set(0, i * Math.PI / 6, Math.PI / 2); rib.scale.set(0.82, 1, 1); }
+  for (const s of [-1, 1]) { const cap = M(new THREE.CylinderGeometry(0.07 * scale, 0.08 * scale, 0.035 * scale, 14), gold, g, 0.005); cap.position.y = s * 0.135 * scale; }
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.1 * scale, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.35 })); g.add(glow);
+  for (let i = 0; i < 5; i++) { const f = M(new THREE.CylinderGeometry(0.006 * scale, 0.004 * scale, 0.12 * scale, 4), gold, g, 0); f.position.set((i - 2) * 0.018 * scale, -0.21 * scale, 0); }
+  const knot = M(new THREE.SphereGeometry(0.018 * scale, 8, 6), gold, g, 0); knot.position.y = -0.16 * scale;
+  return g;
+}
+Object.assign(PARTS, {
+  conicalHat(o, rig) { // chapéu cônico de palha (dǒulì), com fita vermelha amarrada no queixo
+    hideTuft(rig); const g = new THREE.Group(); const straw = toonWarm(o.color || '#e2c97a', 0.2, { side: THREE.DoubleSide }), band = toon(o.band || '#c8102e');
+    M(new THREE.ConeGeometry(0.78, 0.36, 44, 1, true), straw, g, 0.012).position.y = 0.16;
+    for (let i = 1; i <= 4; i++) { const r = 0.78 * i / 5; const ring = M(new THREE.TorusGeometry(r, 0.006, 4, 40), toon('#b89a52'), g, 0); ring.rotation.x = Math.PI / 2; ring.position.y = 0.34 - 0.36 * i / 5; }
+    M(new THREE.SphereGeometry(0.04, 10, 8), toon('#b89a52'), g, 0).position.y = 0.34;
+    const rib = M(new THREE.CylinderGeometry(0.3, 0.32, 0.05, 32, 1, true), band, g, 0); rib.position.y = 0.0;
+    for (const s of [-1, 1]) { const tie = M(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 5), band, g, 0); tie.position.set(s * 0.34, -0.24, 0.08); tie.rotation.z = s * 0.12; }
+    g.position.set(0, 1.86, -0.02); g.rotation.x = -0.08; return onHead(g);
+  },
+  beltLantern(o, rig) { // lanterninha pendurada no quadril
+    const g = new THREE.Group(); const l = paperLantern(o, 0.75); l.position.y = -0.16; g.add(l);
+    M(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 4), toon(o.gold || '#f2c14e'), g, 0).position.y = -0.02;
+    g.position.set(0.42, 0.62, 0.18); g.rotation.set(0.1, 0, 0.12); return g;
+  },
+  lanternPole(o, rig) { // vara de bambu apoiada no ombro, subindo pro lado, com a lanterna pendurada na ponta
+    const g = new THREE.Group(); const pole = toon(o.pole || '#6b4423');
+    const a = new V3(0.3, 1.02, -0.12), b = new V3(0.95, 1.78, -0.3), mid = a.clone().lerp(b, 0.5), len = a.distanceTo(b);
+    const p = M(new THREE.CylinderGeometry(0.02, 0.024, len, 8), pole, g, 0.006); p.position.copy(mid); p.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
+    const cord = M(new THREE.CylinderGeometry(0.005, 0.005, 0.16, 4), toon(o.gold || '#f2c14e'), g, 0); cord.position.copy(b).add(new V3(0, -0.08, 0));
+    const l = paperLantern(o, 1); l.position.copy(b).add(new V3(0, -0.32, 0)); g.add(l);
+    return g;
+  },
+  pandaHead(o, rig) { // capuz de panda: rosto do Docão à mostra, orelhas redondas pretas e manchas nos olhos do capuz
+    hideTuft(rig); if (rig.ears) rig.ears.forEach((e) => (e.visible = false));
+    const g = new THREE.Group(); const fur = toonWarm(o.color || '#f6f6f2', 0.2, { side: THREE.DoubleSide }), dark = toonWarm(o.dark || '#17171b', 0.1, { side: THREE.DoubleSide });
+    const shell = M(new THREE.SphereGeometry(0.665, 44, 30, 0, TAU, 1.05, Math.PI - 1.05), fur, g, 0.012);
+    shell.rotation.x = Math.PI / 2 - 0.38; shell.scale.set(1.04, 1, 0.97);
+    for (const s of [-1, 1]) {
+      const ear = M(new THREE.SphereGeometry(0.17, 18, 12), dark, g, 0.01); ear.position.set(s * 0.44, 0.48, -0.06); ear.scale.set(1, 1, 0.55);
+      const patch = M(new THREE.SphereGeometry(0.13, 16, 10), dark, g, 0.006); patch.position.set(s * 0.5, 0.12, 0.34); patch.scale.set(0.55, 0.9, 0.45); patch.rotation.z = s * 0.5;
+      const cheek = M(new THREE.SphereGeometry(0.16, 16, 12), fur, g, 0.008); cheek.position.set(s * 0.44, -0.22, 0.3); cheek.scale.set(0.8, 1, 0.75);
+    }
+    g.position.set(0, 1.52, -0.02); return onHead(g);
+  },
+  bambooBack(o, rig) { // dois bambus cruzados nas costas, com folhinhas
+    if (rig.tail) rig.tail.visible = false;
+    const g = new THREE.Group(); const m = toonWarm(o.color || '#5aa83a', 0.2), d = toon(o.dark || '#2f6b22');
+    for (const [rz, x] of [[0.35, -0.05], [-0.4, 0.06]]) {
+      const stalk = new THREE.Group(); stalk.rotation.z = rz; stalk.position.x = x; g.add(stalk);
+      M(new THREE.CylinderGeometry(0.045, 0.05, 1.25, 10), m, stalk, 0.008);
+      for (let k = -2; k <= 2; k++) { const n = M(new THREE.TorusGeometry(0.048, 0.012, 6, 14), d, stalk, 0); n.rotation.x = Math.PI / 2; n.position.y = k * 0.25; }
+      for (const s of [-1, 1]) { const leaf = M(new THREE.SphereGeometry(0.1, 10, 6), toon('#7cc85a'), stalk, 0.004); leaf.scale.set(0.25, 1, 0.06); leaf.position.set(s * 0.08, 0.66, 0); leaf.rotation.z = -s * 0.8; }
+    }
+    g.position.set(0, 0.85, -0.5); g.rotation.x = -0.18; return g;
+  },
+  bald(o, rig) { hideTuft(rig); }, // monge: sem topete
+  monkBeads(o, rig) { // colar de contas grandes de madeira, com conta vermelha no meio
+    const g = new THREE.Group(); const wood = toonWarm(o.color || '#5a3018', 0.15), big = toon(o.big || '#c8102e');
+    const r = torsoR(1.02) + 0.05, n = 20;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU; const y = 1.08 - 0.34 * Math.max(0, Math.cos(a)) ** 2;
+      const b = M(new THREE.SphereGeometry(i === 0 ? 0.055 : 0.04, 10, 8), i === 0 ? big : wood, g, 0.004);
+      const rr = torsoR(y) + 0.045; b.position.set(Math.sin(a) * rr * (y < 1 ? 1 : r / rr), y, Math.cos(a) * rr * 0.9);
+    }
+    const tassel = M(new THREE.ConeGeometry(0.035, 0.12, 8), big, g, 0.004); tassel.position.set(0, 0.67, torsoR(0.74) * 0.9 + 0.07);
+    return g;
+  },
+  topknot(o, rig) { // cabelo preso em coque no alto da cabeça (guerreiro de terracota)
+    hideTuft(rig); const g = new THREE.Group(); const hair = toonWarm(o.color || '#3a2414', 0.1);
+    const cap = M(new THREE.SphereGeometry(0.37, 32, 16, 0, TAU, 0, Math.PI / 2.1), hair, g, 0.01); cap.scale.set(1.02, 0.55, 0.98);
+    const bun = M(new THREE.SphereGeometry(0.13, 16, 12), hair, g, 0.008); bun.position.set(0.06, 0.24, -0.04);
+    const tie = M(new THREE.TorusGeometry(0.09, 0.025, 8, 16), toon(o.tie || '#a65e3c'), g, 0.004); tie.rotation.x = Math.PI / 2; tie.position.set(0.06, 0.16, -0.04);
+    g.position.set(0, 1.83, -0.04); g.rotation.x = -0.12; return onHead(g);
+  },
+  lionHead(o, rig) { // cabeçona de leão chinês: juba dourada fofa, olhos grandes, chifrinho e boca aberta sobre o rosto do Docão
+    hideTuft(rig); if (rig.ears) rig.ears.forEach((e) => (e.visible = false));
+    const g = new THREE.Group(); const red = toonWarm(o.color || '#d8261c', 0.22, { side: THREE.DoubleSide }), mane = toonWarm(o.mane || '#f2c14e', 0.25), trim = toon(o.trim || '#2a8a5a');
+    const shell = M(new THREE.SphereGeometry(0.69, 44, 30, 0, TAU, 1.0, Math.PI - 1.0), red, g, 0.012);
+    shell.rotation.x = Math.PI / 2 - 0.36; shell.scale.set(1.08, 1.04, 1);
+    // juba: bolinhas em volta da abertura do rosto e na nuca
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; const b = M(new THREE.SphereGeometry(0.12 + (i % 2) * 0.03, 12, 10), mane, g, 0.006); b.position.set(Math.cos(a) * 0.62, Math.sin(a) * 0.6 - 0.02, 0.32 - Math.abs(Math.sin(a)) * 0.06); }
+    for (let i = 0; i < 7; i++) { const b = M(new THREE.SphereGeometry(0.16, 12, 10), mane, g, 0.006); b.position.set((i - 3) * 0.17, -0.18 - Math.abs(i - 3) * 0.04, -0.52); }
+    // testa com espelhinho, olhões e sobrancelhas fofas
+    const mirror = M(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 18), basic('#e8f4ff'), g, 0.006); mirror.rotation.x = Math.PI / 2 - 0.5; mirror.position.set(0, 0.6, 0.42);
+    const horn = M(new THREE.ConeGeometry(0.06, 0.2, 10), toon(o.horn || '#f6f0e0'), g, 0.006); horn.position.set(0, 0.8, 0.22); horn.rotation.x = -0.4;
+    for (const s of [-1, 1]) {
+      const eye = M(new THREE.SphereGeometry(0.13, 16, 12), basic('#fbfbf6'), g, 0.008); eye.position.set(s * 0.25, 0.5, 0.5); eye.scale.set(1, 0.9, 0.6);
+      const pupil = M(new THREE.SphereGeometry(0.065, 12, 10), basic('#15151a'), g, 0); pupil.position.set(s * 0.25, 0.49, 0.58); pupil.scale.set(1, 1, 0.5);
+      const brow = M(new THREE.SphereGeometry(0.12, 12, 8), mane, g, 0.005); brow.position.set(s * 0.27, 0.66, 0.46); brow.scale.set(1.3, 0.45, 0.6);
+      const ear = M(new THREE.ConeGeometry(0.1, 0.22, 12), red, g, 0.008); ear.position.set(s * 0.52, 0.56, 0.0); ear.rotation.z = -s * 0.7;
+      const band = M(new THREE.TorusGeometry(0.1, 0.018, 6, 14), trim, g, 0); band.position.copy(ear.position); band.rotation.set(Math.PI / 2, 0, -s * 0.7);
+    }
+    // lábio de cima (a boca do leão abre por cima do rosto do Docão)
+    const lip = M(new THREE.TorusGeometry(0.5, 0.06, 10, 28, Math.PI), red, g, 0.008); lip.position.set(0, -0.12, 0.42); lip.rotation.set(0.25, 0, Math.PI);
+    for (let i = 0; i < 6; i++) { const tooth = M(new THREE.ConeGeometry(0.03, 0.07, 6), basic('#fbfbf6'), g, 0); const a = Math.PI * (0.18 + i * 0.128); tooth.position.set(Math.cos(a) * 0.48, -0.12 - Math.sin(a) * 0.48 + 0.06, 0.46); tooth.rotation.z = Math.PI; }
+    g.position.set(0, 1.52, -0.02); return onHead(g);
+  },
+  emperorHat(o, rig) { // coroa de imperador (miǎnguān): touca preta, tábua no alto e fios de contas na frente e atrás
+    hideTuft(rig); const g = new THREE.Group(); const blk = toon(o.color || '#15151a'), gold = toon(o.gold || '#f2c14e'), bead = toon(o.beads || '#c8102e');
+    const cap = M(new THREE.CylinderGeometry(0.24, 0.3, 0.26, 28), blk, g, 0.01); cap.position.y = 0.1;
+    M(new THREE.TorusGeometry(0.3, 0.02, 6, 28), gold, g, 0).rotation.x = Math.PI / 2;
+    const board = M(new THREE.BoxGeometry(0.62, 0.04, 0.9), toon(o.board || '#15151a'), g, 0.008); board.position.set(0, 0.27, 0.02); board.rotation.x = 0.06;
+    const edge = M(new THREE.BoxGeometry(0.64, 0.015, 0.92), gold, g, 0); edge.position.set(0, 0.25, 0.02); edge.rotation.x = 0.06;
+    const pin = M(new THREE.CylinderGeometry(0.018, 0.018, 0.8, 6), gold, g, 0); pin.rotation.z = Math.PI / 2; pin.position.y = 0.12;
+    for (const z of [0.46, -0.42]) for (let i = 0; i < 6; i++) {
+      const x = -0.25 + i * 0.1;
+      for (let k = 0; k < 4; k++) { const b = M(new THREE.SphereGeometry(0.018, 8, 6), k % 2 ? gold : bead, g, 0); b.position.set(x, 0.22 - k * 0.055 + (z > 0 ? 0.03 : 0), z); }
+    }
+    g.position.set(0, 1.9, -0.03); g.rotation.x = -0.12; return onHead(g);
+  },
+});
+Object.assign(SHIRT_DETAILS, {
+  lamellar(x, d, PT, W, H) { // armadura de plaquinhas (guerreiro de terracota): fileiras de placas com rebite
+    const c = d.color || '#c47a52', e = d.edge || '#5e311c', rv = d.rivet || '#e0a07a';
+    const y0 = PT(0, 1.05)[1], y1 = PT(0, 0.5)[1], rows = 7, cols = 22, ph = (y1 - y0) / rows, pw = W / cols;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      const px = k * pw + (r % 2 ? pw / 2 : 0), py = y0 + r * ph;
+      x.fillStyle = c; x.strokeStyle = e; x.lineWidth = 3; x.beginPath(); x.roundRect(px + 2, py + 2, pw - 4, ph - 2, 5); x.fill(); x.stroke();
+      x.fillStyle = rv; x.beginPath(); x.arc(px + pw / 2, py + 7, 3, 0, TAU); x.fill();
+    }
+    x.fillStyle = e; x.fillRect(0, y1, W, 10);
+  },
+  dragon(x, d, PT, W) { // dragão bordado enrolado no peito, com nuvenzinhas
+    const c = d.color || '#c8102e', belly = d.belly || '#ffe08a';
+    x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+    const pts = []; for (let i = 0; i <= 48; i++) { const u = i / 48; pts.push(PT(0.8 * Math.sin(u * Math.PI * 2.5 + 0.3), 0.5 + 0.42 * u)); }
+    const path = () => { x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); };
+    x.strokeStyle = '#7a0a14'; x.lineWidth = 84; path(); x.stroke();
+    x.strokeStyle = c; x.lineWidth = 72; path(); x.stroke();
+    x.strokeStyle = belly; x.lineWidth = 20; path(); x.stroke();
+    x.strokeStyle = '#7a0a14'; x.lineWidth = 3; for (let i = 1; i < pts.length - 1; i++) { const [px, py] = pts[i]; x.beginPath(); x.arc(px, py, 24, 0.2, Math.PI - 0.2); x.stroke(); }
+    for (let i = 2; i < pts.length - 2; i += 3) { const [px, py] = pts[i]; x.fillStyle = belly; x.beginPath(); x.moveTo(px - 6, py - 34); x.lineTo(px + 6, py - 56); x.lineTo(px + 16, py - 32); x.fill(); }
+    const [hx0, hy0] = pts[pts.length - 1];
+    x.translate(hx0, hy0); x.scale(1.6, 1.6); x.translate(-hx0, -hy0); const hx = hx0, hy = hy0;
+    x.fillStyle = c; x.strokeStyle = '#7a0a14'; x.lineWidth = 5; x.beginPath(); x.ellipse(hx + 18, hy - 6, 40, 28, -0.2, 0, TAU); x.fill(); x.stroke();
+    x.fillStyle = belly; x.beginPath(); x.moveTo(hx + 30, hy - 28); x.lineTo(hx + 18, hy - 64); x.lineTo(hx + 44, hy - 34); x.fill();
+    x.fillStyle = '#fbfbf6'; x.beginPath(); x.arc(hx + 28, hy - 12, 9, 0, TAU); x.fill(); x.fillStyle = d.eye || '#15151a'; x.beginPath(); x.arc(hx + 30, hy - 12, 4.5, 0, TAU); x.fill();
+    x.strokeStyle = belly; x.lineWidth = 4; x.beginPath(); x.moveTo(hx + 50, hy); x.quadraticCurveTo(hx + 90, hy + 10, hx + 100, hy - 20); x.stroke();
+    x.beginPath(); x.moveTo(hx + 50, hy + 8); x.quadraticCurveTo(hx + 80, hy + 34, hx + 104, hy + 20); x.stroke();
+    // pérola flamejante na frente da boca
+    x.fillStyle = '#f7f3ea'; x.beginPath(); x.arc(hx + 76, hy - 46, 14, 0, TAU); x.fill(); x.strokeStyle = c; x.lineWidth = 4; x.stroke();
+    x.restore();
+  },
+});

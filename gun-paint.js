@@ -154,7 +154,79 @@ function loreTex() {
   return tex;
 }
 
-const TEX_OF = { camo: camoTex, rust: rustTex, waves: wavesTex, rainbow: rainbowTex, obsidian: obsidianTex, onca: oncaTex, cheers: cheersTex(), sapphire: sapphireTex, emerald: emeraldTex, ruby: rubyTex, lore: loreTex() };
+// ---------- Passe de Batalha · Ano do Porco 🏮 ----------
+function canvasPaint(draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = TEX;
+  draw(c.getContext('2d'), TEX);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.repeat.set(2, 2);
+  tex.needsUpdate = true;
+  return tex;
+}
+function cloud(x, cx, cy, r, color) { // nuvenzinha da sorte: três arcos e um rabinho em espiral
+  x.strokeStyle = color; x.lineWidth = 2; x.beginPath();
+  x.arc(cx - r, cy, r * 0.7, Math.PI, 0); x.arc(cx + r * 0.3, cy - r * 0.2, r * 0.9, Math.PI, 0); x.arc(cx + r * 1.4, cy, r * 0.6, Math.PI, 0.4);
+  x.stroke(); x.beginPath(); x.arc(cx - r * 1.2, cy + r * 0.5, r * 0.35, 0, Math.PI * 1.6); x.stroke();
+}
+// Laca Imperial: vermelho laqueado, filetes e nuvens douradas
+const lacaTex = canvasPaint((x, S) => {
+  const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, '#e2382c'); g.addColorStop(0.5, '#b3121b'); g.addColorStop(1, '#7a0a10');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.fillStyle = '#f2c14e'; x.fillRect(0, 2, S, 2); x.fillRect(0, S - 4, S, 2);
+  cloud(x, 18, 24, 6, '#f2c14e'); cloud(x, 46, 46, 6, '#f2c14e');
+});
+// Jade Celestial: verde de jade com veios claros
+const JA = rgb('#0f7a52'), JB = rgb('#22a06b'), JC = rgb('#6fd3a2'), JD = rgb('#d8f5e6');
+const jadeTex = makeTex((x, y) => {
+  const n = Math.sin(x * 0.21 + Math.sin(y * 0.17) * 2.2) + 0.6 * Math.cos(y * 0.33 - x * 0.12);
+  if (Math.abs(n - 0.9) < 0.07) return JD;
+  if (n > 0.6) return JC;
+  if (n > -0.3) return JB;
+  return JA;
+});
+// Bombinha: rolinho de bombinha vermelha com faixas douradas e o 福 da sorte
+const bombinhaTex = canvasPaint((x, S) => {
+  x.fillStyle = '#d8261c'; x.fillRect(0, 0, S, S);
+  for (const y of [0, S / 2]) { x.fillStyle = '#f2c14e'; x.fillRect(0, y + 3, S, 3); x.fillRect(0, y + S / 2 - 6, S, 3); }
+  x.fillStyle = '#ffe08a'; x.font = '900 18px "Noto Sans CJK SC", "Noto Serif CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('福', S / 4, S / 4); x.fillText('福', (3 * S) / 4, (3 * S) / 4);
+  x.fillStyle = '#1d1410'; for (const [cx, cy] of [[48, 14], [16, 46]]) { x.beginPath(); x.arc(cx, cy, 2.5, 0, Math.PI * 2); x.fill(); }
+});
+// Porcelana Ming: branco com flores e ramos azuis
+const porcelanaTex = canvasPaint((x, S) => {
+  x.fillStyle = '#f6f4ee'; x.fillRect(0, 0, S, S);
+  x.strokeStyle = '#1f4fa8'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(0, 40); x.bezierCurveTo(16, 24, 32, 56, 64, 30); x.stroke();
+  for (const [cx, cy, r] of [[14, 16, 6], [44, 48, 7], [52, 14, 4]]) {
+    x.fillStyle = '#2b62c4'; for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; x.beginPath(); x.arc(cx + Math.cos(a) * r * 0.6, cy + Math.sin(a) * r * 0.6, r * 0.45, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = '#f6f4ee'; x.beginPath(); x.arc(cx, cy, r * 0.3, 0, Math.PI * 2); x.fill();
+  }
+  x.fillStyle = '#1f4fa8'; x.fillRect(0, 0, S, 3); x.fillRect(0, S - 3, S, 3);
+});
+// Nuvem da Sorte: azul-petróleo com nuvens douradas
+const nuvemTex = canvasPaint((x, S) => {
+  x.fillStyle = '#0f4c5c'; x.fillRect(0, 0, S, S);
+  cloud(x, 16, 18, 5, '#f2c14e'); cloud(x, 44, 30, 6, '#f2c14e'); cloud(x, 22, 50, 5, '#ffe08a');
+});
+// Dragão Imperial: escamas vermelhas com borda dourada
+const DR = rgb('#b3121b'), DR2 = rgb('#e2382c'), DG = rgb('#f2c14e'), DK = rgb('#5a0a0e');
+const dragaoTex = makeTex((x, y) => {
+  const s = 8, row = Math.floor(y / s), ox = row % 2 ? s / 2 : 0;
+  const cx = Math.floor((x + ox) / s) * s + s / 2 - ox, cy = row * s;
+  const d = Math.hypot(x - cx, (y - cy) * 1.1);
+  if (d > s * 0.62 && d < s * 0.78) return DG;
+  if (d >= s * 0.78) return DK;
+  return y - cy < s * 0.35 ? DR2 : DR;
+});
+const PASS_GLOW = { laca: ['#8a1410', 0.2], jade: ['#1f8f5a', 0.24], bombinha: ['#8a1410', 0.18], porcelana: ['#2b62c4', 0.08], nuvem: ['#0f4c5c', 0.15], dragao: ['#e0602a', 0.32] };
+
+const TEX_OF = { laca: lacaTex, jade: jadeTex, bombinha: bombinhaTex, porcelana: porcelanaTex, nuvem: nuvemTex, dragao: dragaoTex, camo: camoTex, rust: rustTex, waves: wavesTex, rainbow: rainbowTex, obsidian: obsidianTex, onca: oncaTex, cheers: cheersTex(), sapphire: sapphireTex, emerald: emeraldTex, ruby: rubyTex, lore: loreTex() };
 
 const ASIIMOV_WHITE = '#f0f2ee', ASIIMOV_ORANGE = '#ff5315', ASIIMOV_DARK = '#20252c';
 
@@ -300,6 +372,7 @@ function paintMesh(mesh, paint, rifleForward) {
     else if (paint === 'sapphire' && mat.emissive && mat.emissive.set) { mat.emissive.set('#3d6dff'); mat.emissiveIntensity = 0.28; }
     else if (paint === 'emerald' && mat.emissive && mat.emissive.set) { mat.emissive.set('#1f8f4a'); mat.emissiveIntensity = 0.28; }
     else if (paint === 'ruby' && mat.emissive && mat.emissive.set) { mat.emissive.set('#d0123a'); mat.emissiveIntensity = 0.28; }
+    else if (PASS_GLOW[paint] && mat.emissive && mat.emissive.set) { mat.emissive.set(PASS_GLOW[paint][0]); mat.emissiveIntensity = PASS_GLOW[paint][1]; }
     else if (mat.emissive && mat.emissive.set) { mat.emissive.set('#000000'); mat.emissiveIntensity = 0.06; }
   }
   mat.needsUpdate = true;

@@ -5,6 +5,7 @@
 //  - Limite de tentativas no login/cadastro (tabela rate_limits). Erros genéricos, sem dizer o que falhou.
 //  - Tudo é OPCIONAL: sem D1 configurado (env.DB) as rotas respondem 503 e o jogo segue como convidado.
 // ============================================================
+import { addPassXp, passGainsFromStats, pitXp, grantLoginXp, passState, claimPass } from './battlepass.js';
 import { unlockDevSkins } from './dev-skins.js';
 import { cleanNick, nickKey, nickError, passError } from '../../shared/nick.js';
 import { START_COINS } from '../../shared/closet.js';
@@ -141,6 +142,7 @@ export async function recordStats(env, items) {
   const mapBoxes = new Map(); for (const i of items) if (i && i.acct > 0 && (i.b | 0) > 0) mapBoxes.set(i.acct, (mapBoxes.get(i.acct) || 0) + (i.b | 0));
   const cs = [...new Set([...coins.keys(), ...ch.keys(), ...mapBoxes.keys()])].map((a) => coinCreditStmt(env, a, coins.get(a) || 0, ch.get(a) || null, mapBoxes.get(a) || 0)).filter(Boolean);
   if (st.length || cs.length) await env.DB.batch([...st, ...cs]);
+  await addPassXp(env, passGainsFromStats(chOk, ch)); // Passe de Batalha: lote à parte, falha não derruba o ranking
 }
 
 // ---------- HTTP ----------
@@ -260,7 +262,7 @@ export async function recordChessElo(env, whiteAcct, blackAcct, result) {
 // devolve Response ou null (rota não é de conta). json(obj, status, extraHeaders)
 export async function handleAccountRoute(req, env, url, json, ctx) {
   const p = url.pathname, m = req.method;
-  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/email' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo')) return null;
+  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/email' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo' || p === '/api/pass/claim')) return null;
   if (!env.DB) return json({ error: 'Contas indisponíveis no momento. Você pode jogar como convidado.' }, 503);
   const ip = req.headers.get('CF-Connecting-IP') || 'local';
   try {
@@ -348,7 +350,7 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
       if (!map) return json({ error: 'Mapa inválido' }, 400);
       await rlHit(env, 'pit:' + a.id, 60);
       const ghost = typeof b.ghost === 'string' ? b.ghost : null;
-      try { const r = await pitSave(env, a.id, b.events, map, ghost); return json(r.body, r.status); }
+      try { const r = await pitSave(env, a.id, b.events, map, ghost); if (r.status === 200) await pitXp(env, a.id); return json(r.body, r.status); }
       catch (e) { console.error('pocilga', e && e.message); return json({ error: 'Não deu para guardar o tempo' }, 500); }
     }
     if (p === '/api/auth/register' && m === 'POST') {
@@ -453,8 +455,10 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
       const promoGrant = await grantPromo(env, a.id);
       const apologyGrant = await grantSarkaoGift(env, a.id);
       const promo = promoGrant.promo || publicPromo(await getPromoState(env));
+      const passLogin = await grantLoginXp(env, a.id);
+      const pass = await passState(env, a.id);
       const w = await wallet(env, a.id);
-      return json({ account: { ...publicAcc(a), email: await myEmail(env, a.id), custom: w.custom, coins: w.coins, knife: w.knife, sniper: w.sniper, guns: w.guns, boxes: w.boxes, boxBought: w.boxBought }, stats: await myStats(env, a.id), elo: await myElo(env, a.id), items: w.items, earn: { today: w.earnToday, cap: w.dayCap }, chal: w.chal, boxGrant, promoGrant, apologyGrant, promo });
+      return json({ pass, passLogin, account: { ...publicAcc(a), email: await myEmail(env, a.id), custom: w.custom, coins: w.coins, knife: w.knife, sniper: w.sniper, guns: w.guns, boxes: w.boxes, boxBought: w.boxBought }, stats: await myStats(env, a.id), elo: await myElo(env, a.id), items: w.items, earn: { today: w.earnToday, cap: w.dayCap }, chal: w.chal, boxGrant, promoGrant, apologyGrant, promo });
     }
     if (p === '/api/me/email' && m === 'PUT') {
       const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);
@@ -511,6 +515,12 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
       const b = await readJson(req); if (!b || !Array.isArray(b.items)) return json({ error: 'Pedido inválido' }, 400);
       const r = await spinWheel(env, a.id, b.items);
       return r.status === 200 ? json({ ok: true, dupe: r.dupe, item: r.item, coins: r.coins, gain: r.gain, spent: r.spent, knife: r.knife, sniper: r.sniper, guns: r.guns }) : json({ error: r.error }, r.status);
+    }
+    if (p === '/api/pass/claim' && m === 'POST') {
+      const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);
+      const b = await readJson(req); if (!b) return json({ error: 'Pedido inválido' }, 400);
+      const r = await claimPass(env, a.id, b.all ? 'all' : b.level); // o servidor confere XP, nível e se já resgatou
+      return r.status === 200 ? json({ ok: true, granted: r.granted, rewards: r.rewards, items: r.items, coins: r.coins, boxes: r.boxes, pass: r.pass }) : json({ error: r.error }, r.status);
     }
     if (p === '/api/shop/buy' && m === 'POST') {
       const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);

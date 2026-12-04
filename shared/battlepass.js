@@ -1,0 +1,105 @@
+// ============================================================
+//  PASSE DE BATALHA 🏮 · Temporada 1: Ano do Porco
+//  Só dados e funções puras: o cliente (trilha no menu) e o Worker (XP, resgate) usam este mesmo arquivo.
+//  Quem soma XP e entrega prêmio é SEMPRE o servidor (server/src/battlepass.js). O cliente só mostra e pede o resgate.
+//  De graça para todo mundo com conta. Não existe trilha paga.
+// ============================================================
+import { itemById } from './closet.js';
+
+export const PASS_NAME = 'Passe de Batalha';
+export const SEASON = {
+  id: 's1',
+  title: 'Temporada 1: Ano do Porco',
+  short: 'Ano do Porco',
+  emoji: '🏮',
+  // fuso de Brasília. XP só conta dentro da janela; o resgate do que já foi liberado continua valendo depois.
+  startsAt: '2026-12-04T00:00:00.000-03:00',
+  endsAt: '2027-02-28T23:59:59.999-03:00',
+};
+export const MAX_LEVEL = 30;
+export const XP_PER_LEVEL = 1000;
+export const MAX_XP = MAX_LEVEL * XP_PER_LEVEL;
+
+// Regras de XP (quem aplica é o servidor). Partida = sala online com conta, fora do Treino.
+export const XP = {
+  kill: 6,            // por abate (qualquer alvo)
+  finish: 60,         // partida jogada até o fim
+  win: 60,            // vitória
+  invWaveCoin: 2,     // Invasão: cada Docoin de wave rende 2 XP
+  matchCap: 300,      // teto por gravação de partida
+  dayCap: 2000,       // teto por dia de Brasília para XP de partida e Pistoleiro
+  chal: 150,          // cada desafio do dia completo (fora do teto)
+  login: 100,         // primeira entrada do dia (fora do teto)
+  pit: 40,            // corrida válida do Pistoleiro (entra no teto do dia)
+};
+
+// Prêmio de cada nível: { item } (skin/dança/pintura), { coins } ou { boxes }.
+export const REWARDS = [
+  { level: 1, coins: 100, name: 'Envelope Vermelho', emoji: '🧧' },
+  { level: 2, item: 'h18' },
+  { level: 3, item: 'a39' },
+  { level: 4, boxes: 1 },
+  { level: 5, item: 'c25' },
+  { level: 6, coins: 150, name: 'Envelope Vermelho', emoji: '🧧' },
+  { level: 7, item: 'a40' },
+  { level: 8, boxes: 1 },
+  { level: 9, item: 'w4' },
+  { level: 10, item: 'c26' },
+  { level: 11, item: 'a41' },
+  { level: 12, coins: 200, name: 'Envelope Vermelho', emoji: '🧧' },
+  { level: 13, boxes: 1 },
+  { level: 14, item: 'c27' },
+  { level: 15, item: 'a42' },
+  { level: 16, boxes: 2 },
+  { level: 17, coins: 250, name: 'Envelope Vermelho', emoji: '🧧' },
+  { level: 18, item: 'c28' },
+  { level: 19, item: 'a43' },
+  { level: 20, boxes: 2 },
+  { level: 21, coins: 300, name: 'Envelope Dourado', emoji: '🧧' },
+  { level: 22, item: 'c29' },
+  { level: 23, boxes: 2 },
+  { level: 24, coins: 400, name: 'Envelope Dourado', emoji: '🧧' },
+  { level: 25, item: 'a44' },
+  { level: 26, boxes: 3 },
+  { level: 27, coins: 500, name: 'Envelope Dourado', emoji: '🧧' },
+  { level: 28, item: 'c30' },
+  { level: 29, boxes: 3 },
+  { level: 30, item: 'd9', final: true },
+];
+export const rewardAt = (level) => REWARDS.find((r) => r.level === (level | 0)) || null;
+export const levelOfItem = (id) => { const r = REWARDS.find((x) => x.item === id); return r ? r.level : 0; };
+
+// Texto e tipo de cada prêmio (para a trilha e para o resgate).
+export function rewardView(r) {
+  if (!r) return null;
+  if (r.item) {
+    const it = itemById(r.item); if (!it) return null;
+    const kind = it.dance ? 'Gesto' : it.gun ? 'Skin de arma' : it.costume ? 'Skin do Docão' : 'Acessório';
+    return { level: r.level, kind, name: it.name, emoji: it.emoji, item: it.id, line: it.line || '', final: !!r.final };
+  }
+  if (r.boxes) return { level: r.level, kind: 'Caixote', name: `${r.boxes} Caixote${r.boxes > 1 ? 's' : ''} da Primeira Safra`, emoji: '🌽', boxes: r.boxes };
+  return { level: r.level, kind: 'Docoins', name: `${r.name} · ${r.coins} Docoins`, emoji: r.emoji || '🧧', coins: r.coins };
+}
+
+export const levelOf = (xp) => Math.max(0, Math.min(MAX_LEVEL, Math.floor((xp | 0) / XP_PER_LEVEL)));
+export function progressOf(xp) {
+  xp = Math.max(0, xp | 0); const level = levelOf(xp);
+  const into = level >= MAX_LEVEL ? XP_PER_LEVEL : xp - level * XP_PER_LEVEL;
+  return { xp, level, into, need: XP_PER_LEVEL, pct: Math.round((into / XP_PER_LEVEL) * 100) };
+}
+const ms = (iso) => new Date(iso).getTime();
+export const seasonActive = (now = Date.now()) => now >= ms(SEASON.startsAt) && now <= ms(SEASON.endsAt);
+export const seasonLeftDays = (now = Date.now()) => Math.max(0, Math.ceil((ms(SEASON.endsAt) - now) / 86400000));
+
+// XP de uma gravação de partida (o mesmo item que recordStats recebe). Sem teto do dia: isso o D1 aplica.
+export function matchXp(i) {
+  if (!i || !(i.acct > 0) || typeof i.mode !== 'string' || i.mode === 'treino') return 0;
+  let xp = Math.max(0, Math.min(200, i.k | 0)) * XP.kill;
+  if ((i.m | 0) > 0) xp += XP.finish;
+  if ((i.w | 0) > 0) xp += XP.win;
+  if (i.mode === 'inv') xp += Math.max(0, Math.min(80, i.c | 0)) * XP.invWaveCoin;
+  return Math.max(0, Math.min(XP.matchCap, xp));
+}
+// lista de níveis já resgatados (vinda do servidor) → Set
+export const claimedSet = (list) => new Set((Array.isArray(list) ? list : []).map((n) => n | 0).filter((n) => n >= 1 && n <= MAX_LEVEL));
+export const claimable = (xp, claimed) => REWARDS.filter((r) => r.level <= levelOf(xp) && !claimed.has(r.level)).map((r) => r.level);
