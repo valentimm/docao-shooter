@@ -108,7 +108,7 @@ import { applyGunPaint } from './gun-paint.js';
 import { initAccountUI } from './account-ui.js?v=email-popup';
 import { initCloset, refreshWardrobeLook, setLootThumbSource } from './closet-ui.js';
 import { initPass, setPassThumbSource } from './battlepass-ui.js';
-import { XIEXIE_DANCE, createXiexieSfx, makeXiexieBubble, poseXiexieBubble } from './xiexie-emote.js';
+import { XIEXIE_DANCE, XIEXIE_TIME, createXiexieSfx, makeXiexieBubble, poseXiexieBubble } from './xiexie-emote.js';
 import { bindGrenadeVoice, playGrenadeVoice, grenadeVoiceEnabled, setGrenadeVoiceEnabled } from './grenade-voice.js';
 import { POWER_UPS, normHand, clampLoadout, botPool, powerOn, savedToLimits, limitsToSaved } from './shared/loadout.js';
 // fonte Fredoka (canvas de HUD/nomes usa a fonte só depois de carregada; o CSS já tem font-display: swap)
@@ -854,7 +854,7 @@ const xiexieSfx = createXiexieSfx();
 const xiexieBubbles = new Set();
 function xiexieShow(e, t, base) { // e = entidade (ou o próprio jogador), t = segundos do gesto
   if (!e.xiexieBubble) { e.xiexieBubble = makeXiexieBubble(); scene.add(e.xiexieBubble); }
-  poseXiexieBubble(e.xiexieBubble, t, base, DANCE_TIME); e.xiexieBubble.userData.seenAt = gameTime; xiexieBubbles.add(e.xiexieBubble);
+  poseXiexieBubble(e.xiexieBubble, t, base, XIEXIE_TIME); e.xiexieBubble.userData.seenAt = gameTime; xiexieBubbles.add(e.xiexieBubble);
 }
 function xiexieSweep() { // balão de quem parou, saiu da sala ou morreu some sozinho
   for (const b of xiexieBubbles) if (gameTime - (b.userData.seenAt || 0) > 0.15 || state === 'menu') { b.visible = false; xiexieBubbles.delete(b); }
@@ -1447,9 +1447,10 @@ function startEmote() {
   player.charging = false; player.bowDraw = 0; player.eggDraw = 0; player.burstLeft = 0;
   arcLine.visible = arcMark.visible = false; clickLatch = 0; rightLatch = 0;
   ads = 0; if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); }
-  emote.on = true; emote.until = gameTime + DANCE_TIME; emote.clock = 0; emote.model = model;
+  const emoteFor = myDance() === XIEXIE_DANCE ? XIEXIE_TIME : DANCE_TIME;
+  emote.on = true; emote.until = gameTime + emoteFor; emote.clock = 0; emote.model = model;
   if (myDance() === XIEXIE_DANCE) { initAudio(); xiexieSfx.play(1); }
-  player.eggDanceUntil = gameTime + DANCE_TIME;
+  player.eggDanceUntil = gameTime + emoteFor;
   if (online && isHistoria(mode)) netEv(['qe', 'd']);
 }
 function stopEmote() {
@@ -6395,7 +6396,7 @@ function animateBot(b, dt) { // visual: andar, flutuar, piscar ao levar dano, bo
   }
   if (b.emote) {
     b.emoteT = (b.emoteT || 0) + dt;
-    if (b.emoteT > DANCE_TIME) { b.emote = ''; resetVictoryPose(m); setWeapon(b, b.weapon); }
+    if (b.emoteT > (b.emote === XIEXIE_DANCE ? XIEXIE_TIME : DANCE_TIME)) { b.emote = ''; resetVictoryPose(m); setWeapon(b, b.weapon); }
     else {
       if (!m._gunsHidden) hideVictoryGuns(m);
       const lift = b.float ? 0.14 + Math.sin(gameTime * 2.6 + (b.floatPh || 0)) * 0.07 : 0;

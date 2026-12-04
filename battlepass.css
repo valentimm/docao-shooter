@@ -42,7 +42,7 @@
 .pass-num{position:absolute;top:-2px;left:-2px;min-width:24px;padding:2px 4px;border-radius:4px 0 6px 0;background:#a8121a;color:#ffe08a;font:900 13px/1 var(--font)}
 .pass-thumb{width:100%;height:96px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .pass-thumb img{max-width:100%;max-height:100%}
-.pass-thumb img.gun{width:100%;height:auto}
+.pass-thumb img.gun{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
 .pass-emoji{font-size:48px}
 .pass-name{font:900 12px/1.15 var(--font);min-height:28px;display:flex;align-items:center}
 .pass-kind{font:800 9px var(--font);letter-spacing:1px;text-transform:uppercase;color:#7a5a2a;margin:2px 0 4px}

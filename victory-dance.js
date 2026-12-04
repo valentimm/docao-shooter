@@ -1,7 +1,7 @@
 // Danças da vitória. O mesmo pose serve a sombra do menu e o Docão no mapa.
 import * as THREE from 'three';
 import { makeDocao } from './docao.js';
-import { DANCE_IDS } from './shared/emote.js';
+import { DANCE_IDS, XIEXIE_TIME } from './shared/emote.js';
 import { danceItems } from './shared/closet.js';
 
 export const DANCES = [
@@ -121,9 +121,10 @@ export function poseVictory(model, id, t) {
     hop = 0.04 + 0.1 * bounce; sway = -0.14 * out * kick; spin = 0.3 * out * kick; lean = 0.16;
     slide = 0.05 * Math.sin(t * 2.2 * Math.PI / 2);
   } else if (id === 'reverencia') {
-    // Reverência 谢谢: punho na palma na frente do peito, corpo dobra pra frente, segura e volta. Pés ficam no lugar.
-    const hands = smooth(clamp01(t / 0.35)) * (1 - smooth(clamp01((t - 2.85) / 0.3)));
-    const bow = smooth(clamp01((t - 0.4) / 0.55)) * (1 - smooth(clamp01((t - 2.15) / 0.6)));
+    // Reverência 谢谢: punho na palma na frente do peito, corpo dobra pra frente, segura e volta no tempo do gongo.
+    const T = XIEXIE_TIME;
+    const hands = smooth(clamp01(t / 0.35)) * (1 - smooth(clamp01((t - (T - 0.35)) / 0.3)));
+    const bow = smooth(clamp01((t - 0.4) / 0.55)) * (1 - smooth(clamp01((t - (T - 1.05)) / 0.6)));
     const th = 0.62 * bow;
     model.arms[0].rotation.set(0.05 - 1.25 * hands, 0, -0.22 + 0.72 * hands);
     model.arms[1].rotation.set(0.05 - 1.25 * hands, 0, 0.22 - 0.72 * hands);
