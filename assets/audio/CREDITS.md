@@ -44,5 +44,5 @@ Este trabalho não altera esses dois arquivos.
 
 | Arquivo | O que é | Fonte | Licença |
 | --- | --- | --- | --- |
-| `reverencia.mp3` | gongo + musiquinha tocada no gesto | [Asian Gong & Music no Myinstants](https://www.myinstants.com/en/instant/asian-gong-music-80094/) (`/media/sounds/asian-gong-music.mp3`) | clipe de efeito sonoro redistribuído pelo Myinstants; no jogo: mono, ~96 kbps, cortado em ~4,38 s (até o marco de 5 s do vídeo) com fade-out curto, volume normalizado |
+| `reverencia.mp3` | gongo + musiquinha tocada no gesto | [Asian Gong & Music no Myinstants](https://www.myinstants.com/en/instant/asian-gong-music-80094/) (`/media/sounds/asian-gong-music.mp3`) | clipe de efeito sonoro redistribuído pelo Myinstants; no jogo: mono, ~96 kbps, cortado em 4,18 s (fade termina 100 ms antes do ataque da frase seguinte, em 4,28 s) e volume normalizado |
 
