@@ -31,4 +31,9 @@ assert(unlocked.every(model => model.weapon === KNIFE), 'modelos usam a mesma ar
 assert.equal(unlocked.find(model => model.knife === 'butterfly').preview, 'k20', 'ganhar só Rusty desbloqueia o modelo sem conceder a fábrica');
 assert.deepEqual(unlocked.find(model => model.knife === 'karambit').skins.map(skin => skin.id), ['k11']);
 assert.equal(unlockedKnifeModels(['k19', 'k20'], 'k20')[0].preview, 'k20', 'prévia respeita a cor equipada');
+const unique = unlockedKnifeModels(['k33', 'k20']);
+assert.deepEqual(unique.map(model => model.knife).sort(), ['butterfly', 'porcelain']);
+assert.equal(unique.find(model => model.knife === 'porcelain').preview, 'k33');
+assert.equal(unique.find(model => model.knife === 'porcelain').name, 'Faca · Porcelana Ming');
 console.log('OK: desbloqueio por modelo e cor possuída; atributos da faca padrão; sabres e faca dourada separados.');
+

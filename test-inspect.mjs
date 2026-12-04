@@ -26,7 +26,7 @@ const fails = [], errors = []; const ok = (c, m) => { console.log((c ? 'OK   ' :
   const wrong = Object.entries(want).filter(([i, k]) => WEAPONS[i] && inspectKind(WEAPONS[i]) !== k).map(([i, k]) => `${WEAPONS[i].key}=${inspectKind(WEAPONS[i])}≠${k}`);
   ok(wrong.length === 0 && WEAPONS.every((w) => INSPECT_PROFILES[inspectKind(w)]), `perfil por arma (${WEAPONS.length} armas)${wrong.length ? ' — ' + wrong.join(' ') : ''}`);
   if (WEAPONS.length < 21) console.log('AVISO: WEAPONS tem só', WEAPONS.length, 'armas');
-  const kinds = ['chef', 'skeleton', 'karambit', 'bayonet', 'butterfly'];
+  const kinds = ['chef', 'skeleton', 'karambit', 'bayonet', 'butterfly', 'porcelain'];
   const LIN = ['x', 'y', 'z', 'rx', 'ry', 'rz', 'flick', 'show'];
   const ang = (a) => { const t = Math.PI * 2; let d = a % t; if (d > Math.PI) d -= t; if (d < -Math.PI) d += t; return d; };
   bad = [];
@@ -47,14 +47,15 @@ const fails = [], errors = []; const ok = (c, m) => { console.log((c ? 'OK   ' :
     if (jump > 0.05) bad.push(`${kind}:salto ${jump.toFixed(3)}`);
   }
   const at = (kind, k) => knifeInspectLocal(kind, k);
-  const chef = at('chef', 0.5), kara = at('karambit', 0.25), bay = at('bayonet', 0.7), skel = at('skeleton', 0.3), skelShow = at('skeleton', 0.7), fly = at('butterfly', 0.7);
-  if (!chef.finger || kara.finger || bay.finger || skel.finger || fly.finger) bad.push('dedo');
+  const chef = at('chef', 0.5), kara = at('karambit', 0.25), bay = at('bayonet', 0.7), skel = at('skeleton', 0.3), skelShow = at('skeleton', 0.7), fly = at('butterfly', 0.7), ming = at('porcelain', 0.5);
+  if (!chef.finger || kara.finger || bay.finger || skel.finger || fly.finger || ming.finger) bad.push('dedo');
+  if (!(ming.ry > 0.3 && ming.z < 0)) bad.push('porcelana sem apresentar a pintura');
   if (!(kara.spin > 2)) bad.push('karambit sem volta na argola');
   if (!(bay.rz > 0.8 && bay.z < 0)) bad.push('baioneta sem o anel');
   if (!(skel.spin > 2 && skel.rx < 0)) bad.push('skeleton sem volta no furo grande');
   if (!(skelShow.rx > 0.2 && skelShow.z > 0.02)) bad.push('skeleton sem mostrar a face furada');
   if (!(fly.flick > 0.9 && fly.show > 0.9)) bad.push('butterfly sem o flick');
-  const sig = [kara, bay, skel, fly].map((p) => [p.spin, p.rx, p.ry, p.rz, p.flick, p.show].map((n) => n.toFixed(2)).join(','));
+  const sig = [kara, bay, skel, fly, ming].map((p) => [p.spin, p.rx, p.ry, p.rz, p.flick, p.show].map((n) => n.toFixed(2)).join(','));
   if (new Set(sig).size !== sig.length) bad.push('modelos iguais');
   const open = butterflyInspectAngles(1, 0), shown = butterflyInspectAngles(1, 1), half = butterflyInspectAngles(0.5, 0);
   if (Math.abs(open.blade - Math.PI * 2) > 1e-6 || Math.abs(open.bite) > 1e-6) bad.push('butterfly fechou diferente');

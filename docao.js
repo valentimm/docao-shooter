@@ -1012,8 +1012,8 @@ export function makeRocket(scale = 1) {
 
 // ---------- Facas ----------
 // Origem = centro da empunhadura; lâmina aponta pra -z, fio pra -y, espessura em x. Usada em 1ª e 3ª pessoa.
-// kind: chef (churrasqueiro), skeleton, karambit, bayonet.
-// finish: factory, rusty, rainbow, sapphire, emerald, ruby, camo, obsidian. O churrasqueiro não tem pintura.
+// kind: chef (churrasqueiro), skeleton, karambit, bayonet, butterfly, porcelain.
+// finish: factory, rusty, rainbow, sapphire, emerald, ruby, camo, obsidian, porcelana. O churrasqueiro não tem pintura.
 let knifeLogoTex = null;
 const KNIFE_FINISH = {
   factory: { steel: '#d5dde6', warm: '#f4f8ff', metal: '#8d939c', dark: '#1a1c20', edge: '#ffffff', fuller: '#8aa0b4' },
@@ -1024,6 +1024,7 @@ const KNIFE_FINISH = {
   ruby: { steel: '#d0123a', warm: '#ff9aaf', metal: '#8a142c', dark: '#1a0a0e', edge: '#ffe8ee', fuller: '#7a1830' },
   camo: { steel: '#4a5c32', warm: '#8aa05a', metal: '#2c3a20', dark: '#141c10', edge: '#d5ddc4', fuller: '#3d4a28', camo: true },
   obsidian: { steel: '#16161c', warm: '#b388ff', metal: '#2a1840', dark: '#0c0c10', edge: '#e6d4ff', fuller: '#3a2158', obsidian: true },
+  porcelana: { steel: '#f4f1ea', warm: '#ffffff', metal: '#e8b423', dark: '#1a3e8a', edge: '#ffffff', fuller: '#1e4fa3' },
 };
 function tintVerts(mesh, fn) {
   const geo = mesh.geometry; if (!geo || !geo.attributes.position) return;
@@ -1179,7 +1180,193 @@ function fillButterfly(g, th, pal) {
   channel(safe, -0.011);
   channel(bite, 0.011);
 }
-const KNIFE_FILL = { chef: fillChef, skeleton: fillSkeleton, karambit: fillKarambit, bayonet: fillBayonet, butterfly: fillButterfly };
+// Porcelana Ming (passe): lâmina de folha de salgueiro, pintura azul cobalto, cabo com filete dourado e borla.
+let porcelainTex = null;
+function getPorcelainTex() {
+  if (porcelainTex) return porcelainTex;
+  porcelainTex = canvasTex(160, 768, (x, W, H) => {
+    const g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#fffcf7');
+    g.addColorStop(0.5, '#f4efe6');
+    g.addColorStop(1, '#ece4d6');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const BLUE = '#1c4aa0', INK = '#122e70', DEEP = '#0c2258', PALE = '#6f92d8', CREAM = '#f7f3eb';
+    // craquelê bem leve
+    x.strokeStyle = 'rgba(30, 60, 130, 0.07)'; x.lineWidth = 1;
+    for (let i = 0; i < 22; i++) {
+      x.beginPath();
+      const y = 16 + i * 34, wob = ((i * 41) % 11) - 5;
+      x.moveTo(10, y); x.bezierCurveTo(W * 0.4, y + wob, W * 0.7, y - wob, W - 10, y + wob * 0.3);
+      x.stroke();
+    }
+    // borda cobalto (fina, cabe na lâmina estreita)
+    x.strokeStyle = INK; x.lineWidth = 8; x.strokeRect(5, 5, W - 10, H - 10);
+    x.strokeStyle = BLUE; x.lineWidth = 3; x.strokeRect(12, 12, W - 24, H - 24);
+    const cx = W / 2;
+    const cloud = (cx0, cy, s) => {
+      x.fillStyle = BLUE;
+      for (const [dx, dy, r] of [[-0.85, 0.05, 0.48], [0, 0.42, 0.6], [0.85, 0.05, 0.48], [0, -0.05, 0.42]]) {
+        x.beginPath(); x.arc(cx0 + dx * s, cy - dy * s, r * s, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = PALE;
+      x.beginPath(); x.arc(cx0, cy - s * 0.28, s * 0.2, 0, Math.PI * 2); x.fill();
+    };
+    const lotus = (cx0, cy, s) => {
+      x.fillStyle = BLUE;
+      for (let i = 0; i < 7; i++) {
+        const a = ((i / 7) * Math.PI * 2) - Math.PI / 2;
+        x.beginPath();
+        x.ellipse(cx0 + Math.cos(a) * s * 0.28, cy + Math.sin(a) * s * 0.22, s * 0.36, s * 0.15, a, 0, Math.PI * 2);
+        x.fill();
+      }
+      x.fillStyle = INK; x.beginPath(); x.arc(cx0, cy, s * 0.16, 0, Math.PI * 2); x.fill();
+      x.fillStyle = CREAM; x.beginPath(); x.arc(cx0, cy, s * 0.07, 0, Math.PI * 2); x.fill();
+    };
+    // nuvens compactas, no eixo (a lâmina é estreita)
+    cloud(cx, H * 0.2, 22);
+    cloud(cx * 0.7, H * 0.62, 18);
+    cloud(cx * 1.25, H * 0.5, 16);
+    lotus(cx, H * 0.88, 34);
+    // dragão gráfico no eixo: cabe na largura e se lê na miniatura
+    const yHead = H * 0.16, yTail = H * 0.74, s = W * 0.28;
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    const body = (w, color) => {
+      x.strokeStyle = color; x.lineWidth = w;
+      x.beginPath();
+      x.moveTo(cx, yTail);
+      x.bezierCurveTo(cx + s * 1.05, yTail - 80, cx - s * 1.15, (yHead + yTail) / 2 + 40, cx, (yHead + yTail) / 2);
+      x.bezierCurveTo(cx + s * 1.15, (yHead + yTail) / 2 - 50, cx - s * 0.7, yHead + 40, cx, yHead);
+      x.stroke();
+    };
+    body(s * 1.15, DEEP); body(s * 0.82, BLUE);
+    // escamas
+    x.fillStyle = PALE;
+    for (let i = 1; i <= 8; i++) {
+      const t = i / 9, y = yHead + (yTail - yHead) * t;
+      const wave = Math.sin(t * Math.PI * 2) * s * 0.45;
+      x.beginPath(); x.arc(cx + wave * 0.35, y, s * 0.13, 0, Math.PI * 2); x.fill();
+    }
+    // patas curtas
+    x.strokeStyle = BLUE; x.lineWidth = s * 0.28;
+    for (const [ty, side] of [[0.28, 1], [0.48, -1], [0.68, 1]]) {
+      const y = yHead + (yTail - yHead) * ty;
+      x.beginPath(); x.moveTo(cx + side * s * 0.1, y);
+      x.lineTo(cx + side * s * 0.7, y + s * 0.45);
+      x.stroke();
+    }
+    // cabeça (topo = ponta da lâmina)
+    x.fillStyle = BLUE;
+    x.beginPath(); x.ellipse(cx, yHead, s * 0.62, s * 0.5, 0, 0, Math.PI * 2); x.fill();
+    // chifres
+    x.fillStyle = INK;
+    x.beginPath();
+    x.moveTo(cx - s * 0.28, yHead - s * 0.25);
+    x.lineTo(cx - s * 0.18, yHead - s * 1.05);
+    x.lineTo(cx + s * 0.02, yHead - s * 0.28);
+    x.closePath(); x.fill();
+    x.beginPath();
+    x.moveTo(cx + s * 0.08, yHead - s * 0.28);
+    x.lineTo(cx + s * 0.28, yHead - s * 0.95);
+    x.lineTo(cx + s * 0.38, yHead - s * 0.2);
+    x.closePath(); x.fill();
+    x.fillStyle = BLUE;
+    x.beginPath();
+    x.moveTo(cx - s * 0.22, yHead - s * 0.28);
+    x.lineTo(cx - s * 0.16, yHead - s * 0.88);
+    x.lineTo(cx, yHead - s * 0.28);
+    x.closePath(); x.fill();
+    x.beginPath();
+    x.moveTo(cx + s * 0.12, yHead - s * 0.28);
+    x.lineTo(cx + s * 0.26, yHead - s * 0.8);
+    x.lineTo(cx + s * 0.32, yHead - s * 0.22);
+    x.closePath(); x.fill();
+    // focinho
+    x.fillStyle = BLUE;
+    x.beginPath(); x.ellipse(cx, yHead + s * 0.28, s * 0.42, s * 0.28, 0, 0, Math.PI * 2); x.fill();
+    // olho
+    x.fillStyle = CREAM; x.beginPath(); x.arc(cx + s * 0.16, yHead - s * 0.02, s * 0.16, 0, Math.PI * 2); x.fill();
+    x.fillStyle = DEEP; x.beginPath(); x.arc(cx + s * 0.18, yHead - s * 0.02, s * 0.08, 0, Math.PI * 2); x.fill();
+    // bigodes
+    x.strokeStyle = INK; x.lineWidth = s * 0.12;
+    x.beginPath(); x.moveTo(cx + s * 0.3, yHead + s * 0.2);
+    x.quadraticCurveTo(cx + s * 0.85, yHead, cx + s * 0.7, yHead + s * 0.55); x.stroke();
+    x.beginPath(); x.moveTo(cx - s * 0.3, yHead + s * 0.2);
+    x.quadraticCurveTo(cx - s * 0.85, yHead + s * 0.05, cx - s * 0.7, yHead + s * 0.55); x.stroke();
+    // brilho vitrificado
+    const shine = x.createLinearGradient(0, 0, W, H);
+    shine.addColorStop(0.4, 'rgba(255,255,255,0)');
+    shine.addColorStop(0.47, 'rgba(255,255,255,0.38)');
+    shine.addColorStop(0.54, 'rgba(255,255,255,0)');
+    x.fillStyle = shine; x.fillRect(0, 0, W, H);
+  });
+  porcelainTex.flipY = false;
+  porcelainTex.wrapS = porcelainTex.wrapT = THREE.ClampToEdgeWrapping;
+  return porcelainTex;
+}
+function mapLenUV(geo, along = 'z', across = 'y') {
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox, pos = geo.attributes.position, uvs = new Float32Array(pos.count * 2);
+  const a0 = bb.min[along], as = Math.max(1e-6, bb.max[along] - a0);
+  const c0 = bb.min[across], cs = Math.max(1e-6, bb.max[across] - c0);
+  for (let i = 0; i < pos.count; i++) {
+    const alongV = along === 'x' ? pos.getX(i) : along === 'y' ? pos.getY(i) : pos.getZ(i);
+    const acrossV = across === 'x' ? pos.getX(i) : across === 'y' ? pos.getY(i) : pos.getZ(i);
+    uvs[i * 2] = (acrossV - c0) / cs;
+    uvs[i * 2 + 1] = (alongV - a0) / as; // ponta (z mínimo) = 0 = topo da pintura
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+}
+function fillPorcelain(g, th) {
+  const m = (geo, mat, t = th) => { const o = new THREE.Mesh(geo, mat); g.add(o); if (t) outline(o, t); return o; };
+  const ware = toonWarm('#ffffff', 0.2, { map: getPorcelainTex(), emissiveMap: getPorcelainTex() }, '#ffffff');
+  const handle = toonWarm('#f7f3eb', 0.14, {}, '#ffffff');
+  const gold = toonWarm('#e8b423', 0.32, {}, '#ffe08a');
+  const goldDark = toonWarm('#b88714', 0.18, {}, '#f2c14e');
+  const ink = toon('#1a3e8a');
+  const silk = toonWarm('#c8102e', 0.2, {}, '#e2382c');
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.013);
+  s.lineTo(0.08, 0.016);
+  s.quadraticCurveTo(0.26, 0.018, 0.36, 0.006);
+  s.quadraticCurveTo(0.405, 0.0, 0.42, -0.008);
+  s.quadraticCurveTo(0.34, -0.024, 0.18, -0.022);
+  s.lineTo(0, -0.015);
+  s.closePath();
+  const blade = knifeShape(g, th, s, ware, new THREE.Vector3(0, 0.008, -0.075), 20);
+  mapLenUV(blade.geometry, 'z', 'y');
+  const spine = m(new THREE.BoxGeometry(0.009, 0.0035, 0.3), gold, 0); spine.position.set(0, 0.023, -0.21);
+  const edge = m(new THREE.BoxGeometry(0.008, 0.003, 0.28), basic('#ffffff'), 0); edge.position.set(0, -0.012, -0.22);
+  m(new THREE.BoxGeometry(0.07, 0.018, 0.016), gold).position.set(0, 0.004, -0.068);
+  for (const sx of [-1, 1]) {
+    const lobe = m(new THREE.SphereGeometry(0.012, 10, 8), gold, 0.002);
+    lobe.scale.set(1.3, 0.7, 0.7); lobe.position.set(sx * 0.04, 0.004, -0.068);
+  }
+  m(new THREE.BoxGeometry(0.05, 0.004, 0.017), ink, 0).position.set(0, 0.004, -0.068);
+  const collar = m(new THREE.CylinderGeometry(0.02, 0.02, 0.01, 16), gold);
+  collar.rotation.x = Math.PI / 2; collar.position.set(0, 0, -0.055);
+  const grip = m(new THREE.CylinderGeometry(0.015, 0.016, 0.11, 16), handle);
+  grip.rotation.x = Math.PI / 2; grip.position.set(0, 0, 0.01);
+  for (const z of [-0.028, 0.01, 0.048]) {
+    const r = m(new THREE.CylinderGeometry(0.0175, 0.0175, 0.006, 16), gold, 0.002);
+    r.rotation.x = Math.PI / 2; r.position.set(0, 0, z);
+  }
+  for (const z of [-0.034, 0.054]) {
+    const r = m(new THREE.CylinderGeometry(0.0165, 0.0165, 0.003, 16), ink, 0);
+    r.rotation.x = Math.PI / 2; r.position.set(0, 0, z);
+  }
+  const pom = m(new THREE.SphereGeometry(0.018, 12, 10), gold);
+  pom.scale.set(1, 1, 0.85); pom.position.set(0, 0, 0.078);
+  const loop = m(new THREE.TorusGeometry(0.007, 0.0022, 8, 12), goldDark, 0.0015);
+  loop.rotation.x = Math.PI / 2; loop.position.set(0, -0.016, 0.086);
+  const bead = m(new THREE.SphereGeometry(0.0055, 8, 8), goldDark, 0); bead.position.set(0, -0.024, 0.086);
+  for (const [dx, dz, len, tilt] of [[-0.006, 0, 0.052, 0.22], [0.006, 0.002, 0.048, -0.22], [0, -0.002, 0.056, 0], [0.003, 0.004, 0.046, -0.12]]) {
+    const thread = m(new THREE.CylinderGeometry(0.0013, 0.0008, len, 6), silk, 0);
+    thread.position.set(dx, -0.024 - len / 2, 0.086 + dz);
+    thread.rotation.z = tilt;
+  }
+}
+
+const KNIFE_FILL = { chef: fillChef, skeleton: fillSkeleton, karambit: fillKarambit, bayonet: fillBayonet, butterfly: fillButterfly, porcelain: fillPorcelain };
 function fillKnife(g, kind, th, finish) {
   g.userData.bflyBlade = null; g.userData.bflyBite = null; g.userData.spinPivot = null;
   if (kind === 'gold') { fillChef(g, th, true); return; }
