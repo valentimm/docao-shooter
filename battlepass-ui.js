@@ -10,7 +10,7 @@ import { poseVictory, resetVictoryPose } from './victory-dance.js';
 import { getAccount, getPass, getItems, onAccount, refreshStats, claimPass } from './account.js';
 import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays, seasonActive, SEASON_ENDS_LABEL, SEASON_NEWS } from './shared/battlepass.js';
 import { itemById, encodeLook, DEFAULT_LOOK } from './shared/closet.js';
-import { XIEXIE_DANCE, makeXiexieBubble, poseXiexieBubble, createXiexieSfx } from './xiexie-emote.js';
+import { XIEXIE_DANCE, XIEXIE_TIME, makeXiexieBubble, poseXiexieBubble, createXiexieSfx } from './xiexie-emote.js';
 import { sharedAudio, resumeAudio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +28,7 @@ const lookFor = (it) => {
   if (it.part) return encodeLook({ ...DEFAULT_LOOK, items: { [it.slot]: it.id } });
   return 'classico';
 };
-// A foto da arma (mesma do Brechó) vem com muita borda vazia: corta no contorno pra arma aparecer grande no card.
+// A foto da arma (mesma do Brechó) já vem recortada e em alta resolução; aqui só garante o tamanho da prévia grande (210px × DPR).
 const trimmed = new Map();
 function gunThumb(it) {
   if (trimmed.has(it.id)) return trimmed.get(it.id);
@@ -36,11 +36,17 @@ function gunThumb(it) {
   trimmed.set(it.id, src);
   const img = new Image(); img.onload = () => {
     try {
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const minW = Math.round(210 * dpr), minH = Math.round(96 * dpr);
       const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
       const d = x.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
       for (let y = 0; y < c.height; y++) for (let k = 0; k < c.width; k++) if (d[(y * c.width + k) * 4 + 3] > 8) { if (k < x0) x0 = k; if (k > x1) x1 = k; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      if (x1 < x0) return; const pad = 3, w = x1 - x0 + 1 + pad * 2, h = y1 - y0 + 1 + pad * 2;
-      const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, x0 - pad, y0 - pad, w, h, 0, 0, w, h);
+      if (x1 < x0) return;
+      const pad = 4, bw = x1 - x0 + 1 + pad * 2, bh = y1 - y0 + 1 + pad * 2;
+      const scale = Math.max(1, minW / bw, minH / bh);
+      const o = document.createElement('canvas'); o.width = Math.round(bw * scale); o.height = Math.round(bh * scale);
+      const ox = o.getContext('2d'); ox.imageSmoothingEnabled = true; ox.imageSmoothingQuality = 'high';
+      ox.drawImage(c, x0 - pad, y0 - pad, bw, bh, 0, 0, o.width, o.height);
       trimmed.set(it.id, o.toDataURL('image/png'));
       document.querySelectorAll(`img[data-gun="${it.id}"]`).forEach((el) => { el.src = trimmed.get(it.id); });
     } catch (e) { /* fica a foto inteira */ }
@@ -53,20 +59,26 @@ const msg = (t, ok = false) => { const m = $('passMsg'); if (!m) return; m.textC
 function startThree() {
   if (three) return;
   const canvas = $('passCanvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(260, 300, false);
+  renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1)); renderer.setSize(260, 300, false);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 260 / 300, 0.1, 50); cam.position.set(0, 1.35, 6.0); cam.lookAt(0, 1.15, 0);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8f7a55, 1.8)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 3, 3); scene.add(sun);
   const bubble = makeXiexieBubble(); scene.add(bubble);
   three = { renderer, scene, cam, model: null, key: '', dance: '', t: 0, last: 0, bubble, yaw: 0.35 };
 }
-function snapshot(it) { // foto 120x140 do Docão com a skin (para o card)
+function snapshot(it) { // foto do Docão no tamanho do card (112×96 × DPR, no máximo 3×)
   if (shots.has(it.id) || !three) return shots.get(it.id) || '';
   const r = three.renderer, prev = three.model; if (prev) prev.group.visible = false;
   const m = makeDocao(lookFor(it), { withGun: false, pose: 'idle' }); m.group.rotation.y = 0.3; three.scene.add(m.group);
   if (it.dance) { m.danceBase = { x: 0, y: 0, z: 0, yaw: 0.5 }; poseVictory(m, it.dance, 1.4); }
   three.bubble.visible = false;
-  const cp = three.cam.position.clone(); three.cam.position.set(0, 1.2, 4.4); three.cam.lookAt(0, 1.05, 0);
+  const tw = 112, th = 96, dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const cp = three.cam.position.clone(), prevAspect = three.cam.aspect;
+  r.setPixelRatio(dpr); r.setSize(tw, th, false);
+  three.cam.aspect = tw / th; three.cam.updateProjectionMatrix();
+  three.cam.position.set(0, 1.15, 3.8); three.cam.lookAt(0, 1.05, 0);
   r.render(three.scene, three.cam); const url = r.domElement.toDataURL('image/png');
+  r.setPixelRatio(dpr); r.setSize(260, 300, false);
+  three.cam.aspect = prevAspect || (260 / 300); three.cam.updateProjectionMatrix();
   three.cam.position.copy(cp); three.cam.lookAt(0, 1.15, 0);
   three.scene.remove(m.group); if (prev) prev.group.visible = true; shots.set(it.id, url); return url;
 }
@@ -90,7 +102,7 @@ function loop(now) {
   const m = three.model;
   if (m) {
     if (three.dance) {
-      three.t += dt; const T = 3.2, u = three.t % (T + 0.8);
+      three.t += dt; const T = three.dance === XIEXIE_DANCE ? XIEXIE_TIME : 3.2, u = three.t % (T + 0.8);
       m.danceBase = { x: 0, y: 0, z: 0, yaw: three.yaw };
       if (u < T) poseVictory(m, three.dance, u); else { resetVictoryPose(m); m.group.rotation.y = three.yaw; }
       if (three.dance === XIEXIE_DANCE) poseXiexieBubble(three.bubble, u < T ? u : 99, { x: 0, y: 0, z: 0 }); else three.bubble.visible = false;

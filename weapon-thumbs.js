@@ -60,11 +60,50 @@ function boundsOfVisibleMeshes(root) {
   return box;
 }
 
+// Miniaturas em tela retina: CSS × DPR (teto 3×). Sem isso o PNG fica pequeno e o CSS estica.
+export function thumbDpr() {
+  return Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 3);
+}
+
+// Recorta a borda transparente e, se precisar, amplia com suavização até minW×minH (pixels de dispositivo).
+export function trimThumbToDataURL(src, minW, minH, pad = 6) {
+  const c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  const x = c.getContext('2d');
+  x.drawImage(src, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) {
+    for (let k = 0; k < c.width; k++) {
+      if (d[(y * c.width + k) * 4 + 3] > 8) {
+        if (k < x0) x0 = k;
+        if (k > x1) x1 = k;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < x0) return (src.toDataURL ? src.toDataURL('image/png') : c.toDataURL('image/png'));
+  const bw = x1 - x0 + 1 + pad * 2, bh = y1 - y0 + 1 + pad * 2;
+  const scale = Math.max(1, (minW || 0) / bw, (minH || 0) / bh);
+  const o = document.createElement('canvas');
+  o.width = Math.max(1, Math.round(bw * scale));
+  o.height = Math.max(1, Math.round(bh * scale));
+  const ox = o.getContext('2d');
+  ox.imageSmoothingEnabled = true;
+  ox.imageSmoothingQuality = 'high';
+  ox.drawImage(c, x0 - pad, y0 - pad, bw, bh, 0, 0, o.width, o.height);
+  return o.toDataURL('image/png');
+}
+
 export function renderWeaponThumb(group, w = 256, h = 160, prepare) {
   if (!thumbRenderer) {
     thumbRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     thumbRenderer.setClearColor(0x000000, 0);
   }
+  const dpr = thumbDpr();
+  thumbRenderer.setPixelRatio(dpr);
   thumbRenderer.setSize(w, h, false);
 
   const clone = cloneWeapon(group);
@@ -92,16 +131,19 @@ export function renderWeaponThumb(group, w = 256, h = 160, prepare) {
     if (!box.isEmpty()) {
       const center = box.getCenter(new THREE.Vector3());
       const radius = Math.max(box.getSize(new THREE.Vector3()).length() * 0.5, 1e-6);
-      cam.position.set(center.x + radius * 2.25, center.y + radius * 1.375, center.z + radius * -3.625);
-      cam.near = radius * 0.01;
-      cam.far = radius * 20;
+      // Enquadra a arma de perto (o enquadramento antigo deixava muita borda; o CSS então esticava a foto cortada).
+      const dist = radius / Math.tan(THREE.MathUtils.degToRad(cam.fov * 0.5)) * 1.18;
+      const dir = new THREE.Vector3(2.25, 1.375, -3.625).normalize();
+      cam.position.copy(center).addScaledVector(dir, dist);
+      cam.near = Math.max(dist - radius * 2, radius * 0.01);
+      cam.far = dist + radius * 4;
       cam.lookAt(center);
     }
   }
   cam.updateProjectionMatrix();
 
   thumbRenderer.render(scene, cam);
-  const url = thumbRenderer.domElement.toDataURL('image/png');
+  const url = trimThumbToDataURL(thumbRenderer.domElement, Math.round(Math.max(w, 224) * dpr), Math.round(Math.max(h, 128) * dpr));
   if (clone.parent) scene.remove(clone);
   return url;
 }

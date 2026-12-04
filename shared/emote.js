@@ -5,4 +5,7 @@ export const FREE_DANCES = ['moonwalk', 'mewing', 'sixseven'];
 export const PAID_DANCES = ['floss', 'robot', 'chicken', 'dab', 'wiggle', 'spin', 'jamal', 'macarena', 'reverencia'];
 export const DANCE_IDS = [...FREE_DANCES, ...PAID_DANCES];
 export const DANCE_TIME = 3.2;
+// Só a Reverência 谢谢: duração do gongo (após o corte do silêncio). O cliente usa isto na animação, no balão e no som. O servidor segue com DANCE_TIME na trava de tiro e no desafio.
+export const XIEXIE_TIME = 8.15;
+export const danceTime = (id) => (id === 'reverencia' ? XIEXIE_TIME : DANCE_TIME);
 export const danceId = (id) => (DANCE_IDS.includes(id) ? id : '');

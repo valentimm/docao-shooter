@@ -39,3 +39,10 @@ A recarga segue os momentos já usados em `main.js` (abre, três cartuchos, fech
 | `banana.mp3` | gravação do Matheus, ver `grenade-voice.js` | não documentada no repositório; arquivo anterior a este trabalho |
 
 Este trabalho não altera esses dois arquivos.
+
+## Reverência 谢谢 (gesto do Passe de Batalha, nível 30)
+
+| Arquivo | O que é | Fonte | Licença |
+| --- | --- | --- | --- |
+| `reverencia.mp3` | gongo + musiquinha tocada no gesto | [Asian Gong & Music no Myinstants](https://www.myinstants.com/en/instant/asian-gong-music-80094/) (`/media/sounds/asian-gong-music.mp3`) | clipe de efeito sonoro redistribuído pelo Myinstants; no jogo: mono, ~96 kbps, silêncio cortado e volume normalizado |
+
