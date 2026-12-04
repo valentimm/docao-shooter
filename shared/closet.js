@@ -439,6 +439,10 @@ ITEMS.push(
   { id: 'a43', name: 'Pistola · Nuvem da Sorte', emoji: '☁️', pass: 's1', gun: 'pistol', paint: 'nuvem', line: 'Azul-petróleo com nuvens da sorte em dourado.' },
   { id: 'a44', name: 'Fuzil · Dragão Imperial', emoji: '🐲', pass: 's1', gun: 'rifle', paint: 'dragao', line: 'Escamas de dragão em vermelho e ouro, com brilho.' },
 );
+// Faca exclusiva do passe: modelo próprio, fora da grade modelo×cor do Caixote.
+ITEMS.push(
+  { id: 'k33', name: 'Faca · Porcelana Ming', emoji: '🏺', pass: 's1', knife: 'porcelain', finish: 'porcelana', line: 'Porcelana branca com pintura azul cobalto estilo Ming, brilho vitrificado e filete dourado no cabo.' },
+);
 for (const it of ITEMS) it.slot = it.id[0];
 export const COSTUME_SLOT = 'c', DANCE_SLOT = 'd', KNIFE_SLOT = 'k';
 export const isLookSlot = (k) => SLOTS.some(([x]) => x === k);

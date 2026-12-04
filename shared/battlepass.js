@@ -74,7 +74,7 @@ export const REWARDS = [
   { level: 24, coins: 400, name: 'Envelope Dourado', emoji: '🧧' },
   { level: 25, item: 'a44' },
   { level: 26, boxes: 3 },
-  { level: 27, coins: 500, name: 'Envelope Dourado', emoji: '🧧' },
+  { level: 27, item: 'k33' },
   { level: 28, item: 'c30' },
   { level: 29, boxes: 3 },
   { level: 30, item: 'd9', final: true },
@@ -87,7 +87,7 @@ export function rewardView(r) {
   if (!r) return null;
   if (r.item) {
     const it = itemById(r.item); if (!it) return null;
-    const kind = it.dance ? 'Gesto' : it.gun ? 'Skin de arma' : it.costume ? 'Skin do Docão' : 'Acessório';
+    const kind = it.dance ? 'Gesto' : it.knife ? 'Faca' : it.gun ? 'Skin de arma' : it.costume ? 'Skin do Docão' : 'Acessório';
     return { level: r.level, kind, name: it.name, emoji: it.emoji, item: it.id, line: it.line || '', final: !!r.final };
   }
   if (r.boxes) return { level: r.level, kind: 'Caixote', name: `${r.boxes} Caixote${r.boxes > 1 ? 's' : ''} da Primeira Safra`, emoji: '🌽', boxes: r.boxes };

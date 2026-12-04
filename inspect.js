@@ -46,7 +46,7 @@ const Z = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, spin: 0, flick: 0, sho
 // skeleton: o dedo se apoia no furo grande e a faca dá uma volta nele; depois mostra a face furada.
 // butterfly: o flick no pino e, em seguida, a lâmina aberta à mostra.
 export function knifeInspectLocal(kind, k) {
-  const finger = kind !== 'skeleton' && kind !== 'karambit' && kind !== 'bayonet' && kind !== 'butterfly';
+  const finger = kind !== 'skeleton' && kind !== 'karambit' && kind !== 'bayonet' && kind !== 'butterfly' && kind !== 'porcelain';
   const z = Z(); z.finger = finger;
   const t = clamp01(k);
   if (t <= 0 || t >= 1 || finger) return z;
@@ -80,6 +80,16 @@ export function knifeInspectLocal(kind, k) {
     z.rx = -0.55 * env + 0.9 * show;
     z.ry = 0.15 * env - 0.7 * show;
     z.rz = 0.1 * env + 0.85 * show;
+    return z;
+  }
+  if (kind === 'porcelain') {
+    const env = ss(0.08, 0.24, t) * (1 - ss(0.82, 0.98, t));
+    const show = ss(0.28, 0.46, t) * (1 - ss(0.78, 0.94, t));
+    z.ry = 0.9 * env; // vira a lâmina pra mostrar a pintura
+    z.rx = -0.3 * env;
+    z.rz = 0.55 * show;
+    z.y = 0.05 * env;
+    z.z = -0.05 * env;
     return z;
   }
   // butterfly
