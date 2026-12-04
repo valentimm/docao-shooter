@@ -91,6 +91,8 @@ import { KILL_LIMIT, TIME_LIMIT, normTime, RESPAWN_TIME, INVULN, GRAV, JUMP, SPE
 import { W_TANK, TANK, JET, SUBIDO, applyCheatText, clearCheats, stepCheats, unpackCheats, jetVertical, cheatEye, subidoTaken } from './shared/gta-cheats.js';
 import { poseRemote, poseLocal, hideGta } from './gta-view.js';
 import { subidoBind, subidoPresent, subidoMotionOk } from './subido-view.js';
+import { createPostFx, postFxAllowed } from './post-fx.js';
+import { setMapDetail } from './map-style.js';
 import { ARMS_RACE, ARMS_STAGES, ARMS_LAST, isArmsRace, armsStage, armsScore, resetArmsRace, equipArmsRace, armsRaceKill } from './shared/arms-race.js';
 import { HIDE, isHide, HIDE_PROPS, PROP_NAMES, ROLE_NAMES, hiderTeam, newHideState, startHideRound, stepHide, hideFrozen, hidersAlive, nextProp, propsForMap } from './shared/hide.js';
 import { X1, isX1, rollX1Weapon, x1SpawnSide } from './shared/x1.js';
@@ -137,9 +139,9 @@ const TOUCH_MODE = !!window.__touchMode;
 const touchAssist = { on: true, slow: 1, lastLook: 0, target: null };
 try { touchAssist.on = localStorage.getItem('docao.touchAim') !== '0'; } catch (e) { /* sem storage */ }
 const GFX = {
-  high: { label: 'Alta', pr: 2, aa: true, shadow: 2048, sun: true, decor: true },
-  medium: { label: 'Média', pr: 1.5, aa: true, shadow: 1024, sun: true, decor: true },
-  low: { label: 'Baixa', pr: 1, aa: false, shadow: 1024, sun: true, decor: false },
+  high: { label: 'Alta', pr: 2, aa: true, shadow: 2048, sun: true, decor: true, fx: true },
+  medium: { label: 'Média', pr: 1.5, aa: true, shadow: 1024, sun: true, decor: true, fx: true },
+  low: { label: 'Baixa', pr: 1, aa: false, shadow: 1024, sun: true, decor: false, fx: false }, // fx: bloom/cor/vinheta (post-fx.js)
 };
 function loadGfxQuality() {
   try { const v = localStorage.getItem('docao.gfx'); if (GFX[v]) return v; } catch (e) { /* sem storage */ }
@@ -160,7 +162,7 @@ function applyDecorLights(on) {
 }
 function applyGfxQuality(q) {
   if (!GFX[q]) q = 'high';
-  const prev = gfxQuality; gfxQuality = q; gfxDynPr = null; gfxSlow = 0; gfxFast = 0;
+  const prev = gfxQuality; gfxQuality = q; gfxDynPr = null; gfxSlow = 0; gfxFast = 0; setMapDetail(q);
   try { localStorage.setItem('docao.gfx', q); } catch (e) { /* sem storage */ }
   document.querySelectorAll('[data-gfx-quality]').forEach((el) => { if (el.value !== q) el.value = q; });
   const c = gfxCfg();
@@ -200,6 +202,9 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.autoClear = false;
+setMapDetail(gfxQuality); // chanfro das caixas do mapa (Baixa = mais simples)
+let postFx = null;
+const postFxOn = () => !!gfxCfg().fx && postFxAllowed();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8fd3ff);
@@ -8409,7 +8414,7 @@ function loop() {
     if (predator && !camO) renderMissileScreen();
     placeNameTags();
     if (subidoOn) subidoBind(renderer);
-    renderer.render(scene, camera);
+    if (!subidoOn && postFxOn()) { if (!postFx) postFx = createPostFx(renderer); postFx.render(scene, camera); } else renderer.render(scene, camera);
   }
   poseGunnerRig(dt); if (fp.root && (gunner || ac130 || (player && player.tank))) fp.root.visible = false; // só esconde no tanque/Chopper/Grelha; na luneta a arma já some mais acima
   if (state === 'playing' && player) poseLocal(player, scene);
