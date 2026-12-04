@@ -4,6 +4,10 @@ Jogue em **https://docao.mvalentim.dev**
 
 ---
 
+## Próxima versão — Passe de Batalha: Ano do Porco 🏮🐷
+
+O **primeiro Passe de Batalha da história** do Docão chegou no chiqueiro, de graça pra quem tem conta. São **30 níveis** no clima do Ano do Porco: skins chinesas do Docão e de arma, e no nível 30 a **Reverência 谢谢** (gesto com musiquinha e balão). A temporada vai até **05/01/2027**. Botão 🏮 PASSE no menu; o aviso aparece na primeira vez que você abre o jogo depois da atualização.
+
 ## Próxima versão — Survival na HOTMILK à Noite
 
 🎃 **SÓ NA HOTMILK À NOITE.** O modo **Survival** no seletor abre direto nesse mapa. Ele não entra no mata-mata, na Invasão padrão, na Bomba nem no X1. Todo mundo nasce de **pistola e faca** no saguão.

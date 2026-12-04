@@ -8,7 +8,7 @@ import { makeDocao } from './docao.js';
 import './costumes.js';
 import { poseVictory, resetVictoryPose } from './victory-dance.js';
 import { getAccount, getPass, getItems, onAccount, refreshStats, claimPass } from './account.js';
-import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays } from './shared/battlepass.js';
+import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays, seasonActive, SEASON_ENDS_LABEL, SEASON_NEWS } from './shared/battlepass.js';
 import { itemById, encodeLook, DEFAULT_LOOK } from './shared/closet.js';
 import { XIEXIE_DANCE, makeXiexieBubble, poseXiexieBubble, createXiexieSfx } from './xiexie-emote.js';
 import { sharedAudio, resumeAudio } from './audio.js';
@@ -196,4 +196,39 @@ export function initPass() {
     e.stopPropagation(); const close = $('closetClose'); if (close && !$('closetModal').classList.contains('hidden')) close.click(); openPass(+b.dataset.openPass);
   }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('passModal').classList.contains('hidden')) closePass(); });
+  initPassNews();
+}
+function newsKey() { return `docao.pass.news.${SEASON_NEWS.id}`; }
+function newsSeen() { try { return localStorage.getItem(newsKey()) === '1'; } catch (e) { return true; } }
+function markNewsSeen() { try { localStorage.setItem(newsKey(), '1'); } catch (e) { /* sem storage */ } }
+function otherModalOpen() {
+  return ['promoModal', 'acctMailModal', 'acctModal', 'closetModal', 'passModal'].some((id) => {
+    const el = $(id); return el && !el.classList.contains('hidden');
+  });
+}
+function closePassNews() { const m = $('passNewsModal'); if (m) m.classList.add('hidden'); }
+function initPassNews() {
+  const modal = $('passNewsModal'); if (!modal) return;
+  $('passNewsKicker').textContent = SEASON_NEWS.kicker;
+  $('passNewsTitle').textContent = SEASON_NEWS.title;
+  $('passNewsBody').textContent = SEASON_NEWS.body;
+  $('passNewsOk').textContent = SEASON_NEWS.ok;
+  $('passNewsSkip').textContent = SEASON_NEWS.skip;
+  $('passNewsOk').onclick = () => { closePassNews(); openPass(); };
+  $('passNewsSkip').onclick = closePassNews;
+  modal.addEventListener('click', (e) => { if (e.target === modal) closePassNews(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closePassNews(); });
+  showPassNewsOnce();
+}
+function showPassNewsOnce() {
+  if (newsSeen() || !seasonActive()) return;
+  const tryOpen = () => {
+    if (newsSeen() || !seasonActive()) return;
+    if (otherModalOpen()) { setTimeout(tryOpen, 700); return; }
+    markNewsSeen();
+    const m = $('passNewsModal'); if (!m) return;
+    m.classList.remove('hidden');
+    const ok = $('passNewsOk'); if (ok) ok.focus();
+  };
+  setTimeout(tryOpen, 500);
 }

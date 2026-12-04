@@ -64,3 +64,8 @@
 .closet-card .price.pass{color:#a8121a;font-size:12px}
 .pass-card.final.locked{filter:none}
 .pass-card.final .pass-name{color:#a8121a;font-size:13px}
+
+#passNewsModal{z-index:41;background:rgba(80,16,12,.55)}
+.pass-news-panel{width:min(440px,92vw);text-align:center;background:radial-gradient(ellipse at 50% 0,#ffe08a66,transparent 55%),#f3e3bf}
+.pass-news-panel h2{margin:0 0 10px;color:#a8121a}
+#passNewsBody{margin:0 0 4px;font:700 16px/1.4 var(--font);color:var(--ink,#203e35);text-align:center}

@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="truco.css">
 <link rel="stylesheet" href="uno.css">
 <link rel="stylesheet" href="arsenal.css?v=knife-models">
-<link rel="stylesheet" href="battlepass.css?v=ano-do-porco">
+<link rel="stylesheet" href="battlepass.css?v=ano-do-porco-5jan">
 <link rel="stylesheet" href="mobile.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -547,11 +547,21 @@
   </div>
 </div>
 
+<div id="passNewsModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="passNewsTitle">
+  <div class="ticket-panel promo-panel pass-news-panel">
+    <p class="promo-kicker" id="passNewsKicker">Temporada 1: Ano do Porco</p>
+    <h2 id="passNewsTitle">PRIMEIRO PASSE DA HISTÓRIA 🏮🐷</h2>
+    <p id="passNewsBody"></p>
+    <button type="button" id="passNewsOk" class="ticket-btn">VER O PASSE</button>
+    <button type="button" id="passNewsSkip" class="ticket-btn ghost">DEIXA PRA LÁ</button>
+  </div>
+</div>
+
 <div id="passModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="passTitle">
   <div class="ticket-panel pass-panel">
     <div class="pass-title-row"><h2 id="passTitle">Passe de Batalha 🏮</h2><span id="passSeason" class="pass-season">Temporada 1: Ano do Porco</span></div>
     <div id="passGuest" class="hidden">
-      <p class="acct-note">O Passe de Batalha é de graça para quem tem <b>conta</b>: jogue online, ganhe XP e libere 30 níveis de prêmios com skins novas do Docão, skins de arma e um gesto especial no nível 30.</p>
+      <p class="acct-note">O Passe de Batalha é de graça para quem tem <b>conta</b>: jogue online, ganhe XP e libere 30 níveis de prêmios com skins novas do Docão, skins de arma e um gesto especial no nível 30. A temporada vai até <b>05/01/2027</b>.</p>
       <button type="button" id="passLogin" class="ticket-btn">ENTRAR / CRIAR CONTA</button>
     </div>
     <div id="passMain" class="hidden">
@@ -928,7 +938,7 @@
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=battle-pass"></script>
+<script type="module" src="main.js?v=battle-pass-5jan"></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>

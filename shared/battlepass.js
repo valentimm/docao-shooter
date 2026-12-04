@@ -14,8 +14,21 @@ export const SEASON = {
   emoji: '🏮',
   // fuso de Brasília. XP só conta dentro da janela; o resgate do que já foi liberado continua valendo depois.
   startsAt: '2026-12-04T00:00:00.000-03:00',
-  endsAt: '2027-02-28T23:59:59.999-03:00',
+  endsAt: '2027-01-05T23:59:59.999-03:00',
 };
+// Texto curto pra UI (fuso de Brasília). A regra de verdade é SEASON.endsAt.
+export const SEASON_ENDS_LABEL = '05/01/2027';
+
+// Popup da primeira vez que o menu abre nesta temporada (uma vez por navegador).
+export const SEASON_NEWS = {
+  id: 's1-launch',
+  kicker: 'Temporada 1: Ano do Porco',
+  title: 'PRIMEIRO PASSE DA HISTÓRIA 🏮🐷',
+  body: 'O Docão virou o porco do Ano do Porco. São 30 níveis de graça, skins chinesas novinhas e, no nível 30, a Reverência 谢谢 com musiquinha e tudo. A trilha vai até 05/01/2027. Quem perder essa vai ter que pedir desculpa em chinês.',
+  ok: 'VER O PASSE',
+  skip: 'DEIXA PRA LÁ',
+};
+
 export const MAX_LEVEL = 30;
 export const XP_PER_LEVEL = 1000;
 export const MAX_XP = MAX_LEVEL * XP_PER_LEVEL;
