@@ -41,11 +41,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8a4b30;color:var(--in
   color:#f6e4bd;font:700 13px/1.35 "Trebuchet MS",sans-serif;
   text-shadow:0 1px 0 #291e18;
 }
-#lobby,#promo,#fim{
+#elo-linha{margin:0 0 12px;font:700 14px/1.4 "Trebuchet MS",sans-serif;color:#5c4a34}
+#elo-linha[hidden]{display:none}
+#lobby,#promo,#fim,#busca{
   position:fixed;inset:0;display:grid;place-items:center;
   background:#1a120ccc;padding:24px;overflow:auto;
 }
-#promo[hidden],#fim[hidden],#lobby[hidden]{display:none}
+#promo[hidden],#fim[hidden],#lobby[hidden],#busca[hidden]{display:none}
 #comanda,.sheet{
   width:min(640px,100%);
   background:var(--paper);color:var(--ink);

@@ -1,7 +1,7 @@
 // Elo do Competitivo, sem navegador: node test-elo.mjs
 import {
   ELO_START, ELO_TIERS, ELO_MODES, eloTier, eloTierNext, isMaxEloTier, eloK, expectedScore,
-  perfMul, computeCompEloDeltas, computeDmEloDeltas, eloEligible, eloSummary,
+  perfMul,   computeCompEloDeltas, computeDmEloDeltas, computePairEloDeltas, eloEligible, eloSummary,
 } from './shared/elo.js';
 
 const fails = [];
@@ -12,7 +12,7 @@ ok(eloTier(1000).id === 'coxinha' && eloTier(1199).id === 'coxinha', '1000–119
 ok(eloTier(2200).id === 'docao' && isMaxEloTier(2500), '2200+ é Docão Supremo');
 ok(eloTierNext(1000)?.id === 'pastel' && !eloTierNext(2200), 'próxima insígnia e fim da lista');
 ok(ELO_TIERS.length === 8 && ELO_TIERS[0].min === 0 && ELO_TIERS.at(-1).min === 2200, '8 insígnias até Docão Supremo');
-ok(ELO_MODES.map((m) => m.id).join(',') === 'dm,arms,gf,x1,comp' && ELO_MODES.find((m) => m.id === 'comp').always && !ELO_MODES.find((m) => m.id === 'dm').always, '5 modalidades; só o competitivo é sempre');
+ok(ELO_MODES.map((m) => m.id).join(',') === 'dm,arms,gf,x1,comp,xadrez' && ELO_MODES.find((m) => m.id === 'comp').always && ELO_MODES.find((m) => m.id === 'xadrez').always && !ELO_MODES.find((m) => m.id === 'dm').always, '6 modalidades; competitivo e xadrez sempre valem');
 
 ok(eloK(1000, 0) === 32 && eloK(1000, 19) === 32 && eloK(1000, 20) === 24 && eloK(1800, 20) === 16, 'K novo/médio/alto');
 ok(Math.abs(expectedScore(1000, 1000) - 0.5) < 1e-9, 'favorito empatado = 50%');
@@ -84,6 +84,21 @@ ok(dmOf(nuke, 1).won && dmOf(nuke, 1).delta > 0 && !dmOf(nuke, 2).won, 'fim da c
 ok(computeDmEloDeltas([dmP(1, 20, 0)]).length === 0, 'sozinho não tem Elo');
 const floor = computeDmEloDeltas([dmP(1, 20, 0, 1000, 5), dmP(2, 0, 9, 0, 40)]);
 ok(dmOf(floor, 2).after === 0 && dmOf(floor, 2).delta === 0, 'Elo do mata-mata não passa de zero');
+
+ok(eloEligible({ fillBots: false, hasBots: false, humans: [1, 2], mode: 'xadrez' }), 'xadrez conta sem a opção extra');
+const pair = (rating, games) => ({ id: rating, rating, games });
+const evenChess = computePairEloDeltas(pair(1000, 5), { id: 2, rating: 1000, games: 5 }, 'w');
+ok(evenChess.find((d) => d.id === 1000).delta === 16 && evenChess.find((d) => d.id === 2).delta === -16, 'xadrez empatado no elo: vitória +16 e derrota -16');
+const drawEven = computePairEloDeltas(pair(1000, 5), { id: 2, rating: 1000, games: 5 }, 'draw');
+ok(drawEven.every((d) => d.delta === 0 && !d.won), 'empate com o mesmo elo não mexe');
+const upsetChess = computePairEloDeltas({ id: 1, rating: 1000, games: 30 }, { id: 2, rating: 1400, games: 30 }, 'w');
+const chalkChess = computePairEloDeltas({ id: 1, rating: 1400, games: 30 }, { id: 2, rating: 1000, games: 30 }, 'w');
+ok(upsetChess.find((d) => d.id === 1).delta > chalkChess.find((d) => d.id === 1).delta, 'ganhar de elo mais alto rende mais');
+const drawUp = computePairEloDeltas({ id: 1, rating: 1400, games: 30 }, { id: 2, rating: 1000, games: 30 }, 'draw');
+ok(drawUp.find((d) => d.id === 1).delta < 0 && drawUp.find((d) => d.id === 2).delta > 0, 'empate contra elo mais baixo faz o favorito descer');
+const floorChess = computePairEloDeltas({ id: 1, rating: 1000, games: 30 }, { id: 2, rating: 0, games: 40 }, 'w');
+ok(floorChess.find((d) => d.id === 2).after === 0 && floorChess.find((d) => d.id === 2).delta === 0, 'elo do xadrez não passa de zero');
+ok(computePairEloDeltas(pair(1000, 5), pair(1000, 5), 'x').length === 0, 'resultado estranho não mexe');
 
 const s = eloSummary(1650, 12);
 ok(s.tier.id === 'churrasqueiro' && s.toNext === 1800 - 1650 && s.next.id === 'capataz', 'resumo com progresso');
