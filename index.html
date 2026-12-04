@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="truco.css">
 <link rel="stylesheet" href="uno.css">
 <link rel="stylesheet" href="arsenal.css?v=knife-models">
+<link rel="stylesheet" href="battlepass.css?v=ano-do-porco-5jan">
 <link rel="stylesheet" href="mobile.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -236,7 +237,7 @@
     <label class="name-ticket"><span class="field-caption">Seu nome</span><input id="nameInput" class="nameField" maxlength="16" value="Docão" autocomplete="nickname" spellcheck="false"></label>
     <div id="acctStrip" class="acct-strip" role="group" aria-label="Conta e ranking">
       <span id="acctTxt" class="acct-txt">Convidado · crie uma conta para ter apelido só seu, skin guardada e ranking</span>
-      <span class="acct-btns"><button type="button" id="acctBtn">ENTRAR</button><button type="button" id="closetBtn">🧺 BRECHÓ</button><button type="button" id="rankBtn">RANKING</button><button type="button" id="eloStripBtn">ELO</button></span>
+      <span class="acct-btns"><button type="button" id="acctBtn">ENTRAR</button><button type="button" id="closetBtn">🧺 BRECHÓ</button><button type="button" id="passBtn" class="pass-btn">🏮 PASSE</button><button type="button" id="rankBtn">RANKING</button><button type="button" id="eloStripBtn">ELO</button></span>
     </div>
     <div id="dailyPanel" class="daily-panel" aria-label="Desafios do dia"></div>
     <div class="mappick">
@@ -543,6 +544,40 @@
       <div id="acctMailPopupErr" class="acct-err" role="alert"></div>
       <button type="submit" id="acctMailPopupSave" class="ticket-btn">SALVAR E-MAIL</button>
     </form>
+  </div>
+</div>
+
+<div id="passNewsModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="passNewsTitle">
+  <div class="ticket-panel promo-panel pass-news-panel">
+    <p class="promo-kicker" id="passNewsKicker">Temporada 1: Ano do Porco</p>
+    <h2 id="passNewsTitle">PRIMEIRO PASSE DA HISTÓRIA 🏮🐷</h2>
+    <p id="passNewsBody"></p>
+    <button type="button" id="passNewsOk" class="ticket-btn">VER O PASSE</button>
+    <button type="button" id="passNewsSkip" class="ticket-btn ghost">DEIXA PRA LÁ</button>
+  </div>
+</div>
+
+<div id="passModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="passTitle">
+  <div class="ticket-panel pass-panel">
+    <div class="pass-title-row"><h2 id="passTitle">Passe de Batalha 🏮</h2><span id="passSeason" class="pass-season">Temporada 1: Ano do Porco</span></div>
+    <div id="passGuest" class="hidden">
+      <p class="acct-note">O Passe de Batalha é de graça para quem tem <b>conta</b>: jogue online, ganhe XP e libere 30 níveis de prêmios com skins novas do Docão, skins de arma e um gesto especial no nível 30. A temporada vai até <b>05/01/2027</b>.</p>
+      <button type="button" id="passLogin" class="ticket-btn">ENTRAR / CRIAR CONTA</button>
+    </div>
+    <div id="passMain" class="hidden">
+      <p id="passOff" class="acct-note hidden">O Passe de Batalha ainda está sendo ligado no servidor. Volte daqui a pouco!</p>
+      <div id="passBody">
+        <div id="passHead" class="pass-head"></div>
+        <div class="pass-mid">
+          <div class="pass-preview"><canvas id="passCanvas" width="260" height="300" aria-label="Prévia do prêmio"></canvas><div id="passBig" class="pass-big hidden"></div></div>
+          <div id="passDetail" class="pass-detail"></div>
+        </div>
+        <div class="pass-track-wrap"><div id="passTrack" class="pass-track" aria-label="Trilha de prêmios"></div></div>
+        <div class="pass-foot"><button type="button" id="passClaimAll" class="ticket-btn">RESGATAR TUDO</button><div id="passHow" class="pass-how"></div></div>
+        <div id="passMsg" class="acct-err" role="status"></div>
+      </div>
+    </div>
+    <button type="button" id="passClose" class="ticket-btn ghost">VOLTAR</button>
   </div>
 </div>
 
@@ -903,7 +938,7 @@
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=login-persist"></script>
+<script type="module" src="main.js?v=battle-pass-5jan"></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>

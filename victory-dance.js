@@ -120,6 +120,17 @@ export function poseVictory(model, id, t) {
     model.head.rotation.set(0.12 * bounce - 0.04, 0.18 * out * kick, -0.1 * sh);
     hop = 0.04 + 0.1 * bounce; sway = -0.14 * out * kick; spin = 0.3 * out * kick; lean = 0.16;
     slide = 0.05 * Math.sin(t * 2.2 * Math.PI / 2);
+  } else if (id === 'reverencia') {
+    // Reverência 谢谢: punho na palma na frente do peito, corpo dobra pra frente, segura e volta. Pés ficam no lugar.
+    const hands = smooth(clamp01(t / 0.35)) * (1 - smooth(clamp01((t - 2.85) / 0.3)));
+    const bow = smooth(clamp01((t - 0.4) / 0.55)) * (1 - smooth(clamp01((t - 2.15) / 0.6)));
+    const th = 0.62 * bow;
+    model.arms[0].rotation.set(0.05 - 1.25 * hands, 0, -0.22 + 0.72 * hands);
+    model.arms[1].rotation.set(0.05 - 1.25 * hands, 0, 0.22 - 0.72 * hands);
+    model.legs[0].rotation.set(-th, 0, 0); model.legs[1].rotation.set(-th, 0, 0);
+    model.head.rotation.set(0.28 * bow, 0, 0);
+    lean = th;
+    slide = 0.4 * Math.sin(th); hop = 0.4 * (1 - Math.cos(th));
   } else if (id === 'macarena') {
     // Macarena: braço, braço, palma pra cima, ombro, ombro, cabeça, cabeça, quadril, quadril, rebolado e meia-volta
     const P = MACARENA, T = 3.2, u = ((t % T) + T) % T;
@@ -166,6 +177,7 @@ export function poseVictory(model, id, t) {
 }
 
 const smooth = (k) => k * k * (3 - 2 * k);
+const clamp01 = (k) => Math.max(0, Math.min(1, k));
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 // Macarena: [braço direito (arms[0]), braço esquerdo (arms[1])] em rotação x/y/z do ombro. Direito abre com z negativo.
 const REST_R = [0.05, 0, -0.22], REST_L = [0.05, 0, 0.22];

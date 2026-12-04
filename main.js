@@ -107,6 +107,8 @@ import { createDeathSkinFx } from './death-skin-fx.js';
 import { applyGunPaint } from './gun-paint.js';
 import { initAccountUI } from './account-ui.js?v=email-popup';
 import { initCloset, refreshWardrobeLook, setLootThumbSource } from './closet-ui.js';
+import { initPass, setPassThumbSource } from './battlepass-ui.js';
+import { XIEXIE_DANCE, createXiexieSfx, makeXiexieBubble, poseXiexieBubble } from './xiexie-emote.js';
 import { bindGrenadeVoice, playGrenadeVoice, grenadeVoiceEnabled, setGrenadeVoiceEnabled } from './grenade-voice.js';
 import { POWER_UPS, normHand, clampLoadout, botPool, powerOn, savedToLimits, limitsToSaved } from './shared/loadout.js';
 // fonte Fredoka (canvas de HUD/nomes usa a fonte só depois de carregada; o CSS já tem font-display: swap)
@@ -481,7 +483,7 @@ function initAudio() {
     const rate = c.sampleRate > 0 ? c.sampleRate : 44100;
     noiseBuf = c.createBuffer(1, rate, rate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    saberSfx.bind(actx, master); bindGrenadeVoice(actx, master); sniperSfx.bind(actx, master); invasionSfx.bind(actx, master);
+    saberSfx.bind(actx, master); xiexieSfx.bind(actx, master); bindGrenadeVoice(actx, master); sniperSfx.bind(actx, master); invasionSfx.bind(actx, master);
     if (!c.__sleighHook) {
       c.__sleighHook = true;
       c.addEventListener('statechange', () => { try { flushSleigh(); } catch (e) { /* espera o próximo quadro */ } });
@@ -847,6 +849,16 @@ function playSniperBolt(w, v, dist, pan) {
 }
 const nadeEarVol = (p, range = 50) => (player ? clamp(1 - p.distanceTo(player.pos) / range, 0, 1) : 1); // vozes do copo: caem com a distância e somem além de `range` m (banana 50, granada 60)
 const saberSfx = createSaberSfx();
+// Reverência 谢谢 (gesto do nível 30 do Passe): musiquinha + balão em cima da cabeça, pra quem faz e pra quem está vendo.
+const xiexieSfx = createXiexieSfx();
+const xiexieBubbles = new Set();
+function xiexieShow(e, t, base) { // e = entidade (ou o próprio jogador), t = segundos do gesto
+  if (!e.xiexieBubble) { e.xiexieBubble = makeXiexieBubble(); scene.add(e.xiexieBubble); }
+  poseXiexieBubble(e.xiexieBubble, t, base, DANCE_TIME); e.xiexieBubble.userData.seenAt = gameTime; xiexieBubbles.add(e.xiexieBubble);
+}
+function xiexieSweep() { // balão de quem parou, saiu da sala ou morreu some sozinho
+  for (const b of xiexieBubbles) if (gameTime - (b.userData.seenAt || 0) > 0.15 || state === 'menu') { b.visible = false; xiexieBubbles.delete(b); }
+}
 
 // ---------------- Entidades ----------------
 let gameTime = 0, state = 'menu', hadLock = false, softPauseOn = false, entities = [], player = null, sens = 1.4, sensAds = 1, revengeName = null;
@@ -1436,6 +1448,7 @@ function startEmote() {
   arcLine.visible = arcMark.visible = false; clickLatch = 0; rightLatch = 0;
   ads = 0; if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); }
   emote.on = true; emote.until = gameTime + DANCE_TIME; emote.clock = 0; emote.model = model;
+  if (myDance() === XIEXIE_DANCE) { initAudio(); xiexieSfx.play(1); }
   player.eggDanceUntil = gameTime + DANCE_TIME;
   if (online && isHistoria(mode)) netEv(['qe', 'd']);
 }
@@ -1451,6 +1464,7 @@ function stepEmote(dt) {
   const m = emote.model;
   m.danceBase = { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw + Math.PI };
   poseVictory(m, myDance(), emote.clock);
+  if (myDance() === XIEXIE_DANCE) xiexieShow(player, emote.clock, m.danceBase);
   camTgt.set(m.group.position.x, player.pos.y + 1.05, m.group.position.z);
   let bestD = 0, bx = camTgt.x, by = camTgt.y, bz = camTgt.z + 3;
   for (let i = 0; i < 6; i++) {
@@ -6387,6 +6401,7 @@ function animateBot(b, dt) { // visual: andar, flutuar, piscar ao levar dano, bo
       const lift = b.float ? 0.14 + Math.sin(gameTime * 2.6 + (b.floatPh || 0)) * 0.07 : 0;
       m.danceBase = { x: b.pos.x, y: b.pos.y + lift, z: b.pos.z, yaw: b.yaw };
       poseVictory(m, b.emote, b.emoteT);
+      if (b.emote === XIEXIE_DANCE) xiexieShow(b, b.emoteT, m.danceBase);
       const flashing = gameTime < b.flashUntil;
       for (const mat of m.flashMats) mat.emissive.copy(flashing ? FLASH : mat.userData.baseEmissive);
       b.bubble.visible = gameTime < b.invulnUntil;
@@ -8305,6 +8320,7 @@ function loop() {
     markDiggers();
     if (state === 'playing') { updatePlayer(dt); if (TOUCH_MODE) stepTouchAssist(dt); } else if (player.alive) { stepCrouch(player, 0, dt, PHYS); player.vel.x = player.vel.z = 0; moveEntity(player, dt); }
     if (emote.on && state === 'playing') stepEmote(dt);
+    xiexieSweep();
     if (online) netTick(dt);
     for (const e of entities) if (!e.isPlayer) updateBot(e, dt);
     updateFootsteps(dt);
@@ -9400,8 +9416,8 @@ function applyAccount(a) {
   if (a) { if (!a.dev) saveName(a.nick); if (a.skin && skinOk(a.skin) && a.skin !== selectedSkin) setPreview(a.skin); else if (!a.skin) saveAcctSkin(selectedSkin); applyHeldKnife(a.knife); applyHeldSniper(a.sniper); applyHeldGuns(a.guns); }
   else { if (selectedSkin.startsWith('x1.')) setPreview(DEFAULT_SKIN); /* visual personalizado é só de conta */ applyHeldKnife(''); let n = ''; try { n = localStorage.getItem('docao.name') || ''; } catch (e) { /* sem storage */ } for (const id of NAME_FIELDS) $(id).value = cleanName(n || 'Docão'); }
 }
-setLootThumbSource(lootItemThumb);
-onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); initAccountUI(); initCloset(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
+setLootThumbSource(lootItemThumb); setPassThumbSource(lootItemThumb);
+onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); initAccountUI(); initCloset(); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
 const roomLink = (code) => { const u = new URL(location.href); u.search = ''; const sv = new URLSearchParams(location.search).get('server'); if (sv) u.searchParams.set('server', sv); u.searchParams.set('sala', code); return u.toString(); };
 function socialTeam() { if (!online) return false; const cfg = (online.lobby && online.lobby.cfg) || online.cfg; return !!(cfg && (cfg.mode === 'dom' || isArmsRace(cfg.mode) || cfg.mode === 'bomb' || isComp(cfg.mode))); }
 // Competitivo: microfone e áudio só do time (sem "Todos" na sala).
@@ -9841,6 +9857,7 @@ function netEvent(ev) {
     const e = entOf(ev[1]); if (!e || e === player || !e.model) return;
     if (e.emote) { resetVictoryPose(e.model); setWeapon(e, e.weapon); }
     e.emote = danceId(ev[2]); e.emoteT = 0;
+    if (e.emote === XIEXIE_DANCE && e.pos) xiexieSfx.play(distVol(e.pos)); // quem está perto ouve mais alto
   } else if (k === 'k') {
     // ev[7] (servidor novo): 1 = faca, 2 = faca pelas costas. ev[3] vem como pistola pra clientes antigos.
     // ev[8] (servidor novo): killstreak 'p' míssil, 'h' Gavião, 'x' nuke. Gavião e nuke não contam pra sequência (Gavião vale 25 pts).

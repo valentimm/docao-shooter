@@ -6,9 +6,9 @@ import { DANCE_IDS, FREE_DANCES, PAID_DANCES, danceId } from './shared/emote.js'
 import { normDance, isPaidDance, ALL_DANCES } from './victory-dance.js';
 const fails = []; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails.push(m); };
 ok(new Set(ITEMS.map((i) => i.id)).size === ITEMS.length, 'ids únicos');
-ok(ITEMS.filter((i) => !i.free && !i.loot).every((i) => i.price > 0 && Number.isInteger(i.price)), 'item pago tem preço inteiro (os de graça e os do caixote ficam de fora)');
+ok(ITEMS.filter((i) => !i.free && !i.loot && !i.pass).every((i) => i.price > 0 && Number.isInteger(i.price)), 'item pago tem preço inteiro (os de graça, os do caixote e os do passe ficam de fora)');
 ok(ITEMS.filter((i) => i.loot).every((i) => i.weight > 0 && Number.isInteger(i.weight) && !(i.price > 0) && !isFreeItem(i.id)), 'skin de caixote tem peso inteiro, sem preço, e não conta como grátis');
-ok(SLOTS[0][0] === 'c' && ITEMS.filter((i) => i.slot === 'c').length === 24, '24 fantasias completas no slot c');
+ok(SLOTS[0][0] === 'c' && ITEMS.filter((i) => i.slot === 'c').length === 30, '30 fantasias completas no slot c (24 da loja/caixote + 6 do Passe)');
 const paid = { h1: 60, c1: 900, c8: 1500, d8: 400, b3: 100 };
 ok(Object.entries(paid).every(([id, p]) => itemPrice(id) === p), 'preço dos itens que já existiam não mudou');
 ok(isFreeItem('c9') && itemPrice('c9') === 0 && itemById('c9').name === 'Faixa Presidencial' && itemById('c9').free === true && !isFreeItem('c1') && !isFreeItem('c10') && !isFreeItem('h1'), 'Faixa Presidencial (c9) é grátis; Barriguinha e as outras continuam pagas');
@@ -66,11 +66,11 @@ ok(SHOP_TEAMS.some(([id, name]) => id === 'tech' && name === 'Time Tech'), 'a lo
 const tech = teamItems('tech');
 ok(tech.map((i) => i.id).join() === 'c15,c16,c12,c11,c14,c13,c17' && tech.map((i) => i.aka || i.name).join() === 'Matheus,Felipe,Hiro,Paulo,Ony,Yuri,JanorDoc' && ITEMS.filter((i) => i.team && i.team !== 'tech').length === 0, 'Time Tech lista Matheus, Felipe, Hiro, Paulo, Ony, Yuri e JanorDoc');
 ok(itemById('c11').name === 'Docão Bigzão' && itemById('c11').aka === 'Paulo' && /Paulo/.test(itemById('c11').line) && itemById('c12').aka === 'Hiro' && itemById('c13').aka === 'Yuri' && itemById('c14').aka === 'Ony', 'Bigzão continua c11 e ganha o apelido Paulo; Hiro, Yuri e Ony também');
-ok(ITEMS.filter((i) => i.slot === 'h').length === 17, '17 itens de cabeça (7 antigos + 10 novos)');
-ok(danceItems().length === 8 && danceItems().every((i) => PAID_DANCES.includes(i.dance)), '8 danças pagas ligadas a ids de shared/emote.js');
-ok(FREE_DANCES.join() === 'moonwalk,mewing,sixseven' && DANCE_IDS.length === 11, 'as 3 danças grátis continuam as mesmas');
+ok(ITEMS.filter((i) => i.slot === 'h').length === 18, '18 itens de cabeça (7 antigos + 10 novos + chapéu do Passe)');
+ok(danceItems().length === 9 && danceItems().every((i) => PAID_DANCES.includes(i.dance)), '9 danças pagas (8 da loja + Reverência do Passe) ligadas a ids de shared/emote.js');
+ok(FREE_DANCES.join() === 'moonwalk,mewing,sixseven' && DANCE_IDS.length === 12, 'as 3 danças grátis continuam as mesmas');
 ok(PAID_DANCES.every((d) => itemForDance(d) && isPaidDance(d) && normDance(d) === d && danceId(d) === d), 'dança paga é reconhecida no cliente e no servidor');
-ok(!isPaidDance('moonwalk') && normDance('xyz') === 'moonwalk' && ALL_DANCES.length === 11, 'grátis não é paga; id estranho cai no Moonwalk');
+ok(!isPaidDance('moonwalk') && normDance('xyz') === 'moonwalk' && ALL_DANCES.length === 12, 'grátis não é paga; id estranho cai no Moonwalk');
 ok(encodeLook({ shirt: 1, pants: 2, items: { c: 'c1', h: 'h1' } }) === 'x1.1.2.c1.h1', 'fantasia no visual guarda as outras partes');
 ok(parseLook('x1.1.2.c1.h1') && parseLook('x1.1.2.c1.h1').items.c === 'c1' && parseLook('x1.1.2.c1.h1').items.h === 'h1', 'servidor aceita fantasia junto com outra parte');
 const belly = lookToSkin('x1.0.c.c10.g1');

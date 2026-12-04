@@ -1,0 +1,71 @@
+/* Passe de Batalha 🏮 · Temporada 1: Ano do Porco. Mesmo "ticket" de papel do menu, com vermelho e ouro de Ano Novo Chinês. */
+#menu .acct-strip button.pass-btn{background:linear-gradient(180deg,#e0342a,#a8121a);border-color:#6e0a10;color:#ffe08a;position:relative;transform:rotate(-1.5deg)}
+.pass-dot{display:inline-block;min-width:16px;margin-left:4px;padding:0 4px;border-radius:9px;background:#ffe08a;color:#a8121a;font:900 10px/16px var(--font);font-style:normal;text-align:center}
+.ticket-panel.pass-panel{width:min(1040px,96vw);padding:16px 20px 14px;background:radial-gradient(ellipse at 90% 0,#ffe08a55,transparent 55%),repeating-linear-gradient(21deg,transparent 0 47px,#9b6d3010 48px 49px),#f3e3bf}
+.pass-title-row{display:flex;align-items:baseline;justify-content:center;gap:14px;border-bottom:3px double #9f8b66;margin-bottom:10px;flex-wrap:wrap}
+.pass-title-row h2{border:0!important;margin:0 0 4px!important;padding:0!important}
+.pass-season{font:900 15px var(--font);color:#f6e7c6;background:#a8121a;padding:3px 10px;border-radius:3px;transform:rotate(-1.5deg);box-shadow:2px 2px #6e0a10;letter-spacing:.5px}
+.pass-head{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.pass-level{flex:none;width:78px;height:78px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#ffe9a0,#e0a91c 70%,#a8761a);border:4px solid #a8121a;box-shadow:0 3px 0 #6e0a10;color:#6e0a10}
+.pass-level b{font:900 30px/1 var(--font)}
+.pass-level small{font:900 9px/1.1 var(--font);letter-spacing:1px}
+.pass-xp{flex:1;min-width:0}
+.pass-xp-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:800 14px var(--font)}
+.pass-xp-top span{color:#a8121a;font-weight:900}
+.pass-bar{height:16px;margin:6px 0 4px;border:3px solid var(--ink);border-radius:9px;background:#d8c49a;overflow:hidden}
+.pass-bar i{display:block;height:100%;background:repeating-linear-gradient(-45deg,#e0342a 0 10px,#c8102e 10px 20px);box-shadow:inset 0 -3px #ffe08a88;transition:width .4s}
+.pass-xp small{font:700 12px var(--font)}
+.pass-mid{display:flex;gap:16px;align-items:stretch;margin-bottom:10px}
+.pass-preview{flex:none;width:230px;height:265px;border:3px solid var(--ink);border-radius:6px;background:radial-gradient(circle at 50% 40%,#fff4cf,#f2c14e55 60%,#c8102e33);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pass-preview canvas{width:230px;height:265px}
+.pass-big span{font-size:110px}
+.pass-big img{width:210px;height:auto;image-rendering:auto}
+.pass-detail{flex:1;min-width:0}
+.pass-detail h3{margin:2px 0 6px;font:900 24px/1.1 var(--font);color:var(--red)}
+.pass-detail p{margin:4px 0 8px;font:600 14px/1.35 var(--font)}
+.pass-kicker{font:900 11px var(--font);letter-spacing:1.5px;color:#7a5a2a}
+.pass-status{display:inline-block;padding:3px 9px;border-radius:3px;background:#d8c49a;font-weight:900!important}
+.pass-status.open{background:#ffe08a;color:#a8121a}
+.pass-status.got{background:#2a6f4a;color:#f6e7c6}
+.pass-detail .ticket-btn{display:inline-block;width:auto;margin:4px 8px 0 0;padding:8px 14px;font-size:13px}
+.pass-track-wrap{border:3px solid var(--ink);border-radius:6px;background:#203e35;padding:8px 0}
+.pass-track{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:4px 10px 10px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#f2c14e #203e35}
+.pass-card{flex:none;width:112px;scroll-snap-align:center;position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 6px 8px;border-radius:5px;background:#efdfbb;border:3px solid #9f8b66;cursor:pointer;color:var(--ink);text-align:center;transition:transform .12s}
+.pass-card:hover{transform:translateY(-3px)}
+.pass-card.sel{border-color:#ffe08a;box-shadow:0 0 0 3px #a8121a}
+.pass-card.locked{filter:saturate(.45) brightness(.86)}
+.pass-card.locked .pass-thumb{opacity:.75}
+.pass-card.next{border-style:dashed;border-color:#ffe08a}
+.pass-card.open{background:#fff2c6;border-color:#e0a91c}
+.pass-card.got{background:#dfe9d2;border-color:#2a6f4a}
+.pass-card.final{width:150px;background:radial-gradient(circle at 50% 30%,#fff4cf,#f2c14e 70%);border-color:#a8121a}
+.pass-num{position:absolute;top:-2px;left:-2px;min-width:24px;padding:2px 4px;border-radius:4px 0 6px 0;background:#a8121a;color:#ffe08a;font:900 13px/1 var(--font)}
+.pass-thumb{width:100%;height:96px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pass-thumb img{max-width:100%;max-height:100%}
+.pass-thumb img.gun{width:100%;height:auto}
+.pass-emoji{font-size:48px}
+.pass-name{font:900 12px/1.15 var(--font);min-height:28px;display:flex;align-items:center}
+.pass-kind{font:800 9px var(--font);letter-spacing:1px;text-transform:uppercase;color:#7a5a2a;margin:2px 0 4px}
+.pass-card button{margin:0;padding:4px 8px;font:900 11px var(--font);letter-spacing:.5px;color:#ffe08a;background:#a8121a;border:2px solid #6e0a10;border-radius:3px;box-shadow:1px 2px #291e1888;cursor:pointer;animation:passPulse 1.4s ease-in-out infinite}
+.pass-done{font:900 10px var(--font);color:#2a6f4a}
+.pass-lock{font-size:15px}
+@keyframes passPulse{50%{transform:scale(1.07)}}
+.pass-foot{display:flex;gap:14px;align-items:flex-start;margin-top:10px}
+.pass-foot .ticket-btn{flex:none;width:auto;margin:0;padding:10px 16px}
+.pass-how{flex:1;font:600 12px/1.35 var(--font)}
+.pass-how ul{margin:3px 0 0;padding-left:18px}
+@media (max-width:720px){
+  .pass-mid{flex-direction:column;align-items:center}
+  .pass-preview{width:200px;height:230px}.pass-preview canvas{width:200px;height:230px}
+  .pass-foot{flex-direction:column}
+  .pass-card{width:96px}.pass-card.final{width:124px}
+}
+.closet-card.pass{border-color:#a8121a;background:linear-gradient(180deg,#fff2c6,#f6e3b8)}
+.closet-card .price.pass{color:#a8121a;font-size:12px}
+.pass-card.final.locked{filter:none}
+.pass-card.final .pass-name{color:#a8121a;font-size:13px}
+
+#passNewsModal{z-index:41;background:rgba(80,16,12,.55)}
+.pass-news-panel{width:min(440px,92vw);text-align:center;background:radial-gradient(ellipse at 50% 0,#ffe08a66,transparent 55%),#f3e3bf}
+.pass-news-panel h2{margin:0 0 10px;color:#a8121a}
+#passNewsBody{margin:0 0 4px;font:700 16px/1.4 var(--font);color:var(--ink,#203e35);text-align:center}

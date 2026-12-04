@@ -11,6 +11,7 @@ import { getAccount, getItems, getEarn, getChal, onAccount, refreshStats, equipL
 import { CHAL_PER_DAY, TIERS } from './shared/challenges.js';
 import { COLORS, SLOTS, ITEMS, SHOP_TEAMS, CURRENCY, COIN_ICON, SHOP_NAME, SHOP_EMOJI, SHOP_BUTTON, DEFAULT_LOOK, COSTUME_SLOT, DANCE_SLOT, KNIFE_SLOT, KNIFE_MODELS, KNIFE_COLORS, GUN_GROUPS, encodeLook, parseLook, itemById, itemForDance, isFreeItem, teamItems } from './shared/closet.js';
 import { BOX_NAME, BOX_EMOJI, BOX_PRICE, lootItems, wheelFloor } from './shared/lootbox.js';
+import { levelOfItem, SEASON } from './shared/battlepass.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -120,6 +121,10 @@ function shopCard(i, owned, coins) {
   const aka = i.aka ? `<small class="closet-aka">${esc(i.aka)}</small>` : '';
   const line = i.line ? `<small>${esc(i.line)}</small>` : '';
   const head = `<b>${i.emoji} ${esc(i.name)}</b>${aka}${line}`;
+  if (i.pass) { // prêmio do Passe de Batalha: não se compra, só aparece com o nível que libera
+    const lv = levelOfItem(i.id), has = owned.has(i.id);
+    return `<div class="closet-card pass${trial && trial.id === i.id ? ' try' : ''}" data-try="${i.id}">${head}<div class="price pass">${SEASON.emoji} PASSE · NÍVEL ${lv}</div><button type="button" data-open-pass="${lv}"${has ? ' disabled' : ''}>${has ? 'NA MOCHILA' : 'VER NO PASSE'}</button></div>`;
+  }
   if (isFreeItem(i.id)) return `<div class="closet-card free${trial && trial.id === i.id ? ' try' : ''}" data-try="${i.id}">${head}<div class="price free">GRÁTIS</div><div class="free-tag">PADRÃO</div></div>`;
   const has = owned.has(i.id), can = coins >= i.price;
   return `<div class="closet-card${trial && trial.id === i.id ? ' try' : ''}" data-try="${i.id}">${head}<div class="price">${COIN_ICON} ${i.price}</div><button type="button" data-buy="${i.id}"${has || !can ? ' disabled' : ''}>${has ? 'NA MOCHILA' : can ? 'COMPRAR' : 'FALTAM ' + (i.price - coins)}</button></div>`;
