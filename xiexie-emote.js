@@ -8,7 +8,7 @@ import { XIEXIE_TIME } from './shared/emote.js';
 
 export const XIEXIE_DANCE = 'reverencia';
 export const XIEXIE_TEXT = '谢谢';
-export const XIEXIE_FILE = './assets/audio/reverencia.mp3?v=gongo-curto';
+export const XIEXIE_FILE = './assets/audio/reverencia.mp3?v=gongo-v3';
 export { XIEXIE_TIME };
 
 const raw = (typeof fetch === 'function')
