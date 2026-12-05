@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { toon, outline, makeCup, canvasTex, drawLogo } from './docao.js';
 import { visualOffsets } from './world-offsets.js';
-import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, decorateGeo, hullOutline, groundMat, groundRepeat, buildDecor } from './map-style.js';
+import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, decorateGeo, hullOutline, groundMat, groundRepeat, buildDecor, tileTex, softenObject } from './map-style.js';
 import { mountNevasca } from './nevasca-show.js';
 import { elevatorPose, gondolaPose } from './shared/nevasca.js';
 // camadas finas no chão (piso xadrez, asfalto, meio-fio, faixa) ficam a 1–2 cm do chão: de longe a profundidade não separa e pisca.
@@ -48,6 +48,13 @@ function fitFont(x, text, maxW, size, weight = '900') {
 function stripes(c1, c2, n = 8) { const t = canvasTex(256, 32, (x, w, h) => { for (let i = 0; i < n; i++) { x.fillStyle = i % 2 ? c2 : c1; x.fillRect(i * w / n, 0, w / n + 1, h); } }); return t; }
 
 // ---------- props ----------
+// placa com tábua de verdade atrás (visual caprichado): a arte continua a mesma, só ganha espessura e contorno
+function signBoard(face, p, w, h, color) {
+  const g = new THREE.Group();
+  const board = new THREE.Mesh(roundedBoxGeo(-w / 2 - 0.12, -h / 2 - 0.12, -0.14, w / 2 + 0.12, h / 2 + 0.12, -0.01), toon(color)); board.castShadow = true; hullOutline(board, 0.025); g.add(board);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), toon('#c0c7cc')); n.position.set(sx * (w / 2 - 0.02), sy * (h / 2 - 0.02), 0.02); g.add(n); }
+  face.position.z = 0.005; g.add(face); g.position.set(p.x, p.y, p.z); g.rotation.y = p.rot || 0; return g;
+}
 function buildProp(p, ctx) {
   const { group, solid, add } = ctx;
   const y = p.y || 0;
@@ -58,6 +65,7 @@ function buildProp(p, ctx) {
         x.font = '900 120px "Arial Black", Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 12; x.strokeText('C!', 120, 100); x.fillStyle = '#fff'; x.fillText('C!', 120, 100);
         x.font = '900 52px "Arial Black", Arial'; x.fillStyle = '#7DF9FF'; x.fillText('DOCÃO', 350, 70); x.fillStyle = '#fff'; x.fillText('SHOOTER', 350, 130);
       });
+      if (mapStyleOn()) { group.add(signBoard(m, p, 8, 3, '#b8302a')); break; }
       m.position.set(p.x, p.y, p.z); m.rotation.y = p.rot || 0; group.add(m); break;
     }
     case 'clock': { // relógio da partida: o canvas é redesenhado no loop
@@ -89,6 +97,7 @@ function buildProp(p, ctx) {
         x.textAlign = 'center'; x.textBaseline = 'middle'; fitFont(x, p.text, w * 0.86, h * 0.62);
         x.lineWidth = 8; x.strokeText(p.text, w / 2, h / 2 + 4); x.fillStyle = p.fg; x.fillText(p.text, w / 2, h / 2 + 4);
       });
+      if (mapStyleOn()) { group.add(signBoard(m, p, p.w, p.h, '#6b4423')); break; }
       m.position.set(p.x, p.y, p.z); m.rotation.y = p.rot || 0; group.add(m); break;
     }
     case 'neon': { // letreiro neon: texto com brilho, não é afetado pela neblina
@@ -243,7 +252,8 @@ function buildProp(p, ctx) {
     }
     case 'street': { // asfalto + faixa tracejada
       const w = p.x1 - p.x0, d = p.z1 - p.z0;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), decal(toon('#5a5f68'), 2)); m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, 0.015, (p.z0 + p.z1) / 2); m.receiveShadow = true; group.add(m);
+      let sm0 = toon('#5a5f68'); if (mapStyleOn()) { sm0 = groundMat('#6a6f78', 'asphalt'); groundRepeat(sm0, w, d, 'asphalt'); }
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), decal(sm0, 2)); m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, 0.015, (p.z0 + p.z1) / 2); m.receiveShadow = true; group.add(m);
       const lm = decal(new THREE.MeshBasicMaterial({ color: 0xf2c94c }), 4);
       for (let x = p.x0 + 1; x < p.x1 - 1; x += 3) { const l = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.2), lm); l.rotation.x = -Math.PI / 2; l.position.set(x + 0.8, 0.02, (p.z0 + p.z1) / 2); group.add(l); }
       for (const z of [p.z0, p.z1]) { const c = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.5), decal(toon('#d9d4cc'), 3)); c.rotation.x = -Math.PI / 2; c.position.set((p.x0 + p.x1) / 2, 0.018, z); group.add(c); }
@@ -383,7 +393,7 @@ export function buildWorld(map) {
   for (const [x0, z0, x1, z1] of groundRects) {
     if (x1 - x0 < 0.2 || z1 - z0 < 0.2) continue;
     let gm = toon(pal.ground);
-    if (styled) { const gl = look && look.outside ? 'grass' : 'ground'; gm = groundMat(look && look.outside ? look.outside : pal.ground, gl); groundRepeat(gm, x1 - x0, z1 - z0, gl); }
+    if (styled) { const gl = (look && look.outsideLook) || (look && look.outside ? 'grass' : 'ground'); gm = groundMat((look && look.outside) || pal.ground, gl); groundRepeat(gm, x1 - x0, z1 - z0, gl); }
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), gm);
     ground.rotation.x = -Math.PI / 2; ground.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); ground.receiveShadow = true; group.add(ground); meshes.push(ground);
   }
@@ -464,8 +474,12 @@ export function buildWorld(map) {
   }
   if (pal.tiles && !(look && look.tiles === false)) {
     const [c1, c2, size, count] = pal.tiles, cell = size / count;
-    const tex = canvasTex(64, 64, (x) => { x.fillStyle = c1; x.fillRect(0, 0, 64, 64); x.fillStyle = c2; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32); });
+    let tex;
+    if (styled) { tex = tileTex(c1, c2).clone(); tex.userData = {}; tex.needsUpdate = true; tex.repeat.set(hx * 2 / cell / 4, hz * 2 / cell / 4); } // 4×4 ladrilhos por textura, mesmo xadrez
+    else {
+    tex = canvasTex(64, 64, (x) => { x.fillStyle = c1; x.fillRect(0, 0, 64, 64); x.fillStyle = c2; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32); });
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.NearestFilter; tex.repeat.set(hx * 2 / cell / 2, hz * 2 / cell / 2);
+    }
     const t = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hz * 2), decal(toon(0xffffff, { map: tex }), 1)); t.rotation.x = -Math.PI / 2; t.position.y = 0.01; t.receiveShadow = true; group.add(t);
   }
   // limites do mapa (visual na altura wallH; colisão bem alta)
@@ -496,7 +510,10 @@ export function buildWorld(map) {
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: o.ramp || null });
   }
   shown.forEach((o, i) => { const [x0, y0, z0, x1, y1, z1] = o.b; add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null); });
-  for (const p of map.props || []) buildProp(p, { group, solid, add });
+  for (const p of map.props || []) {
+    const n0 = group.children.length; buildProp(p, { group, solid, add });
+    if (styled) for (const o of group.children.slice(n0)) softenObject(o); // props em código: chanfro + contorno
+  }
   buildPines((map.props || []).filter((p) => p.t === 'pine'), group);
   if (look) buildDecor(map, group, look);
   if (map.weather) { const w = makeWeather(map); group.userData.weather = w; group.add(w.pts); }

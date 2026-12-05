@@ -92,7 +92,8 @@ import { W_TANK, TANK, JET, SUBIDO, applyCheatText, clearCheats, stepCheats, unp
 import { poseRemote, poseLocal, hideGta } from './gta-view.js';
 import { subidoBind, subidoPresent, subidoMotionOk } from './subido-view.js';
 import { createPostFx, postFxAllowed } from './post-fx.js';
-import { setMapDetail } from './map-style.js';
+import { setMapDetail, mapStyleOn } from './map-style.js';
+import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { ARMS_RACE, ARMS_STAGES, ARMS_LAST, isArmsRace, armsStage, armsScore, resetArmsRace, equipArmsRace, armsRaceKill } from './shared/arms-race.js';
 import { HIDE, isHide, HIDE_PROPS, PROP_NAMES, ROLE_NAMES, hiderTeam, newHideState, startHideRound, stepHide, hideFrozen, hidersAlive, nextProp, propsForMap } from './shared/hide.js';
 import { X1, isX1, rollX1Weapon, x1SpawnSide } from './shared/x1.js';
@@ -1124,9 +1125,31 @@ function refillExplore(e) {
 }
 function shockRefill(e) { if (!clientPower('stun')) { e.stunNades = 0; return; } if (!(e.stunNades > 0) && gameTime - (e.lastShockT ?? -99) > SHOCK.trainRefill) e.stunNades = 1; }
 const pickups = [];
+// visual caprichado: caixa de munição com balas e trincos, kit de vida com alça e cruz em relevo (mesmo tamanho e cores)
+function makePickupStyled(g, type) {
+  const rb = (w, h, d, r = 0.06) => new RoundedBoxGeometry(w, h, d, 2, r);
+  if (type === 'health') {
+    const b = new THREE.Mesh(rb(0.7, 0.62, 0.5, 0.09), toon(0xff7fa0)); outline(b, 0.025); g.add(b);
+    const lid = new THREE.Mesh(rb(0.72, 0.08, 0.52, 0.03), toon(0xe85d84)); lid.position.y = 0.2; g.add(lid);
+    const white = toon(0xffffff);
+    for (const s of [-1, 1]) for (const [w, h] of [[0.34, 0.11], [0.11, 0.34]]) { const c = new THREE.Mesh(rb(w, h, 0.04, 0.015), white); c.position.set(0, -0.04, s * 0.26); g.add(c); }
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 8, 16, Math.PI), toon(0x5a2a3a)); handle.position.y = 0.31; g.add(handle);
+    return;
+  }
+  const olive = toon(0x6b7a3a), steel = toon(0xb8bec4), brass = toon(0xe0a832), copper = toon(0xc0703a);
+  const b = new THREE.Mesh(rb(0.8, 0.46, 0.55, 0.07), olive); b.position.y = -0.02; outline(b, 0.025); g.add(b);
+  const st = new THREE.Mesh(rb(0.82, 0.11, 0.57, 0.03), toon(0xf2c94c)); st.position.y = -0.02; g.add(st);
+  const lid = new THREE.Mesh(rb(0.84, 0.07, 0.59, 0.025), toon(0x56632d)); lid.position.y = 0.2; g.add(lid);
+  for (const sx of [-0.25, 0.25]) { const l = new THREE.Mesh(rb(0.08, 0.12, 0.03, 0.01), steel); l.position.set(sx, 0.13, 0.29); g.add(l); }
+  for (let i = 0; i < 3; i++) {
+    const cas = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.16, 10), brass); cas.position.set(-0.12 + i * 0.12, 0.31, 0); g.add(cas);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.09, 10), copper); tip.position.set(-0.12 + i * 0.12, 0.435, 0); g.add(tip);
+  }
+}
 function makePickup(type, x, z, yHint = 0) {
   const g = new THREE.Group();
-  if (type === 'health') {
+  if (mapStyleOn() && type !== 'grenade') makePickupStyled(g, type);
+  else if (type === 'health') {
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), toon(0xff7fa0)); outline(b, 0.025); g.add(b);
     for (const [w, h] of [[0.5, 0.15], [0.15, 0.5]]) for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), basic(0xffffff)); c.position.z = s * 0.36; g.add(c); const c2 = c.clone(); c2.rotation.y = Math.PI / 2; c2.position.set(s * 0.36, 0, 0); g.add(c2); }
   } else if (type === 'grenade') {
@@ -1134,8 +1157,10 @@ function makePickup(type, x, z, yHint = 0) {
     const glow = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.45, 32), new THREE.MeshBasicMaterial({ color: COLORS.cyan, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = -0.62; g.add(glow);
   } else {
+    if (!mapStyleOn()) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.55), toon(0x6b7a3a)); outline(b, 0.025); g.add(b);
     const st = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, 0.57), toon(0xf2c94c)); g.add(st);
+    }
     // Invasão: facho e anel amarelos pra achar a caixa de longe (só aparecem nesse modo)
     const fxMat = () => new THREE.MeshBasicMaterial({ color: 0xf2c94c, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 8, 6, 1, true), fxMat()); beam.position.y = 4; g.add(beam);
