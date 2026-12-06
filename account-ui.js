@@ -40,10 +40,10 @@ function renderDaily() {
 }
 function renderStrip(a) {
   const t = $('acctTxt'), b = $('acctBtn');
-  b.disabled = !!a?.dev;
-  if (a?.dev) { t.textContent = 'DEV local · todas as skins liberadas · sem login'; b.textContent = 'DEV LOCAL'; return; }
+  b.disabled = false;
+  if (a?.dev) { t.textContent = 'DEV local · todas as skins liberadas · sem login'; b.textContent = 'MINHA CONTA'; return; }
   if (a) { t.innerHTML = `🐷 <b>${esc(a.nick)}</b> · <span class="nw">${COIN_ICON} <b>${a.coins | 0}</b> ${CURRENCY}</span> · 🌽 <b>${a.boxes | 0}</b>`; b.textContent = 'MINHA CONTA'; }
-  else { t.textContent = 'Convidado · com conta: apelido só seu, skin guardada e ranking'; b.textContent = 'ENTRAR'; }
+  else { t.textContent = 'Convidado · entre para salvar seu progresso'; b.textContent = 'MINHA CONTA'; }
 }
 function renderUser() {
   const a = getAccount(), s = (getStats() || {}).all || { kills: 0, deaths: 0, wins: 0, matches: 0 };

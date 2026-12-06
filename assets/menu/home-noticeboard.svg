@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="600" viewBox="0 0 300 600" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="wood" x2="1" y2="0"><stop stop-color="#83532f"/><stop offset=".4" stop-color="#b48249"/><stop offset="1" stop-color="#70452b"/></linearGradient>
+  <pattern id="boards" width="260" height="65" patternUnits="userSpaceOnUse"><path fill="#c28e50" d="M0 0h260v65H0z"/><path d="M0 2h260M0 63h260" stroke="#8f5b33" stroke-width="3"/><path d="M10 12q40-5 92 0t145-1M20 49q70 7 140 0t90 2M2 33h75m20 0h150" stroke="#e4b772" stroke-width="2" opacity=".45"/></pattern>
+ </defs>
+ <path d="M13 46 150 5 288 46l-3 530-10 8-1 16h-18v-21H42v21H24v-20l-12-4Z" fill="#4b2f20" stroke="#36261b" stroke-width="4"/>
+ <path d="M24 57h252v510H24z" fill="url(#boards)"/>
+ <path d="M19 51h12v524H19zm250 0h12v524h-12z" fill="url(#wood)" stroke="#553522" stroke-width="2"/>
+ <path d="m7 47 141-44 145 43-5 19-140-43L12 67Z" fill="url(#wood)" stroke="#503321" stroke-width="4" stroke-linejoin="round"/>
+ <path d="m8 45 47-15 14 2 45-17 34-9 56 17 17 2 71 22-3 9-42-10-17-7-16-1-66-21-48 16-20 3-42 16-18 2-8 4Z" fill="#f4eadf" stroke="#c9c7d2" stroke-width="2"/>
+ <path d="M24 565h253v14H24z" fill="url(#wood)" stroke="#553522" stroke-width="3"/>
+ <g fill="#c2b28a" stroke="#483727" stroke-width="2"><circle cx="25" cy="76" r="4"/><circle cx="275" cy="76" r="4"/><circle cx="25" cy="554" r="4"/><circle cx="275" cy="554" r="4"/></g>
+ <path d="M35 80v464m230-464v464" stroke="#f5d494" opacity=".35" stroke-width="2"/>
+</svg>

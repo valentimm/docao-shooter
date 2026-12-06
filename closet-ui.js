@@ -714,7 +714,10 @@ async function onWardrobeClick(e) {
 }
 
 export function initCloset() {
-  $('closetBtn').textContent = `${SHOP_EMOJI} ${SHOP_BUTTON}`; $('closetTitle').textContent = `${SHOP_NAME} ${SHOP_EMOJI}`; // nome da loja: constantes em shared/closet.js
+  const shopLabel = $('closetBtn').querySelector('.farm-label');
+  if (shopLabel) shopLabel.textContent = SHOP_BUTTON;
+  else $('closetBtn').textContent = `${SHOP_EMOJI} ${SHOP_BUTTON}`;
+  $('closetTitle').textContent = `${SHOP_NAME} ${SHOP_EMOJI}`; // nome da loja: constantes em shared/closet.js
   $('closetBtn').onclick = () => openCloset(); $('closetClose').onclick = closeCloset;
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-open-chal]')) openCloset('chal'); if (e.target.closest && e.target.closest('[data-open-box]')) openCloset('box'); });
   $('closetLogin').onclick = () => { closeCloset(); $('acctBtn').click(); };
