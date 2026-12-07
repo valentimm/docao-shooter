@@ -169,6 +169,48 @@ function canvasPaint(draw) {
   tex.needsUpdate = true;
   return tex;
 }
+// XMas Pack: laca vermelha, fitas verdes de bengala doce, neve e azevinho.
+const natalTex = canvasPaint((x, S) => {
+  const base = x.createLinearGradient(0, 0, S, S);
+  base.addColorStop(0, '#c62832'); base.addColorStop(0.55, '#a41122'); base.addColorStop(1, '#721020');
+  x.fillStyle = base; x.fillRect(0, 0, S, S);
+  x.save(); x.translate(S / 2, S / 2); x.rotate(-Math.PI / 4);
+  for (let p = -S * 2; p <= S * 2; p += 25) {
+    x.fillStyle = '#17613b'; x.fillRect(p - 8, -S * 2, 16, S * 4);
+    x.fillStyle = '#f4ead7'; x.fillRect(p - 2, -S * 2, 4, S * 4);
+    x.fillStyle = '#2e8750'; x.fillRect(p + 5, -S * 2, 2, S * 4);
+  }
+  x.restore();
+  for (const [cx, cy] of [[12, 13], [43, 40]]) {
+    x.save(); x.translate(cx, cy); x.rotate(-0.42);
+    x.fillStyle = '#0d482f';
+    for (const [dx, dy, angle] of [[-5, -3, -0.75], [1, -6, 0.6], [-1, 2, -0.15], [6, -1, 0.85]]) {
+      x.save(); x.translate(dx, dy); x.rotate(angle); x.beginPath(); x.ellipse(0, 0, 3, 7, 0, 0, Math.PI * 2); x.fill(); x.restore();
+    }
+    x.fillStyle = '#f1d27b'; x.fillRect(-1, -2, 2, 10);
+    x.fillStyle = '#f13b3b';
+    for (const [bx, by] of [[4, 3], [7, 5], [2, 7]]) { x.beginPath(); x.arc(bx, by, 2, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = '#fff0d5'; x.beginPath(); x.arc(3.5, 2.5, 0.7, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  x.fillStyle = '#fffaf0';
+  for (const [sx, sy, r] of [[5, 31, 1.3], [27, 8, 1], [56, 18, 1.4], [31, 54, 1.3], [51, 59, 0.9], [19, 43, 0.8]]) {
+    x.beginPath(); x.arc(sx, sy, r, 0, Math.PI * 2); x.fill();
+  }
+  x.strokeStyle = '#fffaf0'; x.lineWidth = 1.3; x.lineCap = 'round';
+  for (const [sx, sy] of [[28, 28], [56, 49]]) {
+    x.beginPath(); x.moveTo(sx - 3, sy); x.lineTo(sx + 3, sy); x.moveTo(sx, sy - 3); x.lineTo(sx, sy + 3);
+    x.moveTo(sx - 2, sy - 2); x.lineTo(sx + 2, sy + 2); x.moveTo(sx + 2, sy - 2); x.lineTo(sx - 2, sy + 2); x.stroke();
+  }
+});
+const candyBarrelTex = canvasPaint((x, S) => {
+  x.fillStyle = '#17613b'; x.fillRect(0, 0, S, S);
+  x.save(); x.translate(S / 2, S / 2); x.rotate(-0.62);
+  for (let p = -S; p < S * 2; p += 19) { x.fillStyle = '#d9282d'; x.fillRect(p, -S, 9, S * 3); x.fillStyle = '#fff4df'; x.fillRect(p + 9, -S, 5, S * 3); }
+  x.restore();
+  x.fillStyle = '#f0cc76'; x.fillRect(0, 4, S, 2); x.fillRect(0, S - 6, S, 2);
+});
+candyBarrelTex.repeat.set(1, 1);
 function cloud(x, cx, cy, r, color) { // nuvenzinha da sorte: três arcos e um rabinho em espiral
   x.strokeStyle = color; x.lineWidth = 2; x.beginPath();
   x.arc(cx - r, cy, r * 0.7, Math.PI, 0); x.arc(cx + r * 0.3, cy - r * 0.2, r * 0.9, Math.PI, 0); x.arc(cx + r * 1.4, cy, r * 0.6, Math.PI, 0.4);
@@ -224,9 +266,9 @@ const dragaoTex = makeTex((x, y) => {
   if (d >= s * 0.78) return DK;
   return y - cy < s * 0.35 ? DR2 : DR;
 });
-const PASS_GLOW = { laca: ['#8a1410', 0.2], jade: ['#1f8f5a', 0.24], bombinha: ['#8a1410', 0.18], porcelana: ['#2b62c4', 0.08], nuvem: ['#0f4c5c', 0.15], dragao: ['#e0602a', 0.32] };
+const PASS_GLOW = { laca: ['#8a1410', 0.2], jade: ['#1f8f5a', 0.24], bombinha: ['#8a1410', 0.18], porcelana: ['#2b62c4', 0.08], nuvem: ['#0f4c5c', 0.15], dragao: ['#e0602a', 0.32], giftbox: ['#b53b28', 0.12] };
 
-const TEX_OF = { laca: lacaTex, jade: jadeTex, bombinha: bombinhaTex, porcelana: porcelanaTex, nuvem: nuvemTex, dragao: dragaoTex, camo: camoTex, rust: rustTex, waves: wavesTex, rainbow: rainbowTex, obsidian: obsidianTex, onca: oncaTex, cheers: cheersTex(), sapphire: sapphireTex, emerald: emeraldTex, ruby: rubyTex, lore: loreTex() };
+const TEX_OF = { laca: lacaTex, jade: jadeTex, bombinha: bombinhaTex, porcelana: porcelanaTex, nuvem: nuvemTex, dragao: dragaoTex, natal: natalTex, giftbox: true, camo: camoTex, rust: rustTex, waves: wavesTex, rainbow: rainbowTex, obsidian: obsidianTex, onca: oncaTex, cheers: cheersTex(), sapphire: sapphireTex, emerald: emeraldTex, ruby: rubyTex, lore: loreTex() };
 
 const ASIIMOV_WHITE = '#f0f2ee', ASIIMOV_ORANGE = '#ff5315', ASIIMOV_DARK = '#20252c';
 
@@ -241,7 +283,7 @@ function asiimovTexture(width, height, base, draw) {
       ctx.closePath();
       ctx.fill();
     };
-    draw(poly);
+    draw(poly, ctx);
   });
   texture.channel = 1;
   return texture;
@@ -272,6 +314,44 @@ const ASIIMOV_TEXTURES = {
     poly(ASIIMOV_ORANGE, [[59, 46], [78, 46], [67, 64], [48, 64]]);
   }),
 };
+
+// Caixa de Presente: mapas largos com UV contínuo, igual ao fluxo da Asiimov.
+const GIFTBOX_TEXTURES = {
+  body: asiimovTexture(512, 128, '#b96c3e', (poly, x) => {
+    const ginger = x.createLinearGradient(0, 0, 0, 128);
+    ginger.addColorStop(0, '#d08a55'); ginger.addColorStop(0.5, '#b96c3e'); ginger.addColorStop(1, '#8e482c');
+    x.fillStyle = ginger; x.fillRect(0, 0, 512, 128);
+    poly('#f8f1df', [[0, 0], [512, 0], [512, 19], [482, 21], [465, 14], [446, 25], [421, 17], [398, 22], [378, 13], [347, 24], [323, 17], [298, 23], [270, 15], [244, 24], [218, 16], [193, 23], [167, 13], [143, 22], [116, 15], [92, 24], [68, 15], [43, 23], [22, 14], [0, 20]]);
+    poly('#8d482e', [[0, 117], [512, 117], [512, 128], [0, 128]]);
+    poly('#17613b', [[16, 28], [37, 28], [54, 128], [30, 128]]);
+    poly('#d9282d', [[39, 28], [49, 28], [67, 128], [57, 128]]);
+    x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#fff7e8'; x.lineWidth = 9;
+    x.beginPath(); x.arc(272, 49, 15, 0, Math.PI * 2); x.moveTo(272, 64); x.lineTo(272, 94); x.moveTo(272, 72); x.lineTo(249, 83); x.moveTo(272, 72); x.lineTo(295, 83); x.moveTo(272, 94); x.lineTo(254, 112); x.moveTo(272, 94); x.lineTo(290, 112); x.stroke();
+    x.fillStyle = '#d9282d';
+    for (const [cx, cy] of [[272, 75], [272, 89]]) { x.beginPath(); x.arc(cx, cy, 4, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = '#f4d27a'; x.beginPath(); x.arc(267, 47, 2, 0, Math.PI * 2); x.arc(277, 47, 2, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#17613b';
+    x.beginPath(); x.ellipse(365, 83, 9, 20, -0.7, 0, Math.PI * 2); x.ellipse(388, 82, 9, 20, 0.7, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#d9282d'; x.beginPath(); x.arc(377, 86, 7, 0, Math.PI * 2); x.fill();
+  }),
+  stock: asiimovTexture(256, 128, '#bf7447', (poly, x) => {
+    const ginger = x.createLinearGradient(0, 0, 0, 128);
+    ginger.addColorStop(0, '#d08a55'); ginger.addColorStop(1, '#8e482c');
+    x.fillStyle = ginger; x.fillRect(0, 0, 256, 128);
+    poly('#f8f1df', [[0, 0], [256, 0], [256, 18], [226, 22], [204, 14], [180, 24], [157, 15], [132, 23], [108, 14], [82, 22], [58, 15], [34, 23], [0, 15]]);
+    poly('#17613b', [[12, 26], [31, 26], [63, 128], [42, 128]]);
+    poly('#d9282d', [[36, 26], [47, 26], [80, 128], [68, 128]]);
+    x.strokeStyle = '#fff7e8'; x.lineWidth = 7; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(99, 82); x.bezierCurveTo(125, 62, 143, 99, 168, 78); x.bezierCurveTo(188, 61, 207, 94, 232, 74); x.stroke();
+  }),
+  mag: asiimovTexture(128, 128, '#c7192b', (poly, x) => {
+    poly('#f8f1df', [[8, 0], [29, 0], [102, 128], [81, 128]]);
+    poly('#f8f1df', [[66, 0], [85, 0], [128, 76], [128, 111]]);
+    poly('#17613b', [[0, 0], [7, 0], [80, 128], [69, 128]]);
+    poly('#f0cc76', [[0, 117], [128, 117], [128, 128], [0, 128]]);
+  }),
+};
+const GIFTBOX_PARTS = { ...GIFTBOX_TEXTURES, barrel: candyBarrelTex };
 
 // UV separado para a pintura. A coordenada horizontal vai da frente à traseira
 // nos dois modelos, inclusive por cima da arma, onde o padrão contorna a quina.
@@ -349,7 +429,17 @@ function ownMaterial(mesh) {
 function paintMesh(mesh, paint, rifleForward) {
   const mat = ownMaterial(mesh);
   if (!mat) return;
-  if (paint === 'asiimov') {
+  if (paint === 'giftbox') {
+    const part = mesh.userData.gunPart;
+    const texture = GIFTBOX_PARTS[part] || (part === 'grip' ? GIFTBOX_TEXTURES.stock : null)
+      || (part === 'scope' || part === 'mount' ? candyBarrelTex : null);
+    if (!texture) return;
+    if (part === 'body' || part === 'stock' || part === 'mag' || part === 'grip') {
+      asiimovUV(mesh.geometry, rifleForward || -1);
+    }
+    mat.color.set('#ffffff');
+    mat.map = texture;
+  } else if (paint === 'asiimov') {
     const texture = ASIIMOV_TEXTURES[mesh.userData.gunPart];
     if (texture) asiimovUV(mesh.geometry, rifleForward);
     mat.color.set(texture ? '#ffffff' : ASIIMOV_DARK);

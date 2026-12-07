@@ -4,7 +4,7 @@
 //  convidado = sem token, o jogo funciona igual.
 // ============================================================
 import { HTTP_URL } from './config.js';
-import { ITEMS, parseLook, knifeKind, sniperKind, gunKey, parseGuns } from './shared/closet.js';
+import { ITEMS, parseLook, knifeKind, sniperKind, gunKey, parseGuns, GUN_EQUIP_KEYS } from './shared/closet.js';
 import { BOX_ID, lootCollection, lootItems, rollBox, rollWheel, wheelInputs } from './shared/lootbox.js';
 import { localCosmeticsEnabled } from './shared/local-dev.js';
 import { loadToken, saveToken, loadAccountSnap, saveAccountSnap } from './shared/auth-store.js';
@@ -196,7 +196,7 @@ export async function equipSniper(id) {
 }
 export async function equipGun(key, id) {
   if (DEV_LOCAL) {
-    if (!['rifle', 'pistol', 'p90', 'carabina'].includes(key) || (id && gunKey(id) !== key)) return { error: 'Skin inválida para esta arma' };
+    if (!GUN_EQUIP_KEYS.includes(key) || (id && gunKey(id) !== key)) return { error: 'Skin inválida para esta arma' };
     account.guns = { ...account.guns }; if (id) account.guns[key] = id; else delete account.guns[key];
     saveDevProfile(); emit(); return { ok: true, guns: account.guns };
   }

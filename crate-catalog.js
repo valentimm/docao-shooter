@@ -1,5 +1,5 @@
 import { getAccount, getCrateInventory, setDevCrateScenario } from './account.js';
-import { BOX_ID, BOX_PRICE, lootCollection } from './shared/lootbox.js';
+import { BOX_ID, BOX_PRICE, NATAL_BOX_ID, lootCollection } from './shared/lootbox.js';
 import { lootLook } from './loot-rarity.js';
 
 const collections = [
@@ -8,6 +8,12 @@ const collections = [
     description: 'A coleção que deu início à colheita, com pinturas de armas, facas e luvas da fazenda.',
     image: 'assets/menu/caixote-primeira-safra.webp',
     colors: { accent: '#537228', glow: '#e8a449' },
+  },
+  {
+    ...lootCollection(NATAL_BOX_ID),
+    description: 'Doze armas em clima de Natal: laca vermelha e verde, bengalas doces, azevinho e neve.',
+    image: 'assets/menu/caixote-natal.svg', colors: { accent: '#a3292c', glow: '#e5c36d' },
+    upcoming: true,
   },
 ];
 
@@ -46,14 +52,16 @@ function renderFilter() {
   }
   const empty = $('crateEmpty');
   empty.classList.toggle('hidden', visible > 0);
-  if (!visible) empty.textContent = filter === 'owned'
+  if (!visible) empty.textContent = selected.upcoming
+    ? 'Os itens deste caixote serão revelados em breve.'
+    : filter === 'owned'
     ? 'Você ainda não tem skins desta coleção.'
     : 'Você já adquiriu todas as skins desta coleção.';
 }
 
 function showCollection() {
   displayed = selected;
-  const { name, description, image, colors, prizes, odds } = selected;
+  const { name, description, image, colors, prizes, odds, upcoming } = selected;
   const details = $('crateDetails');
   details.style.setProperty('--crate-tint', colors.accent);
   details.style.setProperty('--crate-glow', colors.glow);
@@ -105,15 +113,18 @@ export function renderCrateCatalog() {
   });
   const count = selected.prizes.filter(item => owned.has(item.id)).length;
   const total = selected.prizes.length;
-  $('crateProgressText').textContent = `${count} de ${total} skins adquiridas`;
+  $('crateProgressText').textContent = selected.upcoming ? `${total} skins no caixote · abertura em breve` : `${count} de ${total} skins adquiridas`;
   $('crateProgress').max = total || 1;
   $('crateProgress').value = count;
   $('cratePercent').textContent = `${total ? Math.round(count * 100 / total) : 0}%`;
+  $('crateProgress').parentElement.hidden = !!selected.upcoming;
+  $('crateFilterLabel').hidden = !!selected.upcoming;
+  $('crateWheelToggle').hidden = !!selected.upcoming;
   renderFilter();
   $('crateBalance').textContent = `${boxes} ${boxes === 1 ? 'caixote' : 'caixotes'}`;
   const open = $('closetOpenBox');
-  open.disabled = boxes < 1;
-  $('crateOpenLabel').textContent = boxes > 0 ? 'Abrir 1 caixote' : 'Sem caixotes para abrir';
+  open.disabled = selected.upcoming || boxes < 1;
+  $('crateOpenLabel').textContent = selected.upcoming ? 'Em breve' : boxes > 0 ? 'Abrir 1 caixote' : 'Sem caixotes para abrir';
   $('crateDev').classList.toggle('hidden', !isDev);
   $('crateOnlineExtras').classList.toggle('hidden', isDev);
   if (isDev) {
@@ -123,8 +134,8 @@ export function renderCrateCatalog() {
   const coins = account.coins | 0;
   const bought = !!account.boxBought;
   const buy = $('closetBuyBox');
-  buy.disabled = bought || coins < BOX_PRICE;
-  buy.textContent = bought ? 'Caixote de hoje já comprado'
+  buy.disabled = selected.upcoming || bought || coins < BOX_PRICE;
+  buy.textContent = selected.upcoming ? 'Caixote de Natal em breve' : bought ? 'Caixote de hoje já comprado'
     : coins >= BOX_PRICE ? `Comprar 1 caixote · ${BOX_PRICE}` : `Faltam ${BOX_PRICE - coins} Docoins`;
 }
 
@@ -140,7 +151,8 @@ export function initCrateCatalog(thumbOf, onChange = renderCrateCatalog) {
     button.type = 'button';
     button.className = 'crate-collection';
     button.dataset.collection = collection.id;
-    button.innerHTML = '<span class="crate-collection-art"><img alt="" width="78" height="58"></span><strong></strong>';
+    button.innerHTML = '<span class="crate-collection-art"><img alt="" width="78" height="58"></span><strong></strong>'
+      + (collection.upcoming ? '<small class="crate-upcoming">Em breve</small>' : '');
     button.querySelector('img').src = collection.image;
     button.querySelector('strong').textContent = collection.name;
     button.style.setProperty('--crate-tint', collection.colors.accent);

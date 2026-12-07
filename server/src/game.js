@@ -2058,7 +2058,7 @@ startMsg() {
   pushGuns(e) {
     if (!e) return;
     const g = e.guns || {};
-    this.events.push(['gns', e.id, g.pistol || '', g.p90 || '', g.carabina || '', g.rifle || '']);
+    this.events.push(['gns', e.id, g.pistol || '', g.p90 || '', g.carabina || '', g.rifle || '', g]);
   }
   pushWw(e) {
     if (!e) return;

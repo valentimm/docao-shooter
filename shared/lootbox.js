@@ -9,6 +9,8 @@ import { ITEMS } from './closet.js';
 export const BOX_ID = 'safra1';
 export const BOX_NAME = 'Caixote da Primeira Safra';
 export const BOX_EMOJI = '🌽';
+export const NATAL_BOX_ID = 'natal1';
+export const NATAL_BOX_NAME = 'Caixote de Natal';
 export const BOX_PRICE = 400; // 1 caixote comprado por dia de Brasília, além do grátis e dos desafios
 export const MAP_BOX_TOP = 4; // melhores do placar que ganham caixote
 export const MAP_BOX_MIN_HUMANS = 7; // mais de 6 jogadores de verdade
@@ -20,25 +22,28 @@ export const ODDS = [
   { weight: 1250, bp: 100 },
   { weight: 2000, bp: 50 },
 ];
+export const NATAL_ODDS = [{ weight: 500, bp: 9900 }, { weight: 1250, bp: 100 }];
 export const DUPE_RATE = 0.1; // legado (não paga mais Docoin; testes/docs ainda citam a taxa)
 export const dupeCoins = (weight) => Math.max(1, Math.round((weight | 0) * DUPE_RATE));
-export const lootItems = () => ITEMS.filter((i) => i.loot && i.weight > 0 && (i.collection ?? BOX_ID) === BOX_ID);
-export const lootPool = (weight) => lootItems().filter((i) => i.weight === weight);
+export const lootItems = (collectionId = BOX_ID) => ITEMS.filter((i) => (i.loot || i.collection) && i.weight > 0 && (i.collection ?? BOX_ID) === collectionId);
+export const lootPool = (weight, collectionId = BOX_ID) => lootItems(collectionId).filter((i) => i.weight === weight);
 export function lootCollection(id = BOX_ID) {
-  return id === BOX_ID ? { id, name: BOX_NAME, prizes: lootItems(), odds: ODDS } : null;
+  if (id === BOX_ID) return { id, name: BOX_NAME, prizes: lootItems(id), odds: ODDS };
+  if (id === NATAL_BOX_ID) return { id, name: NATAL_BOX_NAME, prizes: lootItems(id), odds: NATAL_ODDS };
+  return null;
 }
 
-export function tierOf(ticket) {
+export function tierOf(ticket, odds = ODDS) {
   const n = Math.max(0, Math.min(9999, ticket | 0));
   let acc = 0;
-  for (const o of ODDS) { acc += o.bp; if (n < acc) return o.weight; }
-  return ODDS[ODDS.length - 1].weight;
+  for (const o of odds) { acc += o.bp; if (n < acc) return o.weight; }
+  return odds[odds.length - 1].weight;
 }
 
 // rng() devolve um número em [0, 1). O primeiro sorteia a faixa; o segundo, a skin dentro dela.
-export function rollBox(rng) {
-  const weight = tierOf(Math.floor(rng() * 10000));
-  const pool = lootPool(weight);
+export function rollBox(rng, collection = lootCollection()) {
+  const weight = tierOf(Math.floor(rng() * 10000), collection.odds);
+  const pool = collection.prizes.filter((item) => item.weight === weight);
   if (!pool.length) return null;
   return pool[Math.floor(rng() * pool.length)];
 }
