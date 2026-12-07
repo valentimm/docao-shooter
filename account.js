@@ -5,6 +5,7 @@
 // ============================================================
 import { HTTP_URL } from './config.js';
 import { ITEMS, parseLook, knifeKind, sniperKind, gunKey, parseGuns } from './shared/closet.js';
+import { BOX_ID, lootCollection, lootItems, rollBox, rollWheel, wheelInputs } from './shared/lootbox.js';
 import { localCosmeticsEnabled } from './shared/local-dev.js';
 import { loadToken, saveToken, loadAccountSnap, saveAccountSnap } from './shared/auth-store.js';
 
@@ -39,6 +40,26 @@ export const getAccount = () => account;
 export const getStats = () => stats;
 export const getElo = () => elo;
 export const getItems = () => DEV_LOCAL ? ITEMS.map(item => item.id) : items.slice(); // mochila no cliente: vem do /api/me e da compra (sem polling)
+// A simulação de caixotes vive só nesta aba do navegador. O Arsenal e o personalizador continuam com o catálogo DEV completo.
+const DEV_CRATE_SCENARIOS = {
+  mixed: { boxes: 27, include: (_item, index) => index % 5 === 0 },
+  fresh: { boxes: 1, include: () => false },
+  empty: { boxes: 0, include: () => false },
+  complete: { boxes: 3, include: () => true },
+};
+function devCrateInventory(scenario) {
+  const { boxes, include } = DEV_CRATE_SCENARIOS[scenario];
+  return { scenario, boxes, items: lootItems().filter(include).map(item => item.id) };
+}
+let devCrates = DEV_LOCAL ? devCrateInventory('mixed') : null;
+export function getCrateInventory() {
+  if (devCrates) return { ...devCrates, items: devCrates.items.slice() };
+  return { boxes: account?.boxes | 0, items: getItems() };
+}
+export function setDevCrateScenario(scenario) {
+  if (!devCrates || !Object.hasOwn(DEV_CRATE_SCENARIOS, scenario)) return;
+  devCrates = devCrateInventory(scenario);
+}
 export const getEarn = () => earn;
 // Passe de Batalha: vem no /api/me (pass) e na resposta do resgate. null = sem conta ou passe desligado no servidor.
 let pass = null;
@@ -185,7 +206,16 @@ export async function equipGun(key, id) {
   if (!r.ok) return { error: r.data.error || 'Não deu pra equipar' };
   account.guns = r.data.guns || {}; emit(); return { ok: true, guns: account.guns };
 }
-export async function openBox() {
+export async function openBox(collectionId = BOX_ID) {
+  if (collectionId !== BOX_ID) return { error: 'Este caixote ainda não pode ser aberto' };
+  if (devCrates) {
+    if (devCrates.boxes < 1) return { error: 'Você não tem caixote para abrir' };
+    const item = rollBox(Math.random);
+    const dupe = devCrates.items.includes(item.id);
+    devCrates.boxes--;
+    devCrates.items.push(item.id);
+    return { ok: true, item, dupe, coins: account.coins, gain: 0, boxes: devCrates.boxes };
+  }
   if (!token || !account) return { error: 'Entre na sua conta para abrir o caixote' };
   const r = await api('/api/lootbox/open', { method: 'POST', auth: true });
   if (r.status === 401) { dropSession(); return { error: 'Sessão expirada. Entre de novo.' }; }
@@ -206,9 +236,25 @@ export async function buyBox() {
   account.coins = r.data.coins | 0; account.boxes = r.data.boxes | 0; account.boxBought = true; emit();
   return { ok: true, coins: account.coins, boxes: account.boxes };
 }
-export async function spinWheel(ids) {
+export async function spinWheel(ids, collectionId = BOX_ID) {
+  if (devCrates) {
+    const collection = lootCollection(collectionId);
+    const picked = collection && wheelInputs(ids, collection.prizes);
+    if (!picked) return { error: 'Escolha 3 skins desta coleção' };
+    const remaining = devCrates.items.slice();
+    for (const id of ids) {
+      const index = remaining.indexOf(id);
+      if (index < 0) return { error: 'Uma dessas skins não está na mochila' };
+      remaining.splice(index, 1);
+    }
+    const item = rollWheel(picked, Math.random, collection);
+    if (!item) return { error: 'A roleta veio vazia' };
+    const dupe = remaining.includes(item.id) && !ids.includes(item.id);
+    devCrates.items = [...remaining, item.id];
+    return { ok: true, item, dupe, spent: ids };
+  }
   if (!token || !account) return { error: 'Entre na sua conta para girar a roleta' };
-  const r = await api('/api/lootbox/wheel', { method: 'POST', body: { items: ids }, auth: true });
+  const r = await api('/api/lootbox/wheel', { method: 'POST', body: { items: ids, collection: collectionId }, auth: true });
   if (r.status === 401) { dropSession(); return { error: 'Sessão expirada. Entre de novo.' }; }
   if (!r.ok) return { error: r.data.error || 'Não deu pra girar' };
   const spent = Array.isArray(r.data.spent) ? r.data.spent : [];

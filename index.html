@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="uno.css">
 <link rel="stylesheet" href="arsenal.css?v=faca-porcelana">
 <link rel="stylesheet" href="battlepass.css?v=faca-porcelana">
+<link rel="stylesheet" href="crate-catalog.css?v=caixote-roleta">
 <link rel="stylesheet" href="mobile.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -147,7 +148,6 @@
       <div id="saberpips"><i></i><i></i><i></i></div>
       <span id="saberc"></span><span id="saberz"></span>
     </div>
-    <div id="protmsg" class="hidden"></div>
     <div id="gear">
       <div id="slots"><span id="slot1" class="slot active"><b>1</b></span><span id="slot2" class="slot"><b>2</b></span><span id="slot3" class="slot"><b>3</b></span></div>
       <span class="gsep" aria-hidden="true"></span>
@@ -600,30 +600,83 @@
 </div>
 
 <div id="closetModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="closetTitle">
-  <div class="ticket-panel closet-panel">
+  <div id="closetPanel" class="ticket-panel closet-panel">
     <h2 id="closetTitle">Brechó da Porca Véia 🧺</h2>
+    <button type="button" id="closetCloseBox" class="hidden" aria-label="Fechar Brechó" title="Fechar Brechó">×</button>
     <div id="closetGuest" class="hidden">
       <p class="acct-note">O Brechó da Porca Véia é para quem tem <b>conta</b>: seu visual personalizado fica salvo e você compra partes de skin com <b>Docoins 🪙</b>, que se ganham jogando e completando os desafios do dia.</p>
       <button type="button" id="closetLogin" class="ticket-btn">ENTRAR / CRIAR CONTA</button>
     </div>
     <div id="closetMain" class="closet-main hidden">
-      <div class="closet-left">
+      <div id="closetPreview" class="closet-left">
         <canvas id="closetCanvas" width="260" height="330" aria-label="Prévia 3D do visual"></canvas>
         <div class="closet-turn" aria-label="Girar a prévia"><button type="button" data-turn="-0.6" aria-label="Girar para a esquerda">◀</button><button type="button" data-turn="front">Frente</button><button type="button" data-turn="0.6" aria-label="Girar para a direita">▶</button></div>
         <div id="closetWallet" class="closet-wallet"></div>
       </div>
       <div class="closet-right">
-        <div class="otabs"><button type="button" id="closetTabLook" class="otab active">Personalizar</button><button type="button" id="closetTabShop" class="otab">Loja</button><button type="button" id="closetTabBox" class="otab">🌽 Caixote</button><button type="button" id="closetTabChal" class="otab">🎯 Desafios</button></div>
+        <div class="otabs"><button type="button" id="closetTabLook" class="otab active">Personalizar</button><button type="button" id="closetTabShop" class="otab">Loja</button><button type="button" id="closetTabBox" class="otab"><img class="crate-icon" src="assets/menu/icon-caixote.svg" alt="" width="20" height="20"> Caixotes</button><button type="button" id="closetTabChal" class="otab">🎯 Desafios</button></div>
         <div id="closetLook"></div>
         <div id="closetShop" class="hidden"></div>
-        <div id="closetBox" class="hidden"></div>
+        <div id="closetBox" class="hidden">
+          <div class="crate-layout">
+            <section class="crate-shelf" aria-labelledby="crateShelfTitle">
+              <div class="crate-balance"><img class="crate-icon" src="assets/menu/icon-caixote.svg" alt="" width="44" height="44"><strong id="crateBalance" aria-live="polite">0 caixotes</strong></div>
+              <h4 id="crateShelfTitle">Coleções disponíveis</h4>
+              <div id="crateCollections" class="crate-collections"></div>
+              <details id="crateDev" class="hidden">
+                <summary>Cenário DEV</summary>
+                <label for="crateScenario">Mochila de teste <select id="crateScenario"><option value="mixed">Coleção em andamento · 27 caixotes</option><option value="fresh">Mochila vazia · 1 caixote</option><option value="empty">Mochila vazia · 0 caixotes</option><option value="complete">Coleção completa · 3 caixotes</option></select></label>
+                <p class="closet-note">Ao trocar o cenário ou recarregar, a simulação recomeça.</p>
+              </details>
+              <details id="crateOnlineExtras" class="crate-extras hidden">
+                <summary>Mais caixotes</summary>
+                <p class="closet-note">1 grátis ao entrar, +1 por desafio e 1 compra diária por <span id="cratePrice"></span> Docoins. O dia vira à meia-noite de Brasília.</p>
+                <button type="button" id="closetBuyBox" class="ticket-btn alt"></button>
+              </details>
+            </section>
+            <section id="crateDetails" class="crate-details" aria-labelledby="crateTitle">
+              <div class="crate-hero">
+                <div class="crate-art"><img id="crateImage" alt="" width="210" height="155"></div>
+                <div class="crate-copy">
+                  <h4 id="crateTitle"></h4>
+                  <p id="crateDescription"></p>
+                  <strong id="crateProgressText" aria-live="polite"></strong>
+                  <div class="crate-progress"><progress id="crateProgress" aria-labelledby="crateProgressText"></progress><span id="cratePercent" aria-hidden="true"></span></div>
+                </div>
+              </div>
+              <div class="crate-prizes">
+                <div class="crate-prize-header">
+                  <h5 id="cratePrizesTitle"><img class="crate-icon" src="assets/menu/icon-premios-caixote.svg" alt="" width="24" height="24"> <span id="crateListTitle">Prêmios do caixote</span> <span id="cratePrizeCount"></span></h5>
+                  <div class="crate-prize-tools">
+                    <label id="crateFilterLabel" class="crate-filter" for="crateFilter">Filtrar <select id="crateFilter"><option value="all">Todas</option><option value="owned">Adquiridas</option><option value="missing">Não adquiridas</option></select></label>
+                    <button type="button" id="crateWheelToggle" class="crate-wheel-toggle" aria-controls="crateWheel" aria-expanded="false">Roletar skins</button>
+                  </div>
+                </div>
+                <div id="crateWheelSelection" class="hidden">
+                  <p class="closet-note">Troque 3 skins desta coleção por 1 da mesma coleção. O prêmio terá no mínimo a maior raridade escolhida.</p>
+                  <div id="crateWheelSlots" class="wheel-slots" aria-label="Skins escolhidas"></div>
+                </div>
+                <div id="cratePrizeRegion" class="crate-prize-region" role="region" aria-labelledby="cratePrizesTitle" tabindex="0">
+                  <div id="cratePrizeList">
+                    <ul id="cratePrizes" class="crate-grid" role="list"></ul>
+                    <p id="crateEmpty" class="crate-empty hidden" role="status"></p>
+                  </div>
+                  <div id="crateWheel" class="hidden"></div>
+                </div>
+              </div>
+              <button type="button" id="closetOpenBox" class="ticket-btn crate-open"><img class="crate-icon" src="assets/menu/icon-caixote.svg" alt="" width="37" height="37"><span id="crateOpenLabel">Abrir 1 caixote</span></button>
+              <button type="button" id="closetSpin" class="ticket-btn crate-open hidden" disabled>Girar a roleta</button>
+              <p id="crateStatus" class="acct-err" role="status"></p>
+            </section>
+          </div>
+        </div>
         <div id="closetChal" class="hidden"></div>
         <div id="closetMsg" class="acct-err" role="status"></div>
       </div>
     </div>
     <button type="button" id="closetClose" class="ticket-btn ghost">VOLTAR</button>
   </div>
-  <div id="closetReveal" class="closet-ask hidden" role="dialog" aria-modal="true" aria-labelledby="closetLootKicker">
+  <div id="closetReveal" class="closet-ask hidden" role="dialog" aria-modal="true" aria-labelledby="closetLootKicker" tabindex="-1">
     <div class="loot-show" id="closetLootShow">
       <div class="loot-fx" aria-hidden="true"><div class="loot-rays"></div></div>
       <p class="loot-kicker" id="closetLootKicker" aria-live="polite"></p>

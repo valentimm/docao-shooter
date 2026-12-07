@@ -102,7 +102,7 @@ import { normBotDiff, botDiffMeta, applyBotDiff, profileOf, nextThink, considerT
 import { SHIELD, isShieldW, shieldRaised, shieldOnBack, resetShield, shieldStage, bulletOnShield, splashOnShield, meleeOnShield, hurtShield, noteBlocked, shieldBashHit, classifyRay, raisedAt, shieldAim, aimOffset, botWantsShield } from './shared/shield.js';
 import { makeFPShield } from './shield-view.js';
 import { rounds, spendRound, drumsFull, drumsEmpty, refillDrums, resetDrums, setDrum, rollFumble, pickBotSecondary, akimboReady, ammoLow } from './shared/revolver.js';
-import { getAccount, getItems, getToken, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin } from './account.js?v=login-persist';
+import { getAccount, getItems, getToken, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin } from './account.js';
 import { knifeKind, knifeFinish, sniperKind, itemById, gunPaint, GUN_EQUIP_KEYS } from './shared/closet.js';
 import { lootItems } from './shared/lootbox.js';
 import { deathSkinShow } from './shared/death-skin.js';
@@ -110,6 +110,7 @@ import { createDeathSkinFx } from './death-skin-fx.js';
 import { applyGunPaint } from './gun-paint.js';
 import { initAccountUI } from './account-ui.js?v=email-popup';
 import { initCloset, refreshWardrobeLook, setLootThumbSource } from './closet-ui.js';
+import { createCrateSfx } from './crate-sfx.js';
 import { initPass, setPassThumbSource } from './battlepass-ui.js';
 import { XIEXIE_DANCE, XIEXIE_TIME, createXiexieSfx, makeXiexieBubble, poseXiexieBubble } from './xiexie-emote.js';
 import { bindGrenadeVoice, playGrenadeVoice, grenadeVoiceEnabled, setGrenadeVoiceEnabled } from './grenade-voice.js';
@@ -663,6 +664,14 @@ function tone(type, f0, f1, dur, vol, delay = 0, pan = 0) {
     o.connect(g); connectOut(g, pan); o.start(t); o.stop(end + 0.02);
     noteAudio(undefined, 'osc');
   } catch (e) { /* um tom falho não cala o resto */ }
+}
+const crateSfx = createCrateSfx({
+  audible: () => audioRunning() && master?.gain.value > 0 && document.visibilityState !== 'hidden',
+  noise, tone, playLine,
+});
+function prepareCrateAudio() {
+  initAudio();
+  return crateSfx;
 }
 armAudioGestures();
 window.__audio._onstate = () => { try { flushSleigh(); } catch (e) { /* quadro seguinte */ } };
@@ -1863,7 +1872,7 @@ function selectUtil(k) {
 function armUtil(button) {
   if (!player || !player.alive || !player.utilSel || emote.on) return;
   if (player.stunUntil > gameTime) { flashMsg('Levou choque · espere passar'); return; }
-  if (spawnShielded(player)) { shieldNoFire(); return; }
+  if (spawnShielded(player)) return;
   utilArm = button;
   if (button === 'left') { player.charging = true; player.chargeStart = gameTime; }
   else player.charging = false;
@@ -1874,7 +1883,7 @@ function releaseUtil(button) {
   const p = player;
   if (!p || !p.alive || !p.utilSel || emote.on || p.switchEnd > gameTime) { if (p) p.charging = false; return; }
   if (p.stunUntil > gameTime) { p.charging = false; flashMsg('Levou choque · espere passar'); return; }
-  if (spawnShielded(p)) { p.charging = false; shieldNoFire(); return; }
+  if (spawnShielded(p)) { p.charging = false; return; }
   const k = p.utilSel;
   if (utilCount(p, k) <= 0) { p.charging = false; p.utilSel = ''; return; }
   const power = button === 'right' ? 0.15 : throwPower();
@@ -1966,12 +1975,11 @@ function clearTacticals() {
 }
 // ---------------- Pau de choque (tecla 5; regras em shared/shock.js; online o servidor manda sk/sx/sz/se) ----------------
 const shocks = [];
-// escudo de nascimento: não leva dano e também não ataca (tiro, faca, sabre, tampa, granadas, choque)
+// Disparos encerram a proteção ao sair. Golpes e arremessos aguardam seu fim.
 function spawnShielded(e) { return !!(e && e.alive && gameTime < Math.min(e.invulnUntil || 0, e.spawnLock || 0)); } // só o escudo do nascimento (spawnLock); modo deus dos testes não trava
-function shieldNoFire() { const t = performance.now(); if (t - (shieldNoFire.t || 0) < 900) return; shieldNoFire.t = t; flashMsg('Protegido · sem ataque até o escudo acabar'); }
 function throwShock() {
   if (!player || !player.alive) return;
-  if (spawnShielded(player)) { shieldNoFire(); return; }
+  if (spawnShielded(player)) return;
   if (!clientPower('stun')) { flashMsg('Pau de choque desligado nesta sala'); return; }
   if (!(player.stunNades > 0)) { flashMsg('Sem pau de choque · pegue a caixa de Copo Bomba'); return; }
   if (player.stunUntil > gameTime) { flashMsg('Levou choque · espere passar'); return; } // atordoado não arremessa (o servidor também recusa)
@@ -2109,7 +2117,7 @@ function updateArc() {
   arcMark.position.set(pos.x, pos.y - NADE.r + 0.04, pos.z); arcMark.visible = true; arcLine.visible = true;
 }
 function startCharge() { const p = player; if (p && p.alive && !emote.on && p.stunUntil > gameTime) { flashMsg('Levou choque · espere passar'); return; }
-  if (p && !emote.on && spawnShielded(p)) { shieldNoFire(); return; } // atordoado não arremessa (o servidor também recusa)
+  if (spawnShielded(p)) return;
   if (emote.on || !p || !p.alive || (p.nades <= 0 && !(p.pokeballs > 0)) || p.charging) { if (!emote.on && p && p.alive && p.nades <= 0 && !p.charging) flashMsg('Sem Copo Bomba! Pegue um copo vermelho'); return; } p.charging = true; p.chargeStart = gameTime; }
 function chargePower() { return clamp((gameTime - player.chargeStart) / NADE.charge, 0, 1); }
 const throwPower = () => 0.15 + 0.85 * chargePower();
@@ -2120,7 +2128,7 @@ function releaseCharge() {
   fp.cup.visible = false;
   if (!p.alive || emote.on) return;
   if (p.stunUntil > gameTime) { flashMsg('Levou choque · espere passar'); return; } // levou choque segurando o copo: não joga nem gasta
-  if (spawnShielded(p)) { shieldNoFire(); return; }
+  if (spawnShielded(p)) return;
   fp.cupReleasePos = fp.cup.position.clone(); fp.cupReleaseRot = fp.cup.quaternion.clone();
   if (p.pokeballs > 0) throwPokeball(p, origin, vel); else throwGrenade(p, origin, vel);
   fp.cupThrowT = 0.25;
@@ -2438,11 +2446,12 @@ function updateGifts(dt) {
 }
 const rockets = []; const smokeGeo = new THREE.SphereGeometry(0.14, 8, 6);
 function fireTank(p) {
-  if (!p.alive || p.stunUntil > gameTime || gameTime < (p.tankNext || 0) || spawnShielded(p)) return;
+  if (!p.alive || p.stunUntil > gameTime || gameTime < (p.tankNext || 0)) return;
   const latched = !mouseDown && clickLatch && performance.now() - clickLatch < 250;
   if (!(mouseDown || latched) || firedThisPress) return;
   firedThisPress = true; clickLatch = 0;
   p.tankNext = gameTime + TANK.cannon.rate;
+  p.invulnUntil = Math.min(p.invulnUntil, gameTime);
   const dir = new V3(0, 0, -1).applyQuaternion(camera.quaternion);
   const origin = camera.position.clone();
   sfx.bazooka(0.85); fp.kick = Math.min(0.2, fp.kick + 0.12); shake = Math.max(shake, 0.18);
@@ -4389,9 +4398,6 @@ function updateHud(dt) {
     if (offer) { if (cm.dataset.line !== offer) { cm.dataset.line = offer; cm.textContent = offer; } }
     else if (cm.textContent || cm.dataset.line) { cm.textContent = ''; delete cm.dataset.line; }
   }
-  const prot = $('protmsg');
-  const shielded = !!(p.alive && gameTime < p.invulnUntil && msgTimer <= 0);
-  if (prot) { prot.textContent = shielded ? (spawnShielded(p) ? 'PROTEGIDO · SEM TIRO' : 'PROTEGIDO') : ''; prot.classList.toggle('hidden', !shielded); }
   if (!$('tabboard').classList.contains('hidden') && !pitMode()) $('tabboard').innerHTML = boardHtml();
   if (gfLive() && gfS) { const raw = gunfightHud(gfS, entities); gfState = normalizeGunfight(adaptGunfightHud(raw, { format: gfS.format, ents: entities })); teamScore = [gfState.score[0] | 0, gfState.score[1] | 0]; renderGunfightHud(gfState); tickGunfightBanner(); paintGfZone(); }
 }
@@ -6165,10 +6171,12 @@ function updatePlayer(dt) {
     }
   }
   if (p.utilSel) { arcLine.visible = arcMark.visible = false; return; } // na mão até soltar o clique: o mouseup é quem joga
-  if (spawnShielded(p)) { p.burstLeft = 0; p.bowDraw = p.eggDraw = 0; clickLatch = 0; rightLatch = 0; if (mouseDown || rightDown) shieldNoFire(); return; } // escudo de nascimento: sem tiro nem golpe
   // tiro
   finishReload(p);
   const w = gunOf(p, p.weapon);
+  if (spawnShielded(p) && (w.shield || w.melee || isSaber(p.weapon) || (ultOn && p.ultForm === 'frenesi'))) {
+    clickLatch = 0; rightLatch = 0; return;
+  }
   if (p.charging) updateArc();
   // Calibre 12: atirar interrompe a recarga cartucho a cartucho
   const canFire = p.reloadEnd <= gameTime || (w.shellReload && p.mag[p.weapon] > 0);
@@ -9454,7 +9462,7 @@ function applyAccount(a) {
   else { if (selectedSkin.startsWith('x1.')) setPreview(DEFAULT_SKIN); /* visual personalizado é só de conta */ applyHeldKnife(''); let n = ''; try { n = localStorage.getItem('docao.name') || ''; } catch (e) { /* sem storage */ } for (const id of NAME_FIELDS) $(id).value = cleanName(n || 'Docão'); }
 }
 setLootThumbSource(lootItemThumb); setPassThumbSource(lootItemThumb);
-onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); initAccountUI(); initCloset(); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
+onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); initAccountUI(); initCloset(prepareCrateAudio); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
 const roomLink = (code) => { const u = new URL(location.href); u.search = ''; const sv = new URLSearchParams(location.search).get('server'); if (sv) u.searchParams.set('server', sv); u.searchParams.set('sala', code); return u.toString(); };
 function socialTeam() { if (!online) return false; const cfg = (online.lobby && online.lobby.cfg) || online.cfg; return !!(cfg && (cfg.mode === 'dom' || isArmsRace(cfg.mode) || cfg.mode === 'bomb' || isComp(cfg.mode))); }
 // Competitivo: microfone e áudio só do time (sem "Todos" na sala).

@@ -513,7 +513,7 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
     if (p === '/api/lootbox/wheel' && m === 'POST') {
       const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);
       const b = await readJson(req); if (!b || !Array.isArray(b.items)) return json({ error: 'Pedido inválido' }, 400);
-      const r = await spinWheel(env, a.id, b.items);
+      const r = await spinWheel(env, a.id, b.items, b.collection);
       return r.status === 200 ? json({ ok: true, dupe: r.dupe, item: r.item, coins: r.coins, gain: r.gain, spent: r.spent, knife: r.knife, sniper: r.sniper, guns: r.guns }) : json({ error: r.error }, r.status);
     }
     if (p === '/api/pass/claim' && m === 'POST') {

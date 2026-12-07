@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="front" x2=".72" y2="1">
+      <stop stop-color="#ffca55"/>
+      <stop offset="1" stop-color="#e58621"/>
+    </linearGradient>
+    <linearGradient id="side" x2="1" y2=".85">
+      <stop stop-color="#e79424"/>
+      <stop offset="1" stop-color="#a85418"/>
+    </linearGradient>
+  </defs>
+  <path d="m5 19 26-13 28 12-1 29-26 14L6 49Z" fill="#482919" opacity=".21" transform="translate(0 2)"/>
+  <g stroke="#472817" stroke-width="3" stroke-linejoin="round">
+    <path d="m5 18 27 12v29L6 47Z" fill="url(#front)"/>
+    <path d="m32 30 27-12-1 28-26 13Z" fill="url(#side)"/>
+    <path d="M5 18 32 5l27 13-27 12Z" fill="#ffcf5d"/>
+    <path d="m5 18 27 12v7L5 25Zm27 12 27-12v7L32 37Z" fill="#efaa31"/>
+    <path d="m13 15 27 12v7l8-3v-7L21 11Z" fill="#ffe49b" stroke-width="1.6"/>
+  </g>
+  <path d="m10 34 17 7m-17-1 10 4m17-2 16-8m-16 15 9-4" fill="none" stroke="#884417" stroke-width="1.7" stroke-linecap="round" opacity=".62"/>
+  <path d="m13 19 12 5m12-13 13 6m-40 30 17 8" fill="none" stroke="#fff1b1" stroke-width="1.7" stroke-linecap="round" opacity=".72"/>
+</svg>
