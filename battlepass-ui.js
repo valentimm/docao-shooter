@@ -28,30 +28,24 @@ const lookFor = (it) => {
   if (it.part) return encodeLook({ ...DEFAULT_LOOK, items: { [it.slot]: it.id } });
   return 'classico';
 };
-// A foto da arma (mesma do Brechó) já vem recortada e em alta resolução; aqui só garante o tamanho da prévia grande (210px × DPR).
+// Miniatura no tamanho do card (ou da prévia grande), já enquadrada e em pelo menos 2×.
 const trimmed = new Map();
-function gunThumb(it) {
-  if (trimmed.has(it.id)) return trimmed.get(it.id);
-  const src = thumbOf(it); if (!src) return '';
-  trimmed.set(it.id, src);
-  const img = new Image(); img.onload = () => {
-    try {
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
-      const minW = Math.round(210 * dpr), minH = Math.round(96 * dpr);
-      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-      const d = x.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
-      for (let y = 0; y < c.height; y++) for (let k = 0; k < c.width; k++) if (d[(y * c.width + k) * 4 + 3] > 8) { if (k < x0) x0 = k; if (k > x1) x1 = k; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      if (x1 < x0) return;
-      const pad = 4, bw = x1 - x0 + 1 + pad * 2, bh = y1 - y0 + 1 + pad * 2;
-      const scale = Math.max(1, minW / bw, minH / bh);
-      const o = document.createElement('canvas'); o.width = Math.round(bw * scale); o.height = Math.round(bh * scale);
-      const ox = o.getContext('2d'); ox.imageSmoothingEnabled = true; ox.imageSmoothingQuality = 'high';
-      ox.drawImage(c, x0 - pad, y0 - pad, bw, bh, 0, 0, o.width, o.height);
-      trimmed.set(it.id, o.toDataURL('image/png'));
-      document.querySelectorAll(`img[data-gun="${it.id}"]`).forEach((el) => { el.src = trimmed.get(it.id); });
-    } catch (e) { /* fica a foto inteira */ }
-  };
-  img.src = src; return src;
+function passThumbBox() {
+  const el = document.querySelector('#passTrack .pass-thumb');
+  if (el) {
+    const r = el.getBoundingClientRect();
+    if (r.width >= 8 && r.height >= 8) return { w: r.width, h: r.height };
+  }
+  return { w: 94, h: 96 };
+}
+function gunThumb(it, kind = 'card') {
+  const key = `${it.id}:${kind}`;
+  if (trimmed.has(key)) return trimmed.get(key);
+  const box = kind === 'big' ? { w: 210, h: 140 } : passThumbBox();
+  const src = thumbOf(it, box);
+  if (!src) return '';
+  trimmed.set(key, src);
+  return src;
 }
 const msg = (t, ok = false) => { const m = $('passMsg'); if (!m) return; m.textContent = t || ''; m.style.color = ok ? '#2a6f4a' : ''; };
 
@@ -87,7 +81,7 @@ function showModel() {
   const want = it && !it.gun && !it.knife ? lookFor(it) + '|' + it.id : '';
   $('passCanvas').classList.toggle('hidden', !want); $('passBig').classList.toggle('hidden', !!want);
   if (!want) {
-    const url = it && (it.gun || it.knife) ? gunThumb(it) : '';
+    const url = it && (it.gun || it.knife) ? gunThumb(it, 'big') : '';
     $('passBig').innerHTML = url ? `<img src="${esc(url)}" data-gun="${it.id}" alt="${esc(it.name)}">` : `<span>${v ? v.emoji : '🎁'}</span>`;
     return;
   }

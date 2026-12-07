@@ -14,7 +14,7 @@ import { makeFPSaber, makeWorldSaber, setSaberColor, poseSaber } from './saber-v
 import { makeFPCrossbow, makeFPBow, poseDraw, poseRelease, makeFlightShaft } from './bow-view.js';
 import { makeFPSlingshot } from './slingshot-view.js';
 import { makeFPCapataz, capatazSkin, capatazFx, noteCapataz, stepCapataz, capatazRead } from './revolver-view.js';
-import { renderWeaponThumb } from './weapon-thumbs.js';
+import { renderWeaponThumb, renderFittedWeaponThumb } from './weapon-thumbs.js';
 import { camoLevel, camoInfo, nextCamo, applyWeaponCamo, resetWeaponCamo } from './weapon-camo.js';
 import { INSPECT_DUR, INSPECT_HOLD, INSPECT_FADE, INSPECT_PROFILES, inspectKind, inspectPose, knifeInspectLocal, fadeFullTurn } from './inspect.js';
 import { drawFlair, recoilFlair, recoilRecover, bobMul, idleFlair, rareFlair, locoFlair, killFlair, inspectFlair, reloadFlourish, drawCues, inspectCues, rareCue, ejectsBrass, brassPort, heatsBarrel, knifeExtra, saberCutDir, cupHandShake, tpReloadExtra, tpKickScale, RARE_IDLE_AFTER, KILL_TIME, EGG_P } from './weapon-anims.js';
@@ -4772,27 +4772,32 @@ function lootGloveThumb(it) {
   gloveSparkles(fist, part, 0.12);
   return renderWeaponThumb(g, 192, 112);
 }
-function lootItemThumb(it) {
+function lootItemThumb(it, box) {
   const glove = !!(it && it.part && it.part.type === 'glove');
   if (!it || !(it.gun || it.knife || glove)) return '';
-  if (lootThumbs.has(it.id)) return lootThumbs.get(it.id);
+  const fitted = !!(box && box.w >= 8 && box.h >= 8);
+  const key = fitted ? `${it.id}@${Math.round(box.w)}x${Math.round(box.h)}` : it.id;
+  if (lootThumbs.has(key)) return lootThumbs.get(key);
+  const draw = (group, prepare) => (fitted
+    ? renderFittedWeaponThumb(group, box.w, box.h, prepare)
+    : renderWeaponThumb(group, 192, 112, prepare));
   let url = '';
   try {
     if (glove) url = lootGloveThumb(it);
     else if (it.knife) {
       const knife = makeKnife(1, 0.004, it.knife, it.finish || 'factory');
       if (it.knife === 'butterfly') poseButterfly(knife, 0, 1);
-      url = renderWeaponThumb(knife, 192, 112);
+      url = draw(knife);
     } else {
       const idx = GUN_MESH[it.gun];
       const gun = idx != null && idx >= 0 ? fp.guns[idx] : null;
-      if (gun) url = renderWeaponThumb(gun, 192, 112, (clone) => paintThumbGun(clone, it));
+      if (gun) url = draw(gun, (clone) => paintThumbGun(clone, it));
     }
   } catch (e) {
     console.warn('prévia da roleta', it.id, e);
     url = '';
   }
-  if (url) lootThumbs.set(it.id, url);
+  if (url) lootThumbs.set(key, url);
   return url || '';
 }
 function warmLootThumbs() {
