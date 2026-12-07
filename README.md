@@ -550,8 +550,8 @@ O jogo é um site estático com módulos ES, e o Three.js já vem em `vendor/`. 
 ```bash
 git clone https://github.com/valentimm/docao-shooter.git
 cd docao-shooter
-python3 -m http.server 8124
-# abra http://localhost:8124
+npm run dev
+# abra http://127.0.0.1:8124
 ```
 
 ### Servidor online local
@@ -578,7 +578,9 @@ npx wrangler d1 migrations apply docao-contas --local
 npx wrangler dev --port 8787
 ```
 
-Ou rode `./tools/rodar-login-mac.sh`, que faz isso e sobe o site (porta 8135) e o Worker (porta 8795, mude com `SITE_PORT` e `WORKER_PORT`) de uma vez. Pra zerar as contas de teste, apague `server/.wrangler`. Ao abrir o site em `localhost` ou `127.0.0.1`, todos os visuais ficam disponíveis automaticamente, sem conta, login ou servidor de autenticação. As escolhas ficam salvas apenas neste navegador. Para testar login e inventário normais, acrescente `&devSkins=0` à URL (ou `?devSkins=0` quando não há outros parâmetros) e inicie o servidor com `DEV_UNLOCK_SKINS=0`; os itens já concedidos no banco local continuam na conta. Hosts públicos continuam usando o inventário autenticado. O `ALLOW_TEST` **não** é ligado nesse script.
+Ou rode `./tools/rodar-login-mac.sh`, que faz isso e sobe o site (porta 8135) e o Worker (porta 8795, mude com `SITE_PORT` e `WORKER_PORT`) de uma vez. Ao abrir o site em `localhost` ou `127.0.0.1`, o Arsenal e o personalizador oferecem todos os visuais sem login. Em **Brechó → Caixotes → Cenário DEV**, escolha uma coleção em andamento, uma mochila vazia com ou sem saldo, ou uma coleção completa. Abrir um caixote atualiza o saldo e a mochila simulados na memória. Trocar de cenário ou recarregar a página reinicia a simulação.
+
+Para testar login e inventário normais, acrescente `&devSkins=0` à URL (ou `?devSkins=0` quando não há outros parâmetros). O script inicia o Worker com `DEV_UNLOCK_SKINS=0` por padrão. A opção legada `DEV_UNLOCK_SKINS=1` concede itens no D1 local e os itens concedidos anteriormente continuam na conta de teste. Hosts públicos usam o inventário autenticado. O script mantém `ALLOW_TEST` desligado.
 
 Parâmetros de URL úteis:
 - `?server=` troca o servidor (o padrão está em `config.js`)

@@ -1,5 +1,5 @@
 /* Passe de Batalha 🏮 · Temporada 1: Ano do Porco. Mesmo "ticket" de papel do menu, com vermelho e ouro de Ano Novo Chinês. */
-#menu .acct-strip button.pass-btn{background:linear-gradient(180deg,#e0342a,#a8121a);border-color:#6e0a10;color:#ffe08a;position:relative;transform:rotate(-1.5deg)}
+#menu button.pass-btn{background:linear-gradient(180deg,#e0342a,#a8121a);border-color:#6e0a10;color:#ffe08a;position:relative}
 .pass-dot{display:inline-block;min-width:16px;margin-left:4px;padding:0 4px;border-radius:9px;background:#ffe08a;color:#a8121a;font:900 10px/16px var(--font);font-style:normal;text-align:center}
 .ticket-panel.pass-panel{width:min(1040px,96vw);padding:16px 20px 14px;background:radial-gradient(ellipse at 90% 0,#ffe08a55,transparent 55%),repeating-linear-gradient(21deg,transparent 0 47px,#9b6d3010 48px 49px),#f3e3bf}
 .pass-title-row{display:flex;align-items:baseline;justify-content:center;gap:14px;border-bottom:3px double #9f8b66;margin-bottom:10px;flex-wrap:wrap}

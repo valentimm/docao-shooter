@@ -182,7 +182,8 @@ export function passBadge() { // quantos níveis liberados esperando resgate (pa
 }
 function paintButton() {
   const b = $('passBtn'); if (!b) return; const n = getAccount() ? passBadge() : 0;
-  b.innerHTML = `${SEASON.emoji} PASSE${n ? ` <i class="pass-dot">${n}</i>` : ''}`;
+  const icon = b.classList.contains('farm-plaque') ? '<img class="farm-icon" src="./assets/menu/icon-passe.svg" alt="">' : SEASON.emoji;
+  b.innerHTML = `${icon} <span class="farm-label">PASSE</span>${n ? ` <i class="pass-dot">${n}</i>` : ''}`;
 }
 export function initPass() {
   paintButton(); onAccount(() => { paintButton(); if (!$('passModal').classList.contains('hidden')) render(); });

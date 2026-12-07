@@ -112,4 +112,14 @@ html.is-touch .overlay .panel,html.is-touch .overlay .ticket-panel,html.is-touch
   html.is-touch #menu .loadout-dock .gun-card{width:100%}
   html.is-touch #menu .showcase-actions{bottom:calc(var(--sab) + 6px)}
   html.is-touch #menu .menu-tools{top:calc(var(--sat) + 6px);right:calc(var(--sar) + 10px)}
+  html.is-touch #menu{--menu-width:42vw}
+  html.is-touch #menu .menu-top-bar{top:calc(var(--sat) + 6px);right:calc(var(--sar) + 10px)}
+  html.is-touch #menu .notice-board{top:calc(var(--sat) + 62px);right:calc(var(--sar) + 10px);width:170px;max-height:calc(100dvh - var(--sat) - var(--sab) - 74px);padding:24px 14px 18px;gap:8px}
+  html.is-touch #menu .notice-board button.farm-plaque{font-size:15px;padding:7px;min-height:44px}
+  html.is-touch #menu .notice-board .acct-txt{font-size:11px;padding:6px}
+  html.is-touch #menu .notice-board .shop-btns{gap:8px}
+  html.is-touch #menu:not([data-crate-state]) .menu-panel{max-height:calc(100dvh - var(--sat) - var(--sab) - 12px)}
+  html.is-touch #menu:not([data-crate-state]) .menu-content{max-height:calc(100dvh - 170px)}
+  html.is-touch #menu .menu-footer .mode-details{display:block}
+  html.is-touch #menu .menu-footer .mode-details .rules{display:block}
 }

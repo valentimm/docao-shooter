@@ -7,7 +7,7 @@
 import { SKINS, skinOk } from '../../skins.js';
 import { ITEMS, itemById, parseLook, lookItemIds, isFreeItem, knifeKind, sniperKind, gunKey, parseGuns, GUN_EQUIP_KEYS, EARN } from '../../shared/closet.js';
 import { spDay, parseChal, applyChal, chalView } from '../../shared/challenges.js';
-import { rollBox, BOX_NAME, BOX_PRICE, wheelInputs, rollWheel } from '../../shared/lootbox.js';
+import { rollBox, BOX_NAME, BOX_PRICE, lootCollection, wheelInputs, rollWheel } from '../../shared/lootbox.js';
 import { PROMO_ID, PROMO_NAME, PROMO_COINS, PROMO_BOXES, PROMO_CONFIG_ID, promoFromConfig, publicPromo, SARKAO_GIFT_ID, SARKAO_GIFT_NICK, SARKAO_GIFT_ACCOUNT_ID, SARKAO_GIFT_BOXES, SARKAO_GIFT_TEXT } from '../../shared/promo.js';
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -255,53 +255,47 @@ export async function openBox(env, id) {
   return { status: 200, dupe, item: dropView(it), coins: (row && row.coins) | 0, gain: 0, boxes: (row && row.boxes) | 0 };
 }
 
-// A skin equipada só sai se ela foi uma das três e não voltou como prêmio.
-function wheelEquip(current, spent, prizeId, dupe) {
-  if (!current || !spent.includes(current)) return current || null;
-  return !dupe && current === prizeId ? current : null;
-}
-
 // Gasta 3 skins e entrega uma de peso >= o maior das três. Skin repetida soma qty (não vira Docoin).
-export async function spinWheel(env, id, ids) {
-  const picked = wheelInputs(ids);
-  if (!picked) return { status: 400, error: 'Escolha 3 skins da mochila' };
+export async function spinWheel(env, id, ids, collectionId) {
+  const collection = lootCollection(collectionId);
+  if (!collection) return { status: 400, error: 'Coleção de caixote inválida' };
+  const picked = wheelInputs(ids, collection.prizes);
+  if (!picked) return { status: 400, error: 'Escolha 3 skins desta coleção' };
   const spent = picked.map((it) => it.id);
-  const inv = await env.DB.prepare('SELECT item, qty FROM inventory WHERE account_id = ?').bind(id).all();
-  const qtyOf = new Map((inv.results || []).map((x) => [x.item, Math.max(1, x.qty == null ? 1 : x.qty | 0)]));
-  const need = new Map();
-  for (const sid of spent) need.set(sid, (need.get(sid) || 0) + 1);
-  for (const [sid, n] of need) if ((qtyOf.get(sid) || 0) < n) return { status: 409, error: 'Uma dessas skins não está na mochila' };
-  const it = rollWheel(picked, cryptoRand);
+  const it = rollWheel(picked, cryptoRand, collection);
   if (!it) return { status: 500, error: 'A roleta veio vazia' };
-  const keepPrize = spent.includes(it.id); // uma das três voltou: qty -1 +1 = net 0 nas outras
-  const dupe = qtyOf.has(it.id) && !keepPrize;
-  const acc = await env.DB.prepare('SELECT knife, sniper, guns FROM accounts WHERE id = ?').bind(id).first();
-  const guns = parseGuns(acc && acc.guns);
-  for (const k of GUN_EQUIP_KEYS) if (!wheelEquip(guns[k], spent, it.id, false)) delete guns[k];
-  const gunsJson = Object.keys(guns).length ? JSON.stringify(guns) : null;
-  const knife = wheelEquip(acc && acc.knife, spent, it.id, false);
-  const sniper = wheelEquip(acc && acc.sniper, spent, it.id, false);
-  // baixa 1 de cada skin gasta; se qty chega a 0, apaga a linha
-  for (const sid of spent) {
-    const q = qtyOf.get(sid) | 0;
-    if (q <= 1) await env.DB.prepare('DELETE FROM inventory WHERE account_id = ?1 AND item = ?2').bind(id, sid).run();
-    else await env.DB.prepare('UPDATE inventory SET qty = qty - 1 WHERE account_id = ?1 AND item = ?2 AND qty >= 1').bind(id, sid).run();
-    qtyOf.set(sid, q - 1);
-  }
-  await env.DB.prepare(
-    `INSERT INTO inventory (account_id, item, acquired_at, qty) VALUES (?1, ?2, ?3, 1)
-     ON CONFLICT(account_id, item) DO UPDATE SET qty = qty + 1`
-  ).bind(id, it.id, now()).run();
-  const gone = [...new Set(spent)].filter((sid) => sid !== it.id && (qtyOf.get(sid) || 0) <= 0);
-  await env.DB.prepare(
-    `UPDATE accounts SET knife = ?2, sniper = ?3, guns = ?4
-     WHERE id = ?1
-       AND EXISTS (SELECT 1 FROM inventory WHERE account_id = ?1 AND item = ?5)
-       AND (?6 = '' OR NOT EXISTS (SELECT 1 FROM inventory WHERE account_id = ?1 AND item = ?6))
-       AND (?7 = '' OR NOT EXISTS (SELECT 1 FROM inventory WHERE account_id = ?1 AND item = ?7))
-       AND (?8 = '' OR NOT EXISTS (SELECT 1 FROM inventory WHERE account_id = ?1 AND item = ?8))`
-  ).bind(id, knife, sniper, gunsJson, it.id, gone[0] || '', gone[1] || '', gone[2] || '').run();
-  const done = await env.DB.prepare('SELECT coins, boxes, knife, sniper, guns FROM accounts WHERE id = ?').bind(id).first() || {};
+  const spentJson = JSON.stringify(spent);
+  const need = 'WITH need AS (SELECT value AS item, COUNT(*) AS qty FROM json_each(?2) GROUP BY value)';
+  const hasStock = `NOT EXISTS (
+    SELECT 1 FROM need LEFT JOIN inventory AS stock ON stock.account_id = ?1 AND stock.item = need.item
+    WHERE COALESCE(stock.qty, 0) < need.qty
+  )`;
+  // No mesmo lote transacional, as duas primeiras operações checam o estoque
+  // antes do débito. Requisições simultâneas não reaproveitam as mesmas cópias.
+  const [, inventory, , account] = await env.DB.batch([
+    env.DB.prepare(`${need}, spent_away AS (SELECT item FROM need WHERE item <> ?3)
+      UPDATE accounts SET
+        knife = CASE WHEN knife IN spent_away THEN NULL ELSE knife END,
+        sniper = CASE WHEN sniper IN spent_away THEN NULL ELSE sniper END,
+        guns = NULLIF((SELECT json_group_object(key, value)
+          FROM json_each(CASE WHEN json_valid(guns) THEN guns ELSE '{}' END)
+          WHERE value NOT IN spent_away), '{}')
+      WHERE id = ?1 AND ${hasStock}`).bind(id, spentJson, it.id),
+    env.DB.prepare(`${need}, deltas AS (
+        SELECT item, -qty AS delta FROM need
+        UNION ALL SELECT ?3, 1
+      )
+      INSERT INTO inventory (account_id, item, acquired_at, qty)
+      SELECT ?1, item, ?4, SUM(delta) FROM deltas WHERE ${hasStock} GROUP BY item
+      ON CONFLICT(account_id, item) DO UPDATE SET qty = inventory.qty + excluded.qty
+      RETURNING item, qty`).bind(id, spentJson, it.id, now()),
+    env.DB.prepare('DELETE FROM inventory WHERE account_id = ?1 AND qty = 0 AND item IN (SELECT value FROM json_each(?2))').bind(id, spentJson),
+    env.DB.prepare('SELECT coins, boxes, knife, sniper, guns FROM accounts WHERE id = ?').bind(id),
+  ]);
+  const prize = inventory.results?.find((row) => row.item === it.id);
+  if (!prize) return { status: 409, error: 'Uma dessas skins não está na mochila' };
+  const dupe = prize.qty > 1 && !spent.includes(it.id);
+  const done = account.results?.[0] || {};
   return {
     status: 200, dupe, item: dropView(it), spent, gain: 0,
     coins: (done.coins) | 0, boxes: (done.boxes) | 0,

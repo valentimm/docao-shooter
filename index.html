@@ -24,15 +24,16 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="assets/fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/audio/reverencia.mp3?v=faca-porcelana" as="audio">
-<link rel="stylesheet" href="style.css?v=faca-porcelana">
+<link rel="stylesheet" href="style.css?v=quadro-cenario">
 <link rel="stylesheet" href="hud-death.css">
 <link rel="stylesheet" href="gunfight-hud.css">
 <link rel="stylesheet" href="acessorios.css">
 <link rel="stylesheet" href="truco.css">
 <link rel="stylesheet" href="uno.css">
 <link rel="stylesheet" href="arsenal.css?v=faca-porcelana">
-<link rel="stylesheet" href="battlepass.css?v=faca-porcelana">
-<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="battlepass.css?v=quadro-caixote">
+<link rel="stylesheet" href="crate-catalog.css?v=caixote-roleta">
+<link rel="stylesheet" href="mobile.css?v=quadro-caixote">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -147,7 +148,6 @@
       <div id="saberpips"><i></i><i></i><i></i></div>
       <span id="saberc"></span><span id="saberz"></span>
     </div>
-    <div id="protmsg" class="hidden"></div>
     <div id="gear">
       <div id="slots"><span id="slot1" class="slot active"><b>1</b></span><span id="slot2" class="slot"><b>2</b></span><span id="slot3" class="slot"><b>3</b></span></div>
       <span class="gsep" aria-hidden="true"></span>
@@ -235,12 +235,6 @@
           <path class="flame-body" d="M16 1c3 13 12 12 10 25 9-9 7 17-10 17C-1 43-4 29 6 17c-1 8 4 10 4 10C5 17 15 15 16 1Z"/>
           <path class="flame-heart" d="M17 23c0 6 6 8 5 13-1 7-12 7-13 0-1-4 3-7 4-10 0 5 3 6 3 6-2-4 1-6 1-9Z"/>
         </svg><img class="menu-lettering heading-lettering" src="./assets/menu/lettering-bora-pra-chapa.webp" alt="Bora pra chapa"></h2></div>
-    <label class="name-ticket"><span class="field-caption">Seu nome</span><input id="nameInput" class="nameField" maxlength="16" value="Docão" autocomplete="nickname" spellcheck="false"></label>
-    <div id="acctStrip" class="acct-strip" role="group" aria-label="Conta e ranking">
-      <span id="acctTxt" class="acct-txt">Convidado · crie uma conta para ter apelido só seu, skin guardada e ranking</span>
-      <span class="acct-btns"><button type="button" id="acctBtn">ENTRAR</button><button type="button" id="closetBtn">🧺 BRECHÓ</button><button type="button" id="passBtn" class="pass-btn">🏮 PASSE</button><button type="button" id="rankBtn">RANKING</button><button type="button" id="eloStripBtn">ELO</button></span>
-    </div>
-    <div id="dailyPanel" class="daily-panel" aria-label="Desafios do dia"></div>
     <div class="mappick">
       <div class="label2">Mapa</div>
       <button id="mapBtn" class="mapcard current" title="Escolher mapa"><span class="thumb"></span><span class="mtxt"><b id="mapName">Arena da Fazendinha</b><small id="mapDesc"></small></span><span class="mchange">↻ TROCAR</span></button>
@@ -278,7 +272,7 @@
     <p id="botDiffNote" class="diffnote">Ceva: o Docão de sempre. A mira, a reação e o jeito de jogar mudam — a vida não.</p>
     <p id="survNote" class="diffnote hidden">Padrão: o loadout de sempre, sem loja na partida.</p>
     <div id="menuTrain" class="trainnote hidden">Treino: abre sempre no <b>Estande do Docão</b>. Os alvos não atacam e voltam em 2 s · B/N/M trocam a arma na hora · munição infinita · sem tempo.</div>
-    <div id="menuPit" class="trainnote hidden"><div class="pit-maps" id="pitMaps" role="group" aria-label="Mapa do Pistoleiro"><button type="button" data-pit-map="pocilga" class="on">Pocilga</button><button type="button" data-pit-map="granja">Granja</button></div><div id="pitBlurb"><b>Pistoleiro da Pocilga</b> é um circuito comprido: a disparada entra pelos fundos da sala da largada. Só a <b>Pistolinha</b>. Barriguinha de camisa vermelha cai; civil azul soma 3 s. Os alvos já nascem de pé. 3 estrelas até 0:52 sem civil, 2 até 1:06. Na chegada o jogo não pausa: <b>Esc</b> fecha o cartaz e <b>R</b> volta pra largada. <b>T</b> recomeça a qualquer momento.</div><div id="pitMenuRank"></div></div>
+    <div id="menuPit" class="trainnote hidden"><div class="pit-maps" id="pitMaps" role="group" aria-label="Mapa do Pistoleiro"><button type="button" data-pit-map="pocilga" class="on">Pocilga</button><button type="button" data-pit-map="granja">Granja</button></div></div>
     <div id="menuTeam" class="teampick hidden"><div class="label2">Seu time</div><div class="teamrow" id="menuTeamBtns"></div></div>
         <section id="trucoPanel" hidden aria-label="Truco Paulista">
           <img class="truco-cover" src="./assets/menu/docao-truco-capa.jpg" alt="Docão Truco, truco paulista na fazendinha">
@@ -394,28 +388,50 @@
       </section>
     </div>
     <footer class="menu-footer">
-      <div class="rules" id="menuRules">Todos contra todos · vence quem fizer 20 abates ou liderar em 5 minutos</div>
+      <details id="menuDetails" class="mode-details">
+        <summary><span id="menuRulesPreview">Todos contra todos · vence quem fizer 20 abates ou liderar em 5 minutos</span><span class="details-toggle"><span class="details-more">Mais detalhes</span><span class="details-less">Menos detalhes</span><span class="details-arrow" aria-hidden="true">⌄</span></span></summary>
+        <div class="mode-details-body"><div id="pitDetails" class="hidden"><div id="pitBlurb"><b>Pistoleiro da Pocilga</b> é um circuito comprido: a disparada entra pelos fundos da sala da largada. Só a <b>Pistolinha</b>. Barriguinha de camisa vermelha cai; civil azul soma 3 s. Os alvos já nascem de pé. 3 estrelas até 0:52 sem civil, 2 até 1:06. Na chegada o jogo não pausa: <b>Esc</b> fecha o cartaz e <b>R</b> volta pra largada. <b>T</b> recomeça a qualquer momento.</div><div id="pitMenuRank"></div></div><div class="rules" id="menuRules">Todos contra todos · vence quem fizer 20 abates ou liderar em 5 minutos</div>
+        </div>
+      </details>
       <div class="playrow"><button id="playBtn"><span class="play-title"><img class="menu-lettering" src="./assets/menu/lettering-jogar.webp" alt="Jogar"></span><small>SOLO · CONTRA BOTS</small></button><button id="onlineBtn" class="online"><img class="menu-lettering" src="./assets/menu/lettering-juntar-porcada-creme.webp" alt="Juntar a porcada"><small>ONLINE</small></button></div>
     </footer>
     </div>
   </div>
-  <nav class="menu-tools" aria-label="Preferências">
-    <button type="button" class="sound-toggle" id="menuSound" aria-label="Silenciar áudio" aria-pressed="false" title="Silenciar áudio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M16 8q5 4 0 8M19 5q8 7 0 14"/></svg></button>
-    <button type="button" class="settings-cap" data-menu-view="settings" aria-controls="menu-settings" aria-expanded="false" aria-label="Ajustes" title="Ajustes"><span aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m13 2-1 5-3 1-4-2-3 5 4 3v4l-4 3 3 5 4-2 3 1 1 5h6l1-5 3-1 4 2 3-5-4-3v-4l4-3-3-5-4 2-3-1-1-5Zm3 9a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg></span></button>
-  </nav>
+  <div id="menuTopBar" class="menu-top-bar">
+    <nav class="menu-tools" aria-label="Preferências">
+      <button type="button" class="sound-toggle" id="menuSound" aria-label="Silenciar áudio" aria-pressed="false" title="Silenciar áudio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M16 8q5 4 0 8M19 5q8 7 0 14"/></svg></button>
+      <button type="button" class="settings-cap" data-menu-view="settings" aria-controls="menu-settings" aria-expanded="false" aria-label="Ajustes" title="Ajustes"><span aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m13 2-1 5-3 1-4-2-3 5 4 3v4l-4 3 3 5 4-2 3 1 1 5h6l1-5 3-1 4 2 3-5-4-3v-4l4-3-3-5-4 2-3-1-1-5Zm3 9a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg></span></button>
+    </nav>
+  </div>
+  <aside id="menuSideRail" class="menu-side-rail notice-board" aria-label="Conta, loja e progressão">
+    <section id="profileDock" class="profile-card" aria-label="Minha conta">
+      <div id="acctStrip" class="acct-strip">
+        <button type="button" id="acctBtn" class="farm-plaque account-plaque">MINHA CONTA</button>
+        <span id="acctTxt" class="acct-txt">Convidado · entre para salvar seu progresso</span>
+      </div>
+    </section>
+    <nav id="shopDock" class="shop-card" aria-label="Loja, passe e ranking">
+      <div class="shop-btns">
+        <button type="button" id="closetBtn" class="farm-plaque"><img class="farm-icon" src="./assets/menu/icon-brecho.svg" alt=""><span class="farm-label">BRECHÓ</span></button>
+        <button type="button" id="passBtn" class="farm-plaque"><img class="farm-icon" src="./assets/menu/icon-passe.svg" alt=""><span class="farm-label">PASSE</span></button>
+        <button type="button" id="rankBtn" class="farm-plaque"><img class="farm-icon" src="./assets/menu/icon-ranking.svg" alt=""><span class="farm-label">RANKING</span></button>
+      </div>
+    </nav>
+    <aside id="eloDock" class="elo-dock" aria-label="Elo competitivo">
+      <button type="button" id="compEloBtn" class="comp-elo-btn" aria-label="Seu Elo competitivo">
+        <span class="elo-brasao" id="compEloCrest" aria-hidden="true"></span>
+        <span class="comp-elo-text">
+          <span class="elo-kicker">Elo competitivo</span>
+          <b id="compEloTitle">Seu Elo</b>
+          <small id="compEloSub">Entre na conta para subir</small>
+        </span>
+        <span class="comp-elo-go">Ver</span>
+      </button>
+    </aside>
+  </aside>
+  <div id="dailyPanel" class="daily-panel" aria-label="Desafios do dia"></div>
   <aside id="loadoutDock" class="loadout-dock" aria-label="Arma padrão">
     <p class="dock-title">Arma padrão</p>
-  </aside>
-  <aside id="eloDock" class="elo-dock" aria-label="Elo competitivo">
-    <button type="button" id="compEloBtn" class="comp-elo-btn" aria-label="Seu Elo competitivo">
-      <span class="elo-brasao" id="compEloCrest" aria-hidden="true"></span>
-      <span class="comp-elo-text">
-        <span class="elo-kicker">Elo competitivo</span>
-        <b id="compEloTitle">Seu Elo</b>
-        <small id="compEloSub">Entre na conta para subir</small>
-        <span class="comp-elo-go">Ver</span>
-      </span>
-    </button>
   </aside>
   <nav class="showcase-actions" aria-label="Personagem e equipamento">
     <button type="button" class="arsenal-crate" aria-label="Arsenal" data-menu-view="arsenal" aria-controls="menu-arsenal" aria-expanded="false"><span class="plaque-surface" aria-hidden="true"></span><svg class="crate-mark" viewBox="0 0 56 57" aria-hidden="true">
@@ -486,6 +502,7 @@
 <div id="acctModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
   <div class="ticket-panel">
     <h2 id="acctTitle">Comanda do Docão</h2>
+    <label class="account-name"><span>Seu nome no jogo</span><input id="nameInput" class="nameField" maxlength="16" value="Docão" autocomplete="nickname" spellcheck="false"><small id="accountNameHint">Como convidado, você pode trocar seu nome aqui.</small></label>
     <div id="acctGuest">
       <div class="otabs" id="acctTabs"><button type="button" id="acctTabLogin" class="otab active">Entrar</button><button type="button" id="acctTabReg" class="otab">Criar conta</button></div>
       <form id="acctForm" autocomplete="on" novalidate>
@@ -583,30 +600,83 @@
 </div>
 
 <div id="closetModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="closetTitle">
-  <div class="ticket-panel closet-panel">
+  <div id="closetPanel" class="ticket-panel closet-panel">
     <h2 id="closetTitle">Brechó da Porca Véia 🧺</h2>
+    <button type="button" id="closetCloseBox" class="hidden" aria-label="Fechar Brechó" title="Fechar Brechó">×</button>
     <div id="closetGuest" class="hidden">
       <p class="acct-note">O Brechó da Porca Véia é para quem tem <b>conta</b>: seu visual personalizado fica salvo e você compra partes de skin com <b>Docoins 🪙</b>, que se ganham jogando e completando os desafios do dia.</p>
       <button type="button" id="closetLogin" class="ticket-btn">ENTRAR / CRIAR CONTA</button>
     </div>
     <div id="closetMain" class="closet-main hidden">
-      <div class="closet-left">
+      <div id="closetPreview" class="closet-left">
         <canvas id="closetCanvas" width="260" height="330" aria-label="Prévia 3D do visual"></canvas>
         <div class="closet-turn" aria-label="Girar a prévia"><button type="button" data-turn="-0.6" aria-label="Girar para a esquerda">◀</button><button type="button" data-turn="front">Frente</button><button type="button" data-turn="0.6" aria-label="Girar para a direita">▶</button></div>
         <div id="closetWallet" class="closet-wallet"></div>
       </div>
       <div class="closet-right">
-        <div class="otabs"><button type="button" id="closetTabLook" class="otab active">Personalizar</button><button type="button" id="closetTabShop" class="otab">Loja</button><button type="button" id="closetTabBox" class="otab">🌽 Caixote</button><button type="button" id="closetTabChal" class="otab">🎯 Desafios</button></div>
+        <div class="otabs"><button type="button" id="closetTabLook" class="otab active">Personalizar</button><button type="button" id="closetTabShop" class="otab">Loja</button><button type="button" id="closetTabBox" class="otab"><img class="crate-icon" src="assets/menu/icon-caixote.svg" alt="" width="20" height="20"> Caixotes</button><button type="button" id="closetTabChal" class="otab">🎯 Desafios</button></div>
         <div id="closetLook"></div>
         <div id="closetShop" class="hidden"></div>
-        <div id="closetBox" class="hidden"></div>
+        <div id="closetBox" class="hidden">
+          <div class="crate-layout">
+            <section class="crate-shelf" aria-labelledby="crateShelfTitle">
+              <div class="crate-balance"><img class="crate-icon" src="assets/menu/icon-caixote.svg" alt="" width="44" height="44"><strong id="crateBalance" aria-live="polite">0 caixotes</strong></div>
+              <h4 id="crateShelfTitle">Coleções disponíveis</h4>
+              <div id="crateCollections" class="crate-collections"></div>
+              <details id="crateDev" class="hidden">
+                <summary>Cenário DEV</summary>
+                <label for="crateScenario">Mochila de teste <select id="crateScenario"><option value="mixed">Coleção em andamento · 27 caixotes</option><option value="fresh">Mochila vazia · 1 caixote</option><option value="empty">Mochila vazia · 0 caixotes</option><option value="complete">Coleção completa · 3 caixotes</option></select></label>
+                <p class="closet-note">Ao trocar o cenário ou recarregar, a simulação recomeça.</p>
+              </details>
+              <details id="crateOnlineExtras" class="crate-extras hidden">
+                <summary>Mais caixotes</summary>
+                <p class="closet-note">1 grátis ao entrar, +1 por desafio e 1 compra diária por <span id="cratePrice"></span> Docoins. O dia vira à meia-noite de Brasília.</p>
+                <button type="button" id="closetBuyBox" class="ticket-btn alt"></button>
+              </details>
+            </section>
+            <section id="crateDetails" class="crate-details" aria-labelledby="crateTitle">
+              <div class="crate-hero">
+                <div class="crate-art"><img id="crateImage" alt="" width="210" height="155"></div>
+                <div class="crate-copy">
+                  <h4 id="crateTitle"></h4>
+                  <p id="crateDescription"></p>
+                  <strong id="crateProgressText" aria-live="polite"></strong>
+                  <div class="crate-progress"><progress id="crateProgress" aria-labelledby="crateProgressText"></progress><span id="cratePercent" aria-hidden="true"></span></div>
+                </div>
+              </div>
+              <div class="crate-prizes">
+                <div class="crate-prize-header">
+                  <h5 id="cratePrizesTitle"><img class="crate-icon" src="assets/menu/icon-premios-caixote.svg" alt="" width="24" height="24"> <span id="crateListTitle">Prêmios do caixote</span> <span id="cratePrizeCount"></span></h5>
+                  <div class="crate-prize-tools">
+                    <label id="crateFilterLabel" class="crate-filter" for="crateFilter">Filtrar <select id="crateFilter"><option value="all">Todas</option><option value="owned">Adquiridas</option><option value="missing">Não adquiridas</option></select></label>
+                    <button type="button" id="crateWheelToggle" class="crate-wheel-toggle" aria-controls="crateWheel" aria-expanded="false">Roletar skins</button>
+                  </div>
+                </div>
+                <div id="crateWheelSelection" class="hidden">
+                  <p class="closet-note">Troque 3 skins desta coleção por 1 da mesma coleção. O prêmio terá no mínimo a maior raridade escolhida.</p>
+                  <div id="crateWheelSlots" class="wheel-slots" aria-label="Skins escolhidas"></div>
+                </div>
+                <div id="cratePrizeRegion" class="crate-prize-region" role="region" aria-labelledby="cratePrizesTitle" tabindex="0">
+                  <div id="cratePrizeList">
+                    <ul id="cratePrizes" class="crate-grid" role="list"></ul>
+                    <p id="crateEmpty" class="crate-empty hidden" role="status"></p>
+                  </div>
+                  <div id="crateWheel" class="hidden"></div>
+                </div>
+              </div>
+              <button type="button" id="closetOpenBox" class="ticket-btn crate-open"><img class="crate-icon" src="assets/menu/icon-caixote.svg" alt="" width="37" height="37"><span id="crateOpenLabel">Abrir 1 caixote</span></button>
+              <button type="button" id="closetSpin" class="ticket-btn crate-open hidden" disabled>Girar a roleta</button>
+              <p id="crateStatus" class="acct-err" role="status"></p>
+            </section>
+          </div>
+        </div>
         <div id="closetChal" class="hidden"></div>
         <div id="closetMsg" class="acct-err" role="status"></div>
       </div>
     </div>
     <button type="button" id="closetClose" class="ticket-btn ghost">VOLTAR</button>
   </div>
-  <div id="closetReveal" class="closet-ask hidden" role="dialog" aria-modal="true" aria-labelledby="closetLootKicker">
+  <div id="closetReveal" class="closet-ask hidden" role="dialog" aria-modal="true" aria-labelledby="closetLootKicker" tabindex="-1">
     <div class="loot-show" id="closetLootShow">
       <div class="loot-fx" aria-hidden="true"><div class="loot-rays"></div></div>
       <p class="loot-kicker" id="closetLootKicker" aria-live="polite"></p>
@@ -939,7 +1009,7 @@
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=faca-porcelana"></script>
+<script type="module" src="main.js?v=quadro-cenario"></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>

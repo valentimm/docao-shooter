@@ -1,7 +1,7 @@
 // Saldo inicial de Docoin (sem navegador, sem wrangler): conta nova nasce com START_COINS;
 // a migração 0004 soma o mesmo valor uma vez em cada conta que já existia, sem zerar o que tinha.
 // Uso: node test-saldo-inicial.mjs
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { START_COINS } from './shared/closet.js';
 import { promoActive, PROMO_COINS } from './shared/promo.js';
@@ -34,19 +34,26 @@ ok(coins('Nova') === START_COINS && coins('Rica') === 620, `conta criada depois 
 
 // cadastro de verdade (PBKDF2 + D1 falso): o INSERT do Worker grava 500, e a migração já aplicada não soma de novo
 const live = new DatabaseSync(':memory:');
-for (const f of ['0001_contas.sql', '0002_loja.sql', '0003_desafios.sql', '0004_saldo_inicial.sql', '0005_faca.sql', '0006_sniper.sql', '0007_caixote.sql', '0008_caixa_compra.sql', '0009_promo_claims.sql']) live.exec(read('./server/migrations/' + f));
+const migrations = new URL('./server/migrations/', import.meta.url);
+for (const file of readdirSync(migrations).filter(file => file.endsWith('.sql')).sort()) {
+  live.exec(readFileSync(new URL(file, migrations), 'utf8'));
+}
+const binds = (sql, args) => /\?\d/.test(sql)
+  ? [Object.fromEntries(args.map((value, i) => [i + 1, value]))]
+  : args;
 const wrap = (sql, args = []) => ({ sql, args, bind(...a) { return wrap(sql, a); },
-  async all() { return { results: live.prepare(sql).all(...args) }; },
-  async first() { return live.prepare(sql).get(...args) || null; },
-  async run() { const r = live.prepare(sql).run(...args); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; } });
+  async all() { return { results: live.prepare(sql).all(...binds(sql, args)) }; },
+  async first() { return live.prepare(sql).get(...binds(sql, args)) || null; },
+  async run() { const r = live.prepare(sql).run(...binds(sql, args)); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; } });
 const env = { DB: { prepare: (sql) => wrap(sql), async batch(list) {
   live.exec('BEGIN');
   try {
     const out = [];
     for (const s of list) {
       const st = live.prepare(s.sql);
-      if (/^\s*SELECT/i.test(s.sql)) out.push({ results: st.all(...s.args) });
-      else { const r = st.run(...s.args); out.push({ meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }); }
+      const args = binds(s.sql, s.args);
+      if (/^\s*SELECT/i.test(s.sql)) out.push({ results: st.all(...args) });
+      else { const r = st.run(...args); out.push({ meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }); }
     }
     live.exec('COMMIT'); return out;
   } catch (e) { live.exec('ROLLBACK'); throw e; }

@@ -7,15 +7,18 @@ import * as THREE from 'three';
 import { makeDocao, makeKnife, poseButterfly } from './docao.js';
 import { poseVictory, resetVictoryPose, ALL_DANCES, isPaidDance, normDance } from './victory-dance.js';
 import './costumes.js';
-import { getAccount, getItems, getEarn, getChal, onAccount, refreshStats, equipLook, buyItem, equipKnife, equipSniper, equipGun, openBox, buyBox, spinWheel } from './account.js';
+import { getAccount, getItems, getCrateInventory, getEarn, getChal, onAccount, refreshStats, equipLook, buyItem, equipKnife, equipSniper, equipGun, openBox, buyBox, spinWheel } from './account.js';
 import { CHAL_PER_DAY, TIERS } from './shared/challenges.js';
 import { COLORS, SLOTS, ITEMS, SHOP_TEAMS, CURRENCY, COIN_ICON, SHOP_NAME, SHOP_EMOJI, SHOP_BUTTON, DEFAULT_LOOK, COSTUME_SLOT, DANCE_SLOT, KNIFE_SLOT, KNIFE_MODELS, KNIFE_COLORS, GUN_GROUPS, encodeLook, parseLook, itemById, itemForDance, isFreeItem, teamItems } from './shared/closet.js';
-import { BOX_NAME, BOX_EMOJI, BOX_PRICE, lootItems, wheelFloor } from './shared/lootbox.js';
+import { BOX_NAME, BOX_EMOJI, BOX_PRICE, WHEEL_SIZE, lootItems, wheelFloor } from './shared/lootbox.js';
 import { levelOfItem, SEASON } from './shared/battlepass.js';
+import { initCrateCatalog, renderCrateCatalog, selectedCrate } from './crate-catalog.js';
+import { LOOT_LADDER, lootLook as lookOf } from './loot-rarity.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let look = { ...DEFAULT_LOOK, items: {} }, tab = 'look', trial = null, busy = false, three = null, raf = 0, pendingBuy = null, pendingBox = false, pendingWheel = null, wheelPick = [];
+let wheelOpen = false;
 let lootThumbOf = () => '';
 export function setLootThumbSource(fn) { lootThumbOf = typeof fn === 'function' ? fn : () => ''; }
 
@@ -32,7 +35,12 @@ const previewKnife = () => {
   const id = getAccount() && getAccount().knife;
   return id && owned(id) ? itemById(id) : null;
 };
-const msg = (t, ok = false) => { const m = $('closetMsg'); m.textContent = t || ''; m.style.color = ok ? '#2a6f4a' : ''; };
+function msg(t, ok = false) {
+  for (const id of ['closetMsg', 'crateStatus']) {
+    $(id).textContent = t || '';
+    $(id).style.color = ok ? '#2a6f4a' : '';
+  }
+}
 
 // ---------- prévia 3D ----------
 function startThree() {
@@ -160,48 +168,53 @@ const hms = (s) => { s = Math.max(0, s | 0); const h = Math.floor(s / 3600), m =
 function chalClock() { const c = getChal(), el = document.getElementById('chalReset'); if (el && c) el.textContent = hms(c.resetIn); if (c && c.resetIn <= 0 && !chalRefreshing) { chalRefreshing = true; refreshStats().finally(() => { chalRefreshing = false; }); } }
 let chalTimer = 0, chalRefreshing = false;
 function renderBox() {
-  const box = $('closetBox'); if (!box) return;
-  if (getAccount()?.dev) { box.innerHTML = '<p class="closet-note">Todos os prêmios já estão na mochila em DEV. Escolha o visual em Personalizar ou no Arsenal.</p>'; return; }
-  const a = getAccount(), n = a ? a.boxes | 0 : 0, owned = new Set(getItems());
+  renderCrateCatalog();
+  for (const id of ['cratePrizeList', 'crateFilterLabel', 'closetOpenBox']) $(id).classList.toggle('hidden', wheelOpen);
+  for (const id of ['crateWheel', 'crateWheelSelection', 'closetSpin']) $(id).classList.toggle('hidden', !wheelOpen);
+  $('crateWheelToggle').textContent = wheelOpen ? 'Ver prêmios' : 'Roletar skins';
+  $('crateWheelToggle').setAttribute('aria-expanded', String(wheelOpen));
+  $('crateListTitle').textContent = wheelOpen ? 'Suas skins desta coleção' : 'Prêmios do caixote';
+  $('cratePrizeCount').classList.toggle('hidden', wheelOpen);
+  if (wheelOpen) renderWheel();
+}
+function wheelSkin(item) {
+  const url = lootThumbOf(item);
+  const art = url
+    ? `<img src="${esc(url)}" alt="" width="112" height="60" loading="lazy">`
+    : `<span aria-hidden="true">${item.emoji}</span>`;
+  return `<span class="crate-prize-art">${art}</span><strong class="crate-prize-name">${esc(item.name)}</strong>`;
+}
+function renderWheel() {
+  const { prizes } = selectedCrate();
   const copies = new Map();
-  for (const id of getItems()) {
-    const it = itemById(id);
-    if (it && it.loot && it.weight > 0) copies.set(id, (copies.get(id) || 0) + 1);
-  }
+  for (const id of getCrateInventory().items) copies.set(id, (copies.get(id) || 0) + 1);
+  const mine = prizes.filter(item => copies.has(item.id)).sort((a, b) => a.weight - b.weight || a.name.localeCompare(b.name, 'pt'));
+  const allowed = new Set(mine.map(item => item.id));
   const kept = [];
   const left = new Map(copies);
   for (const id of wheelPick) {
-    if ((left.get(id) || 0) > 0 && kept.length < 3) { left.set(id, left.get(id) - 1); kept.push(id); }
+    if (allowed.has(id) && left.get(id) > 0) { left.set(id, left.get(id) - 1); kept.push(id); }
   }
   wheelPick = kept;
-  const weights = [...new Set(lootItems().map((i) => i.weight))].sort((x, y) => x - y);
-  const catalogBody = weights.map((w) => {
-    const list = lootItems().filter((i) => i.weight === w).map((i) => `<span class="loot-chip${owned.has(i.id) ? ' mine' : ''}">${lootOption(i)}</span>`).join('');
-    return `<div class="closet-sec"><h4>Peso ${w}</h4><div class="loot-catalog">${list}</div></div>`;
-  }).join('');
-  const catalog = `<details class="loot-fold"><summary>Ver prêmios do caixote</summary>${catalogBody}</details>`;
-  const mine = [...copies.keys()].map((id) => itemById(id)).sort((x, y) => x.weight - y.weight || x.name.localeCompare(y.name, 'pt'));
-  const totalCopies = [...copies.values()].reduce((s, q) => s + q, 0);
-  const pickedOf = new Map();
-  for (const id of wheelPick) pickedOf.set(id, (pickedOf.get(id) || 0) + 1);
-  const slots = [0, 1, 2].map((i) => {
+  const ready = wheelPick.length === WHEEL_SIZE;
+  const slots = Array.from({ length: WHEEL_SIZE }, (_, i) => {
     const it = itemById(wheelPick[i]);
-    return `<button type="button" class="wheel-slot${it ? ' fill' : ''}" data-wheel-slot="${i}">${it ? lootOption(it, '<br>') : 'vazia'}</button>`;
+    return it
+      ? `<button type="button" class="wheel-slot fill" data-wheel-slot="${i}" aria-label="Remover ${esc(it.name)}">${esc(it.name)} <span aria-hidden="true">×</span></button>`
+      : '<span class="wheel-slot">Vazio</span>';
   }).join('');
-  const picks = mine.flatMap((i) => {
-    const on = pickedOf.get(i.id) || 0;
-    return Array.from({ length: copies.get(i.id) }, (_, n) => `<button type="button" class="loot-chip${n < on ? ' pick' : ''}" data-wheel-pick="${i.id}" data-copy="${n}">${lootOption(i)}</button>`);
+  const picks = mine.map(it => {
+    const available = left.get(it.id), count = copies.get(it.id);
+    const picked = count - available;
+    return `<button type="button" class="crate-prize crate-wheel-pick" data-wheel-pick="${it.id}" style="--crate-prize-color:${lookOf(it).hex}"${ready || !available ? ' disabled' : ''}>`
+      + wheelSkin(it) + `<span class="crate-prize-meta">${available} de ${count} ${count === 1 ? 'disponível' : 'disponíveis'}${picked ? ` · ${picked} na roleta` : ''}</span></button>`;
   }).join('');
-  const wheel = `<div class="wheel-box"><div class="chal-head"><b>🎡 Roleta</b></div><div class="wheel-slots">${slots}</div>`
-    + (totalCopies < 3 ? '<p class="closet-note">Precisa de 3 skins na mochila.</p>' : `<div class="loot-catalog">${picks}</div>`)
-    + `<button type="button" id="closetSpin" class="ticket-btn"${wheelPick.length === 3 ? '' : ' disabled'}>${wheelPick.length === 3 ? 'GIRAR A ROLETA' : 'ESCOLHA 3 SKINS'}</button></div>`;
-  const coins = a ? a.coins | 0 : 0, bought = !!(a && a.boxBought), canBuy = !bought && coins >= BOX_PRICE;
-  const buyLabel = bought ? 'CAIXOTE DE HOJE JÁ COMPRADO' : canBuy ? `COMPRAR 1 CAIXOTE · ${BOX_PRICE}` : `FALTAM ${BOX_PRICE - coins} DOCOINS`;
-  box.innerHTML = `<div class="chal-head"><b>${BOX_EMOJI} ${esc(BOX_NAME)}</b> <span>${n} fechado${n === 1 ? '' : 's'}</span></div>`
-    + `<button type="button" id="closetOpenBox" class="ticket-btn"${n ? '' : ' disabled'}>${n ? 'ABRIR UM CAIXOTE' : 'SEM CAIXOTE AGORA'}</button>`
-    + `<button type="button" id="closetBuyBox" class="ticket-btn alt"${canBuy ? '' : ' disabled'}>${buyLabel}</button>`
-    + `<p class="closet-note">Dá pra comprar 1 caixote por dia por ${BOX_PRICE} ${CURRENCY}, além do grátis e dos desafios. O dia vira à meia-noite de Brasília.</p>`
-    + wheel + catalog;
+  $('crateWheelSlots').innerHTML = slots;
+  $('crateWheel').innerHTML = picks
+    ? `<div class="crate-grid">${picks}</div>`
+    : '<p class="crate-empty">Sua mochila ainda está vazia nesta coleção.</p>';
+  $('closetSpin').disabled = !ready;
+  $('closetSpin').textContent = ready ? 'Girar a roleta' : `Escolha 3 skins · ${wheelPick.length}/${WHEEL_SIZE}`;
 }
 function renderChal() {
   const c = getChal(), box = $('closetChal');
@@ -215,13 +228,36 @@ function renderChal() {
 }
 function render() {
   const a = getAccount(); $('closetGuest').classList.toggle('hidden', !!a); $('closetMain').classList.toggle('hidden', !a);
-  if (!a) return; renderWallet(); renderLook(); renderShop();
-  renderChal(); if (tab === 'box') renderBox();
+  const isBox = !!a && tab === 'box';
+  $('closetPanel').classList.toggle('closet-panel-crates', isBox);
+  $('closetCloseBox').classList.toggle('hidden', !isBox);
+  $('closetClose').classList.toggle('hidden', isBox);
+  $('closetPreview').classList.toggle('hidden', isBox);
+  if (!a) return;
   $('closetLook').classList.toggle('hidden', tab !== 'look'); $('closetShop').classList.toggle('hidden', tab !== 'shop'); $('closetChal').classList.toggle('hidden', tab !== 'chal'); $('closetBox').classList.toggle('hidden', tab !== 'box');
-  $('closetTabLook').classList.toggle('active', tab === 'look'); $('closetTabShop').classList.toggle('active', tab === 'shop'); $('closetTabChal').classList.toggle('active', tab === 'chal'); $('closetTabBox').classList.toggle('active', tab === 'box');
+  for (const [key, id] of [['look', 'closetTabLook'], ['shop', 'closetTabShop'], ['box', 'closetTabBox'], ['chal', 'closetTabChal']]) {
+    $(id).classList.toggle('active', tab === key);
+    $(id).setAttribute('aria-pressed', String(tab === key));
+  }
+  if (isBox) {
+    stopThree();
+    renderBox();
+    return;
+  }
+  renderWallet(); renderLook(); renderShop(); renderChal();
+  startThree();
   showModel();
+  if (!raf) raf = requestAnimationFrame(loop);
 }
-function setTab(t) { tab = t; if (t !== 'shop') { trial = null; stopDance(); } msg(''); render(); }
+function setTab(t) {
+  if (tab === 'box' && (busy || pendingBox || pendingWheel || !$('closetReveal').classList.contains('hidden'))) return;
+  if (tab !== t && (t === 'box' || tab === 'box')) $('closetPanel').scrollTop = 0;
+  tab = t;
+  if (t !== 'shop') { trial = null; stopDance(); }
+  msg('');
+  render();
+  if (t === 'box') $('closetTabBox').focus({ preventScroll: true });
+}
 
 function loadLookFromAccount() {
   const a = getAccount(), p = a && (parseLook(a.custom) || parseLook(a.skin)); const owned = new Set(getItems());
@@ -229,12 +265,25 @@ function loadLookFromAccount() {
 }
 export function openCloset(want) {
   trial = null; msg(''); tab = want === 'chal' || want === 'shop' || want === 'box' ? want : 'look'; $('closetModal').classList.remove('hidden');
+  wheelOpen = false; wheelPick = [];
+  $('closetPanel').scrollTop = 0;
   clearInterval(chalTimer); chalTimer = setInterval(() => { if ($('closetModal').classList.contains('hidden')) clearInterval(chalTimer); else chalClock(); }, 1000);
-  if (getAccount()) { loadLookFromAccount(); startThree(); render(); if (!raf) raf = requestAnimationFrame(loop); refreshStats().then(() => { if (!$('closetModal').classList.contains('hidden')) { loadLookFromAccount(); render(); } }); }
+  if (getAccount()) { loadLookFromAccount(); render(); if (tab === 'box') $('closetTabBox').focus(); refreshStats().then(() => { if (!$('closetModal').classList.contains('hidden') && !busy) { loadLookFromAccount(); render(); } }); }
   else render();
 }
 function closeAsk() { pendingBuy = null; const d = $('closetBuyAsk'); if (d) d.classList.add('hidden'); }
-function closeBoxAsk() { pendingBox = false; const d = $('closetBuyAsk'); if (d) d.classList.add('hidden'); }
+function closeBoxAsk() {
+  if (pendingBox) $('closetBuyBox').focus({ preventScroll: true });
+  pendingBox = false;
+  $('closetBuyAsk').classList.add('hidden');
+}
+function closeReveal() {
+  $('closetReveal').classList.add('hidden');
+  if (tab === 'box') {
+    const open = $('closetOpenBox');
+    (wheelOpen ? $('crateWheelToggle') : open.disabled ? $('crateFilter') : open).focus({ preventScroll: true });
+  }
+}
 function askBox() {
   pendingBox = true;
   $('closetBuyAskText').textContent = `Comprar um caixote por ${BOX_PRICE} Docoins? Só dá pra comprar 1 por dia.`;
@@ -247,8 +296,12 @@ function askBuy(it) {
   $('closetBuyAsk').classList.remove('hidden');
   $('closetBuyNo').focus();
 }
-function closeWheelAsk() { pendingWheel = null; $('closetBuyAsk').classList.add('hidden'); }
-function closeCloset() { clearInterval(chalTimer); closeAsk(); closeBoxAsk(); pendingWheel = null; abortReel(); $('closetReveal').classList.add('hidden'); $('closetModal').classList.add('hidden'); trial = null; stopDance(); stopThree(); }
+function closeWheelAsk() {
+  pendingWheel = null;
+  $('closetBuyAsk').classList.add('hidden');
+  $('closetSpin').focus({ preventScroll: true });
+}
+function closeCloset() { clearInterval(chalTimer); closeAsk(); closeBoxAsk(); pendingWheel = null; abortReel(); $('closetReveal').classList.add('hidden'); $('closetModal').classList.add('hidden'); trial = null; stopDance(); stopThree(); if (tab === 'box') $('closetBtn').focus({ preventScroll: true }); }
 async function finishBuy(it) {
   busy = true; msg('Comprando…'); const r = await buyItem(it.id); busy = false;
   if (r.error) msg(r.error); else {
@@ -278,7 +331,7 @@ async function onClick(e) {
   }
   if (pendingWheel) {
     if (t.id === 'closetBuyAsk' || t.closest('#closetBuyNo')) { closeWheelAsk(); return; }
-    if (t.closest('#closetBuyYes')) { const ids = pendingWheel; closeWheelAsk(); await finishWheel(ids); return; }
+    if (t.closest('#closetBuyYes')) { const selection = pendingWheel; closeWheelAsk(); await finishWheel(selection); return; }
     return;
   }
   const sw = t.closest('[data-shirt],[data-pants]');
@@ -291,7 +344,7 @@ async function onClick(e) {
   }
   if (!$('closetReveal').classList.contains('hidden')) {
     if (t.closest('#closetRevealEquip')) { await equipReveal(); return; }
-    if (t.id === 'closetReveal' || t.closest('#closetRevealOk')) { $('closetReveal').classList.add('hidden'); render(); return; }
+    if (t.id === 'closetReveal' || t.closest('#closetRevealOk')) { closeReveal(); render(); return; }
     return;
   }
   const sb = t.closest('[data-sniper]');
@@ -308,18 +361,33 @@ async function onClick(e) {
     if (r.error) msg(r.error); else { document.dispatchEvent(new CustomEvent('docao-gun-pick', { detail: { key, id } })); const it = itemById(id); msg(id ? `${it ? it.name : 'Skin'} entrou na arma.` : 'Voltou para a pintura de fábrica.', true); render(); }
     return;
   }
-  if (t.closest('#closetOpenBox')) { await finishOpen(); return; }
+  if (t.closest('#closetOpenBox:not(:disabled)')) { await finishOpen(); return; }
   if (t.closest('#closetBuyBox')) { askBox(); return; }
-  const wp = t.closest('[data-wheel-pick]');
+  if (t.closest('#crateWheelToggle')) {
+    wheelOpen = !wheelOpen;
+    $('cratePrizeRegion').scrollTop = 0;
+    msg('');
+    renderBox();
+    return;
+  }
+  const wp = t.closest('[data-wheel-pick]:not(:disabled)');
   if (wp) {
-    const id = wp.dataset.wheelPick, n = +wp.dataset.copy, picked = wheelPick.filter((x) => x === id).length;
-    if (n < picked) wheelPick.splice(wheelPick.lastIndexOf(id), 1);
-    else if (wheelPick.length < 3) wheelPick.push(id);
-    renderBox(); return;
+    wheelPick.push(wp.dataset.wheelPick);
+    renderWheel();
+    const current = $('crateWheel').querySelector(`[data-wheel-pick="${wp.dataset.wheelPick}"]:not(:disabled)`);
+    const slot = $('crateWheelSlots').querySelector(`[data-wheel-slot="${wheelPick.length - 1}"]`);
+    const next = $('closetSpin').disabled ? (current || slot) : $('closetSpin');
+    next?.focus({ preventScroll: true });
+    return;
   }
   const ws = t.closest('[data-wheel-slot]');
-  if (ws && wheelPick[+ws.dataset.wheelSlot]) { wheelPick.splice(+ws.dataset.wheelSlot, 1); renderBox(); return; }
-  if (t.closest('#closetSpin')) { askWheel(); return; }
+  if (ws && wheelPick[+ws.dataset.wheelSlot]) {
+    const [id] = wheelPick.splice(+ws.dataset.wheelSlot, 1);
+    renderWheel();
+    $('crateWheel').querySelector(`[data-wheel-pick="${id}"]`)?.focus();
+    return;
+  }
+  if (t.closest('#closetSpin:not(:disabled)')) { askWheel(); return; }
   const kb = t.closest('[data-knife]');
   if (kb) {
     const id = kb.dataset.knife;
@@ -345,23 +413,12 @@ async function onClick(e) {
 }
 
 let revealDrop = null, reel = null, reelGen = 0;
-// Faixa da sorte → cor. Quanto maior o peso, mais perto do dourado e mais longa a festa.
-// Amarelo não é faixa: é o último suspiro antes do dourado travar.
-const LOOT_LADDER = [
-  { id: 'green', label: 'Verde', rank: 0, hex: '#24924a', glow: '#8dffb4', ink: '#f3fff6' },
-  { id: 'blue', label: 'Azul', rank: 1, hex: '#2a6fbf', glow: '#9dceff', ink: '#f2f8ff' },
-  { id: 'red', label: 'Vermelho', rank: 2, hex: '#d12626', glow: '#ff9b92', ink: '#fff4f2' },
-  { id: 'orange', label: 'Laranja', rank: 3, hex: '#e86a12', glow: '#ffc48a', ink: '#fff6ec' },
-  { id: 'yellow', label: 'Amarelo', rank: 4, hex: '#e2b000', glow: '#ffe58a', ink: '#fffbeb' },
-  { id: 'gold', label: 'Dourado', rank: 5, hex: '#f0c14a', glow: '#fff1a8', ink: '#fff8df' },
-];
-const LOOT_RANK = { 500: 0, 750: 1, 1000: 2, 1250: 3, 2000: 5 };
+let prepareCrateAudio;
 const SPIN_MS = [3600, 5000, 6400, 8000, 9600, 11000];
 // A roleta percorre a mesma fita, só que um pouco mais devagar que o caixote.
 const WHEEL_SPIN = 1.3;
 const SPIN_LEAD = [16, 22, 30, 38, 44, 52];
 const SPIN_OVER = [8, 16, 32, 52, 64, 78];
-const lookOf = (it) => LOOT_LADDER[LOOT_RANK[it && it.weight | 0] ?? 0];
 function motionOff() {
   try {
     const v = localStorage.getItem('docao.reducedAnim');
@@ -467,6 +524,7 @@ function spinTrack(o) {
   if (o.ms <= 0) return Promise.resolve();
   const t0 = performance.now();
   let lastId = '', lastClimb = '', lastIndex = -1;
+  let lastSoundIndex = Math.round(o.center / o.step);
   return new Promise((resolve) => {
     const frame = (now) => {
       if (o.dead()) { resolve(); return; }
@@ -474,6 +532,10 @@ function spinTrack(o) {
       const x = xAt(t, o.target, o.overshoot);
       o.track.style.transform = `translate3d(${x}px,0,0)`;
       const idx = Math.max(0, Math.min(o.cards.length - 1, Math.round((o.center - x) / o.step)));
+      if (t < 1 && o.onPass && idx !== lastSoundIndex) {
+        lastSoundIndex = idx;
+        o.onPass();
+      }
       const shown = lookAt(t, o.result, o.cards[idx]);
       const climbed = climbLook(t, o.result);
       if (shown.id !== lastId) { lastId = shown.id; paintLoot(o.show, shown); }
@@ -492,7 +554,7 @@ function spinTrack(o) {
     requestAnimationFrame(frame);
   });
 }
-async function presentDrop(r, kind, pool) {
+async function presentDrop(r, kind, pool, sound) {
   const it = r && r.item;
   const show = $('closetLootShow'), track = $('closetLootTrack'), kicker = $('closetLootKicker');
   const text = $('closetRevealText'), acts = $('closetRevealActs'), sparks = $('closetLootSparks');
@@ -534,12 +596,14 @@ async function presentDrop(r, kind, pool) {
   reel = { skip() { skipped = true; }, abort() { dead = true; } };
   await spinTrack({
     track, ms, target, overshoot: reduce ? 0 : SPIN_OVER[look.rank], cards, step, center, result: look, kicker, show,
+    onPass: sound?.tick,
     skipped: () => skipped, dead: () => dead || gen !== reelGen,
   });
   if (dead || gen !== reelGen) { if (reelGen === gen) reel = null; return; }
   track.style.transform = `translate3d(${target}px,0,0)`;
   paintLoot(show, look);
   show.classList.add('land', 'is-' + look.id);
+  sound?.reveal(look.id);
   const hit = track.children[winAt];
   if (hit) hit.classList.add('hit');
   kicker.textContent = look.rank >= 5 ? 'DOURADO!' : look.label.toUpperCase() + '!';
@@ -551,7 +615,7 @@ async function presentDrop(r, kind, pool) {
 }
 async function equipReveal() {
   const it = revealDrop; if (!it) return;
-  $('closetReveal').classList.add('hidden');
+  closeReveal();
   busy = true;
   let r;
   if (it.knife) r = await equipKnife(it.id);
@@ -573,30 +637,44 @@ async function finishBoxBuy() {
   } finally { busy = false; }
 }
 async function finishOpen() {
+  const collection = selectedCrate();
   busy = true; msg('Abrindo…');
+  $('closetOpenBox').setAttribute('aria-busy', 'true');
   try {
-    const r = await openBox();
+    const sound = prepareCrateAudio?.();
+    const r = await openBox(collection.id);
     if (r.error) { msg(r.error); return; }
+    if ($('closetModal').classList.contains('hidden') || tab !== 'box') return;
     msg(r.dupe ? `Repetida: ${r.item.emoji} ${r.item.name} entrou de novo.` : `${r.item.emoji} ${r.item.name} entrou na mochila.`, true);
     render();
-    await presentDrop(r, 'box');
-  } finally { busy = false; }
+    const reveal = presentDrop(r, 'box', collection.prizes, sound);
+    $('closetReveal').focus();
+    await reveal;
+    if (!$('closetReveal').classList.contains('hidden')) $('closetRevealOk').focus();
+  } finally {
+    busy = false;
+    $('closetOpenBox').removeAttribute('aria-busy');
+  }
 }
 function askWheel() {
-  if (wheelPick.length !== 3) return;
-  const names = wheelPick.map((id) => { const it = itemById(id); return it ? `${it.emoji} ${it.name}` : id; });
-  pendingWheel = wheelPick.slice();
-  $('closetBuyAskText').textContent = `Girar a roleta com ${names.join(', ')}? Elas saem da mochila.`;
+  if (wheelPick.length !== WHEEL_SIZE) return;
+  const collection = selectedCrate();
+  const names = wheelPick.map(id => itemById(id).name);
+  pendingWheel = { collection, ids: wheelPick.slice() };
+  $('closetBuyAskText').textContent = `Girar a roleta de ${collection.name} com ${names.join(', ')}? As 3 skins serão trocadas por 1.`;
   $('closetBuyAsk').classList.remove('hidden');
   $('closetBuyNo').focus();
 }
-async function finishWheel(ids) {
+async function finishWheel({ collection, ids }) {
   const prev = getAccount() || {}, prevKnife = prev.knife || '', prevSniper = prev.sniper || '', prevGuns = { ...(prev.guns || {}) };
   busy = true; msg('Girando…');
+  $('closetSpin').setAttribute('aria-busy', 'true');
   try {
-    const r = await spinWheel(ids);
-    if (r.error) { msg(r.error); return; }
+    const sound = prepareCrateAudio?.();
+    const r = await spinWheel(ids, collection.id);
+    if (r.error) { await refreshStats(); render(); msg(r.error); return; }
     wheelPick = [];
+    if ($('closetModal').classList.contains('hidden') || tab !== 'box') return;
     const nowA = getAccount() || {};
     if (prevKnife && prevKnife !== (nowA.knife || '')) document.dispatchEvent(new CustomEvent('docao-knife-pick', { detail: '' }));
     if (prevSniper && prevSniper !== (nowA.sniper || '')) document.dispatchEvent(new CustomEvent('docao-sniper-pick', { detail: '' }));
@@ -604,9 +682,15 @@ async function finishWheel(ids) {
     msg(r.dupe ? `Repetida: ${r.item.emoji} ${r.item.name} entrou de novo.` : `${r.item.emoji} ${r.item.name} entrou na mochila.`, true);
     render();
     const floor = wheelFloor(ids.map((id) => itemById(id)).filter(Boolean));
-    const pool = lootItems().filter((i) => i.weight >= floor);
-    await presentDrop(r, 'wheel', pool);
-  } finally { busy = false; }
+    const pool = collection.prizes.filter((i) => i.weight >= floor);
+    const reveal = presentDrop(r, 'wheel', pool, sound);
+    $('closetReveal').focus();
+    await reveal;
+    if (!$('closetReveal').classList.contains('hidden')) $('closetRevealOk').focus();
+  } finally {
+    busy = false;
+    $('closetSpin').removeAttribute('aria-busy');
+  }
 }
 let wardrobeDirty = false, wardrobeCustom = false, wardrobeSniper = '', wardrobeGuns = {}, wardrobeGunFocus = 'rifle', wardrobeGunTouched = false;
 const wardrobeNote = (t, ok = false) => { const m = $('wardrobeOwnedMsg'); if (!m) return; m.textContent = t || ''; m.style.color = ok ? '#d5c597' : '#ffb4a8'; };
@@ -713,14 +797,44 @@ async function onWardrobeClick(e) {
   refreshWardrobeLook();
 }
 
-export function initCloset() {
-  $('closetBtn').textContent = `${SHOP_EMOJI} ${SHOP_BUTTON}`; $('closetTitle').textContent = `${SHOP_NAME} ${SHOP_EMOJI}`; // nome da loja: constantes em shared/closet.js
+export function initCloset(startCrateAudio) {
+  prepareCrateAudio = startCrateAudio;
+  initCrateCatalog(item => lootThumbOf(item), () => {
+    wheelPick = [];
+    $('cratePrizeRegion').scrollTop = 0;
+    msg('');
+    renderBox();
+  });
+  const shopLabel = $('closetBtn').querySelector('.farm-label');
+  if (shopLabel) shopLabel.textContent = SHOP_BUTTON;
+  else $('closetBtn').textContent = `${SHOP_EMOJI} ${SHOP_BUTTON}`;
+  $('closetTitle').textContent = `${SHOP_NAME} ${SHOP_EMOJI}`; // nome da loja: constantes em shared/closet.js
   $('closetBtn').onclick = () => openCloset(); $('closetClose').onclick = closeCloset;
+  $('closetCloseBox').onclick = () => { if (!busy && !pendingBox && !pendingWheel && !reel) closeCloset(); };
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-open-chal]')) openCloset('chal'); if (e.target.closest && e.target.closest('[data-open-box]')) openCloset('box'); });
   $('closetLogin').onclick = () => { closeCloset(); $('acctBtn').click(); };
   $('closetTabLook').onclick = () => setTab('look'); $('closetTabShop').onclick = () => setTab('shop'); $('closetTabChal').onclick = () => setTab('chal'); $('closetTabBox').onclick = () => setTab('box');
   $('closetModal').addEventListener('click', onClick);
-  $('closetModal').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { if (reel) { reel.skip(); return; } if (!$('closetReveal').classList.contains('hidden')) { $('closetReveal').classList.add('hidden'); return; } if (pendingBox) closeBoxAsk(); else if (pendingBuy) closeAsk(); else if (pendingWheel) closeWheelAsk(); else closeCloset(); } });
+  $('closetModal').addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      if (reel) { reel.skip(); return; }
+      if (!$('closetReveal').classList.contains('hidden')) { closeReveal(); return; }
+      if (pendingBox) closeBoxAsk(); else if (pendingBuy) closeAsk(); else if (pendingWheel) closeWheelAsk(); else closeCloset();
+    }
+    if (e.key === 'Tab' && tab === 'box' && getAccount()) {
+      const reveal = $('closetReveal'), ask = $('closetBuyAsk');
+      const top = !reveal.classList.contains('hidden') ? reveal : !ask.classList.contains('hidden') ? ask : $('closetPanel');
+      const controls = [...top.querySelectorAll('button:not(:disabled), select, summary, [tabindex="0"]')]
+        .filter(control => control.getClientRects().length);
+      if (!controls.length) { e.preventDefault(); return; }
+      const edge = e.shiftKey ? controls[0] : controls.at(-1);
+      if (e.target === edge || !controls.includes(e.target)) {
+        e.preventDefault();
+        (e.shiftKey ? controls.at(-1) : controls[0]).focus();
+      }
+    }
+  });
   $('closetModal').addEventListener('mousedown', (e) => e.stopPropagation());
   const ownedBox = $('wardrobeOwned'); if (ownedBox) ownedBox.addEventListener('click', onWardrobeClick);
   document.addEventListener('docao-skin-catalog', () => { wardrobeDirty = false; wardrobeCustom = false; refreshWardrobeLook(); });
@@ -729,6 +843,9 @@ export function initCloset() {
   onAccount((a) => {
     if (!wardrobeDirty) refreshWardrobeLook();
     if (!a && !$('closetModal').classList.contains('hidden')) { stopThree(); render(); }
-    else if (a && !$('closetModal').classList.contains('hidden') && !busy) { renderWallet(); renderShop(); renderChal(); if (tab === 'box') renderBox(); }
+    else if (a && !$('closetModal').classList.contains('hidden') && !busy) {
+      if (tab === 'box') renderBox();
+      else { renderWallet(); renderShop(); renderChal(); }
+    }
   });
 }

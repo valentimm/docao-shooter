@@ -14,7 +14,7 @@ npx wrangler d1 migrations apply docao-contas --local   # aplica 0001 (contas), 
 npx wrangler dev --port "$WORKER_PORT" > ../wrangler-loja.log 2>&1 &
 WR=$!
 cd ..
-python3 -m http.server "$SITE_PORT" > http-loja.log 2>&1 &
+node tools/serve-dev.mjs "$SITE_PORT" > http-loja.log 2>&1 &
 HP=$!
 trap 'kill $WR $HP 2>/dev/null' EXIT INT TERM
 sleep 6

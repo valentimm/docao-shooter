@@ -6,6 +6,23 @@ export function makeMenuBackdrop(THREE, scene, camera) {
   texture.anisotropy = 4;
   const backdropMaterial = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
   const groundMaterial = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, side: THREE.DoubleSide });
+  // O quadro faz parte da arte. Os controles HTML usam a mesma projeção da imagem.
+  // Em telas compactas, a paisagem original evita um segundo quadro atrás do menu empilhado.
+  let boardReady = false, usingBoard = false;
+  const boardTexture = new THREE.TextureLoader().load('./assets/menu/fazendinha-quadro.png', () => {
+    boardReady = true;
+    syncArtwork();
+  });
+  boardTexture.colorSpace = THREE.SRGBColorSpace;
+  boardTexture.anisotropy = 4;
+  function syncArtwork() {
+    const next = boardReady && innerWidth >= 1201 && innerHeight >= 650;
+    if (next === usingBoard) return;
+    usingBoard = next;
+    for (const material of [backdropMaterial, groundMaterial]) material.map = next ? boardTexture : texture;
+    const menu = document.getElementById('menu');
+    if (menu) menu.dataset.boardArt = next ? 'scene' : 'panel';
+  }
   const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backdropMaterial);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 8, 24), groundMaterial);
   backdrop.renderOrder = -20; ground.renderOrder = -10;
@@ -39,6 +56,7 @@ export function makeMenuBackdrop(THREE, scene, camera) {
   }
   return {
     fit(floorY) {
+      syncArtwork();
       if (previousFloor === floorY && previousWorld.equals(camera.matrixWorld) && previousProjection.equals(camera.projectionMatrix)) return;
       previousWorld.copy(camera.matrixWorld); previousProjection.copy(camera.projectionMatrix); previousFloor = floorY;
       camera.getWorldDirection(forward);
