@@ -148,6 +148,115 @@ export function renderWeaponThumb(group, w = 256, h = 160, prepare) {
   return url;
 }
 
+// No passe, no mínimo 2× (mesmo em tela 1×) e no máximo 3×, para a pintura não ficar mole no card.
+export function thumbScale() {
+  return Math.max(2, thumbDpr());
+}
+
+// Recorta a transparência e desenha a arma no retângulo do card, com recorte limitado
+// nas pontas (não deixa o rifle virar uma faixa fininha no meio do card).
+export function composeThumbInBox(src, boxW, boxH, { minScale = 2, pad = 2, margin = 0.04, maxCrop = 0.34 } = {}) {
+  const scale = Math.max(minScale, thumbDpr());
+  const tw = Math.max(1, Math.round(boxW * scale));
+  const th = Math.max(1, Math.round(boxH * scale));
+  const c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(src, 0, 0);
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) {
+    for (let k = 0; k < c.width; k++) {
+      if (d[(y * c.width + k) * 4 + 3] > 8) {
+        if (k < x0) x0 = k;
+        if (k > x1) x1 = k;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  const o = document.createElement('canvas');
+  o.width = tw;
+  o.height = th;
+  const ox = o.getContext('2d');
+  ox.imageSmoothingEnabled = true;
+  ox.imageSmoothingQuality = 'high';
+  if (x1 < x0) return o.toDataURL('image/png');
+  x0 = Math.max(0, x0 - pad);
+  y0 = Math.max(0, y0 - pad);
+  x1 = Math.min(c.width - 1, x1 + pad);
+  y1 = Math.min(c.height - 1, y1 + pad);
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const availW = tw * (1 - margin * 2), availH = th * (1 - margin * 2);
+  const contain = Math.min(availW / bw, availH / bh);
+  const cover = Math.max(availW / bw, availH / bh);
+  const s = Math.min(cover, contain / Math.max(1 - maxCrop, 0.45));
+  const dw = bw * s, dh = bh * s;
+  ox.drawImage(c, x0, y0, bw, bh, (tw - dw) / 2, (th - dh) / 2, dw, dh);
+  return o.toDataURL('image/png');
+}
+
+// Miniatura no tamanho real do card (CSS × escala), já enquadrada para preencher a área.
+export function renderFittedWeaponThumb(group, boxW, boxH, prepare, opts = {}) {
+  if (!thumbRenderer) {
+    thumbRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    thumbRenderer.setClearColor(0x000000, 0);
+  }
+  const scale = Math.max(opts.minScale || 2, thumbDpr());
+  const tw = Math.max(1, Math.round(boxW * scale));
+  const th = Math.max(1, Math.round(boxH * scale));
+  // Render folgado e em alta: o enquadramento final é o recorte da silhueta, não a AABB 3D.
+  const side = Math.max(tw, th, 192) * 2;
+  thumbRenderer.setPixelRatio(1);
+  thumbRenderer.setSize(side, side, false);
+
+  const clone = cloneWeapon(group);
+  clone.visible = true;
+  clone.position.set(0, 0, 0);
+  clone.rotation.set(0, 0, 0);
+  if (typeof prepare === 'function') prepare(clone);
+
+  const scene = new THREE.Scene();
+  scene.background = null;
+  scene.fog = null;
+  const hemi = new THREE.HemisphereLight(0xfff4e0, 0x6a5038, 2.1);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+  sun.position.set(2, 3, 1);
+  const fill = new THREE.DirectionalLight(0xfff2dc, 1.7);
+  fill.position.set(-1, 1.4, -3);
+  scene.add(hemi, sun, sun.target, fill);
+
+  const keep = stripNoCamo(clone);
+  if (keep) scene.add(clone);
+
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+  if (keep) {
+    const box = boundsOfVisibleMeshes(clone);
+    if (!box.isEmpty()) {
+      const center = box.getCenter(new THREE.Vector3());
+      const radius = Math.max(box.getSize(new THREE.Vector3()).length() * 0.5, 1e-6);
+      const dist = radius / Math.tan(THREE.MathUtils.degToRad(cam.fov * 0.5)) * 1.2;
+      const dir = new THREE.Vector3(2.25, 1.375, -3.625).normalize();
+      cam.position.copy(center).addScaledVector(dir, dist);
+      cam.near = Math.max(dist - radius * 2, radius * 0.01);
+      cam.far = dist + radius * 4;
+      cam.lookAt(center);
+    }
+  }
+  cam.updateProjectionMatrix();
+  thumbRenderer.render(scene, cam);
+  const aspect = boxW / Math.max(boxH, 1e-6);
+  const maxCrop = opts.maxCrop ?? (aspect > 1.3 ? 0.05 : 0.34);
+  const url = composeThumbInBox(thumbRenderer.domElement, boxW, boxH, {
+    minScale: opts.minScale || 2,
+    margin: opts.margin ?? 0.04,
+    maxCrop,
+  });
+  if (clone.parent) scene.remove(clone);
+  return url;
+}
+
 // Prévia interativa isolada: clones e materiais próprios, sem tocar na arma da partida.
 export function createWeaponViewer() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
