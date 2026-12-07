@@ -84,10 +84,10 @@ function snapshot(it) { // foto do Docão no tamanho do card (112×96 × DPR, no
 }
 function showModel() {
   if (!three) return; const v = rewardView(REWARDS[sel]); const it = v && v.item ? itemById(v.item) : null;
-  const want = it && !it.gun ? lookFor(it) + '|' + it.id : '';
+  const want = it && !it.gun && !it.knife ? lookFor(it) + '|' + it.id : '';
   $('passCanvas').classList.toggle('hidden', !want); $('passBig').classList.toggle('hidden', !!want);
   if (!want) {
-    const url = it && it.gun ? gunThumb(it) : '';
+    const url = it && (it.gun || it.knife) ? gunThumb(it) : '';
     $('passBig').innerHTML = url ? `<img src="${esc(url)}" data-gun="${it.id}" alt="${esc(it.name)}">` : `<span>${v ? v.emoji : '🎁'}</span>`;
     return;
   }
@@ -114,7 +114,7 @@ function loop(now) {
 // ---------- telas ----------
 function cardThumb(v) {
   const it = v.item ? itemById(v.item) : null;
-  if (it && it.gun) { const url = gunThumb(it); if (url) return `<img src="${esc(url)}" data-gun="${it.id}" alt="" class="gun">`; }
+  if (it && (it.gun || it.knife)) { const url = gunThumb(it); if (url) return `<img src="${esc(url)}" data-gun="${it.id}" alt="" class="gun">`; }
   if (it && (it.costume || it.part || it.dance)) { const url = snapshot(it); if (url) return `<img src="${esc(url)}" alt="">`; }
   return `<span class="pass-emoji">${v.emoji}</span>`;
 }
@@ -148,7 +148,7 @@ function renderDetail() {
   let extra = '';
   if (it && it.dance) extra = `<p class="closet-note">No jogo: escolha em <b>Brechó → Personalizar → Dança da vitória</b> e aperte <b>B</b> (no celular, o botão 💃 DANÇA). Todo mundo da sala vê o balão e ouve a musiquinha.</p>`
     + (got ? `<button type="button" id="passUseDance" class="ticket-btn alt">USAR NO B</button>` : '') + `<button type="button" id="passPlay" class="ticket-btn ghost">▶ VER O GESTO</button>`;
-  else if (it && it.gun) extra = '<p class="closet-note">Equipe no Brechó → Personalizar ou no Arsenal.</p>';
+  else if (it && (it.gun || it.knife)) extra = '<p class="closet-note">Equipe no Brechó → Personalizar ou no Arsenal.</p>';
   else if (it) extra = '<p class="closet-note">Equipe no Brechó → Personalizar.</p>';
   $('passDetail').innerHTML = `<small class="pass-kicker">NÍVEL ${r.level} · ${esc(v.kind.toUpperCase())}</small><h3>${v.emoji} ${esc(v.name)}</h3>${v.line ? `<p>${esc(v.line)}</p>` : ''}<p class="pass-status ${got ? 'got' : open ? 'open' : ''}">${status}</p>${extra}`;
   showModel();

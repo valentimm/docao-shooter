@@ -21,7 +21,7 @@ export function setLootThumbSource(fn) { lootThumbOf = typeof fn === 'function' 
 
 function lootOption(it, separator = ' ') {
   const name = esc(it.name);
-  const url = it.gun ? lootThumbOf(it) : '';
+  const url = (it.gun || it.knife) ? lootThumbOf(it) : '';
   if (!url) return `${it.emoji}${separator}${name}`;
   return `<span class="closet-gun-thumb"><img src="${esc(url)}" alt="${name}" title="${name}" width="112" height="64" loading="lazy"></span>`;
 }
@@ -104,6 +104,10 @@ function renderLook() {
     const chips = mine.map((i) => { const color = KNIFE_COLORS.find((c) => c.finish === i.finish); return `<button type="button" data-knife="${i.id}"${curK === i.id ? ' class="on"' : ''}>${esc(color ? color.name : i.name)}</button>`; }).join('');
     h += `<div class="closet-slot"><h4>${model.emoji} ${esc(model.name)}</h4><div class="closet-chips">${chips || '<span class="closet-note">Nenhuma cor na mochila. Elas saem no Caixote da Primeira Safra.</span>'}</div></div>`;
   }
+  const uniqueKnives = ITEMS.filter((i) => i.knife && !KNIFE_MODELS.some((m) => m.knife === i.knife) && owned.has(i.id));
+  for (const i of uniqueKnives) {
+    h += `<div class="closet-slot"><h4>${i.emoji} ${esc(i.name)}</h4><div class="closet-chips"><button type="button" data-knife="${i.id}"${curK === i.id ? ' class="on"' : ''}>${lootOption(i)}</button></div></div>`;
+  }
   const acct = getAccount();
   for (const [key, label] of GUN_GROUPS) {
     const curG = key === 'sniper' ? (acct && acct.sniper) || '' : (acct && acct.guns && acct.guns[key]) || '';
@@ -120,7 +124,9 @@ function renderLook() {
 function shopCard(i, owned, coins) {
   const aka = i.aka ? `<small class="closet-aka">${esc(i.aka)}</small>` : '';
   const line = i.line ? `<small>${esc(i.line)}</small>` : '';
-  const head = `<b>${i.emoji} ${esc(i.name)}</b>${aka}${line}`;
+  const thumbUrl = (i.gun || i.knife) ? lootThumbOf(i) : '';
+  const pic = thumbUrl ? `<span class="closet-gun-thumb"><img src="${esc(thumbUrl)}" alt="" width="112" height="64" loading="lazy"></span>` : '';
+  const head = `${pic}<b>${i.emoji} ${esc(i.name)}</b>${aka}${line}`;
   if (i.pass) { // prêmio do Passe de Batalha: não se compra, só aparece com o nível que libera
     const lv = levelOfItem(i.id), has = owned.has(i.id);
     return `<div class="closet-card pass${trial && trial.id === i.id ? ' try' : ''}" data-try="${i.id}">${head}<div class="price pass">${SEASON.emoji} PASSE · NÍVEL ${lv}</div><button type="button" data-open-pass="${lv}"${has ? ' disabled' : ''}>${has ? 'NA MOCHILA' : 'VER NO PASSE'}</button></div>`;
@@ -144,6 +150,8 @@ function renderShop() {
     h += `<div class="closet-sec"><h4>${esc(name)}</h4><div class="closet-grid">${list.map((i) => shopCard(i, owned, coins)).join('')}</div></div>`;
   }
   h += `<p class="closet-note">Skins de arma, faca e luva do caixote não se compram. O peso delas é a raridade no ${esc(BOX_NAME)}.</p>`;
+  const shopKnives = ITEMS.filter((i) => i.knife && !i.loot);
+  if (shopKnives.length) h += `<div class="closet-sec"><h4>Faca</h4><div class="closet-grid">${shopKnives.map((i) => shopCard(i, owned, coins)).join('')}</div></div>`;
   h += `<div class="closet-sec"><h4>Danças da vitória <small>(tecla B)</small></h4><div class="closet-grid">${ITEMS.filter((i) => i.slot === DANCE_SLOT).map((i) => shopCard(i, owned, coins)).join('')}</div></div>`;
   $('closetShop').innerHTML = h;
 }
