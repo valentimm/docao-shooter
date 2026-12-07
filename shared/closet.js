@@ -439,6 +439,23 @@ ITEMS.push(
   { id: 'a43', name: 'Pistola · Nuvem da Sorte', emoji: '☁️', pass: 's1', gun: 'pistol', paint: 'nuvem', line: 'Azul-petróleo com nuvens da sorte em dourado.' },
   { id: 'a44', name: 'Fuzil · Dragão Imperial', emoji: '🐲', pass: 's1', gun: 'rifle', paint: 'dragao', line: 'Escamas de dragão em vermelho e ouro, com brilho.' },
 );
+// Caixote de Natal: o mesmo acabamento entra em cada modelo disponível na galeria de skins.
+ITEMS.push(
+  { id: 'a45', name: 'Pistola · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'pistol', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a46', name: 'P90 · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'p90', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a47', name: 'Carabina · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'carabina', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a48', name: 'Fuzil · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'rifle', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a49', name: 'Sniper Torresmo · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'sniper', paint: 'natal', sniper: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a50', name: 'Calibre 12 · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'shotgun', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a51', name: 'Escopeta Semi · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'semi', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a52', name: 'MP5K · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'uzi', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a53', name: 'Minigun · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'minigun', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a54', name: 'Metralhadora · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'lmg', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a55', name: 'FAMAS · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'famas', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a56', name: 'Commando · Guirlanda de Natal', emoji: '🎄', collection: 'natal1', weight: 500, gun: 'commando', paint: 'natal', line: 'Laca vermelha e verde, faixas de bengala doce, folhas de azevinho e neve.' },
+  { id: 'a57', name: 'Fuzil Pururuca · Caixa de Presente', emoji: '🎁', collection: 'natal1', weight: 1250, gun: 'rifle', paint: 'giftbox', line: 'Biscoito de gengibre com glacê nevado, carregador vermelho e cano de bengala doce.' },
+  { id: 'a58', name: 'Sniper Torresmo · Caixa de Presente', emoji: '🎁', collection: 'natal1', weight: 1250, gun: 'sniper', paint: 'giftbox', sniper: 'giftbox', line: 'Biscoito de gengibre com glacê nevado, detalhes de bengala doce e mira natalina.' },
+);
 // Faca exclusiva do passe: modelo próprio, fora da grade modelo×cor do Caixote.
 ITEMS.push(
   { id: 'k33', name: 'Faca · Porcelana Ming', emoji: '🏺', pass: 's1', knife: 'porcelain', finish: 'porcelana', line: 'Porcelana branca com pintura azul cobalto estilo Ming, brilho vitrificado e filete dourado no cabo.' },
@@ -449,8 +466,13 @@ export const isLookSlot = (k) => SLOTS.some(([x]) => x === k);
 export const danceItems = () => ITEMS.filter((i) => i.slot === DANCE_SLOT);
 export const itemForDance = (dance) => ITEMS.find((i) => i.dance === dance) || null;
 export const itemById = (id) => ITEMS.find((i) => i.id === id) || null;
-export const GUN_GROUPS = [['pistol', 'Pistola'], ['sniper', 'Sniper Torresmo'], ['p90', 'P90'], ['carabina', 'Carabina'], ['rifle', 'Fuzil']];
-export const GUN_EQUIP_KEYS = ['pistol', 'p90', 'carabina', 'rifle']; // a Torresmo fica na coluna sniper
+export const GUN_GROUPS = [
+  ['pistol', 'Pistola'], ['sniper', 'Sniper Torresmo'], ['p90', 'P90'], ['carabina', 'Carabina'], ['rifle', 'Fuzil'],
+  ['shotgun', 'Escopeta Chiqueiro · Calibre 12'], ['semi', 'Escopeta Semi do Leitão'],
+  ['uzi', 'MP5K da Granja'], ['minigun', 'Minigun do Galpão'], ['lmg', 'Metralhadora do Chiqueiro'],
+  ['famas', 'FAMAS da Pocilga'], ['commando', 'Commando da Granja'],
+];
+export const GUN_EQUIP_KEYS = GUN_GROUPS.map(([key]) => key).filter((key) => key !== 'sniper'); // a Torresmo fica na coluna sniper
 export const knifeKind = (id) => { const i = itemById(id); return (i && i.knife) || ''; };
 export const knifeFinish = (id) => { const i = itemById(id); return (i && i.finish) || ''; };
 export const sniperKind = (id) => { const i = itemById(id); return (i && i.sniper) || ''; };
@@ -467,11 +489,11 @@ export const teamItems = (team) => ITEMS.filter((i) => i.team === team).sort((a,
 export const itemPrice = (id) => { const i = itemById(id); return i && !i.loot && !i.pass && i.price > 0 ? i.price : 0; };
 export const itemWeight = (id) => { const i = itemById(id); return i && i.weight > 0 ? i.weight : 0; };
 // Padrão de graça: não passa pela compra nem precisa de linha na mochila. Preço 0 sozinho também conta, pra não cobrar por engano.
-// Skin de caixote (loot) nunca é grátis: sem a linha na mochila, não equipa.
-export const isLootItem = (id) => { const i = itemById(id); return !!(i && i.loot); };
+// Skin de caixote ou coleção nunca é grátis: sem a linha na mochila, não equipa.
+export const isLootItem = (id) => { const i = itemById(id); return !!(i && (i.loot || i.collection)); };
 // Item do Passe de Batalha também nunca é grátis: só equipa quem resgatou o nível.
 export const isPassItem = (id) => { const i = itemById(id); return !!(i && i.pass); };
-export const isFreeItem = (id) => { const i = itemById(id); return !!(i && !i.loot && !i.pass && (i.free || !(i.price > 0))); };
+export const isFreeItem = (id) => { const i = itemById(id); return !!(i && !i.loot && !i.collection && !i.pass && (i.free || !(i.price > 0))); };
 
 // ---------- visual personalizado ----------
 export const LOOK_PREFIX = 'x1.';

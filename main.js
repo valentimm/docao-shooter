@@ -103,7 +103,7 @@ import { SHIELD, isShieldW, shieldRaised, shieldOnBack, resetShield, shieldStage
 import { makeFPShield } from './shield-view.js';
 import { rounds, spendRound, drumsFull, drumsEmpty, refillDrums, resetDrums, setDrum, rollFumble, pickBotSecondary, akimboReady, ammoLow } from './shared/revolver.js';
 import { getAccount, getItems, getToken, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin } from './account.js';
-import { knifeKind, knifeFinish, sniperKind, itemById, gunPaint, GUN_EQUIP_KEYS } from './shared/closet.js';
+import { knifeKind, knifeFinish, sniperKind, itemById, gunPaint, GUN_EQUIP_KEYS, GUN_GROUPS } from './shared/closet.js';
 import { lootItems } from './shared/lootbox.js';
 import { deathSkinShow } from './shared/death-skin.js';
 import { createDeathSkinFx } from './death-skin-fx.js';
@@ -1772,13 +1772,11 @@ function applyWield(e, s0, s1, s2, w, mag, reserve) {
   setWeapon(e, e.slots.includes(w) ? w : s0);
   if (e === player) e.utilSel = '';
 }
-function applyGunSkins(e, pistol, p90, carabina, rifle) {
+function applyGunSkins(e, pistol, p90, carabina, rifle, allGuns) {
   if (!e) return;
-  e.guns = {};
-  if (pistol) e.guns.pistol = pistol;
-  if (p90) e.guns.p90 = p90;
-  if (carabina) e.guns.carabina = carabina;
-  if (rifle) e.guns.rifle = rifle;
+  const guns = allGuns && typeof allGuns === 'object' ? allGuns
+    : pistol && typeof pistol === 'object' ? pistol : { pistol, p90, carabina, rifle };
+  e.guns = Object.fromEntries(GUN_EQUIP_KEYS.filter((key) => typeof guns[key] === 'string' && guns[key]).map((key) => [key, guns[key]]));
   paintGunLook(e);
 }
 function grabGround(e, g) {
@@ -4727,7 +4725,7 @@ function applyWorldKnife(e, id) {
   applyKnifeSkin(e.model.guns[KNIFE], look.kind, look.finish);
 }
 const SNIPER_W = WEAPONS.findIndex((w) => w.key === 'sniper');
-const GUN_MESH = Object.fromEntries(['rifle', 'sniper', 'pistol', 'carabina', 'p90'].map((k) => [k, WEAPONS.findIndex((w) => w.key === k)]));
+const GUN_MESH = Object.fromEntries(GUN_GROUPS.map(([k]) => [k, WEAPONS.findIndex((w) => w.key === k)]));
 const lootThumbs = new Map();
 function detachThumbMaterials(root) {
   const drop = [];
@@ -10032,7 +10030,7 @@ function netEvent(ev) {
   else if (k === 'wx') removeGroundGun(ev[1]);
   else if (k === 'wc') clearGroundGuns();
   else if (k === 'ww') applyWield(entOf(ev[1]), ev[2], ev[3], ev[4], ev[5], ev[6], ev[7]);
-  else if (k === 'gns') applyGunSkins(entOf(ev[1]), ev[2], ev[3], ev[4], ev[5]);
+  else if (k === 'gns') applyGunSkins(entOf(ev[1]), ev[2], ev[3], ev[4], ev[5], ev[6]);
   else if (k === 'bb') { if (bombS) onBombEvent(ev.slice(1)); } // Modo Bomba (servidor novo)
   else if (k === 'gf') onGfEvent(ev.slice(1));
   else if (k === 'swg') {

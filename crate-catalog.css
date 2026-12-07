@@ -130,6 +130,18 @@
 }
 .crate-collection:hover { background: #ffedc5; }
 .crate-collection strong { overflow-wrap: anywhere; }
+.crate-upcoming {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 4px 6px;
+  border: 1px solid #a3292c;
+  border-radius: 999px;
+  background: #a3292c;
+  color: #fff8e9;
+  font: 700 10px/1 var(--font);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
 .crate-collection[aria-pressed="true"] {
   color: #682116;
   border-color: #805020;
@@ -182,6 +194,7 @@
 .crate-copy p { margin: 4px 0 9px; font: 550 clamp(14px, 1.4vw, 18px)/1.2 var(--font); }
 .crate-copy strong { color: var(--crate-tint, #537228); font: 700 clamp(14px, 1.55vw, 20px)/1.15 var(--font); }
 .crate-progress { display: flex; align-items: center; gap: 8px; margin-top: 4px; font: 700 15px/1 var(--font); }
+.crate-progress[hidden] { display: none; }
 .crate-progress progress {
   flex: 1;
   min-width: 0;
