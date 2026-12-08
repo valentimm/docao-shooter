@@ -8,6 +8,8 @@ import { noteAudio } from './audio.js';
 
 const BASE = './assets/audio/music/';
 const LEVEL = { menu: -20, match: -25 };
+// Ajuste por faixa (dB), por cima do nível da cena. Menu: -4 dB a pedido do Matheus (2026-12-08).
+const TRACK_DB = { menu: -4 };
 const FADE = 2.2;
 
 export function createMusic() {
@@ -32,7 +34,7 @@ export function createMusic() {
       .catch(() => { bufs[id] = null; return null; });
     return loading[id];
   }
-  const level = (id, kind) => Math.pow(10, ((LEVEL[kind] ?? LEVEL.match) - (MUSIC[id] ? MUSIC[id].i : -18)) / 20);
+  const level = (id, kind) => Math.pow(10, ((LEVEL[kind] ?? LEVEL.match) + (TRACK_DB[id] || 0) - (MUSIC[id] ? MUSIC[id].i : -18)) / 20);
 
   function stopCur(fade = FADE) {
     if (!cur || !ctx) return;
