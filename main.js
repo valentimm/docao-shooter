@@ -5,6 +5,7 @@ import { makeWardrobeCase } from './menu-wardrobe.js';
 import { makeMenuBackdrop } from './menu-backdrop.js?v=quadro-cenario';
 import { startMenuSnow } from './menu-neve.js?v=natal';
 import { setPolishQuality } from './polish.js';
+import { setVinylQuality } from './vinyl.js';
 import { makeDocao, rottenCast, makeFPArms, makeFPForearm, poseFPForearm, setPose, setCrouchPose, setDownPose, poseDig, clearDigPose, poseHistoria, clearHistoriaPose, fpHistoriaPose, toon, outline, makeCup, makeRocket, drawLogo, makeKnife, applyKnifeSkin, poseButterfly, setExpression, updateExpression, makeNukeRider, gloveMat, gloveSparkles, KARAMBIT_RING_Z, SKELETON_HOLE } from './docao.js';
 import { DANCES, PAID_DANCE_LIST, isPaidDance, normDance, poseVictory, makeShadowDancer, hideVictoryGuns, resetVictoryPose } from './victory-dance.js';
 import { DANCE_TIME, danceId } from './shared/emote.js';
@@ -153,7 +154,7 @@ function loadGfxQuality() {
   return TOUCH_MODE ? 'low' : 'high'; // celular: começa na Baixa (pixel ratio 1, sem antialias); dá pra subir nos Ajustes
 }
 let gfxQuality = loadGfxQuality();
-setPolishQuality(gfxQuality);
+setPolishQuality(gfxQuality); setVinylQuality(gfxQuality);
 let gfxDynPr = null, gfxSlow = 0, gfxFast = 0, gfxAAHint = false;
 const gfxCfg = () => GFX[gfxQuality] || GFX.high;
 function gfxPrCap() { return gfxCfg().pr; }
@@ -170,7 +171,7 @@ function applyDecorLights(on) {
 }
 function applyGfxQuality(q) {
   if (!GFX[q]) q = 'high';
-  const prev = gfxQuality; gfxQuality = q; setPolishQuality(q); gfxDynPr = null; gfxSlow = 0; gfxFast = 0; setMapDetail(q);
+  const prev = gfxQuality; gfxQuality = q; setPolishQuality(q); setVinylQuality(q); gfxDynPr = null; gfxSlow = 0; gfxFast = 0; setMapDetail(q);
   try { localStorage.setItem('docao.gfx', q); } catch (e) { /* sem storage */ }
   document.querySelectorAll('[data-gfx-quality]').forEach((el) => { if (el.value !== q) el.value = q; });
   const c = gfxCfg();

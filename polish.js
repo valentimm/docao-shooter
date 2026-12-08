@@ -27,7 +27,9 @@ try {
 } catch (e) { /* sem location */ }
 
 let gfx = 'high';
-export const polishOn = () => POLISH.level !== 'off';
+let vinylTakesOver = false;
+export function setVinylTakesOver(v) { vinylTakesOver = !!v; } // branch vinil: o acabamento vinil substitui este (os detalhes de rosto continuam)
+export const polishOn = () => !vinylTakesOver && POLISH.level !== 'off';
 export const polishFull = () => POLISH.level === 'high' || (POLISH.level === 'auto' && gfx !== 'low');
 
 // uniforms compartilhados: trocar a qualidade gráfica liga/desliga o rim e o brilho na hora, sem recriar materiais

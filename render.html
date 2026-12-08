@@ -21,5 +21,7 @@ if (q.get('debug') === 'skull') d.head.children.forEach((c, i) => { if (i > 0) c
 const framing = q.get('frame') || 'body';
 const cam = new THREE.PerspectiveCamera(framing === 'face' ? 24 : 30, W / H, 0.1, 50);
 if (framing === 'face') { cam.position.set(0, 1.55, 4.2); cam.lookAt(0, 1.45, 0); } else { cam.position.set(0, 1.25, 5.6); cam.lookAt(0, 1.05, 0); }
-r.render(scene, cam); window.__done = true;
+if (q.get('cam')) { const c = q.get('cam').split(',').map(Number), l = (q.get('look') || '0,1,0').split(',').map(Number); cam.fov = +(q.get('fov') || 24); cam.position.set(...c); cam.lookAt(...l); cam.updateProjectionMatrix(); }
+if (q.get('wire') === '1') { const wm = new THREE.MeshBasicMaterial({ color: 0x5a3a22, wireframe: true }); scene.traverse(o => { if (!o.isMesh) return; if (o.userData.isOutline) { o.visible = false; return; } o.material = wm; }); }
+r.render(scene, cam); window.__scene = scene; window.__r = r; window.__cam3 = cam; window.__done = true;
 </script></body></html>
