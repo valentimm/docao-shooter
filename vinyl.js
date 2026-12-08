@@ -194,8 +194,6 @@ export function vinylNostrilMat() {
   return new THREE.MeshBasicMaterial({ map: vNostrilTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 }
 
-// TEMP debug: ?vdump=1 lista materiais toon do Docão
-if (typeof window !== 'undefined') window.__vdump = () => { const out = []; const seen = new Set(); (window.__scene || new THREE.Scene()).traverse((o) => { if (!o.isMesh || o.userData.isOutline) return; for (const m of [].concat(o.material)) { if (!m || seen.has(m.uuid)) continue; seen.add(m.uuid); out.push({ type: m.type, color: m.color && '#' + m.color.getHexString(), emissive: m.emissive && '#' + m.emissive.getHexString(), map: !!m.map, vinyl: done.has(m), geo: o.geometry.type }); } }); return out; };
 
 // olho de vinil: íris com degradê vertical forte (topo quase preto, base âmbar quente) e borda escura; pupila preta
 export function vinylIrisMat(color) {
