@@ -179,13 +179,13 @@ SPEC = {
     'crate-epic':   [dict(path=K('music-jingles', 'Steel jingles/jingles_STEEL00.ogg'), length=3, fade=.3)],
 }
 
-MUSIC = {  # id: (arquivo, corte opcional em s)
-    'menu':      ('music/lassolady_4.ogg', None),
+MUSIC = {  # id: (arquivo relativo a SRC, corte opcional em s) — SRC = pasta das fontes baixadas (ver cabeçalho)
+    'menu':      ('../music2/funkydisco.flac', None),  # Funky Disco Beats to Boogie/Woogie to (Fupi), CC0
     'fazenda':   ('music/fields_of_cabbage.ogg', None),
     'faroeste':  ('music/spagetti_western.ogg', None),
     'bar':       ('music/crowded_pub_2025_1.ogg', None),
     'natal':     ('music/christmass.mp3', None),
-    'bossa':     ('music/8bit_Bossa.mp3', None),
+    'jazz':      ('../music2/shop_theme/Buy Something!.ogg', 88.0),  # Shop Theme: Buy Something! (bossa nova), CC0
 }
 
 def build_reverencia():
@@ -232,7 +232,7 @@ def main():
             out = os.path.join(MOUT, mid + '.ogg')
             cmd = ['ffmpeg', '-v', 'error', '-y', '-i', os.path.join(SRC, path)]
             if cut: cmd += ['-t', str(cut)]
-            subprocess.run(cmd + ['-ac', '2', '-ar', '44100', '-c:a', 'libvorbis', '-b:a', '56k', out], check=True)
+            subprocess.run(cmd + ['-ac', '2', '-ar', '44100', '-c:a', 'libvorbis', '-b:a', '48k' if mid == 'menu' else '56k', out], check=True)
             mus[mid] = {'f': mid + '.ogg', 'i': music_lufs(out)}
             print('music', mid, mus[mid], os.path.getsize(out))
     rev = None

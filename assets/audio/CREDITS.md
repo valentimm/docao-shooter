@@ -32,12 +32,19 @@ Ogg Vorbis. As posições e a loudness de cada trecho ficam em `sfx-manifest.js`
 
 | Trilha (`music/`) | Onde toca | Autor | Fonte | Licença |
 | --- | --- | --- | --- | --- |
-| `menu.ogg` — Lasso Lady (seamless loop) | menu e lobby | congusbongus | https://opengameart.org/content/lasso-lady-seamless-loop | CC0 |
+| `menu.ogg` — Funky Disco Beats to Boogie/Woogie to (disco/funk, instrumentos e metais produzidos) | menu e lobby | Fupi | https://opengameart.org/content/funky-disco-beats-to-boogiewoogie-to | CC0 |
 | `fazenda.ogg` — Fields of Cabbage | Duas Pocilgas, X1 Chiqueiro, X1 Curral | ARoachIFoundOnMyPillow | https://opengameart.org/content/fields-of-cabbage | CC0 |
 | `faroeste.ogg` — Spaghetti Western | mapas sem trilha própria (arena, galpões, torres...) | Spring Spring | https://opengameart.org/content/spaghetti-western | CC0 |
 | `bar.ogg` — Crowded Pub | Bar Cheers, Rodízio | Bobjt | https://opengameart.org/content/crowded-pub | CC0 |
 | `natal.ogg` — Cheerful Christmas Time | Posto Nevasca (abaixa quando o trenó passa com o Jingle Bells) | Tarush Singhal | https://opengameart.org/content/cheerful-christmas-time | CC0 |
-| `bossa.ogg` — Bossa Nova | Vizinhança Cheers, Mercadão, Hot Milk | Joth | https://opengameart.org/content/bossa-nova | CC0 |
+| `jazz.ogg` — Shop Theme: “Buy Something!” (bossa nova / jazz leve) | Vizinhança Cheers, Mercadão, Hot Milk | CleytonKauffman | https://opengameart.org/content/shop-theme | CC0 |
+
+Em 2026-12-08 duas trilhas saíram por soarem chiptune/8-bit: a do menu, *Lasso Lady*
+(congusbongus, descrita como "NES-style", feita no Famitracker), e a da vizinhança, *Bossa Nova*
+(Joth, arquivo `8bit_Bossa.mp3`, em coleções de chiptune). As duas foram trocadas pelas da tabela acima.
+*Cheerful Christmas Time* (Posto Nevasca) aparece com a tag "8bit" nas coleções, mas o projeto do
+FL Studio publicado pelo autor usa instrumentos de biblioteca (Hawaiian Guitar, baixo, cordas,
+sopros/flauta, LABS Electric Piano), sem plugin de chip, então ficou como estava.
 
 A Invasão continua com a trilha de terror procedural (`invasion-music.js`); Fazenda
 Assombrada, Hot Milk à noite e o Treino ficam só com o ambiente.

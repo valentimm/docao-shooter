@@ -86,7 +86,7 @@ export const MAP_MUSIC = {
   'duas-pocilgas': 'fazenda', 'x1-chiqueiro': 'fazenda', 'x1-curral': 'fazenda',
   'bar-cheers': 'bar', rodizio: 'bar',
   'posto-nevasca': 'natal',
-  'vizinhanca-cheers': 'bossa', mercadao: 'bossa', hotmilk: 'bossa',
+  'vizinhanca-cheers': 'jazz', mercadao: 'jazz', hotmilk: 'jazz',
   'fazenda-assombrada': '', 'hotmilk-noite': '', estande: '', // noite e treino: só ambiente
 };
 export const musicForMap = (id) => (id in MAP_MUSIC ? MAP_MUSIC[id] : 'faroeste');
