@@ -6931,7 +6931,7 @@ function paintVolumeUI() {
   $('menuSound').setAttribute('aria-pressed', String(muted));
   $('menuSound').setAttribute('aria-label', muted ? 'Ativar áudio' : 'Silenciar áudio');
   $('menuSound').title = muted ? 'Ativar áudio' : 'Silenciar áudio';
-  for (const el of document.querySelectorAll('input[data-vol]')) if (document.activeElement !== el) el.value = String(getVolume(el.dataset.vol));
+  for (const el of document.querySelectorAll('input[data-vol]')) { if (document.activeElement !== el) el.value = String(getVolume(el.dataset.vol)); el.style.setProperty('--v', String(Number(el.value))); } /* --v: só pinta a trilha */
   for (const el of document.querySelectorAll('[data-vol-out]')) el.value = Math.round(getVolume(el.dataset.volOut) * 100) + '%';
   for (const el of document.querySelectorAll('input[data-vol-mute]')) el.checked = muted;
 }
