@@ -99,7 +99,7 @@ const FX = `
       float soft = n64 * n16;                   // n^80
       float coatL = n64 * n64 * n64 * n16;      // n^208
       float lit = smoothstep(-0.1, 0.4, nl);
-      float glossAmt = vKind.x * mix(0.35, 1.0, darkK);
+      float glossAmt = vKind.x * mix(0.75, 1.0, darkK); // vinil preto (Venom) também é brilhante
       float sp = soft * uVSpec * glossAmt * lit;
       float ct = smoothstep(0.25, 0.8, coatL) * uVCoat * glossAmt * lit * mix(0.3, 1.0, uVFull);
       // soma de luz branca-quente (reflexo especular de verdade): preserva o matiz da peça
@@ -111,7 +111,7 @@ const FX = `
     if (uVFull > 0.5) {
       vec3 Rw = normalize(inverseTransformDirection(reflect(-Vv, Nn), viewMatrix));
       float fres = 0.015 + 0.985 * pow(1.0 - ndv, 5.0);
-      outgoingLight += vStudio(Rw) * (0.012 + 0.30 * fres) * uVStudio * vKind.y * mix(0.5, 1.0, darkK);
+      outgoingLight += vStudio(Rw) * (0.012 + 0.30 * fres) * uVStudio * vKind.y * mix(1.6, 1.0, darkK); // no preto o reflexo é o que mostra a forma
     }
     // rim fresnel suave (luz de borda quente)
     float rimF = pow(1.0 - ndv, 3.2);
