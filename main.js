@@ -522,7 +522,7 @@ function initAudio() {
     const rate = c.sampleRate > 0 ? c.sampleRate : 44100;
     noiseBuf = c.createBuffer(1, rate, rate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    saberSfx.bind(actx, master); xiexieSfx.bind(actx, master); bindGrenadeVoice(actx, voiceIn); sniperSfx.bind(actx, master); invasionSfx.bind(actx, master);
+    saberSfx.bind(actx, master, sfxBank); xiexieSfx.bind(actx, master); bindGrenadeVoice(actx, voiceIn); sniperSfx.bind(actx, master); invasionSfx.bind(actx, master);
     if (!c.__sleighHook) {
       c.__sleighHook = true;
       c.addEventListener('statechange', () => { try { flushSleigh(); } catch (e) { /* espera o próximo quadro */ } });
@@ -744,7 +744,7 @@ function prepareCrateAudio() {
 armAudioGestures();
 window.__audio._onstate = () => { try { flushSleigh(); } catch (e) { /* quadro seguinte */ } };
 window.__audio.master = () => (master ? master.gain.value : null);
-window.__audio.bank = sfxBank; window.__audio.music = music; // depuração/testes
+window.__audio.bank = sfxBank; window.__audio.music = music; window.__audio.saber = () => saberSfx; // depuração/testes
 window.__audio.sfx = (k, ...a) => { try { withAudioTag(k, () => sfx[k](...a)); return true; } catch (e) { return false; } };
 window.__audio.jingle = () => { try { return sleighTune(); } catch (e) { return false; } };
 window.__audio.hoho = () => { try { return hohoho(); } catch (e) { return false; } };
@@ -767,6 +767,7 @@ let stepSide = 0;
 function blasterLayer(vol = 1, tier = 1) {
   if (!actx || !master || !(vol > 0.02)) return;
   try {
+    if (smp('blaster', 0.8 * vol, { rate: 0.8 + tier * 0.12 })) return; // gravado (Kenney); o oscilador abaixo é a reserva
     const t0 = actx.currentTime, k = 0.65 + tier * 0.28;
     const o = actx.createOscillator(); o.type = 'sawtooth';
     safeSet(o.frequency, 980 * k + 420, t0);
@@ -800,9 +801,9 @@ const sfx = {
   pump: (v = 1, d = 0) => { noise(0.05, 1800, 0.35 * v, 'bandpass', d); tone('square', 240, 180, 0.04, 0.08 * v, d); noise(0.05, 2600, 0.4 * v, 'bandpass', d + 0.17); tone('square', 320, 260, 0.04, 0.1 * v, d + 0.17); },
   shell: () => { tone('square', 620, 520, 0.03, 0.08); noise(0.04, 3000, 0.15, 'bandpass', 0.02); },
   // Snipers: amostras sintetizadas (sniper-sfx.js). O bloco antigo fica de reserva se o arquivo ainda não decodificou.
-  sniper: (v = 1, dist = 0, pan = 0) => { if (!sniperSfx.shot('sniper', v, dist, pan, emitterOut())) { noise(0.9, 1800, 1.3 * v); tone('sine', 140, 28, 0.7, 0.6 * v); noise(0.18, 7000, 0.5 * v, 'highpass'); noise(1.4, 500, 0.35 * v, 'lowpass', 0.15); } },
-  canhao: (v = 1, dist = 0, pan = 0) => { if (!sniperSfx.shot('canhao', v, dist, pan, emitterOut())) { noise(1.15, 700, 1.5 * v); tone('sine', 70, 22, 0.85, 0.75 * v); noise(0.22, 5000, 0.35 * v, 'highpass'); noise(1.6, 280, 0.45 * v, 'lowpass', 0.12); } },
-  carabina: (v = 1, dist = 0, pan = 0) => { if (!sniperSfx.shot('carabina', v, dist, pan, emitterOut())) { noise(0.35, 2400, 0.85 * v); tone('sine', 200, 55, 0.28, 0.4 * v); noise(0.08, 6000, 0.3 * v, 'highpass'); } },
+  sniper: (v = 1, dist = 0, pan = 0) => { if (sniperSfx.shot('sniper', v, dist, pan, emitterOut())) sniperCrack('sniper', v, dist); else { noise(0.9, 1800, 1.3 * v); tone('sine', 140, 28, 0.7, 0.6 * v); noise(0.18, 7000, 0.5 * v, 'highpass'); noise(1.4, 500, 0.35 * v, 'lowpass', 0.15); } },
+  canhao: (v = 1, dist = 0, pan = 0) => { if (sniperSfx.shot('canhao', v, dist, pan, emitterOut())) sniperCrack('canhao', v, dist); else { noise(1.15, 700, 1.5 * v); tone('sine', 70, 22, 0.85, 0.75 * v); noise(0.22, 5000, 0.35 * v, 'highpass'); noise(1.6, 280, 0.45 * v, 'lowpass', 0.12); } },
+  carabina: (v = 1, dist = 0, pan = 0) => { if (sniperSfx.shot('carabina', v, dist, pan, emitterOut())) sniperCrack('carabina', v, dist); else { noise(0.35, 2400, 0.85 * v); tone('sine', 200, 55, 0.28, 0.4 * v); noise(0.08, 6000, 0.3 * v, 'highpass'); } },
   bolt: (v = 1, d = 0) => { tone('square', 420, 380, 0.04, 0.1 * v, d); noise(0.06, 2400, 0.3 * v, 'bandpass', d + 0.12); noise(0.05, 3200, 0.3 * v, 'bandpass', d + 0.42); tone('square', 520, 480, 0.03, 0.1 * v, d + 0.55); },
   bazooka: (v = 1) => { noise(0.6, 900, 0.9 * v, 'bandpass'); tone('sawtooth', 180, 60, 0.4, 0.3 * v); noise(1.0, 2500, 0.2 * v, 'highpass', 0.05); },
   pistol: (v = 1) => { noise(0.08, 3600, 0.45 * v); tone('square', 330, 90, 0.06, 0.14 * v); },
@@ -907,6 +908,12 @@ const SHOT_SMP = {
   shotgun: ['shot-shotgun', 'tail-shotgun', [55, 0.2, 0.4], 0], semi: ['shot-semi', 'tail-shotgun', [60, 0.16, 0.32], 0],
   prego: ['shot-prego', null, null, 1],
 };
+// Snipers: os arquivos (sniper-sfx.js) são síntese só de grave (thump); o estalo de verdade vem de um tiro gravado por cima.
+function sniperCrack(key, v = 1, dist = 0) {
+  if (dist > 45) return;
+  const far = clamp((dist - 6) / 50, 0, 1);
+  smp('crack-' + key, v * (1 - far), { lp: dist > 3 ? Math.max(2400, 17000 - dist * 260) : 0 });
+}
 let mgTail = 0;
 function shotSample(key, v = 1, dist = 0) {
   const s = SHOT_SMP[key]; if (!s || !sfxBank.ready()) return false;
@@ -914,12 +921,12 @@ function shotSample(key, v = 1, dist = 0) {
   const lp = dist > 3 ? Math.max(2400, 17000 - dist * 260) : 0;
   if (!smp(s[0], v * (1 - far * 0.45), { lp })) return false;
   if (s[1] && (key !== 'minigun' || (mgTail++ & 3) === 0)) smp(s[1], v * (0.6 + far * 0.55), { delay: 0.01, lp: lp ? lp * 0.7 : 0 });
-  if (s[2] && dist < 25) { const [hz, d, a] = s[2]; tone('sine', hz * 1.6, hz * 0.55, d, a * v * (1 - dist / 25)); } // thump grave
+  if (s[2] && dist < 25) { const [hz, d, a] = s[2]; const tv = a * v * (1 - dist / 25); if (!smp('thump', tv * 3.1, { rate: hz / 80 })) tone('sine', hz * 1.6, hz * 0.55, d, tv); } // grave gravado (seno só de reserva)
   if (s[3] && dist < 1.5) smp('dry-fire', v * 0.18, { delay: 0.035, pitch: 0.06 }); // mecânica da própria arma
   return true;
 }
 const SAMPLE_SFX = {
-  bazooka: (v = 1) => smp('launch', v) && (noise(1.0, 2500, 0.2 * v * 2.6, 'highpass', 0.05), true),
+  bazooka: (v = 1) => smp('launch', v) && ((smp('launch-hiss', v, { delay: 0.05 }) || noise(1.0, 2500, 0.2 * v * 2.6, 'highpass', 0.05)), true),
   boom: (v = 1) => smp('boom', v) && (smp('boom-low', v * 0.85), true),
   pump: (v = 1, d = 0) => smp('rl-pump', v, { delay: d }),
   shell: () => smp('rl-shell', 1),
@@ -931,6 +938,32 @@ const SAMPLE_SFX = {
   knife: (v = 1, kind = 'slash') => smp('knife-slash', v, kind === 'stab' ? { rate: 0.82 } : {}),
   knifeHit: (v = 1) => smp('knife-hit', v),
   knifeDraw: (v = 1) => smp('knife-draw', v),
+  // Armas de brinquedo, escudo, choque, granadas: gravações CC0 (ver CREDITS.md); o sintetizado fica só de reserva
+  besta: (v = 1) => smp('shot-besta', v),
+  arco: (v = 1) => smp('shot-arco', v),
+  estilingue: (v = 0.5) => smp('shot-estilingue', v),
+  estica: (v = 1) => smp('estica', v),
+  splat: (v = 1) => smp('splat', v),
+  disco: (v = 1) => smp('shot-disco', v),
+  ray: (v = 1) => smp('shot-ray', v),
+  rayHit: (v = 1) => smp('ray-hit', v),
+  rayBounce: (v = 1) => smp('ray-bounce', v),
+  milho: (v = 1) => smp('shot-milho', v),
+  pipoca: (v = 1) => smp('pipoca', v),
+  saco: (v = 1) => smp('shot-saco', v),
+  giftJingle: (v = 1) => smp('gift-jingle', v),
+  tampa: (v = 1) => smp('tampa', v),
+  tampaBash: (v = 1) => smp('tampa-bash', v),
+  tampaBreak: (v = 1) => smp('tampa-break', v),
+  zap: (v = 1) => smp('zap', v),
+  stake: (v = 1) => smp('stake', v),
+  wallPen: (v = 1) => smp('wallpen', v),
+  toss: (v = 1) => smp('toss', v),
+  bounce: (v = 1) => smp('bounce', v),
+  pop: (v = 1) => smp('pop', v),
+  mgStart: (v = 1) => smp('mg-start', v),
+  mgStop: (v = 1) => smp('mg-stop', v),
+  steam: (v = 1) => smp('steam', v) && (smp('steam', v * 0.8, { delay: 0.4 }), smp('steam', v * 0.6, { delay: 0.85 }), true),
 };
 for (const k of Object.keys(SHOT_SMP)) SAMPLE_SFX[k] = (v = 1, dist = 0) => shotSample(k, v, dist);
 for (const k of Object.keys(sfx)) {

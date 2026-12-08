@@ -29,6 +29,16 @@ Ogg Vorbis. As posições e a loudness de cada trecho ficam em `sfx-manifest.js`
 | caixote: tique da roleta e fichas da revelação | Casino Audio | Kenney | https://kenney.nl/assets/casino-audio | CC0 |
 | caixote: jingle da revelação laranja e dourada | Music Jingles | Kenney | https://kenney.nl/assets/music-jingles | CC0 |
 | explosão grave, carga da Ray Gun | Sci-fi Sounds | Kenney | https://kenney.nl/assets/sci-fi-sounds | CC0 |
+| Ray Gun (tiro, acerto, ricochete), camada de blaster da Papada, minigun girando/parando, vapor/superaquecimento, rastro do foguete (bazuca), zumbido do Pau de choque, Slime do ovo | Sci-fi Sounds (laserLarge/laserRetro, explosionCrunch, impactMetal, engineCircular, thrusterFire, forceField, slime) | Kenney | https://kenney.nl/assets/sci-fi-sounds | CC0 |
+| Disco Voador (fiu), Sabre de Luz (zap do choque, ricochete), Pau de choque (faísca) | Digital Audio (phaserUp/Down, zap, zapTwoTone) | Kenney | https://kenney.nl/assets/digital-audio | CC0 |
+| Tampa do Tacho (panela), estilingue esticando (rangido), Saco de Presentes e lançar granada (pano), clique do Lança-Milho | RPG Audio (metalPot, creak, cloth, metalClick/Latch) | Kenney | https://kenney.nl/assets/rpg-audio | CC0 |
+| Tampa (pancada e quebra), estaca do Pau de choque, tiro na parede, quique do Copo Bomba, ovo | Impact Sounds (impactPlate/Metal/Tin/Mining/Wood/Punch/Soft) | Kenney | https://kenney.nl/assets/impact-sounds | CC0 |
+| Besta (Crossbow Shoot), Arco (English Longbow Shoot, Scythian Recurve Shoot), swing do Sabre de Luz e do Sabre Duplo (Sabre Swing, Katana Swing) | Medieval sound effects - Weapon Textures (StillNorthMedia) | Ben Jaszczak & Brian Nelson (enviado ao OGA por MedicineStorm) | https://opengameart.org/content/medieval-sound-effects-weapon-textures | CC0 |
+| choque de lâminas do Sabre (clash, defesa, giro) | 20 Sword Sound Effects (Attacks and Clashes) | StarNinjas | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 |
+| whoosh: Disco Voador, granada, Sabre (dash, giro, arremesso) | Swishes Sound Pack | artisticdude | https://opengameart.org/content/swishes-sound-pack | CC0 |
+| whoosh longo: Sabre (swing, dash, giro, arremesso), Disco Voador | Swish - bamboo stick weapon swhoshes | qubodup | https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes | CC0 |
+| zumbido em loop e "vwoom" do Sabre de Luz | Light Sabre Sounds | aquinn | https://opengameart.org/content/light-sabre-sounds | CC0 |
+| Lança-Milho (estalo de ar), pipoca, estilingue (mola), sininho do Saco de Presentes, fumaça (pop), vapor da minigun, estalo da Furadeira de Prego | 100 CC0 SFX (plop, spring, bell, shot, hit, noise) | rubberduck | https://opengameart.org/content/100-cc0-sfx | CC0 |
 
 | Trilha (`music/`) | Onde toca | Autor | Fonte | Licença |
 | --- | --- | --- | --- | --- |
@@ -58,6 +68,11 @@ pelo próprio projeto (Karplus-Strong, em `tools/build-sfx-assets.py`). Mesma du
 pico em -1,5 dBFS.
 
 ## Snipers (Sniper Torresmo, Canhão do Barril, Carabina da Granja)
+
+Os arquivos abaixo são só grave (thump) e não foram alterados. O estalo vem de um tiro gravado CC0,
+tocado por cima em `main.js` (`sniperCrack`): Torresmo = Mosin Nagant/Arisaka, Carabina = Tikka/Marlin 336/Model 1894
+(The Free Firearm Sound Library, bart, CC0), Canhão = cannon_05 do pacote "25 CC0 bang / firework SFX" (rubberduck)
+e Savage .300 Blackout (bart). Ids `crack-sniper`, `crack-canhao`, `crack-carabina` no `sfx.ogg`.
 
 | Arquivo | O que é | Fonte | Licença |
 | --- | --- | --- | --- |

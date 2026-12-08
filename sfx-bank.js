@@ -8,14 +8,22 @@
 import { SFX } from './sfx-manifest.js';
 import { noteAudio } from './audio.js';
 
-const URL_SFX = './assets/audio/sfx.ogg?v=1';
+const URL_SFX = './assets/audio/sfx.ogg?v=2';
 // Alvo (LUFS momentânea máx., saída estéreo, sliders no máximo) por categoria. O master do jogo (0,4) já é compensado.
 export const TARGET = {
   'shot-heavy': -15, 'shot-shotgun': -17, 'shot-rifle': -18.5, 'shot-pistol': -20, 'shot-smg': -20.5, 'shot-minigun': -24,
   tail: -26, reload: -29, step: -30, jump: -32, land: -26, dry: -28, hit: -24, headshot: -21, ui: -30,
   'crate-tick': -32, 'crate-reveal': -27, knife: -24, boom: -15, launch: -16,
+  // armas de brinquedo, escudo, choque, granadas, sabre (mesmos alvos que o sintetizado tinha)
+  'shot-besta': -22, 'shot-arco': -22, 'shot-estilingue': -26, estica: -38, splat: -28, 'shot-disco': -22, 'shot-ray': -22,
+  'ray-hit': -26, 'ray-bounce': -30, blaster: -28, 'shot-milho': -22, pipoca: -28, 'shot-saco': -24, 'gift-jingle': -30,
+  tampa: -26, 'tampa-bash': -24, 'tampa-break': -22, zap: -24, stake: -28, wallpen: -28, toss: -30, bounce: -32, pop: -26,
+  'crack-sniper': -25, 'crack-canhao': -24, 'crack-carabina': -26, 'mg-start': -30, 'mg-stop': -30, steam: -28, thump: -26, 'launch-hiss': -34,
+  'saber-hum': -39, 'saber-swing': -25, 'saber-clash': -23, 'saber-parry': -27, 'saber-parry2': -23, 'saber-dash': -27,
+  'saber-spin': -27, 'saber-throw': -27, 'saber-catch': -29, 'saber-spinhit': -25,
 };
 const CAT = (id) => {
+  if (id in TARGET) return id;
   if (id === 'shot-shotgun' || id === 'shot-semi') return 'shot-shotgun';
   if (id === 'shot-lmg' || id === 'shot-rifle' || id === 'shot-commando' || id === 'shot-revolver' || id === 'shot-revolver2') return 'shot-rifle';
   if (id === 'shot-minigun') return 'shot-minigun';
@@ -38,7 +46,7 @@ const TRIM = {
   'boom-low': -3, 'rl-pump': 0.5, 'rl-ray': -2, 'tail-rifle': 1, 'crate-chips': -2, land: -2.5, 'knife-draw': -5, hit: -2,
 };
 // Vozes simultâneas por som
-const LIMIT = { 'shot-minigun': 6, 'shot-smg': 6, 'shot-p90': 6, 'shot-famas': 5, 'shot-lmg': 5, 'tail-smg': 3, 'tail-rifle': 4, 'tail-pistol': 3, 'tail-shotgun': 3, 'crate-tick': 3, hit: 3, headshot: 2, 'ui-click': 2 };
+const LIMIT = { pipoca: 6, 'shot-milho': 6, 'shot-ray': 5, zap: 3, wallpen: 4, thump: 6, 'saber-swing': 3, 'saber-clash': 3, 'shot-minigun': 6, 'shot-smg': 6, 'shot-p90': 6, 'shot-famas': 5, 'shot-lmg': 5, 'tail-smg': 3, 'tail-rifle': 4, 'tail-pistol': 3, 'tail-shotgun': 3, 'crate-tick': 3, hit: 3, headshot: 2, 'ui-click': 2 };
 const DEFAULT_LIMIT = 4, GLOBAL_LIMIT = 48;
 const MASTER_GAIN = 0.4; // os samples entram no master do jogo, como o sintetizado
 
@@ -163,6 +171,35 @@ export function createSfxBank() {
       for (const [k, em] of emitters) if (em.until < now) { try { em.panner.disconnect(); em.lp.disconnect(); em.g.disconnect(); } catch (e) { /* solto */ } emitters.delete(k); }
     }
   }
+  // Loop contínuo (zumbido do sabre). Devolve {set(vol, rate), stop()} ou null se ainda não carregou.
+  function loop(id, opts = {}) {
+    if (!ready()) return null;
+    const list = SFX[id]; if (!list || !list.length) return null;
+    const e = list[0];
+    try {
+      const g = ctx.createGain(); const base = gainFor(id, e);
+      const vol0 = opts.vol == null ? 1 : +opts.vol;
+      const now = ctx.currentTime;
+      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(base * vol0, now + 0.06);
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = e.o; src.loopEnd = e.o + e.d;
+      src.playbackRate.value = opts.rate || 1;
+      src.connect(g); g.connect(opts.out || out);
+      src.start(now, e.o);
+      noteAudio(undefined, 'loop');
+      let dead = false;
+      return {
+        set(vol, rate) {
+          if (dead) return; const t = ctx.currentTime;
+          try { g.gain.setTargetAtTime(base * vol, t, 0.06); if (rate) src.playbackRate.setTargetAtTime(rate, t, 0.08); } catch (er) { /* sem ajuste */ }
+        },
+        stop() {
+          if (dead) return; dead = true; const t = ctx.currentTime;
+          try { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.04); src.stop(t + 0.2); } catch (er) { /* já parou */ }
+          src.onended = () => { try { g.disconnect(); } catch (er) { /* solto */ } };
+        },
+      };
+    } catch (er) { return null; }
+  }
   function spatial(pos, dest, hold = 5) {
     if (!ctx || !pos || !dest) return null;
     const now = ctx.currentTime;
@@ -197,7 +234,7 @@ export function createSfxBank() {
   }
 
   return {
-    bind, inject, ready, has, play, spatial, listen, setOcclusionTest,
+    bind, inject, ready, has, play, loop, spatial, listen, setOcclusionTest,
     get voices() { return alive; },
     get emitters() { return emitters.size; },
     get failed() { return failed; },
