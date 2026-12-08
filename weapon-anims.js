@@ -502,7 +502,32 @@ export function reloadFlourish(key, k, variant = 0) {
   };
 }
 
-// Variações de golpe da faca. Variante 0 = o arco de hoje (extra zero). Some no começo e no fim.
+// Saque da Bengala Doce e os dois arcos de ataque, relativos à empunhadura em repouso.
+const CANE_DRAW_LOW = P(0.13, -0.46, 0.05, -0.85, -0.2, -1.3);
+const CANE_DRAW_HIGH = P(-0.04, 0.085, 0, 0.26, 0.16, 0.36);
+const CANE_WINDUP = P(0.13, 0.12, 0.09, 0.34, 0.52, -0.46);
+const CANE_SWEEP = P(-0.37, -0.1, -0.15, -0.82, -1.04, 1.07);
+const CANE_OVERHEAD = P(0.09, 0.27, 0.15, 0.58, 0.2, -0.2);
+const CANE_SMASH = P(-0.12, -0.16, -0.29, -1.13, -0.18, 0.32);
+const blendPose = (a, b, t) => add(add(ZERO, a, 1 - t), b, t);
+
+export function candyCaneDraw(t) {
+  return t < 0.63
+    ? blendPose(CANE_DRAW_LOW, CANE_DRAW_HIGH, ss(0, 0.63, t))
+    : blendPose(CANE_DRAW_HIGH, ZERO, ss(0.63, 1, t));
+}
+
+export function candyCaneHit(kind, t) {
+  const heavy = kind === 'stab';
+  const start = heavy ? 0.32 : 0.22, contact = heavy ? 0.50 : 0.54;
+  const windup = heavy ? CANE_OVERHEAD : CANE_WINDUP;
+  const impact = heavy ? CANE_SMASH : CANE_SWEEP;
+  if (t < start) return blendPose(ZERO, windup, ss(0, start, t));
+  if (t < contact) return blendPose(windup, impact, ss(start, contact, t));
+  return blendPose(impact, ZERO, ss(contact, 1, t));
+}
+
+// Variações de golpe da faca. A variante 0 usa o arco padrão.
 export function knifeExtra(variant, k) {
   const t = clamp01(k);
   if (variant === 1) { // corte de cima pra baixo

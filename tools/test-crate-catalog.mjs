@@ -5,7 +5,8 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { BOX_ID, BOX_PRICE, ODDS, lootItems, lootPool } from '../shared/lootbox.js';
+import { BOX_ID, BOX_PRICE, NATAL_BOX_ID, NATAL_ODDS, ODDS, lootItems, lootPool, rollBox } from '../shared/lootbox.js';
+import { candyCaneDraw, candyCaneHit } from '../weapon-anims.js';
 import { SEASON_NEWS } from '../shared/battlepass.js';
 import { PROMO_ID } from '../shared/promo.js';
 
@@ -28,6 +29,22 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const url = `${origin}/?server=${origin.replace('http', 'ws')}`;
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const prizes = lootItems();
+const canes = lootPool(2000, NATAL_BOX_ID);
+assert.equal(canes.length, 4);
+assert.equal(new Set(canes.map(item => item.finish)).size, 4);
+assert(canes.every(item => item.knife === 'candy-cane'));
+assert.equal(NATAL_ODDS.reduce((sum, tier) => sum + tier.bp, 0), 10000);
+for (const [index, cane] of canes.entries()) {
+  let draws = 0;
+  assert.equal(rollBox(() => draws++ === 0 ? .995 : index / 4, { prizes: canes, odds: NATAL_ODDS }), cane);
+}
+const rest = candyCaneDraw(1);
+assert(candyCaneDraw(0).y < rest.y && candyCaneDraw(.63).y > rest.y);
+for (const kind of ['slash', 'stab']) {
+  assert.deepEqual(candyCaneHit(kind, 0), rest);
+  assert.deepEqual(candyCaneHit(kind, 1), rest);
+}
+assert(candyCaneHit('slash', .54).x < -.3 && candyCaneHit('stab', .50).z < -.25);
 const chanceFormat = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 3 });
 const errors = [];
 let browser;
@@ -107,14 +124,64 @@ try {
     }), `miniatura de ${id} tem conteúdo`);
   }
   const colors = await all.evaluateAll(cards => cards.map(card => ({
-    tier: card.dataset.tier, bar: getComputedStyle(card, '::before').backgroundColor,
-    background: getComputedStyle(card).backgroundImage,
+    tier: card.dataset.tier, bar: getComputedStyle(card.firstElementChild, '::before').backgroundColor,
+    background: getComputedStyle(card.firstElementChild).backgroundImage,
   })));
   assert.equal(new Set(colors.map(card => card.bar)).size, ODDS.length, 'uma cor de barra por raridade');
   for (const tier of new Set(colors.map(card => card.tier))) {
     assert.equal(new Set(colors.filter(card => card.tier === tier).map(card => card.background)).size, 1, 'posse mantém o fundo da raridade');
   }
   console.log(`${prizes.length} miniaturas carregadas, incluindo facas e luvas`);
+  const preview = page.locator('#cratePreview');
+  for (const kind of ['gun', 'knife', 'glove']) {
+    const item = prizes.find(entry => kind === 'glove' ? entry.part?.type === 'glove' : entry[kind]);
+    const button = page.locator(`[data-prize="${item.id}"] button`);
+    if (kind === 'gun') {
+      await button.focus();
+      await page.keyboard.press('Enter');
+    } else await button.click();
+    assert.equal(await preview.locator('h3').textContent(), item.name);
+    const canvas = preview.locator('canvas');
+    assert(await canvas.isVisible(), `prévia 3D de ${kind}`);
+    assert(await canvas.evaluate(el => {
+      const rotate = key => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      rotate('ArrowLeft');
+      const side = el.toDataURL();
+      rotate('ArrowUp');
+      return side !== el.toDataURL();
+    }), 'girar a prévia redesenha o modelo');
+    if (kind === 'gun') {
+      await page.screenshot({ path: resolve(output, 'previa-skin-3d.png') });
+      await page.keyboard.press('Escape');
+    } else await preview.getByRole('button', { name: 'Fechar prévia' }).click();
+    await preview.waitFor({ state: 'hidden' });
+    await canvas.waitFor({ state: 'detached' });
+    assert(await button.evaluate(el => document.activeElement === el), 'devolve foco para o card');
+  }
+  assert.equal(await balance.innerText(), '27 caixotes');
+  assert.equal(await owned.count(), startingCount);
+  console.log('Inspeção 3D de armas, facas e luvas passou');
+  await page.locator(`[data-collection="${NATAL_BOX_ID}"]`).click();
+  assert.equal(await all.count(), lootItems(NATAL_BOX_ID).length);
+  const caneImages = new Set();
+  for (const cane of canes) {
+    const card = page.locator(`[data-prize="${cane.id}"]`);
+    await card.scrollIntoViewIfNeeded();
+    assert.equal(await card.getAttribute('data-tier'), 'gold');
+    assert.equal(await card.locator('.crate-prize-chance').textContent(), 'Chance 0,125%');
+    const thumb = card.locator('img');
+    await page.waitForFunction(id => document.querySelector(`[data-prize="${id}"] img`).naturalWidth > 0, cane.id);
+    caneImages.add(await thumb.getAttribute('src'));
+    await card.getByRole('button').click();
+    assert(await preview.locator('canvas').isVisible());
+    assert.equal(await preview.locator('h3').textContent(), cane.name);
+    if (cane === canes.at(-1)) await page.screenshot({ path: resolve(output, 'bengala-doce-arco-iris.png') });
+    await page.keyboard.press('Escape');
+    await preview.waitFor({ state: 'hidden' });
+  }
+  assert.equal(caneImages.size, canes.length, 'as quatro pinturas rendem miniaturas diferentes');
+  await collection.click();
+  console.log('Quatro variantes douradas do Caixote de Natal passaram');
   await filter.selectOption('owned');
   assert.equal(await visible.count(), startingCount);
   await filter.selectOption('missing');
@@ -244,7 +311,25 @@ try {
   const wheelToggle = online.locator('#crateWheelToggle');
   await wheelToggle.click();
   assert.equal(await online.locator('[data-wheel-pick]').count(), 2, 'só skins possuídas da coleção entram na roleta');
-  assert.match(await online.locator(`[data-wheel-pick="${prizes[0].id}"]`).innerText(), /2 de 2 disponíveis/);
+  const first = online.locator(`[data-wheel-pick="${prizes[0].id}"]`);
+  const second = online.locator(`[data-wheel-pick="${prizes[1].id}"]`);
+  assert.match(await first.innerText(), /2 de 2 disponíveis/);
+  const rarity = await first.evaluate(card => card.style.getPropertyValue('--crate-prize-color'));
+  const art = await first.locator('img').getAttribute('src');
+  await first.click();
+  assert.match(await first.innerText(), /1 de 2 disponíveis/);
+  const slot = online.locator('[data-wheel-slot="0"]');
+  assert.equal(await slot.locator('img').getAttribute('src'), art);
+  assert.equal(await slot.evaluate(card => card.style.getPropertyValue('--crate-prize-color')), rarity);
+  await first.click();
+  assert.equal(await first.count(), 0, 'a última cópia sai da lista');
+  await second.click();
+  assert.equal(await second.count(), 0);
+  assert.match(await online.locator('#crateWheel').innerText(), /Todas as cópias disponíveis estão na roleta/);
+  const selectedSkins = online.locator('[data-wheel-slot]');
+  await selectedSkins.last().click();
+  assert.match(await second.innerText(), /1 de 1 disponível/, 'remover da roleta devolve a cópia');
+  while (await selectedSkins.count()) await selectedSkins.last().click();
   await wheelToggle.click();
   const audioEvents = () => online.evaluate(() => window.__audio.log.filter(row => row.kind.startsWith('crate-')));
   const openOnline = online.locator('#closetOpenBox');
@@ -288,8 +373,6 @@ try {
   await online.keyboard.press('Escape');
   const balanceBeforeWheel = await online.locator('#crateBalance').innerText();
   await wheelToggle.click();
-  const first = online.locator(`[data-wheel-pick="${prizes[0].id}"]`);
-  const second = online.locator(`[data-wheel-pick="${prizes[1].id}"]`);
   await first.click();
   await first.click();
   await second.click();

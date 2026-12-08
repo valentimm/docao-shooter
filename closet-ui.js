@@ -200,19 +200,21 @@ function renderWheel() {
   const slots = Array.from({ length: WHEEL_SIZE }, (_, i) => {
     const it = itemById(wheelPick[i]);
     return it
-      ? `<button type="button" class="wheel-slot fill" data-wheel-slot="${i}" aria-label="Remover ${esc(it.name)}">${esc(it.name)} <span aria-hidden="true">×</span></button>`
+      ? `<button type="button" class="crate-prize crate-wheel-slot" data-wheel-slot="${i}" aria-label="Remover ${esc(it.name)}" style="--crate-prize-color:${lookOf(it).hex}">`
+        + wheelSkin(it) + '<span class="crate-wheel-remove" aria-hidden="true">×</span></button>'
       : '<span class="wheel-slot">Vazio</span>';
   }).join('');
-  const picks = mine.map(it => {
+  const picks = mine.filter(it => left.get(it.id) > 0).map(it => {
     const available = left.get(it.id), count = copies.get(it.id);
     const picked = count - available;
-    return `<button type="button" class="crate-prize crate-wheel-pick" data-wheel-pick="${it.id}" style="--crate-prize-color:${lookOf(it).hex}"${ready || !available ? ' disabled' : ''}>`
+    return `<button type="button" class="crate-prize crate-wheel-pick" data-wheel-pick="${it.id}" style="--crate-prize-color:${lookOf(it).hex}"${ready ? ' disabled' : ''}>`
       + wheelSkin(it) + `<span class="crate-prize-meta">${available} de ${count} ${count === 1 ? 'disponível' : 'disponíveis'}${picked ? ` · ${picked} na roleta` : ''}</span></button>`;
   }).join('');
+  const empty = mine.length ? 'Todas as cópias disponíveis estão na roleta.' : 'Sua mochila ainda está vazia nesta coleção.';
   $('crateWheelSlots').innerHTML = slots;
   $('crateWheel').innerHTML = picks
     ? `<div class="crate-grid">${picks}</div>`
-    : '<p class="crate-empty">Sua mochila ainda está vazia nesta coleção.</p>';
+    : `<p class="crate-empty">${empty}</p>`;
   $('closetSpin').disabled = !ready;
   $('closetSpin').textContent = ready ? 'Girar a roleta' : `Escolha 3 skins · ${wheelPick.length}/${WHEEL_SIZE}`;
 }
@@ -229,6 +231,7 @@ function renderChal() {
 function render() {
   const a = getAccount(); $('closetGuest').classList.toggle('hidden', !!a); $('closetMain').classList.toggle('hidden', !a);
   const isBox = !!a && tab === 'box';
+  if (!isBox && $('cratePreview').open) $('cratePreview').close();
   $('closetPanel').classList.toggle('closet-panel-crates', isBox);
   $('closetCloseBox').classList.toggle('hidden', !isBox);
   $('closetClose').classList.toggle('hidden', isBox);
@@ -301,7 +304,7 @@ function closeWheelAsk() {
   $('closetBuyAsk').classList.add('hidden');
   $('closetSpin').focus({ preventScroll: true });
 }
-function closeCloset() { clearInterval(chalTimer); closeAsk(); closeBoxAsk(); pendingWheel = null; abortReel(); $('closetReveal').classList.add('hidden'); $('closetModal').classList.add('hidden'); trial = null; stopDance(); stopThree(); if (tab === 'box') $('closetBtn').focus({ preventScroll: true }); }
+function closeCloset() { if ($('cratePreview').open) $('cratePreview').close(); clearInterval(chalTimer); closeAsk(); closeBoxAsk(); pendingWheel = null; abortReel(); $('closetReveal').classList.add('hidden'); $('closetModal').classList.add('hidden'); trial = null; stopDance(); stopThree(); if (tab === 'box') $('closetBtn').focus({ preventScroll: true }); }
 async function finishBuy(it) {
   busy = true; msg('Comprando…'); const r = await buyItem(it.id); busy = false;
   if (r.error) msg(r.error); else {
@@ -797,14 +800,14 @@ async function onWardrobeClick(e) {
   refreshWardrobeLook();
 }
 
-export function initCloset(startCrateAudio) {
+export function initCloset(startCrateAudio, lootPreviewModel) {
   prepareCrateAudio = startCrateAudio;
   initCrateCatalog(item => lootThumbOf(item), () => {
     wheelPick = [];
     $('cratePrizeRegion').scrollTop = 0;
     msg('');
     renderBox();
-  });
+  }, lootPreviewModel);
   const shopLabel = $('closetBtn').querySelector('.farm-label');
   if (shopLabel) shopLabel.textContent = SHOP_BUTTON;
   else $('closetBtn').textContent = `${SHOP_EMOJI} ${SHOP_BUTTON}`;

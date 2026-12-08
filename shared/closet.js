@@ -281,12 +281,14 @@ ITEMS.push(
   { id: 'd8', name: 'Macarena', emoji: '🎶', price: 400, dance: 'macarena', line: 'Braço, braço, ombro, cabeça e rebola' },
 );
 // Facas (espaço "k"): não entram no visual do Docão. Cada modelo tem as mesmas cores; quem equipa escolhe uma.
-export const KNIFE_MODELS = [
+const SAFRA_KNIFE_MODELS = [
   { knife: 'skeleton', name: 'Skeleton Knife', emoji: '🔪', line: 'Três furos pequenos na lâmina e um furo grande no meio.' },
   { knife: 'karambit', name: 'Karambit', emoji: '🪝', line: 'Garra curva e argola no dedo.' },
   { knife: 'bayonet', name: 'Bayonetta', emoji: '🗡️', line: 'Baioneta: lâmina reta, guarda cruzada e anel do cano.' },
   { knife: 'butterfly', name: 'Butterfly', emoji: '🦋', line: 'Cabo duplo: a lâmina gira no pino e abre.' },
 ];
+const CANDY_CANE_MODEL = { knife: 'candy-cane', name: 'Bengala Doce', emoji: '🍬', line: 'Bengala de açúcar com listras em espiral.' };
+export const KNIFE_MODELS = [...SAFRA_KNIFE_MODELS, CANDY_CANE_MODEL];
 // Peso = raridade no Caixote (não é preço). Skin de arma/faca não se compra: loot:true.
 export const KNIFE_COLORS = [
   { finish: 'factory', name: 'Fábrica', weight: 500, line: 'Cor de fábrica.' },
@@ -304,7 +306,7 @@ const KNIFE_ID = {
   bayonet: ['k3', 'k6', 'k9', 'k12', 'k15', 'k18', 'k27', 'k31'],
   butterfly: ['k19', 'k20', 'k21', 'k22', 'k23', 'k24', 'k28', 'k32'],
 };
-ITEMS.push(...KNIFE_MODELS.flatMap((model) => KNIFE_COLORS.map((color, i) => ({
+ITEMS.push(...SAFRA_KNIFE_MODELS.flatMap((model) => KNIFE_COLORS.map((color, i) => ({
   id: KNIFE_ID[model.knife][i],
   name: `${model.name} · ${color.name}`,
   emoji: color.finish === 'camo' ? '🪖' : model.emoji,
@@ -456,6 +458,15 @@ ITEMS.push(
   { id: 'a57', name: 'Fuzil Pururuca · Caixa de Presente', emoji: '🎁', collection: 'natal1', weight: 1250, gun: 'rifle', paint: 'giftbox', line: 'Biscoito de gengibre com glacê nevado, carregador vermelho e cano de bengala doce.' },
   { id: 'a58', name: 'Sniper Torresmo · Caixa de Presente', emoji: '🎁', collection: 'natal1', weight: 1250, gun: 'sniper', paint: 'giftbox', sniper: 'giftbox', line: 'Biscoito de gengibre com glacê nevado, detalhes de bengala doce e mira natalina.' },
 );
+ITEMS.push(...[
+  ['k34', 'Vermelha', 'ruby'],
+  ['k35', 'Verde', 'emerald'],
+  ['k36', 'Azul', 'sapphire'],
+  ['k37', 'Arco-íris', 'rainbow'],
+].map(([id, name, finish]) => ({
+  ...CANDY_CANE_MODEL, id, name: `${CANDY_CANE_MODEL.name} · ${name}`, finish,
+  collection: 'natal1', weight: 2000, loot: true,
+})));
 // Faca exclusiva do passe: modelo próprio, fora da grade modelo×cor do Caixote.
 ITEMS.push(
   { id: 'k33', name: 'Faca · Porcelana Ming', emoji: '🏺', pass: 's1', knife: 'porcelain', finish: 'porcelana', line: 'Porcelana branca com pintura azul cobalto estilo Ming, brilho vitrificado e filete dourado no cabo.' },

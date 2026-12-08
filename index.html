@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="uno.css">
 <link rel="stylesheet" href="arsenal.css?v=faca-porcelana">
 <link rel="stylesheet" href="battlepass.css?v=passe-armas-nitidas2">
-<link rel="stylesheet" href="crate-catalog.css?v=caixote-roleta">
+<link rel="stylesheet" href="crate-catalog.css?v=skins-3d">
 <link rel="stylesheet" href="mobile.css?v=quadro-caixote">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -690,6 +690,16 @@
     </div>
     <button type="button" id="closetClose" class="ticket-btn ghost">VOLTAR</button>
   </div>
+  <dialog id="cratePreview" class="crate-preview" aria-labelledby="cratePreviewTitle" aria-describedby="cratePreviewHint">
+    <header>
+      <div><p id="cratePreviewRarity"></p><h3 id="cratePreviewTitle"></h3></div>
+      <form method="dialog"><button type="submit" aria-label="Fechar prévia" autofocus>×</button></form>
+    </header>
+    <div id="cratePreviewStage" class="crate-preview-stage">
+      <img id="cratePreviewImage" alt="" hidden>
+    </div>
+    <p id="cratePreviewHint"></p>
+  </dialog>
   <div id="closetReveal" class="closet-ask hidden" role="dialog" aria-modal="true" aria-labelledby="closetLootKicker" tabindex="-1">
     <div class="loot-show" id="closetLootShow">
       <div class="loot-fx" aria-hidden="true"><div class="loot-rays"></div></div>

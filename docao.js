@@ -1366,10 +1366,70 @@ function fillPorcelain(g, th) {
   }
 }
 
+const caneStripes = new Map();
+function candyCaneTexture(finish) {
+  if (caneStripes.has(finish)) return caneStripes.get(finish);
+  const color = KNIFE_FINISH[finish]?.steel || KNIFE_FINISH.ruby.steel;
+  const bands = finish === 'rainbow'
+    ? [[0.06, 0.12, '#e32a54'], [0.18, 0.11, '#ef711b'], [0.29, 0.11, '#edc231'],
+      [0.4, 0.14, '#119953'], [0.54, 0.15, '#2064cc'], [0.69, 0.14, '#8e47ae']]
+    : [[0.10, 0.43, color], [0.61, 0.06, color], [0.72, 0.025, color]];
+  const texture = canvasTex(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#fff7e9';
+    ctx.fillRect(0, 0, w, h);
+    for (const [start, width, shade] of bands) {
+      ctx.fillStyle = shade;
+      for (let y = 0; y < h; y++) {
+        const x = start * w + y;
+        ctx.fillRect(x, y, width * w, 1);
+        ctx.fillRect(x - w, y, width * w, 1);
+      }
+    }
+  });
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(7, 1);
+  caneStripes.set(finish, texture);
+  return texture;
+}
+
+function fillCandyCane(group, th, finish) {
+  const point = (y, z) => new V3(0, y, z);
+  const path = new THREE.CurvePath();
+  path.add(new THREE.LineCurve3(point(0, 0.10), point(0, -0.31)));
+  path.add(new THREE.CubicBezierCurve3(point(0, -0.31), point(0, -0.353), point(0.035, -0.388), point(0.078, -0.388)));
+  path.add(new THREE.CubicBezierCurve3(point(0.078, -0.388), point(0.121, -0.388), point(0.156, -0.353), point(0.156, -0.31)));
+  path.add(new THREE.LineCurve3(point(0.156, -0.31), point(0.156, -0.251)));
+  const segments = 112, sides = 16;
+  const geo = new THREE.TubeGeometry(path, segments, 0.023, sides);
+  const positions = geo.attributes.position;
+  // Fecha as pontas do doce sem interromper a espiral do corpo.
+  for (const end of [0, segments]) {
+    for (let step = 0; step < 4; step++) {
+      const ring = end === 0 ? step : end - step;
+      const center = path.getPointAt(ring / segments);
+      const radius = Math.max(0.01, Math.sin(step * Math.PI / 8));
+      for (let side = 0; side <= sides; side++) {
+        const i = ring * (sides + 1) + side;
+        positions.setXYZ(i,
+          center.x + (positions.getX(i) - center.x) * radius,
+          center.y + (positions.getY(i) - center.y) * radius,
+          center.z + (positions.getZ(i) - center.z) * radius);
+      }
+    }
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    map: candyCaneTexture(finish), roughness: 0.29,
+  }));
+  group.add(mesh);
+  if (th) outline(mesh, th * 0.45);
+}
+
 const KNIFE_FILL = { chef: fillChef, skeleton: fillSkeleton, karambit: fillKarambit, bayonet: fillBayonet, butterfly: fillButterfly, porcelain: fillPorcelain };
 function fillKnife(g, kind, th, finish) {
   g.userData.bflyBlade = null; g.userData.bflyBite = null; g.userData.spinPivot = null;
   if (kind === 'gold') { fillChef(g, th, true); return; }
+  if (kind === 'candy-cane') { fillCandyCane(g, th, finish); return; }
   if (!KNIFE_FILL[kind] || kind === 'chef') { fillChef(g, th, false); return; }
   KNIFE_FILL[kind](g, th, knifePal(finish));
 }
@@ -1410,7 +1470,7 @@ export function makeKnife(scale = 1, th = 0.004, kind = 'chef', finish = 'factor
 // A faca dourada da Corrida Armada não aceita skin do Brechó.
 export function applyKnifeSkin(group, kind = 'chef', finish = 'factory') {
   if (!group || group.userData.knifeGold) return;
-  kind = KNIFE_FILL[kind] ? kind : 'chef';
+  kind = kind === 'candy-cane' || KNIFE_FILL[kind] ? kind : 'chef';
   finish = KNIFE_FINISH[finish] ? finish : 'factory';
   if (kind === 'chef') finish = 'factory';
   if (group.userData.knifeKind === kind && group.userData.knifeFinish === finish && group.children.length) return;

@@ -17,7 +17,7 @@ import { makeFPCapataz, capatazSkin, capatazFx, noteCapataz, stepCapataz, capata
 import { renderWeaponThumb, renderFittedWeaponThumb } from './weapon-thumbs.js';
 import { camoLevel, camoInfo, nextCamo, applyWeaponCamo, resetWeaponCamo } from './weapon-camo.js';
 import { INSPECT_DUR, INSPECT_HOLD, INSPECT_FADE, INSPECT_PROFILES, inspectKind, inspectPose, knifeInspectLocal, fadeFullTurn } from './inspect.js';
-import { drawFlair, recoilFlair, recoilRecover, bobMul, idleFlair, rareFlair, locoFlair, killFlair, inspectFlair, reloadFlourish, drawCues, inspectCues, rareCue, ejectsBrass, brassPort, heatsBarrel, knifeExtra, saberCutDir, cupHandShake, tpReloadExtra, tpKickScale, RARE_IDLE_AFTER, KILL_TIME, EGG_P } from './weapon-anims.js';
+import { drawFlair, recoilFlair, recoilRecover, bobMul, idleFlair, rareFlair, locoFlair, killFlair, inspectFlair, reloadFlourish, drawCues, inspectCues, rareCue, ejectsBrass, brassPort, heatsBarrel, knifeExtra, candyCaneDraw, candyCaneHit, saberCutDir, cupHandShake, tpReloadExtra, tpKickScale, RARE_IDLE_AFTER, KILL_TIME, EGG_P } from './weapon-anims.js';
 import { createSaberSfx } from './saber-sfx.js';
 import { createSniperSfx } from './sniper-sfx.js';
 import { createInvasionSfx } from './invasion-sfx.js';
@@ -4904,6 +4904,7 @@ function applyWorldKnife(e, id) {
 const SNIPER_W = WEAPONS.findIndex((w) => w.key === 'sniper');
 const GUN_MESH = Object.fromEntries(GUN_GROUPS.map(([k]) => [k, WEAPONS.findIndex((w) => w.key === k)]));
 const lootThumbs = new Map();
+const lootGloveModels = new Map();
 function detachThumbMaterials(root) {
   const drop = [];
   root.traverse((o) => {
@@ -4931,7 +4932,8 @@ function paintThumbGun(clone, it) {
   }
   applyGunPaint(clone, it.paint || '');
 }
-function lootGloveThumb(it) {
+function lootGloveModel(it) {
+  if (lootGloveModels.has(it.id)) return lootGloveModels.get(it.id);
   const part = it.part || {};
   const mat = gloveMat(part.color, part);
   const g = new THREE.Group();
@@ -4945,7 +4947,14 @@ function lootGloveThumb(it) {
   outline(thumb, 0.004);
   g.add(thumb);
   gloveSparkles(fist, part, 0.12);
-  return renderWeaponThumb(g, 192, 112);
+  lootGloveModels.set(it.id, g);
+  return g;
+}
+function lootPreviewModel(it) {
+  if (it.part?.type === 'glove') return { model: lootGloveModel(it) };
+  if (it.knife) return { model: arsenalModel(KNIFE, it.id) };
+  const model = fp.guns[GUN_MESH[it.gun]];
+  return { model, prepare: clone => paintThumbGun(clone, it) };
 }
 function lootItemThumb(it, box) {
   const glove = !!(it && it.part && it.part.type === 'glove');
@@ -4958,7 +4967,7 @@ function lootItemThumb(it, box) {
     : renderWeaponThumb(group, 192, 112, prepare));
   let url = '';
   try {
-    if (glove) url = lootGloveThumb(it);
+    if (glove) url = renderWeaponThumb(lootGloveModel(it), 192, 112);
     else if (it.knife) {
       const knife = makeKnife(1, 0.004, it.knife, it.finish || 'factory');
       if (it.knife === 'butterfly') poseButterfly(knife, 0, 1);
@@ -5672,6 +5681,17 @@ function knifeAnim(dt) {
   const kr = fp.kr, kp = fp.kpiv; fp.knifeT += dt; fp.knifeDrawT = Math.max(0, fp.knifeDrawT - dt);
   let px = 0, py = Math.sin(gameTime * 1.7) * 0.006, pz = 0, rx = Math.sin(gameTime * 1.3) * 0.015, ry = 0, rz = 0;
   const L = KNIFE_ANIM[fp.knifeKind], k = fp.knifeT / L;
+  const mesh = kp.children.find((c) => c.userData.knifeSkin);
+  if (mesh?.userData.knifeKind === 'candy-cane') {
+    const scale = reducedAnims() ? 0.35 : 1;
+    const motion = k < 1
+      ? candyCaneHit(fp.knifeKind, k)
+      : candyCaneDraw(1 - fp.knifeDrawT / (MELEE.draw + 0.1));
+    kr.position.set(motion.x * scale, py + motion.y * scale, motion.z * scale);
+    kr.rotation.set(rx + 0.86 + motion.rx * scale, motion.ry * scale, 0);
+    kp.rotation.z = motion.rz * scale;
+    return;
+  }
   if (k < 1) {
     const ease = (x) => x * x * (3 - 2 * x);
     if (fp.knifeKind === 'slash') {
@@ -5687,7 +5707,6 @@ function knifeAnim(dt) {
   if (fp.knifeDrawT > 0) { const d = fp.knifeDrawT / (MELEE.draw + 0.1); py -= 0.35 * d; rx += 0.9 * d; rz += 1.6 * d; }
   if (!reducedAnims() && k < 1 && fp.knifeKind === 'slash') { const ex = knifeExtra(fp.knifeVar || 0, Math.min(1, k)); px += ex.x; py += ex.y; pz += ex.z; rx += ex.rx; ry += ex.ry; rz += ex.rz; }
   kr.position.set(px, py, pz); kr.rotation.set(rx, ry, 0); kp.rotation.z = rz;
-  const mesh = kp.children.find((c) => c.userData.knifeSkin);
   if (mesh && mesh.userData.bflyBlade && !fp.ins) { // na inspeção o flick segue o relógio do I, não o do saque
     const attacking = k < 1;
     if (attacking || reducedAnims()) fp.bflyT = BFLY_DUR;
@@ -6719,14 +6738,20 @@ function animateBot(b, dt) { // visual: andar, flutuar, piscar ao levar dano, bo
   syncShieldWorn(b);
   if (pose === 'knife') { // golpe em 3ª pessoa: braço direito faz o arco (golpe) ou fura pra frente (estocada)
     b.swingT = (b.swingT ?? 9) + dt; const L = KNIFE_ANIM[b.swingKind || 'slash'], k = b.swingT / L, a = m.arms[0];
+    const kn = m.guns[KNIFE];
+    const cane = b.weapon === KNIFE && kn?.userData.knifeKind === 'candy-cane';
     a.rotation.set(-1.05, 0.25, -0.1);
-    if (k < 1) {
+    if (cane) {
+      const draw = 1 - clamp((b.switchEnd - gameTime) / MELEE.draw, 0, 1);
+      const motion = k < 1 ? candyCaneHit(b.swingKind, k) : candyCaneDraw(draw);
+      const scale = reducedAnims() ? 0.35 : 1;
+      a.rotation.set(-1.43 - motion.rx * scale, 0.25 - motion.ry * scale, -0.1 + motion.rz * scale * 0.6);
+    } else if (k < 1) {
       const sn = Math.sin(Math.min(1, k / 0.6) * Math.PI);
       if (b.swingKind === 'stab') { a.rotation.x = k < 0.3 ? -1.05 + 0.5 * (k / 0.3) : -0.55 - 1.0 * Math.sin(Math.min(1, (k - 0.3) / 0.4) * Math.PI / 2) * (1 - Math.max(0, (k - 0.7) / 0.3)); }
       else { a.rotation.y = 0.25 + (k < 0.25 ? -0.9 * (k / 0.25) : -0.9 + 2.0 * Math.min(1, (k - 0.25) / 0.35)) * (1 - Math.max(0, (k - 0.6) / 0.4)); a.rotation.x = -1.05 - 0.35 * sn; }
       if (b.swingVar) { const ex = knifeExtra(b.swingVar, Math.min(1, k)); a.rotation.y += ex.ry * 0.45; a.rotation.x += ex.rx * 0.35; }
     }
-    const kn = m.guns[KNIFE];
     if (kn && kn.userData.bflyBlade && b.weapon === KNIFE) {
       if (b.bflyKey !== b.switchEnd) { b.bflyKey = b.switchEnd; b.bflyT = 0; }
       const attacking = (b.swingT ?? 9) < 0.6;
@@ -9674,7 +9699,7 @@ function applyAccount(a) {
   else { if (selectedSkin.startsWith('x1.')) setPreview(DEFAULT_SKIN); /* visual personalizado é só de conta */ applyHeldKnife(''); let n = ''; try { n = localStorage.getItem('docao.name') || ''; } catch (e) { /* sem storage */ } for (const id of NAME_FIELDS) $(id).value = cleanName(n || 'Docão'); }
 }
 setLootThumbSource(lootItemThumb); setPassThumbSource(lootItemThumb);
-onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); initAccountUI(); initCloset(prepareCrateAudio); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
+onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); initAccountUI(); initCloset(prepareCrateAudio, lootPreviewModel); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
 const roomLink = (code) => { const u = new URL(location.href); u.search = ''; const sv = new URLSearchParams(location.search).get('server'); if (sv) u.searchParams.set('server', sv); u.searchParams.set('sala', code); return u.toString(); };
 function socialTeam() { if (!online) return false; const cfg = (online.lobby && online.lobby.cfg) || online.cfg; return !!(cfg && (cfg.mode === 'dom' || isArmsRace(cfg.mode) || cfg.mode === 'bomb' || isComp(cfg.mode))); }
 // Competitivo: microfone e áudio só do time (sem "Todos" na sala).

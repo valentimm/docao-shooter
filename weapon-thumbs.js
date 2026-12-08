@@ -355,13 +355,19 @@ export function createWeaponViewer() {
     if (e.key === 'ArrowDown') pivot.rotation.x += .15;
     draw();
   });
+  const materials = new Set();
+  function clear() {
+    resize.disconnect(); canvas.remove(); host = null; drag = null;
+    if (clone) pivot.remove(clone);
+    clone = null;
+    for (const material of materials) material.dispose();
+    materials.clear();
+  }
   return {
+    clear,
     show(mount, model, level = 0, prepare) {
-      if (clone) {
-        pivot.remove(clone);
-        clone.traverse(o => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose(); });
-      }
-      resize.disconnect(); host = mount; mount.appendChild(canvas); resize.observe(mount);
+      clear();
+      host = mount; mount.appendChild(canvas); resize.observe(mount);
       if (!model) return;
       clone = cloneWeapon(model); stripNoCamo(clone);
       clone.visible = true; clone.position.set(0, 0, 0); clone.rotation.set(0, 0, 0);
@@ -369,10 +375,12 @@ export function createWeaponViewer() {
         if (!o.isMesh) return;
         if (Array.isArray(o.material)) {
           o.material = o.material.map(m => m.clone());
+          for (const material of o.material) materials.add(material);
           return;
         }
         const source = o.material;
         o.material = source.clone();
+        materials.add(o.material);
         // Material.clone serializa userData e perde a referência usada para restaurar a pintura.
         if (source.userData.paintSrc) o.material.userData.paintSrc = source.userData.paintSrc;
       });
@@ -382,7 +390,16 @@ export function createWeaponViewer() {
       clone.position.copy(center).multiplyScalar(-1 / size); clone.scale.setScalar(1 / size);
       pivot.rotation.set(.12, 2.5, 0); pivot.add(clone);
       // A mesma camuflagem do jogo, aplicada apenas na cópia da prévia.
-      applyWeaponCamo(clone, level); draw();
+      applyWeaponCamo(clone, level);
+      clone.traverse(o => {
+        if (!o.isMesh) return;
+        for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
+          materials.add(material);
+          const source = material.userData.paintSrc;
+          if (source?.userData.thumbOwn) materials.add(source);
+        }
+      });
+      draw();
     },
   };
 }
