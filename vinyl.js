@@ -48,7 +48,7 @@ if (typeof window !== 'undefined') window.__VINYL = { VINYL, VU };
 export const vinylRamp = (() => {
   const N = 256, d = new Uint8Array(N);
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  for (let i = 0; i < N; i++) { const nl = (i / (N - 1)) * 2 - 1; const w = (nl + 0.45) / 1.45; const v = 0.30 + 0.62 * Math.pow(Math.max(0, w), 0.8); d[i] = Math.round(Math.min(1, v) * 255); }
+  for (let i = 0; i < N; i++) { const nl = (i / (N - 1)) * 2 - 1; const w = (nl + 0.45) / 1.45; const v = 0.24 + 0.70 * Math.pow(Math.max(0, w), 0.9); d[i] = Math.round(Math.min(1, v) * 255); }
   const t = new THREE.DataTexture(d, N, 1, THREE.RedFormat);
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 })();
@@ -91,7 +91,7 @@ const FX = `
       outgoingLight *= mix(vec3(1.0), vec3(1.06, 0.86, 0.74), uVSSS * (term * 0.7 + pow(1.0 - ndv, 2.0) * 0.3) * darkK);
       // sombra quente e saturada (vinil translúcido): o lado sem luz puxa para laranja em vez de cinza
       float shd = 1.0 - smoothstep(-0.35, 0.55, nl);
-      outgoingLight *= mix(vec3(1.0), vec3(0.97, 0.80, 0.66), shd * 0.55 * darkK);
+      outgoingLight *= mix(vec3(1.0), vec3(0.97, 0.76, 0.58), shd * 0.62 * darkK);
       // brilho especular suave (lóbulo médio) + verniz (lóbulo estreito)
       vec3 Hh = normalize(Ld + Vv);
       float nh = clamp(dot(Nn, Hh), 0.0, 1.0);
@@ -104,6 +104,8 @@ const FX = `
       float ct = smoothstep(0.25, 0.8, coatL) * uVCoat * glossAmt * lit * mix(0.3, 1.0, uVFull);
       // soma de luz branca-quente (reflexo especular de verdade): preserva o matiz da peça
       outgoingLight += vec3(1.0, 0.97, 0.92) * ct + vec3(1.0, 0.9, 0.8) * sp * 0.5;
+      // lóbulo largo (brilho acetinado da testa/bochechas do brinquedo)
+      outgoingLight += alb * vec3(1.0, 0.95, 0.85) * n16 * 0.10 * glossAmt * lit;
     #endif
     // estúdio (Alta): reflexo do ambiente no verniz, com fresnel
     if (uVFull > 0.5) {

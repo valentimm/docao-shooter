@@ -6,7 +6,7 @@
 // ============================================================
 export const POLY = {
   level: 'auto',   // 'auto' | 'high' | 'off'
-  scale: 1.75,     // acessórios arredondados (chapéus, elmos, luvas, botas...) ≈ 1,75× segmentos
+  scale: 1.0,      // acessórios arredondados (chapéus, elmos, luvas, botas...) ≈ 1,3× segmentos (vinil: orçamento enxuto)
 };
 try {
   const q = new URLSearchParams(location.search).get('poly');
@@ -21,10 +21,10 @@ export const polyOn = () => POLY.level === 'high' || (POLY.level === 'auto' && g
 export const seg = (n) => (polyOn() && n > 5 ? Math.round(n * POLY.scale) : n);
 // corpo: alvos explícitos
 export const BODY = {
-  headProfile: () => (polyOn() ? 64 : 40),   // anéis verticais da cabeça (HEAD.n)
-  headRadial: () => (polyOn() ? 96 : 56),    // volta da cabeça
-  torsoRadial: () => (polyOn() ? 96 : 48),
-  torsoProfile: () => (polyOn() ? 64 : 36),  // pontos do perfil do tronco
-  limbRadial: () => (polyOn() ? 28 : 12),    // braços e pernas (cápsulas)
-  limbCaps: () => (polyOn() ? 8 : 4),
+  headProfile: () => (polyOn() ? 46 : 40),   // anéis verticais da cabeça (HEAD.n)
+  headRadial: () => (polyOn() ? 68 : 56),    // volta da cabeça
+  torsoRadial: () => (polyOn() ? 48 : 48),
+  torsoProfile: () => (polyOn() ? 36 : 36),  // pontos do perfil do tronco
+  limbRadial: () => (polyOn() ? 14 : 12),    // braços e pernas (cápsulas)
+  limbCaps: () => (polyOn() ? 4 : 4),
 };
