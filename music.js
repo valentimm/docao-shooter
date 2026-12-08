@@ -9,7 +9,7 @@ import { noteAudio } from './audio.js';
 const BASE = './assets/audio/music/';
 const LEVEL = { menu: -20, match: -25 };
 // Ajuste por faixa (dB), por cima do nível da cena. Menu: -4 dB a pedido do Matheus (2026-12-08).
-const TRACK_DB = { menu: -4 };
+const TRACK_DB = { menu: -7 };
 const FADE = 2.2;
 
 export function createMusic() {
