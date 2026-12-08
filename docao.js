@@ -98,7 +98,7 @@ function roundedCyl(r, h, e = 0.05, seg = 40) {
 // ---------- texturas ----------
 export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; // mipmap + anisotropia (o three limita ao máximo da placa): textura não vira areia quando o boneco gira ou fica longe
 }
 // Logo "C!" desenhado à mão (não depende de fonte instalada)
 export function drawLogo(x, cx, cy, h, color, outlineColor = null) {
@@ -116,16 +116,31 @@ export function drawLogo(x, cx, cy, h, color, outlineColor = null) {
   x.strokeStyle = x.fillStyle = color; x.lineWidth = h * 0.26; paths(); x.stroke(); bang(0);
 }
 const texCache = new Map();
-function headTexture(tone, beard = null, paint = null, angry = false) { // angry: true = bravo; 'rotten' = zumbi (boca rasgada). Os dois sem blush
+// Texturas HD (2× em cada lado, só nas prévias): 2048×1024 pesa ~11 MB com mipmaps, então ficam num cache pequeno e as mais antigas são liberadas.
+const HD_MAX = 8, hdKeys = [];
+function cacheTex(key, t, ts) {
+  texCache.set(key, t);
+  if (ts > 1) {
+    hdKeys.push(key);
+    while (hdKeys.length > HD_MAX) { const old = hdKeys.shift(), ot = texCache.get(old); texCache.delete(old); if (ot) ot.dispose(); }
+  }
+  return t;
+}
+const touchTex = (key) => { const i = hdKeys.indexOf(key); if (i >= 0) { hdKeys.splice(i, 1); hdKeys.push(key); } return texCache.get(key); };
+// Máscaras de rosto extras (Passe Marvel etc.): { color, skin?, cutY?, cutX?, draw?(x, c), over?(x, c) }. Registradas em costumes.js.
+export const FACE_MASKS = {};
+function headTexture(tone, beard = null, paint = null, angry = false, ts = 1) { // angry: true = bravo; 'rotten' = zumbi (boca rasgada). Os dois sem blush
   const rotten = angry === 'rotten';
-  const key = 'head' + tone + beard + paint + (rotten ? ':rotten' : angry ? ':angry' : ''); if (texCache.has(key)) return texCache.get(key);
+  const key = 'head' + tone + beard + paint + (rotten ? ':rotten' : angry ? ':angry' : '') + (ts > 1 ? ':hd' : ''); if (texCache.has(key)) return touchTex(key);
   const W = 1024, H = 512;
-  const t = canvasTex(W, H, (x) => {
-    x.fillStyle = tone; x.fillRect(0, 0, W, H);
+  const t = canvasTex(W * ts, H * ts, (x) => {
+    x.scale(ts, ts); // desenha sempre em 1024×512 e só aumenta os pixels (ts = 2 nas prévias)
+    const FM = paint && FACE_MASKS[paint] || null;
+    x.fillStyle = FM && FM.skin ? FM.skin : tone; x.fillRect(0, 0, W, H);
     const P = (theta, y) => [(0.5 + theta / TAU) * W, (1 - (y - HEAD.y0) / (HEAD.y1 - HEAD.y0)) * H];
     const pxH = (y) => W / (TAU * headR(y)), pxV = H / (HEAD.y1 - HEAD.y0);
     // bochechas (blush) suaves
-    for (const s of angry ? [] : [-1, 1]) {
+    for (const s of angry || (FM && FM.skin) ? [] : [-1, 1]) {
       const [cx, cy] = P(s * 0.86, 1.47); const g = x.createRadialGradient(cx, cy, 2, cx, cy, 0.13 * pxH(1.47));
       g.addColorStop(0, PALETTE.blush); g.addColorStop(0.55, PALETTE.blush + 'cc'); g.addColorStop(1, PALETTE.blush + '00');
       x.save(); x.translate(cx, cy); x.scale(1, pxV / pxH(1.47) * 0.85); x.translate(-cx, -cy); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 0.13 * pxH(1.47), 0, TAU); x.fill(); x.restore();
@@ -201,6 +216,15 @@ function headTexture(tone, beard = null, paint = null, angry = false) { // angry
       for (const y of [1.98, 1.86, 1.74, 1.62, 1.50, 1.36, 1.22]) { x.beginPath(); x.moveTo(...P(-Math.PI, y)); x.lineTo(...P(Math.PI, y)); x.stroke(); }
       x.restore();
     }
+    if (FM) { // máscara genérica: cobre o topo e as laterais da cabeça (a frente do focinho/boca continua), com detalhes por dentro
+      const c = { P, W, H, pxH, pxV, TAU };
+      const yCut = P(0, FM.cutY || 1.40)[1], xL = P(-(FM.cutX || 0.95), 1.2)[0], xR = P((FM.cutX || 0.95), 1.2)[0];
+      x.save(); x.beginPath(); x.rect(0, 0, W, yCut); x.rect(0, yCut, xL, H - yCut); x.rect(xR, yCut, W - xR, H - yCut); x.clip();
+      x.fillStyle = FM.color; x.fillRect(0, 0, W, H);
+      if (FM.draw) FM.draw(x, c);
+      x.restore();
+      if (FM.over) FM.over(x, c);
+    }
     if (paint === 'skull') { // pintura de caveira leve: máscara branca ao redor dos olhos + detalhes verdes (bochechas e focinho continuam)
       for (const s of [-1, 1]) {
         const [cx, cy] = P(s * 0.33, 1.71); const rx = 0.2 * pxH(1.71), ry = 0.21 * pxV;
@@ -213,12 +237,13 @@ function headTexture(tone, beard = null, paint = null, angry = false) { // angry
     }
     for (const [p, s] of angry ? [] : [[L, -1], [R, 1]]) { x.beginPath(); x.moveTo(p[0] - s * 4, p[1] - 14); x.quadraticCurveTo(p[0] + s * 14, p[1] - 4, p[0] + s * 4, p[1] + 14); x.lineWidth = 6; x.stroke(); }
   });
-  texCache.set(key, t); return t;
+  return cacheTex(key, t, ts);
 }
-function shirtTexture(shirt) {
-  const key = 'shirt' + JSON.stringify(shirt); if (texCache.has(key)) return texCache.get(key);
+function shirtTexture(shirt, ts = 1) {
+  const key = 'shirt' + JSON.stringify(shirt) + (ts > 1 ? ':hd' : ''); if (texCache.has(key)) return touchTex(key);
   const W = 1024, H = 512;
-  const t = canvasTex(W, H, (x) => {
+  const t = canvasTex(W * ts, H * ts, (x) => {
+    x.scale(ts, ts);
     x.fillStyle = shirt.color || '#d8261c'; x.fillRect(0, 0, W, H);
     const pat = shirt.pattern;
     if (pat && pat.colors && pat.colors.length) {
@@ -243,7 +268,7 @@ function shirtTexture(shirt) {
       x.restore();
     }
   });
-  texCache.set(key, t); return t;
+  return cacheTex(key, t, ts);
 }
 
 // ---------- detalhes pintados na camiseta (shirt.details) ----------
@@ -361,12 +386,13 @@ export const PARTS = {
 export function makeDocao(skinOrId, opts = {}) {
   const skin = typeof skinOrId === 'string' ? getSkin(skinOrId) : (skinOrId || getSkin());
   const { withGun = true, pose = withGun ? 'gun' : 'idle' } = opts;
+  const TS = opts.hd ? 2 : 1; // hd: texturas do rosto e da camiseta em 2048×1024 (só prévias grandes: Brechó, Passe, vitrine)
   const tone = safeTone(skin.body && skin.body.tone);
   const shirt = skin.shirt || {}; const trim = shirt.trim || '#1d1410';
   const beardPart = (skin.parts || []).find((p) => p.type === 'beard'); const beard = beardPart && beardPart.stubble !== false ? (beardPart.color || '#3a2412') : null; // stubble:false = só o bigode 3D, sem barba no queixo
-  const skinM = toonWarm(tone, 0.42, {}, '#e0500a'), facePaint = skin.face && skin.face.paint, faceM = toonWarm('#ffffff', 0.3, { map: headTexture(tone, beard, facePaint), emissiveMap: headTexture(tone, beard, facePaint) }, '#ff9a80');
+  const skinM = toonWarm(tone, 0.42, {}, '#e0500a'), facePaint = skin.face && skin.face.paint, faceM = toonWarm('#ffffff', 0.3, { map: headTexture(tone, beard, facePaint, false, TS), emissiveMap: headTexture(tone, beard, facePaint, false, TS) }, '#ff9a80');
   const snoutM = toonWarm(PALETTE.snout, 0.25), earInM = toonWarm(PALETTE.earInner, 0.2), hoofM = toon(PALETTE.hoof);
-  const shirtM = toonWarm('#ffffff', 0.14, { map: shirtTexture(shirt), emissiveMap: shirtTexture(shirt) });
+  const shirtM = toonWarm('#ffffff', 0.14, { map: shirtTexture(shirt, TS), emissiveMap: shirtTexture(shirt, TS) });
   const sleeveM = toonWarm(sleeveColor(shirt), 0.12); const sleeves = shirt.sleeves || 'short';
   const trimM = toon(trim), pantsM = toon(skin.pants || '#1d1410');
   const dark = basic(PALETTE.nostril), white = basic(PALETTE.eyeWhite);

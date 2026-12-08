@@ -155,6 +155,8 @@ let gfxQuality = loadGfxQuality();
 let gfxDynPr = null, gfxSlow = 0, gfxFast = 0, gfxAAHint = false;
 const gfxCfg = () => GFX[gfxQuality] || GFX.high;
 function gfxPrCap() { return gfxCfg().pr; }
+// Prévias pequenas do Docão (vitrine do caixote, dança): sempre ≥ 2× fora da gráfica Baixa, o navegador reduz e o contorno fica liso
+function previewPixelRatio() { return Math.min(3, Math.max(window.devicePixelRatio || 1, gfxQuality === 'low' ? 1 : 2)); }
 function gfxPixelRatio() { return Math.min(window.devicePixelRatio || 1, gfxDynPr != null ? gfxDynPr : gfxPrCap()); }
 function applyDecorLights(on) {
   if (typeof scene === 'undefined' || !scene) return;
@@ -7252,7 +7254,7 @@ function renderWardrobePreview() {
   if (crateJourney.phase !== 'inside' || crateJourney.view !== 'operator') return;
   if (!wardrobePreviewRenderer) {
     wardrobePreviewRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    wardrobePreviewRenderer.setPixelRatio(Math.min(devicePixelRatio, gfxPrCap()));
+    wardrobePreviewRenderer.setPixelRatio(previewPixelRatio());
     wardrobePreviewRenderer.domElement.setAttribute('aria-hidden', 'true');
     $('wardrobePreview').appendChild(wardrobePreviewRenderer.domElement);
   }
@@ -7513,7 +7515,7 @@ function paintPreview(id, persist) {
     saveAcctSkin(selectedSkin);
   } else wardrobeDraft = true;
   if (preview) showcase.remove(preview.group);
-  preview = makeDocao(shown, { withGun: false, pose: 'idle' }); showcase.add(preview.group);
+  preview = makeDocao(shown, { withGun: false, pose: 'idle', hd: gfxPixelRatio() >= 1.5 }); showcase.add(preview.group); // vitrine do menu: rosto e camiseta em 2× quando a tela é densa
   $('skinName').textContent = skin.name;
   $('wardrobePreview').setAttribute('aria-label', `Prévia do visual ${skin.name}`);
   { const n = SKINS.findIndex((s) => s.id === shown); $('skinIdx').textContent = n < 0 ? (persist ? 'meu visual' : 'rascunho') : `${n + 1}/${SKINS.length}`; }
@@ -7688,7 +7690,7 @@ function renderDanceShadows(t) {
   if (rect.width < 8 || rect.height < 8) return;
   if (!danceRenderer) {
     danceRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    danceRenderer.setPixelRatio(Math.min(devicePixelRatio, gfxPrCap()));
+    danceRenderer.setPixelRatio(previewPixelRatio());
     danceRenderer.setClearColor(0x000000, 0);
     danceRenderer.domElement.setAttribute('aria-hidden', 'true');
     stage.insertBefore(danceRenderer.domElement, stage.firstChild);

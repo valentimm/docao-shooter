@@ -1,5 +1,5 @@
 // ============================================================
-//  Passe de Batalha 🏮 (menu): trilha horizontal com os 30 níveis, barra de XP e botão de resgatar.
+//  Passe de Batalha 🏮 (menu): trilha horizontal com os 45 níveis (1–30 Ano do Porco, 31–45 Passe Marvel), barra de XP e botão de resgatar.
 //  Nada aqui decide XP ou prêmio: o servidor soma o XP e entrega o que foi resgatado. A tela só mostra e pede.
 //  Prévia 3D própria (mesmo esquema do Brechó: um renderizador criado uma vez, laço de desenho só com a janela aberta).
 // ============================================================
@@ -53,28 +53,39 @@ const msg = (t, ok = false) => { const m = $('passMsg'); if (!m) return; m.textC
 function startThree() {
   if (three) return;
   const canvas = $('passCanvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1)); renderer.setSize(260, 300, false);
+  renderer.setPixelRatio(Math.min(3, Math.max(2, window.devicePixelRatio || 1))); renderer.setSize(260, 300, false);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 260 / 300, 0.1, 50); cam.position.set(0, 1.35, 6.0); cam.lookAt(0, 1.15, 0);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8f7a55, 1.8)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 3, 3); scene.add(sun);
   const bubble = makeXiexieBubble(); scene.add(bubble);
   three = { renderer, scene, cam, model: null, key: '', dance: '', t: 0, last: 0, bubble, yaw: 0.35 };
 }
-function snapshot(it) { // foto do Docão no tamanho do card (112×96 × DPR, no máximo 3×)
+function snapshot(it) { // foto do Docão pro card: desenhada em 3× e reduzida com suavização até (tamanho do card × DPR, no mínimo 2×)
   if (shots.has(it.id) || !three) return shots.get(it.id) || '';
-  const r = three.renderer, prev = three.model; if (prev) prev.group.visible = false;
+  const r = three.renderer, prev = three.model, prevPr = r.getPixelRatio(); if (prev) prev.group.visible = false;
   const m = makeDocao(lookFor(it), { withGun: false, pose: 'idle' }); m.group.rotation.y = 0.3; three.scene.add(m.group);
   if (it.dance) { m.danceBase = { x: 0, y: 0, z: 0, yaw: 0.5 }; poseVictory(m, it.dance, 1.4); }
   three.bubble.visible = false;
-  const tw = 112, th = 96, dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const tw = 112, th = 96, SS = 3, dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3); // sempre em pelo menos 2×: nítido em tela comum e retina
   const cp = three.cam.position.clone(), prevAspect = three.cam.aspect;
-  r.setPixelRatio(dpr); r.setSize(tw, th, false);
+  r.setPixelRatio(1); r.setSize(tw * SS, th * SS, false);
   three.cam.aspect = tw / th; three.cam.updateProjectionMatrix();
-  three.cam.position.set(0, 1.15, 3.8); three.cam.lookAt(0, 1.05, 0);
-  r.render(three.scene, three.cam); const url = r.domElement.toDataURL('image/png');
-  r.setPixelRatio(dpr); r.setSize(260, 300, false);
+  // enquadramento padrão; capacetes altos (chifres, aletas) afastam a câmera pra não cortar a ponta
+  const top = new THREE.Box3().setFromObject(m.group).max.y; let cy = 1.05, dist = 3.8;
+  if (top > 2.3) { cy = (top + 0.04) / 2; dist = Math.max(dist, ((top + 0.12) / 2) / Math.tan(THREE.MathUtils.degToRad(three.cam.fov / 2))); }
+  three.cam.position.set(0, cy + 0.1, dist); three.cam.lookAt(0, cy, 0);
+  r.render(three.scene, three.cam);
+  let url = '';
+  try {
+    const o = document.createElement('canvas'); o.width = Math.round(tw * dpr); o.height = Math.round(th * dpr);
+    const ox = o.getContext('2d'); ox.imageSmoothingEnabled = true; ox.imageSmoothingQuality = 'high';
+    ox.drawImage(r.domElement, 0, 0, o.width, o.height); url = o.toDataURL('image/png');
+  } catch (e) { url = r.domElement.toDataURL('image/png'); }
+  r.setPixelRatio(prevPr); r.setSize(260, 300, false);
   three.cam.aspect = prevAspect || (260 / 300); three.cam.updateProjectionMatrix();
   three.cam.position.copy(cp); three.cam.lookAt(0, 1.15, 0);
-  three.scene.remove(m.group); if (prev) prev.group.visible = true; shots.set(it.id, url); return url;
+  three.scene.remove(m.group); if (prev) prev.group.visible = true; shots.set(it.id, url);
+  m.group.traverse((n) => { if (n.geometry) n.geometry.dispose(); }); // 45 fotos seguidas não deixam geometria pendurada na placa de vídeo
+  return url;
 }
 function showModel() {
   if (!three) return; const v = rewardView(REWARDS[sel]); const it = v && v.item ? itemById(v.item) : null;
@@ -87,7 +98,7 @@ function showModel() {
   }
   if (three.key === want && three.model) return;
   if (three.model) three.scene.remove(three.model.group); three.key = want;
-  three.model = makeDocao(lookFor(it), { withGun: false, pose: 'idle' }); three.scene.add(three.model.group);
+  three.model = makeDocao(lookFor(it), { withGun: false, pose: 'idle', hd: true }); three.scene.add(three.model.group);
   three.dance = it.dance || ''; three.t = 0;
 }
 function loop(now) {
