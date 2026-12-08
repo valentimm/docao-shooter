@@ -46,7 +46,7 @@ function msg(t, ok = false) {
 function startThree() {
   if (three) return;
   const canvas = $('closetCanvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(260, 330, false);
+  renderer.setPixelRatio(Math.min(3, Math.max(2, window.devicePixelRatio || 1))); renderer.setSize(260, 330, false); // sempre ≥ 2×: em tela comum o navegador reduz (supersampling) e o contorno fica liso
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 260 / 330, 0.1, 50); cam.position.set(0, 1.25, 5.2); cam.lookAt(0, 1.0, 0);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8f7a55, 1.8)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 3, 3); scene.add(sun);
   three = { renderer, scene, cam, model: null, code: '', yaw: 0, dance: '', danceUntil: 0, t: 0, last: 0 };
@@ -56,7 +56,7 @@ function showModel() {
   if (!three) return; const code = currentCode(), held = previewKnife(), key = code + '|' + (held ? held.id : '');
   if (three.code === key && three.model) return;
   if (three.model) three.scene.remove(three.model.group); three.code = key;
-  three.model = makeDocao(code, { withGun: false, pose: 'idle' });
+  three.model = makeDocao(code, { withGun: false, pose: 'idle', hd: true });
   if (held) { const kn = makeKnife(1.7, 0.006, held.knife, held.finish); kn.rotation.set(-Math.PI / 2, 0, 0); kn.position.set(0, -0.6, 0.02); three.model.arms[0].add(kn); }
   three.scene.add(three.model.group); three.last = 0; three.bfly = 0;
 }

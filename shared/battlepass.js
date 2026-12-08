@@ -24,12 +24,12 @@ export const SEASON_NEWS = {
   id: 's1-launch',
   kicker: 'Temporada 1: Ano do Porco',
   title: 'PRIMEIRO PASSE DA HISTÓRIA 🏮🐷',
-  body: 'O Docão virou o porco do Ano do Porco. São 30 níveis de graça, skins chinesas novinhas e, no nível 30, a Reverência 谢谢 com musiquinha e tudo. A trilha vai até 05/01/2027. Quem perder essa vai ter que pedir desculpa em chinês.',
+  body: 'O Docão virou o porco do Ano do Porco. São 45 níveis de graça: skins chinesas novinhas, a Reverência 谢谢 com musiquinha no nível 30 e, do 31 ao 45, o Passe Marvel com 15 skins de herói e vilão (Hulk, Homem de Ferro, Thanos, Deadpool, Venom e mais). A trilha vai até 05/01/2027. Quem perder essa vai ter que pedir desculpa em chinês.',
   ok: 'VER O PASSE',
   skip: 'DEIXA PRA LÁ',
 };
 
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = 45; // 1–30: Ano do Porco; 31–45: Passe Marvel (skins c31–c45)
 export const XP_PER_LEVEL = 1000;
 export const MAX_XP = MAX_LEVEL * XP_PER_LEVEL;
 
@@ -78,6 +78,21 @@ export const REWARDS = [
   { level: 28, item: 'c30' },
   { level: 29, boxes: 3 },
   { level: 30, item: 'd9', final: true },
+  { level: 31, item: 'c31' },
+  { level: 32, item: 'c32' },
+  { level: 33, item: 'c33' },
+  { level: 34, item: 'c34' },
+  { level: 35, item: 'c35' },
+  { level: 36, item: 'c36' },
+  { level: 37, item: 'c37' },
+  { level: 38, item: 'c38' },
+  { level: 39, item: 'c39' },
+  { level: 40, item: 'c40' },
+  { level: 41, item: 'c41' },
+  { level: 42, item: 'c42' },
+  { level: 43, item: 'c43' },
+  { level: 44, item: 'c44' },
+  { level: 45, item: 'c45', final: true },
 ];
 export const rewardAt = (level) => REWARDS.find((r) => r.level === (level | 0)) || null;
 export const levelOfItem = (id) => { const r = REWARDS.find((x) => x.item === id); return r ? r.level : 0; };

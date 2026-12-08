@@ -8,7 +8,7 @@ const fails = []; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + '
 ok(new Set(ITEMS.map((i) => i.id)).size === ITEMS.length, 'ids únicos');
 ok(ITEMS.filter((i) => !i.free && !i.loot && !i.pass).every((i) => i.price > 0 && Number.isInteger(i.price)), 'item pago tem preço inteiro (os de graça, os do caixote e os do passe ficam de fora)');
 ok(ITEMS.filter((i) => i.loot).every((i) => i.weight > 0 && Number.isInteger(i.weight) && !(i.price > 0) && !isFreeItem(i.id)), 'skin de caixote tem peso inteiro, sem preço, e não conta como grátis');
-ok(SLOTS[0][0] === 'c' && ITEMS.filter((i) => i.slot === 'c').length === 30, '30 fantasias completas no slot c (24 da loja/caixote + 6 do Passe)');
+ok(SLOTS[0][0] === 'c' && ITEMS.filter((i) => i.slot === 'c').length === 45, '45 fantasias completas no slot c (24 da loja/caixote + 6 do Passe + 15 do Passe Marvel)');
 const paid = { h1: 60, c1: 900, c8: 1500, d8: 400, b3: 100 };
 ok(Object.entries(paid).every(([id, p]) => itemPrice(id) === p), 'preço dos itens que já existiam não mudou');
 ok(isFreeItem('c9') && itemPrice('c9') === 0 && itemById('c9').name === 'Faixa Presidencial' && itemById('c9').free === true && !isFreeItem('c1') && !isFreeItem('c10') && !isFreeItem('h1'), 'Faixa Presidencial (c9) é grátis; Barriguinha e as outras continuam pagas');

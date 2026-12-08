@@ -12,7 +12,7 @@ const SLOTS = {
 
 export function createPodiumStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(2); // sempre 2×: em tela comum o navegador reduz (supersampling)
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
@@ -65,7 +65,7 @@ export function createPodiumStage(canvas) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w < 2 || h < 2) return;
-    const pr = Math.min(devicePixelRatio, 2);
+    const pr = 2;
     if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) renderer.setSize(w, h, false);
     if (Math.abs(cam.aspect - w / h) > 0.01) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
   }

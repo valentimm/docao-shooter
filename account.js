@@ -6,6 +6,7 @@
 import { HTTP_URL } from './config.js';
 import { ITEMS, parseLook, knifeKind, sniperKind, gunKey, parseGuns, GUN_EQUIP_KEYS } from './shared/closet.js';
 import { BOX_ID, lootCollection, lootItems, rollBox, rollWheel, wheelInputs } from './shared/lootbox.js';
+import { MAX_LEVEL } from './shared/battlepass.js';
 import { localCosmeticsEnabled } from './shared/local-dev.js';
 import { loadToken, saveToken, loadAccountSnap, saveAccountSnap } from './shared/auth-store.js';
 
@@ -64,11 +65,11 @@ export const getEarn = () => earn;
 // Passe de Batalha: vem no /api/me (pass) e na resposta do resgate. null = sem conta ou passe desligado no servidor.
 let pass = null;
 const DEV_PASS_KEY = 'docao.dev.pass';
-function devPass() { // DEV local: XP de mentira para ver a trilha (dá pra mudar com localStorage docao.dev.pass = {"xp":30000})
+function devPass() { // DEV local: XP de mentira para ver a trilha (dá pra mudar com localStorage docao.dev.pass = {"xp":45000})
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(DEV_PASS_KEY) || '{}') || {}; } catch {}
   const xp = Number.isFinite(saved.xp) ? saved.xp | 0 : 12450;
   const claimed = Array.isArray(saved.claimed) ? saved.claimed : [1, 2, 3, 4, 5, 6, 7, 8, 9];
-  return { season: 's1', xp, level: Math.min(30, Math.floor(xp / 1000)), claimed, today: 640, dayCap: 2000, active: true, dev: true };
+  return { season: 's1', xp, level: Math.min(MAX_LEVEL, Math.floor(xp / 1000)), claimed, today: 640, dayCap: 2000, active: true, dev: true };
 }
 export const getPass = () => (DEV_LOCAL ? devPass() : pass);
 let chal = null, chalAt = 0; // desafios do dia (vêm no /api/me; o relógio do reset anda no cliente)

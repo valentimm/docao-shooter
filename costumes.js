@@ -2,7 +2,7 @@
 // (userData.anchor = 'head' para prender na cabeça) ou null quando só altera o rig.
 // A identidade do Docão (cabeça, focinho, orelhas, bochechas, olhos, contorno) nunca é removida.
 import * as THREE from 'three';
-import { PARTS, SHIRT_DETAILS, toon, toonWarm, basic, outline, canvasTex, headR, headPoint, HEAD, TORSO_PTS, torsoR, gloveMat, gloveSparkles, addSparkles, drawLogo, headNormal } from './docao.js';
+import { PARTS, SHIRT_DETAILS, FACE_MASKS, toon, toonWarm, basic, outline, canvasTex, headR, headPoint, HEAD, TORSO_PTS, torsoR, gloveMat, gloveSparkles, addSparkles, drawLogo, headNormal } from './docao.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2, TAU = Math.PI * 2;
 const M = (geo, mat, parent, th = 0.01) => { const m = new THREE.Mesh(geo, mat); if (parent) parent.add(m); if (th) outline(m, th); m.castShadow = true; return m; };
@@ -1292,5 +1292,291 @@ Object.assign(SHIRT_DETAILS, {
     // pérola flamejante na frente da boca
     x.fillStyle = '#f7f3ea'; x.beginPath(); x.arc(hx + 76, hy - 46, 14, 0, TAU); x.fill(); x.strokeStyle = c; x.lineWidth = 4; x.stroke();
     x.restore();
+  },
+});
+
+// ============================================================
+//  PASSE MARVEL · níveis 31–45 (c31–c45): o Docão vestido de herói e vilão.
+//  Tudo desenhado na mão, no mesmo esquema das outras fantasias: textura da camiseta (SHIRT_DETAILS), pintura do rosto (FACE_MASKS) e peças 3D (PARTS).
+//  Cor da pele pode mudar via `skinTone` (corpo todo) + FACE_MASKS.skin (rosto). Formato de porquinho, focinho e olhos continuam.
+// ============================================================
+Object.assign(FACE_MASKS, {
+  hulk: { skin: '#5aa82e', color: '#5aa82e', cutY: 0.9, draw(x, { P, pxH, pxV }) { // testa pesada e veias
+    x.strokeStyle = '#2f6a1a'; x.lineWidth = 9; x.lineCap = 'round';
+    for (const s of [-1, 1]) { x.beginPath(); x.moveTo(...P(s * 0.12, 1.86)); x.lineTo(...P(s * 0.5, 1.93)); x.stroke(); }
+    x.lineWidth = 5; for (const k of [0, 1, 2]) { x.beginPath(); x.moveTo(...P(-0.3 + k * 0.3, 2.0)); x.lineTo(...P(-0.3 + k * 0.3, 1.94)); x.stroke(); }
+  } },
+  ironman: { color: '#b3141c', draw(x, { P }) { // capacete vermelho com máscara dourada
+    x.fillStyle = '#f2c14e'; x.strokeStyle = '#6a4a00'; x.lineWidth = 6; x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(...P(-0.78, 1.96)); x.lineTo(...P(0.78, 1.96)); x.lineTo(...P(0.6, 1.56)); x.lineTo(...P(0.2, 1.4)); x.lineTo(...P(-0.2, 1.4)); x.lineTo(...P(-0.6, 1.56)); x.closePath(); x.fill(); x.stroke();
+    x.strokeStyle = '#7a1018'; x.lineWidth = 5; x.beginPath(); x.moveTo(...P(0, 1.96)); x.lineTo(...P(0, 1.62)); x.stroke();
+  } },
+  cap: { color: '#1d3f9a', draw(x, { P }) { // capuz azul com o A branco na testa
+    x.fillStyle = '#f4f4f4'; x.strokeStyle = '#f4f4f4'; x.lineWidth = 9; x.lineJoin = 'round'; x.lineCap = 'round';
+    const a = P(0, 1.99), b = [a[0] - 34, a[1] + 78], c = [a[0] + 34, a[1] + 78];
+    x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(...b); x.moveTo(a[0], a[1]); x.lineTo(...c); x.moveTo(a[0] - 18, a[1] + 50); x.lineTo(a[0] + 18, a[1] + 50); x.stroke();
+    x.strokeStyle = '#f4f4f4'; x.lineWidth = 6; x.beginPath(); x.moveTo(...P(-Math.PI, 1.55)); x.lineTo(...P(Math.PI, 1.55)); x.stroke();
+  } },
+  mystique: { skin: '#2b66d4', color: '#2b66d4', cutY: 0.9, draw(x, { P }) { // pele azul com escamas mais claras
+    x.fillStyle = '#4b86ee'; let s = 5; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 160; i++) { const [px, py] = P((r() * 2 - 1) * Math.PI, 1.0 + r() * 1.04); x.beginPath(); x.arc(px, py, 4 + r() * 4, 0, TAU); x.fill(); }
+  } },
+  thanos: { skin: '#8a58b8', color: '#8a58b8', cutY: 0.9, draw(x, { P }) { // pele roxa, testa e queixo marcados
+    x.strokeStyle = '#4a2a78'; x.lineWidth = 6; x.lineCap = 'round';
+    for (const y of [1.9, 1.96]) { x.beginPath(); x.moveTo(...P(-0.5, y)); x.quadraticCurveTo(...P(0, y - 0.07), ...P(0.5, y)); x.stroke(); }
+    for (const s of [-1, 1]) { x.beginPath(); x.moveTo(...P(s * 0.2, 1.12)); x.lineTo(...P(s * 0.28, 0.98)); x.stroke(); }
+    x.beginPath(); x.moveTo(...P(0, 1.0)); x.lineTo(...P(0, 0.92)); x.stroke();
+  } },
+  doom: { color: '#8a9099', draw(x, { P, pxH }) { // máscara de metal com rebites
+    x.strokeStyle = '#4a4f57'; x.lineWidth = 5; x.beginPath(); x.moveTo(...P(0, 2.04)); x.lineTo(...P(0, 1.45)); x.stroke();
+    x.fillStyle = '#c9ced6'; for (const s of [-1, 1]) for (const y of [1.62, 1.78, 1.94]) { const [px, py] = P(s * 0.72, y); x.beginPath(); x.arc(px, py, 6, 0, TAU); x.fill(); }
+    x.strokeStyle = '#4a4f57'; x.lineWidth = 6; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(...P(s * 0.7, 1.52)); x.lineTo(...P(s * 0.28, 1.46)); x.stroke(); }
+  } },
+  deadpool: { color: '#c1121f', draw(x, { P }) { // máscara vermelha e manchas pretas em volta dos olhos
+    x.fillStyle = '#111114';
+    for (const s of [-1, 1]) { x.save(); const [cx, cy] = P(s * 0.34, 1.7); x.translate(cx, cy); x.rotate(s * 0.45); x.beginPath(); x.ellipse(0, 0, 96, 120, 0, 0, TAU); x.fill(); x.restore(); }
+    x.strokeStyle = '#7a0a14'; x.lineWidth = 4; for (let i = 0; i < 12; i++) { const th = -Math.PI + i * TAU / 12; x.beginPath(); x.moveTo(...P(th, 2.04)); x.lineTo(...P(th, 1.9)); x.stroke(); }
+  } },
+  venom: { color: '#0b0b0f', draw(x, { P }) { // máscara preta lustrosa com veias
+    x.strokeStyle = '#25252e'; x.lineWidth = 7; x.lineCap = 'round';
+    for (let i = 0; i < 9; i++) { const th = -Math.PI + (i + 0.5) * TAU / 9; x.beginPath(); x.moveTo(...P(th, 2.03)); x.bezierCurveTo(...P(th + 0.2, 1.85), ...P(th - 0.2, 1.7), ...P(th, 1.5)); x.stroke(); }
+  }, over(x, { P }) { // sorriso de dentes afiados em volta da boca
+    x.fillStyle = '#f4f4f4'; x.strokeStyle = '#111114'; x.lineWidth = 3; x.lineJoin = 'round';
+    const mouth = (t) => { const u = 1 - t, L = P(-0.5, 1.37), R = P(0.5, 1.37), C = P(0, 1.2); return [u * u * L[0] + 2 * u * t * C[0] + t * t * R[0], u * u * L[1] + 2 * u * t * C[1] + t * t * R[1]]; };
+    for (let i = 0; i < 12; i++) { const t0 = i / 12, t1 = (i + 1) / 12, a = mouth(t0), b = mouth(t1); x.beginPath(); x.moveTo(a[0], a[1] - 4); x.lineTo((a[0] + b[0]) / 2, a[1] + 34 + (i % 2) * 12); x.lineTo(b[0], b[1] - 4); x.closePath(); x.fill(); x.stroke(); }
+  } },
+  wolverine: { color: '#1b3f9a', draw(x, { P }) { // máscara azul com a faixa amarela da testa
+    x.fillStyle = '#f2c230'; x.beginPath(); x.moveTo(...P(-0.45, 2.04)); x.lineTo(...P(0.45, 2.04)); x.lineTo(...P(0.18, 1.84)); x.lineTo(...P(-0.18, 1.84)); x.closePath(); x.fill();
+  } },
+  cyclops: { color: '#1f4fc4', draw(x, { P }) { x.fillStyle = '#f2c230'; x.fillRect(...P(-Math.PI, 1.96), 1024, 14); } },
+  scarlet: { color: '#7a0a14', cutY: 1.5, draw(x, { P }) { // cabeça coberta pela peruca escura (peça 3D), só um sombreado
+    x.fillStyle = '#5a0710'; x.fillRect(0, 0, 1024, P(0, 1.95)[1]);
+  } },
+});
+Object.assign(SHIRT_DETAILS, {
+  muscles(x, d, PT) { // peitoral e abdômen estufados do Hulk
+    const dk = d.color || '#2f6a1a', lt = d.light || '#7cc84a';
+    x.lineCap = 'round'; x.lineWidth = 7; x.strokeStyle = dk;
+    for (const s of [-1, 1]) {
+      const [cx, cy] = PT(s * 0.3, 0.92); x.fillStyle = lt + '88'; x.beginPath(); x.ellipse(cx, cy - 6, 86, 46, 0, 0, TAU); x.fill();
+      x.beginPath(); x.ellipse(cx, cy + 10, 86, 46, 0, 0.1, Math.PI - 0.1); x.stroke();
+      for (const y of [0.74, 0.62, 0.5]) { const [ax, ay] = PT(s * 0.14, y); x.fillStyle = lt + '66'; x.beginPath(); x.ellipse(ax, ay, 40, 24, 0, 0, TAU); x.fill(); x.stroke(); }
+    }
+    x.beginPath(); x.moveTo(...PT(0, 1.0)); x.lineTo(...PT(0, 0.44)); x.stroke();
+  },
+  arcReactor(x, d, PT) { // reator no peito + detalhes dourados
+    const gold = d.gold || '#f2c14e', cy = d.color || '#a8f4ff';
+    x.fillStyle = gold; x.fillRect(0, PT(0, 0.5)[1], 1024, PT(0, 0.44)[1] - PT(0, 0.5)[1] + 10);
+    for (const th of [0, Math.PI, -Math.PI]) {
+      const [cx, cyy] = PT(th, 0.9); x.fillStyle = '#6a4a00'; x.beginPath(); x.arc(cx, cyy, 44, 0, TAU); x.fill();
+      x.fillStyle = gold; x.beginPath(); x.arc(cx, cyy, 38, 0, TAU); x.fill();
+      x.fillStyle = cy; x.beginPath(); x.arc(cx, cyy, 28, 0, TAU); x.fill();
+      x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(cx, cyy - 22); x.lineTo(cx + 20, cyy + 14); x.lineTo(cx - 20, cyy + 14); x.closePath(); x.fill();
+      x.fillStyle = cy; x.beginPath(); x.moveTo(cx, cyy - 10); x.lineTo(cx + 9, cyy + 8); x.lineTo(cx - 9, cyy + 8); x.closePath(); x.fill();
+    }
+    x.strokeStyle = gold; x.lineWidth = 12; x.lineCap = 'round';
+    for (const s of [-1, 1]) { x.beginPath(); x.moveTo(...PT(s * 0.5, 1.08)); x.lineTo(...PT(s * 0.2, 0.62)); x.stroke(); }
+  },
+  capStripes(x, d, PT, W) { // faixas vermelhas e brancas na barriga + estrela branca no peito
+    const y0 = PT(0, 0.66)[1], y1 = PT(0, 0.44)[1], n = 6, h = (y1 - y0 + 12) / n;
+    for (let i = 0; i < n; i++) { x.fillStyle = i % 2 ? '#f4f4f4' : '#c8102e'; x.fillRect(0, y0 + i * h, W, h + 1); }
+    const star = (cx, cy, R) => { x.fillStyle = '#f4f4f4'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.42 : R; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.closePath(); x.fill(); };
+    for (const th of [0, Math.PI, -Math.PI]) { const [cx, cy] = PT(th, 0.93); star(cx, cy, 52); }
+    x.fillStyle = '#6b4a2a'; x.fillRect(0, y0 - 8, W, 8);
+  },
+  crossStraps(x, d, PT) { // tiras em V no peito e nas costas (Ciclope, Loki, Deadpool)
+    x.strokeStyle = d.color || '#f2c230'; x.lineWidth = d.width || 22; x.lineCap = 'butt';
+    for (const th of [0, Math.PI, -Math.PI]) for (const s of [-1, 1]) { x.beginPath(); x.moveTo(...PT(th + s * 0.62, 1.1)); x.lineTo(...PT(th, 0.62)); x.stroke(); }
+  },
+  fourBadge(x, d, PT) { // círculo branco com o 4 do Quarteto Fantástico
+    for (const th of [0, Math.PI, -Math.PI]) {
+      const [cx, cy] = PT(th, 0.9); x.fillStyle = '#f4f4f4'; x.beginPath(); x.arc(cx, cy, 58, 0, TAU); x.fill();
+      x.strokeStyle = '#111114'; x.lineWidth = 6; x.stroke();
+      x.fillStyle = '#111114'; x.font = '900 86px Impact, "Arial Black", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('4', cx, cy + 6);
+    }
+  },
+  mystiqueDress(x, d, PT, W) { // vestido branco curto com cinto de caveira
+    const y0 = PT(0, 0.74)[1], y1 = PT(0, 0.42)[1];
+    x.fillStyle = '#f4f4f4'; x.fillRect(0, y0, W, y1 - y0 + 12);
+    x.fillStyle = '#c8102e'; x.fillRect(0, y0 - 6, W, 8);
+    const [cx, cy] = PT(0, 0.74); x.fillStyle = '#e8e8e0'; x.beginPath(); x.ellipse(cx, cy + 4, 20, 22, 0, 0, TAU); x.fill();
+    x.fillStyle = '#111114'; for (const s of [-1, 1]) { x.beginPath(); x.arc(cx + s * 8, cy, 5, 0, TAU); x.fill(); } x.fillRect(cx - 6, cy + 12, 12, 8);
+  },
+  beltBand(x, d, PT, W) { // cinto largo com fivela
+    const y = PT(0, d.y || 0.52)[1], h = d.h || 26; x.fillStyle = d.color || '#111114'; x.fillRect(0, y - h / 2, W, h);
+    for (const th of [0, Math.PI, -Math.PI]) { const [cx] = PT(th, 0.5); x.fillStyle = d.buckle || '#f2c14e'; x.fillRect(cx - 24, y - h / 2 - 4, 48, h + 8); }
+  },
+  thanosArmor(x, d, PT, W) { // placas de ouro sobre o azul
+    const gold = d.gold || '#d4a82a', edge = '#6a4a00';
+    x.fillStyle = gold; x.strokeStyle = edge; x.lineWidth = 5; x.lineJoin = 'round';
+    for (const th of [0, Math.PI, -Math.PI]) {
+      for (const s of [-1, 1]) { x.beginPath(); x.moveTo(...PT(th + s * 0.08, 1.1)); x.lineTo(...PT(th + s * 0.7, 1.02)); x.lineTo(...PT(th + s * 0.5, 0.78)); x.lineTo(...PT(th + s * 0.08, 0.84)); x.closePath(); x.fill(); x.stroke(); }
+    }
+    for (const y of [0.66, 0.56, 0.46]) { x.fillStyle = gold; x.fillRect(0, PT(0, y)[1] - 14, W, 22); x.strokeRect(-4, PT(0, y)[1] - 14, W + 8, 22); }
+  },
+  doomArmor(x, d, PT, W) { // túnica verde por baixo da armadura de metal
+    const y0 = PT(0, 0.74)[1], y1 = PT(0, 0.42)[1];
+    x.fillStyle = d.green || '#2f7a3a'; x.fillRect(0, y0, W, y1 - y0 + 12);
+    x.fillStyle = '#c9ced6'; for (let i = 0; i < 18; i++) { const [px, py] = PT(-Math.PI + (i + 0.5) * TAU / 18, 1.02); x.beginPath(); x.arc(px, py, 6, 0, TAU); x.fill(); }
+    x.strokeStyle = '#4a4f57'; x.lineWidth = 6; x.beginPath(); x.moveTo(0, y0); x.lineTo(W, y0); x.stroke();
+    x.fillStyle = '#d4a82a'; for (const th of [0, Math.PI, -Math.PI]) { const [cx, cy] = PT(th, 0.9); x.beginPath(); x.arc(cx, cy, 20, 0, TAU); x.fill(); }
+  },
+  witchSuit(x, d, PT, W) { // espartilho escuro, cinto dourado e símbolo do caos
+    x.strokeStyle = d.dark || '#5a0710'; x.lineWidth = 8; x.lineCap = 'round';
+    for (const th of [0, Math.PI, -Math.PI]) for (const s of [-1, 1]) { x.beginPath(); x.moveTo(...PT(th + s * 0.2, 1.08)); x.lineTo(...PT(th + s * 0.1, 0.5)); x.stroke(); }
+    x.fillStyle = d.gold || '#d4a82a'; x.fillRect(0, PT(0, 0.52)[1] - 12, W, 22);
+  },
+  galactusArmor(x, d, PT, W) { // armadura azul e vermelha com gema no peito
+    x.fillStyle = d.blue || '#2f5fd0'; x.strokeStyle = d.gold || '#f2c14e'; x.lineWidth = 6; x.lineJoin = 'round';
+    for (const th of [0, Math.PI, -Math.PI]) {
+      x.beginPath(); x.moveTo(...PT(th - 0.72, 1.08)); x.lineTo(...PT(th + 0.72, 1.08)); x.lineTo(...PT(th + 0.5, 0.64)); x.lineTo(...PT(th, 0.5)); x.lineTo(...PT(th - 0.5, 0.64)); x.closePath(); x.fill(); x.stroke();
+      const [cx, cy] = PT(th, 0.88); x.fillStyle = '#ff5a3c'; x.beginPath(); x.arc(cx, cy, 30, 0, TAU); x.fill(); x.stroke(); x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(cx, cy, 14, 0, TAU); x.fill(); x.fillStyle = d.blue || '#2f5fd0';
+    }
+    x.fillStyle = '#c8102e'; x.fillRect(0, PT(0, 0.5)[1] - 14, W, 24);
+  },
+  venomVeins(x, d, PT, W) { // brilhos e veias na gosma preta
+    x.strokeStyle = d.color || '#2a2a34'; x.lineWidth = 9; x.lineCap = 'round';
+    for (let i = 0; i < 14; i++) { const th = -Math.PI + (i + 0.3) * TAU / 14; x.beginPath(); x.moveTo(...PT(th, 1.1)); x.bezierCurveTo(...PT(th + 0.25, 0.95), ...PT(th - 0.2, 0.7), ...PT(th + 0.1, 0.46)); x.stroke(); }
+  },
+});
+Object.assign(PARTS, {
+  skinTone(o, rig) { // pinta o corpo todo do porquinho (braços, pernas, orelhas, rabinho)
+    const c = new THREE.Color(o.color); rig.skinM.color.copy(c); rig.skinM.emissive = c.clone().multiplyScalar(0.3); rig.skinM.userData.baseEmissive = rig.skinM.emissive.clone();
+    return null;
+  },
+  legSkin(o, rig) { // capinha de cor nas pernas (pele colorida) — cascos continuam
+    const m = toon(o.color || '#5aa82e');
+    for (const leg of rig.legs) M(new THREE.CapsuleGeometry(0.139, 0.2, 4, 14), m, leg, 0.008).position.y = -0.2;
+    return null;
+  },
+  lensEyes(o, rig) { // olhos de máscara (branco, ou colorido) com contorno; estreitos e inclinados pra ficar bravo
+    hideTuft(rig); if (rig.brows) rig.brows.forEach((b) => (b.visible = false));
+    const g = new THREE.Group(); const white = basic(o.color || '#f6f8fc'), rim = toon(o.rim || '#111114');
+    for (const [i, e] of rig.eyes.entries()) {
+      const s = i === 0 ? -1 : 1; const lens = new THREE.Group();
+      const shape = M(new THREE.SphereGeometry(0.2, 24, 16), white, lens, 0); shape.scale.set(o.w || 1.1, o.h || 1.2, 0.28);
+      const ring = M(new THREE.TorusGeometry(0.2, o.ring || 0.022, 8, 28), rim, lens, 0); ring.scale.set(o.w || 1.1, o.h || 1.2, 0.45);
+      lens.position.copy(e.position).addScaledVector(e.userData.n, 0.07);
+      lens.lookAt(lens.position.clone().add(e.userData.n)); lens.rotateZ(s * -(o.tilt == null ? 0.3 : o.tilt)); lens.rotateX(-0.08);
+      g.add(lens);
+    }
+    return onHead(g);
+  },
+  visor(o, rig) { // viseira de rubi do Ciclope: faixa em volta da cabeça + barra na frente dos olhos
+    hideTuft(rig); const g = new THREE.Group(); const m = toon(o.color || '#d8261c', { emissive: new THREE.Color(o.color || '#d8261c').multiplyScalar(0.5) });
+    const band = M(new THREE.TorusGeometry(0.58, 0.05, 8, 40), m, g, 0.008); band.rotation.x = Math.PI / 2; band.scale.set(1, 0.9, 1);
+    const bar = M(new THREE.BoxGeometry(0.92, 0.17, 0.1), m, g, 0.01); bar.position.set(0, 0, 0.53); bar.geometry.translate(0, 0, 0);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 0.02), basic('#ffb0a0')); gl.position.set(0, 0, 0.6); g.add(gl);
+    g.position.set(0, 1.7, -0.02); return onHead(g);
+  },
+  capShield(o, rig) { // escudo redondo nas costas
+    const g = new THREE.Group();
+    const tex = canvasTex(256, 256, (x, w, h) => {
+      const c = w / 2; const ring = (r, col) => { x.fillStyle = col; x.beginPath(); x.arc(c, c, r, 0, TAU); x.fill(); };
+      ring(128, '#c8102e'); ring(100, '#f4f4f4'); ring(78, '#c8102e'); ring(56, '#1d3f9a');
+      x.fillStyle = '#f4f4f4'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 22 : 54; x.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } x.closePath(); x.fill();
+    });
+    const disc = M(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 44), [toon('#b8bcc4'), toon('#ffffff', { map: tex }), toon('#8a8f98')], g, 0.01);
+    disc.rotation.x = -Math.PI / 2;
+    g.position.set(0, 0.8, -0.5); g.rotation.set(0.12, 0, 0.15); return g;
+  },
+  wingTips(o, rig) { // asinhas brancas do capuz do Capitão
+    const g = new THREE.Group(); const m = toon(o.color || '#f4f4f4');
+    for (const s of [-1, 1]) {
+      const w = M(new THREE.ConeGeometry(0.1, 0.46, 4), m, g, 0.008); w.scale.z = 0.25; w.position.set(s * 0.6, 0.05, -0.1); w.rotation.set(0.5, 0, -s * 1.2);
+      const w2 = M(new THREE.ConeGeometry(0.08, 0.34, 4), m, g, 0.008); w2.scale.z = 0.25; w2.position.set(s * 0.58, -0.04, -0.12); w2.rotation.set(0.6, 0, -s * 1.5);
+    }
+    g.position.set(0, 1.72, 0); return onHead(g);
+  },
+  infinityGauntlet(o, rig) { // manopla dourada com as seis joias, na mão esquerda
+    const gold = toonWarm('#e8b923', 0.25, {}, '#ffb000'), i = o.hand === 'right' ? 0 : 1; const { fist } = rig.fists[i], arm = rig.arms[i];
+    fist.material = gold; fist.scale.multiplyScalar(1.18);
+    const cuff = M(new THREE.CylinderGeometry(0.2, 0.17, 0.3, 18), gold, arm, 0.01); cuff.position.y = -0.4;
+    const rim = M(new THREE.TorusGeometry(0.2, 0.03, 8, 20), toon('#8a6a14'), arm, 0); rim.rotation.x = Math.PI / 2; rim.position.y = -0.26;
+    const gems = ['#a14dff', '#3a8dff', '#ff3a3a', '#ff9a1f', '#3ae06a', '#ffe83a'];
+    gems.forEach((c, k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), basic(c)); m.position.set((k % 3 - 1) * 0.085, -0.5 - Math.floor(k / 3) * 0.1, 0.18); arm.add(m); outline(m, 0.004); });
+    return null;
+  },
+  thanosHelm(o, rig) { // capacete dourado com aletas em leque
+    hideTuft(rig); const g = new THREE.Group(); const gold = toonWarm(o.color || '#e8b923', 0.25, {}, '#ffb000'), dk = toon('#8a6a14');
+    const dome = M(new THREE.SphereGeometry(0.4, 32, 16, 0, TAU, 0, Math.PI / 2), gold, g, 0.012); dome.scale.set(1, 0.62, 0.98);
+    const band = M(new THREE.CylinderGeometry(0.405, 0.405, 0.09, 36, 1, true), dk, g, 0); band.position.y = 0.0;
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const f = M(new THREE.ConeGeometry(0.075, 0.62 - k * 0.1, 4), gold, g, 0.01); f.scale.z = 0.4;
+      f.position.set(s * (0.42 + k * 0.04), 0.14 + k * 0.1, -0.02 - k * 0.04); f.rotation.set(0, 0, -s * (0.55 + k * 0.4));
+    }
+    const mid = M(new THREE.ConeGeometry(0.09, 0.4, 4), gold, g, 0.01); mid.scale.z = 0.4; mid.position.set(0, 0.34, -0.02); mid.rotation.x = -0.15;
+    g.position.set(0, 1.86, -0.03); g.rotation.x = -0.1; return onHead(g);
+  },
+  doomHood(o, rig) { // capuz verde aberto na frente
+    hideTuft(rig); const g = new THREE.Group(); const m = toonWarm(o.color || '#2f7a3a', 0.15, { side: THREE.DoubleSide });
+    const shell = M(new THREE.SphereGeometry(0.66, 44, 30, 0, TAU, 1.12, Math.PI - 1.12), m, g, 0.012); shell.rotation.x = Math.PI / 2 - 0.4; shell.scale.set(1.02, 1, 0.96);
+    const peak = M(new THREE.ConeGeometry(0.2, 0.3, 14), m, g, 0.01); peak.position.set(0, 0.7, -0.14); peak.rotation.x = -0.5;
+    g.position.set(0, 1.52, -0.02); return onHead(g);
+  },
+  lokiHelm(o, rig) { // elmo dourado de chifres longos curvados para trás, cabelo preto
+    hideTuft(rig); const g = new THREE.Group(); const gold = toonWarm('#e8b923', 0.25, {}, '#ffb000'), hair = toonWarm('#15151a', 0.1);
+    const dome = M(new THREE.SphereGeometry(0.385, 32, 16, 0, TAU, 0, Math.PI / 2), hair, g, 0.01); dome.scale.set(1, 0.65, 1);
+    const band = M(new THREE.TorusGeometry(0.385, 0.045, 8, 36), gold, g, 0.008); band.rotation.x = Math.PI / 2;
+    const gem = M(new THREE.SphereGeometry(0.05, 10, 8), toon('#2fbf6a'), g, 0.004); gem.position.set(0, 0.0, 0.4);
+    for (const s of [-1, 1]) {
+      const pts = [new V3(s * 0.34, 0.02, 0.05), new V3(s * 0.5, 0.26, -0.02), new V3(s * 0.66, 0.6, -0.1), new V3(s * 0.62, 0.98, -0.22)];
+      M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.04, 8, false), gold, g, 0.008);
+      const tip = M(new THREE.ConeGeometry(0.04, 0.2, 8), gold, g, 0.006); tip.position.copy(pts[3]).add(new V3(-s * 0.02, 0.08, -0.04)); tip.rotation.set(-0.4, 0, s * 0.2);
+    }
+    g.position.set(0, 1.86, -0.03); g.rotation.x = -0.1; return onHead(g);
+  },
+  tiara(o, rig) { // tiara vermelha pontuda da Feiticeira Escarlate
+    const g = new THREE.Group(); const red = toonWarm(o.color || '#d8101e', 0.3), gold = toon('#e8b923');
+    const band = M(new THREE.TorusGeometry(0.4, 0.035, 8, 40, Math.PI * 1.3), gold, g, 0.006); band.rotation.set(Math.PI / 2, 0, -Math.PI / 2 - Math.PI * 0.65 + Math.PI); band.rotation.z = Math.PI / 2 - Math.PI * 0.65;
+    for (let k = 0; k < 7; k++) {
+      const a = -0.95 + k * (1.9 / 6), h = 0.3 - Math.abs(k - 3) * 0.055;
+      const c = M(new THREE.ConeGeometry(0.05, h, 4), red, g, 0.006); c.position.set(Math.sin(a) * 0.42, h / 2 + 0.02, Math.cos(a) * 0.4); c.rotation.set(Math.cos(a) * 0.2, 0, -Math.sin(a) * 0.35);
+    }
+    g.position.set(0, 1.86, 0.0); g.rotation.x = -0.35; return onHead(g);
+  },
+  galactusHelm(o, rig) { // elmo cósmico enorme com aletas laterais
+    hideTuft(rig); const g = new THREE.Group(); const m = toonWarm(o.color || '#6a3fa8', 0.25), lt = toonWarm(o.accent || '#8e63d6', 0.25), gold = toon('#f2c14e');
+    const dome = M(new THREE.SphereGeometry(0.42, 32, 16, 0, TAU, 0, Math.PI / 2), m, g, 0.012); dome.scale.set(1.02, 0.75, 1);
+    const band = M(new THREE.TorusGeometry(0.42, 0.05, 8, 36), gold, g, 0.008); band.rotation.x = Math.PI / 2;
+    for (const s of [-1, 1]) {
+      const fin = M(new THREE.ConeGeometry(0.32, 1.15, 4), lt, g, 0.012); fin.scale.z = 0.28; fin.rotation.set(0, 0, -s * 0.55); fin.position.set(s * 0.72, 0.46, -0.04);
+      const fin2 = M(new THREE.ConeGeometry(0.2, 0.8, 4), m, g, 0.01); fin2.scale.z = 0.28; fin2.rotation.set(0, 0, -s * 0.2); fin2.position.set(s * 0.4, 0.5, -0.06);
+    }
+    const crest = M(new THREE.ConeGeometry(0.14, 0.62, 4), lt, g, 0.01); crest.scale.z = 0.35; crest.position.set(0, 0.5, -0.04); crest.rotation.x = -0.12;
+    g.position.set(0, 1.86, -0.03); g.rotation.x = -0.08; return onHead(g);
+  },
+  cowlFins(o, rig) { // orelhas pontudas do capuz do Wolverine
+    const g = new THREE.Group(); const m = toon(o.color || '#1b3f9a'), y = toon(o.accent || '#f2c230');
+    for (const s of [-1, 1]) {
+      const f = M(new THREE.ConeGeometry(0.1, 0.5, 4), m, g, 0.01); f.scale.z = 0.4; f.position.set(s * 0.22, 0.34, 0.02); f.rotation.set(-0.5, 0, -s * 0.2);
+    }
+    g.position.set(0, 1.9, -0.05); return onHead(g);
+  },
+  claws(o, rig) { // três garras de metal saindo de cada punho
+    const m = toonWarm('#e6ebf2', 0.2);
+    for (const arm of rig.arms) for (const k of [-1, 0, 1]) {
+      const c = M(new THREE.ConeGeometry(0.022, o.len || 0.55, 6), m, arm, 0.004); c.rotation.x = Math.PI / 2 - 0.12; c.position.set(k * 0.07, -0.54, 0.16 + (o.len || 0.55) / 2);
+      c.geometry = c.geometry.clone(); c.geometry.rotateX(Math.PI); // ponta pra frente
+    }
+    return null;
+  },
+  dpSwords(o, rig) { // duas katanas cruzadas nas costas
+    const g = new THREE.Group(); const blade = toonWarm('#d9dde4', 0.15), hilt = toon('#111114'), guard = toon('#c9a02a');
+    for (const s of [-1, 1]) {
+      const k = new THREE.Group();
+      const b = M(new THREE.BoxGeometry(0.035, 0.85, 0.02), blade, k, 0.004); b.position.y = -0.2;
+      const h = M(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), hilt, k, 0.004); h.position.y = 0.33;
+      const gd = M(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12), guard, k, 0.004); gd.position.y = 0.22;
+      k.rotation.z = s * 0.55; g.add(k);
+    }
+    g.position.set(0, 0.88, -0.5); g.rotation.x = -0.1; return g;
+  },
+  venomTongue(o, rig) { // língua comprida pra fora
+    const g = new THREE.Group(); const m = toon('#e8507a');
+    const curve = new THREE.CatmullRomCurve3([new V3(0, 0, 0), new V3(0.02, -0.14, 0.18), new V3(-0.03, -0.34, 0.26), new V3(0.04, -0.58, 0.24)]);
+    M(new THREE.TubeGeometry(curve, 16, 0.05, 8, false), m, g, 0.008);
+    const tip = M(new THREE.SphereGeometry(0.052, 10, 8), m, g, 0.006); tip.position.set(0.04, -0.58, 0.24);
+    g.position.set(0, 1.14, headR(1.14) * HEAD.zs * 0.9); return onHead(g);
   },
 });

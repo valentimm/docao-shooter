@@ -432,6 +432,150 @@ ITEMS.push(
     ] } },
   { id: 'd9', name: 'Reverência 谢谢', emoji: '🙇', pass: 's1', dance: 'reverencia', line: 'Uma reverência, um balão de 谢谢 e a musiquinha' },
 );
+// Passe Marvel (níveis 31–45 do Passe de Batalha): ids fixos c31–c45, depois da c30. Todas só saem do Passe.
+ITEMS.push(
+  { id: 'c31', name: 'Hulk Porco', emoji: '💚', pass: 's1', line: 'Verdão, short roxo rasgado e um humor péssimo', costume: {
+    shirt: { color: '#5aa82e', trim: '#2f6a1a', sleeves: 'long', sleeveColor: '#5aa82e', details: [{ type: 'muscles', color: '#2f6a1a', light: '#8ad657' }] }, pants: '#6a3a9a', face: { paint: 'hulk' },
+    parts: [
+      { type: 'skinTone', color: '#5aa82e' },
+      { type: 'messyHair', color: '#1b1722' },
+      { type: 'legSkin', color: '#5aa82e' },
+      { type: 'glove', hand: 'both', color: '#5aa82e', warm: '#3a7a1a' },
+      { type: 'shortsStripes', color: '#4a2a78' },
+    ] } },
+  { id: 'c32', name: 'Homem de Ferro Porco', emoji: '🤖', pass: 's1', line: 'Armadura vermelha e dourada, reator no peito e muito bacon de ouro', costume: {
+    shirt: { color: '#b3141c', trim: '#f2c14e', sleeves: 'long', sleeveColor: '#b3141c', details: [{ type: 'arcReactor', gold: '#f2c14e', color: '#a8f4ff' }] }, pants: '#f2c14e', face: { paint: 'ironman' },
+    parts: [
+      { type: 'lensEyes', color: '#e8fbff', rim: '#6a4a00', w: 1.0, h: 0.45, tilt: 0.2 },
+      { type: 'epaulettes', color: '#f2c14e' },
+      { type: 'longPants', color: '#b3141c' },
+      { type: 'glove', hand: 'both', color: '#f2c14e', warm: '#b88a14' },
+      { type: 'shoes', color: '#f2c14e', sole: '#b3141c', strap: '#b3141c' },
+    ] } },
+  { id: 'c33', name: 'Capitão América Porco', emoji: '🛡️', pass: 's1', line: 'Escudo nas costas e estrela no peito: linguiça, liberdade e justiça', costume: {
+    shirt: { color: '#1d3f9a', trim: '#f4f4f4', sleeves: 'long', sleeveColor: '#1d3f9a', details: [{ type: 'capStripes' }] }, pants: '#1d3f9a', face: { paint: 'cap' },
+    parts: [
+      { type: 'wingTips' },
+      { type: 'capShield' },
+      { type: 'longPants', color: '#1d3f9a' },
+      { type: 'glove', hand: 'both', color: '#c8102e', warm: '#8a0a14' },
+      { type: 'shoes', color: '#c8102e', sole: '#f4f4f4', strap: '#f4f4f4' },
+    ] } },
+  { id: 'c34', name: 'Ciclope Porco', emoji: '🔴', pass: 's1', line: 'Viseira de rubi, traje azul e raio óptico de torresmo', costume: {
+    shirt: { color: '#1f4fc4', trim: '#f2c230', sleeves: 'long', sleeveColor: '#1f4fc4', details: [{ type: 'spiderSides', color: '#f2c230' }, { type: 'crossStraps', color: '#f2c230', width: 18 }] }, pants: '#1f4fc4',
+    parts: [
+      { type: 'quiffHair', color: '#5a3518', side: '#4a2a14' },
+      { type: 'visor', color: '#e0242c' },
+      { type: 'santaBelt', color: '#f2c230', buckle: '#d8261c' },
+      { type: 'longPants', color: '#1f4fc4' },
+      { type: 'glove', hand: 'both', color: '#f2c230', warm: '#b88a14' },
+      { type: 'shoes', color: '#f2c230', sole: '#1f4fc4', strap: '#1f4fc4' },
+    ] } },
+  { id: 'c35', name: 'Mística Porca', emoji: '🔵', pass: 's1', line: 'Pele azul, cabelo de fogo e um rosto novo a cada rodada', costume: {
+    shirt: { color: '#2b66d4', trim: '#2b66d4', sleeves: 'long', sleeveColor: '#2b66d4', details: [{ type: 'mystiqueDress' }] }, pants: '#f4f4f4', face: { paint: 'mystique' }, eyes: { iris: '#ffe83a', ring: '#7a5a00' },
+    parts: [
+      { type: 'skinTone', color: '#2b66d4' },
+      { type: 'longHair', color: '#c8281c' },
+      { type: 'legSkin', color: '#2b66d4' },
+      { type: 'glove', hand: 'both', color: '#2b66d4', warm: '#1a3a9c' },
+    ] } },
+  { id: 'c36', name: 'Senhor Fantástico Porco', emoji: '4️⃣', pass: 's1', line: 'Traje azul com o 4 no peito e braços esticáveis (só na imaginação)', costume: {
+    shirt: { color: '#1b3f9a', trim: '#f4f4f4', sleeves: 'long', sleeveColor: '#1b3f9a', details: [{ type: 'fourBadge' }, { type: 'beltBand', color: '#f4f4f4', buckle: '#1b3f9a', y: 0.5, h: 20 }] }, pants: '#1b3f9a',
+    parts: [
+      { type: 'quiffHair', color: '#3a2414', side: '#c9ccd2' },
+      { type: 'longPants', color: '#1b3f9a' },
+      { type: 'glove', hand: 'both', color: '#f4f4f4', warm: '#c9ccd2' },
+      { type: 'shoes', color: '#f4f4f4', sole: '#1b3f9a', strap: '#1b3f9a' },
+    ] } },
+  { id: 'c37', name: 'Thanos Porco', emoji: '🟣', pass: 's1', line: 'Elmo dourado, pele roxa e a Manopla do Infinito (o estalo é de torresmo)', costume: {
+    shirt: { color: '#2a3a8a', trim: '#d4a82a', sleeves: 'long', sleeveColor: '#8a58b8', details: [{ type: 'thanosArmor', gold: '#d4a82a' }] }, pants: '#8a6a1a', face: { paint: 'thanos' },
+    parts: [
+      { type: 'skinTone', color: '#8a58b8' },
+      { type: 'thanosHelm' },
+      { type: 'epaulettes', color: '#d4a82a' },
+      { type: 'legSkin', color: '#8a58b8' },
+      { type: 'glove', hand: 'right', color: '#8a58b8', warm: '#5a2a8a' },
+      { type: 'infinityGauntlet', hand: 'left' },
+      { type: 'shoes', color: '#6a4a14', sole: '#d4a82a', strap: '#d4a82a' },
+    ] } },
+  { id: 'c38', name: 'Doutor Destino Porco', emoji: '🎭', pass: 's1', line: 'Máscara de metal, capuz e capa verdes: Latvéria agradece', costume: {
+    shirt: { color: '#8a9099', trim: '#d4a82a', sleeves: 'long', sleeveColor: '#8a9099', details: [{ type: 'doomArmor', green: '#2f7a3a' }] }, pants: '#2f7a3a', face: { paint: 'doom' },
+    parts: [
+      { type: 'lensEyes', color: '#1a1a1e', rim: '#4a4f57', w: 0.95, h: 0.34, tilt: 0.3 },
+      { type: 'doomHood', color: '#2f7a3a' },
+      { type: 'robe', color: '#2f7a3a', lining: '#1a3d22' },
+      { type: 'epaulettes', color: '#8a9099' },
+      { type: 'glove', hand: 'both', color: '#8a9099', warm: '#4a4f57' },
+      { type: 'shoes', color: '#6a6f77', sole: '#2a2c30', strap: '#d4a82a' },
+    ] } },
+  { id: 'c39', name: 'Loki Porco', emoji: '🐍', pass: 's1', line: 'Elmo de chifres longos, capa verde e um plano que dá errado', costume: {
+    shirt: { color: '#1f6a42', trim: '#d4a82a', sleeves: 'long', sleeveColor: '#15151a', details: [{ type: 'crossStraps', color: '#d4a82a', width: 20 }, { type: 'beltBand', color: '#15151a', buckle: '#d4a82a', y: 0.5, h: 22 }] }, pants: '#15151a',
+    parts: [
+      { type: 'lokiHelm' },
+      { type: 'robe', color: '#1f8a52', lining: '#15151a' },
+      { type: 'longPants', color: '#15151a' },
+      { type: 'glove', hand: 'both', color: '#d4a82a', warm: '#8a6a14' },
+      { type: 'shoes', color: '#15151a', sole: '#d4a82a', strap: '#d4a82a' },
+    ] } },
+  { id: 'c40', name: 'Feiticeira Escarlate Porca', emoji: '🔮', pass: 's1', line: 'Tiara vermelha, magia do caos e cabelo castanho esvoaçante', costume: {
+    shirt: { color: '#c8102e', trim: '#d4a82a', sleeves: 'long', sleeveColor: '#a8101e', details: [{ type: 'witchSuit', dark: '#5a0710', gold: '#d4a82a' }] }, pants: '#8a0a18',
+    parts: [
+      { type: 'longHair', color: '#4a2a18' },
+      { type: 'tiara', color: '#d8101e' },
+      { type: 'scarf', colors: ['#c8102e', '#8a0a18'] },
+      { type: 'longPants', color: '#8a0a18' },
+      { type: 'glove', hand: 'both', color: '#c8102e', warm: '#8a0a18' },
+      { type: 'shoes', color: '#8a0a18', sole: '#d4a82a', strap: '#d4a82a' },
+    ] } },
+  { id: 'c41', name: 'Galactus Porco', emoji: '🪐', pass: 's1', line: 'Elmo cósmico gigante. Devorador de mundos, mas só de churrasco', costume: {
+    shirt: { color: '#6a3fa8', trim: '#f2c14e', sleeves: 'long', sleeveColor: '#6a3fa8', details: [{ type: 'galactusArmor', blue: '#2f5fd0', gold: '#f2c14e' }] }, pants: '#4a2a78',
+    parts: [
+      { type: 'galactusHelm', color: '#6a3fa8', accent: '#8e63d6' },
+      { type: 'epaulettes', color: '#f2c14e' },
+      { type: 'longPants', color: '#4a2a78' },
+      { type: 'glove', hand: 'both', color: '#2f5fd0', warm: '#1a3a9c' },
+      { type: 'shoes', color: '#2f5fd0', sole: '#f2c14e', strap: '#f2c14e' },
+    ] } },
+  { id: 'c42', name: 'Wolverine Porco', emoji: '🐺', pass: 's1', line: 'Garras de metal, capuz pontudo e o melhor churrasco do Canadá', costume: {
+    shirt: { color: '#f2c230', trim: '#1b3f9a', sleeves: 'long', sleeveColor: '#1b3f9a', details: [{ type: 'spiderSides', color: '#1b3f9a' }, { type: 'beltBand', color: '#111114', buckle: '#d4a82a', y: 0.52, h: 24 }] }, pants: '#1b3f9a', face: { paint: 'wolverine' },
+    parts: [
+      { type: 'lensEyes', color: '#f6f8fc', rim: '#111114', w: 0.95, h: 0.55, tilt: 0.45 },
+      { type: 'cowlFins', color: '#1b3f9a', accent: '#f2c230' },
+      { type: 'longPants', color: '#1b3f9a' },
+      { type: 'glove', hand: 'both', color: '#f2c230', warm: '#b88a14' },
+      { type: 'claws', len: 0.55 },
+      { type: 'shoes', color: '#f2c230', sole: '#111114', strap: '#111114' },
+    ] } },
+  { id: 'c43', name: 'Deadpool Porco', emoji: '⚔️', pass: 's1', line: 'Duas katanas, zero filtro e muita linguiça na quarta parede', costume: {
+    shirt: { color: '#c1121f', trim: '#111114', sleeves: 'long', sleeveColor: '#c1121f', details: [{ type: 'spiderSides', color: '#111114' }, { type: 'crossStraps', color: '#111114', width: 16 }, { type: 'beltBand', color: '#111114', buckle: '#c9ccd2', y: 0.52, h: 24 }] }, pants: '#111114', face: { paint: 'deadpool' },
+    parts: [
+      { type: 'lensEyes', color: '#f6f8fc', rim: '#111114', w: 0.85, h: 0.6, tilt: 0.5 },
+      { type: 'dpSwords' },
+      { type: 'longPants', color: '#111114' },
+      { type: 'glove', hand: 'both', color: '#111114', warm: '#000000' },
+      { type: 'shoes', color: '#111114', sole: '#c1121f', strap: '#c1121f' },
+    ] } },
+  { id: 'c44', name: 'Homem-Aranha Porco', emoji: '🕸️', pass: 's1', line: 'O amigão da vizinhança: teia, pulos e um porquinho no lugar do Peter', costume: {
+    shirt: { color: '#d8261c', trim: '#111114', sleeves: 'long', sleeveColor: '#d8261c',
+      details: [{ type: 'spiderSides', color: '#1a3a9c' }, { type: 'webs', color: '#111114' }, { type: 'spider', color: '#111114' }] },
+    pants: '#1a3a9c', face: { paint: 'spider' },
+    parts: [
+      { type: 'spiderEyes' },
+      { type: 'webLimbs' },
+      { type: 'longPants', color: '#1a3a9c' },
+      { type: 'glove', hand: 'both', color: '#d8261c', warm: '#b31b14' },
+      { type: 'shoes', color: '#1a3a9c', sole: '#111114', strap: '#d8261c' },
+    ] } },
+  { id: 'c45', name: 'Venom Porco', emoji: '🖤', pass: 's1', line: 'Nós somos Venom. Nós queremos torresmo. Língua de fora e muitos dentes', costume: {
+    shirt: { color: '#0b0b0f', trim: '#0b0b0f', sleeves: 'long', sleeveColor: '#0b0b0f', details: [{ type: 'venomVeins', color: '#2a2a34' }, { type: 'spider', color: '#f4f4f4', size: 1.5, back: true }] }, pants: '#0b0b0f', face: { paint: 'venom' },
+    parts: [
+      { type: 'lensEyes', color: '#ffffff', rim: '#0b0b0f', w: 1.35, h: 0.85, tilt: 0.55, ring: 0.03 },
+      { type: 'venomTongue' },
+      { type: 'longPants', color: '#0b0b0f' },
+      { type: 'glove', hand: 'both', color: '#0b0b0f', warm: '#000000' },
+      { type: 'shoes', color: '#0b0b0f', sole: '#25252e', strap: '#25252e' },
+    ] } },
+);
 // Pinturas de arma do passe: ids fixos (a39–a44) depois da a38, para não deslocar nada.
 ITEMS.push(
   { id: 'a39', name: 'Pistola · Laca Imperial', emoji: '🧧', pass: 's1', gun: 'pistol', paint: 'laca', line: 'Laca vermelha com filete e nuvens douradas.' },
