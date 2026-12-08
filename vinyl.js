@@ -89,6 +89,9 @@ const FX = `
       // subsuperfície: terminador e bordas ganham um calor alaranjado (multiplica, não lava)
       float term = smoothstep(-0.5, 0.3, nl) * (1.0 - smoothstep(0.3, 0.9, nl));
       outgoingLight *= mix(vec3(1.0), vec3(1.06, 0.86, 0.74), uVSSS * (term * 0.7 + pow(1.0 - ndv, 2.0) * 0.3) * darkK);
+      // sombra quente e saturada (vinil translúcido): o lado sem luz puxa para laranja em vez de cinza
+      float shd = 1.0 - smoothstep(-0.35, 0.55, nl);
+      outgoingLight *= mix(vec3(1.0), vec3(0.97, 0.80, 0.66), shd * 0.55 * darkK);
       // brilho especular suave (lóbulo médio) + verniz (lóbulo estreito)
       vec3 Hh = normalize(Ld + Vv);
       float nh = clamp(dot(Nn, Hh), 0.0, 1.0);

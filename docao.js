@@ -704,6 +704,7 @@ export function makeDocao(skinOrId, opts = {}) {
   for (const b of brows) b.userData.base = { p: b.position.clone(), q: b.quaternion.clone() };
   const face = { eyes, brows, faceM, tex: [tone, beard, facePaint], neutralMap: faceM.map, angryMap: null, t: 0, target: 0, hold: 0 };
   snoutM.userData.polishSpec = 0.3; snoutM.userData.polishBroad = 0.04; skinM.userData.polishBroad = 0.06; faceM.userData.polishBroad = 0.06; shirtM.userData.polishBroad = 0.025; if (polishOn() || vinylOn()) localGradY(earInM, 0.0, 0.34, 0.8, 1.08);
+  shirtM.userData.vinylKind = [0.1, 0.3]; // camisa: tecido moldado (acetinado), menos verniz que a pele
   polishModel(g);
   vinylModel(g, { skin, skinM, faceM, snoutM, shirtM, earInM, keepEyeOutlines: true });
   return { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
