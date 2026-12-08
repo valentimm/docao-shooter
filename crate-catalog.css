@@ -230,17 +230,16 @@
 .crate-wheel-toggle:hover { background: #38614c; }
 #crateWheelSelection .closet-note { margin: 4px 0 5px; font-size: 14px; }
 #crateWheelSlots { margin-bottom: 6px; }
-#crateWheelSlots .wheel-slot { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 37px; overflow-wrap: anywhere; }
-#crateWheelSlots span.wheel-slot { cursor: default; }
-.crate-wheel-pick {
+#crateWheelSlots .wheel-slot { display: grid; place-items: center; min-height: 37px; cursor: default; }
+:is(.crate-wheel-pick, .crate-wheel-slot) {
   width: 100%;
   margin: 0;
   cursor: pointer;
 }
-.crate-wheel-pick:hover:not(:disabled) {
+:is(.crate-wheel-pick, .crate-wheel-slot):hover:not(:disabled) {
   background: color-mix(in srgb, var(--crate-prize-color) 27%, #fff4d7);
 }
-.crate-wheel-pick:active { transform: none; }
+:is(.crate-wheel-pick, .crate-wheel-slot):active { transform: none; }
 .crate-wheel-pick:disabled { cursor: default; }
 .closet-panel-crates :is(.crate-filter, #crateDev label) {
   display: flex;
@@ -298,14 +297,77 @@
   color: var(--crate-text);
 }
 .crate-prize::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; border-radius: 7px 7px 0 0; background: var(--crate-prize-color); }
+.crate-prize.crate-inspect {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.crate-inspect:hover {
+  background: color-mix(in srgb, var(--crate-prize-color) 26%, #fff4d7);
+}
+#cratePrizes li { min-width: 0; }
 .crate-prize-tier { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .crate-prize[hidden], .crate-prize-art [hidden], .crate-owned[hidden] { display: none; }
 .crate-prize-art { display: grid; place-items: center; min-width: 0; font: 550 11px/1.1 var(--font); }
 .crate-prize-art img { display: block; width: 100%; height: 62px; object-fit: contain; }
 .crate-prize-name { align-self: center; font: 650 15px/1.05 var(--font); overflow-wrap: anywhere; }
 .crate-prize-meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1px 6px; min-height: 19px; font: 600 12px/1 var(--font); }
+.crate-wheel-slot { grid-template-rows: 44px 1fr; }
+.crate-wheel-slot .crate-prize-art img { height: 44px; }
+.crate-wheel-remove {
+  position: absolute;
+  inset: 6px 3px auto auto;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #fff4d7;
+  font: 700 16px/1 var(--font);
+}
 .crate-owned { padding: 3px 6px; border-radius: 4px; background: #186b90; color: #fff; font-weight: 700; }
 .crate-empty { margin: 12px 8px; color: var(--crate-text); font: 600 16px/1.25 var(--font); }
+.crate-preview {
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(10px, 2vw, 20px);
+  border: 4px solid #254737;
+  border-top-color: var(--crate-prize-color);
+  border-radius: 12px;
+  background: #fff0cc;
+  color: #36291c;
+  box-shadow: 0 8px 30px #160d08a6;
+}
+.crate-preview::backdrop { background: #140e0bbf; }
+.crate-preview header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.crate-preview h3 { margin: 0; color: #803323; font: 850 clamp(20px, 5vw, 29px)/1.15 var(--font); }
+.crate-preview p { margin: 0; font: 650 14px/1.35 var(--font); }
+.crate-preview button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  background: #284b3b;
+  color: #fff1cf;
+  font: 800 24px/1 var(--font);
+}
+.crate-preview-stage {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: clamp(120px, 51dvh, 390px);
+  overflow: hidden;
+  border: 1px solid #77543a;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--crate-prize-color) 22%, #614b37), #211810);
+}
+.crate-preview-stage canvas, .crate-preview-stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.crate-preview-stage [hidden] { display: none; }
+.crate-preview-stage canvas { touch-action: none; cursor: grab; }
+.crate-preview-stage canvas:active { cursor: grabbing; }
+.crate-preview :focus-visible { outline: 2px solid #994717; outline-offset: -3px; }
+#cratePreviewHint { margin-top: 8px; text-align: center; }
 .closet-panel-crates .crate-open {
   display: flex;
   align-items: center;

@@ -1,6 +1,7 @@
 import { getAccount, getCrateInventory, setDevCrateScenario } from './account.js';
 import { BOX_ID, BOX_PRICE, NATAL_BOX_ID, lootCollection } from './shared/lootbox.js';
 import { lootLook } from './loot-rarity.js';
+import { createWeaponViewer } from './weapon-thumbs.js';
 
 const collections = [
   {
@@ -11,8 +12,8 @@ const collections = [
   },
   {
     ...lootCollection(NATAL_BOX_ID),
-    description: 'Doze armas em clima de Natal: laca vermelha e verde, bengalas doces, azevinho e neve.',
-    image: 'assets/menu/caixote-natal.svg', colors: { accent: '#a3292c', glow: '#e5c36d' },
+    description: 'Armas enfeitadas, caixas de presente e quatro Bengalas Doces douradas.',
+    image: 'assets/menu/caixote-natal.webp', colors: { accent: '#a3292c', glow: '#e5c36d' },
     upcoming: true,
   },
 ];
@@ -82,13 +83,13 @@ function showCollection() {
     const rarity = lootLook(item);
     const chance = formatChance.format(chanceByWeight.get(item.weight) ?? 0);
     const card = document.createElement('li');
-    card.className = 'crate-prize';
     card.dataset.prize = item.id;
     card.dataset.tier = rarity.id;
     card.style.setProperty('--crate-prize-color', rarity.hex);
-    card.innerHTML = '<div class="crate-prize-art"><img alt="" decoding="async" width="150" height="64"><span hidden>Imagem indisponível</span></div>'
-      + '<strong class="crate-prize-name"></strong><div class="crate-prize-meta"><span class="crate-prize-tier"></span>'
-      + '<span class="crate-prize-chance"></span><span class="crate-owned" hidden>✓ Já tenho</span></div>';
+    card.innerHTML = '<button type="button" class="crate-prize crate-inspect" aria-haspopup="dialog">'
+      + '<span class="crate-prize-art"><img alt="" decoding="async" width="150" height="64"><span hidden>Imagem indisponível</span></span>'
+      + '<strong class="crate-prize-name"></strong><span class="crate-prize-meta"><span class="crate-prize-tier"></span>'
+      + '<span class="crate-prize-chance"></span><span class="crate-owned" hidden>✓ Já tenho</span></span></button>';
     card.querySelector('.crate-prize-name').textContent = item.name;
     card.querySelector('.crate-prize-chance').textContent = `Chance ${chance}`;
     const rarityText = `Raridade ${rarity.label.toLowerCase()}`;
@@ -139,8 +140,44 @@ export function renderCrateCatalog() {
     : coins >= BOX_PRICE ? `Comprar 1 caixote · ${BOX_PRICE}` : `Faltam ${BOX_PRICE - coins} Docoins`;
 }
 
-export function initCrateCatalog(thumbOf, onChange = renderCrateCatalog) {
+export function initCrateCatalog(thumbOf, onChange, modelOf) {
   const shelf = $('crateCollections');
+  const preview = $('cratePreview');
+  const stage = $('cratePreviewStage');
+  const hint = $('cratePreviewHint');
+  const image = $('cratePreviewImage');
+  let viewer;
+  preview.addEventListener('keydown', event => event.stopPropagation());
+  preview.addEventListener('close', () => {
+    if (preview.open) return;
+    viewer?.clear();
+    image.removeAttribute('src');
+  });
+  $('cratePrizes').addEventListener('click', event => {
+    const card = event.target.closest('.crate-inspect')?.parentElement;
+    const item = selected.prizes.find(prize => prize.id === card?.dataset.prize);
+    if (!item || preview.open) return;
+    const rarity = lootLook(item);
+    preview.style.setProperty('--crate-prize-color', rarity.hex);
+    $('cratePreviewTitle').textContent = item.name;
+    $('cratePreviewRarity').textContent = rarity.label;
+    image.hidden = true;
+    preview.showModal();
+    try {
+      const { model, prepare } = modelOf(item);
+      if (!model) throw new Error('Modelo indisponível');
+      viewer ??= createWeaponViewer();
+      viewer.show(stage, model, 0, prepare);
+      stage.querySelector('canvas').setAttribute('aria-label', `Prévia 3D de ${item.name}. Use as setas para girar.`);
+      hint.textContent = 'Arraste para girar ou use as setas com a prévia em foco.';
+    } catch {
+      viewer?.clear();
+      const thumbnail = card.querySelector('img').getAttribute('src') || thumbOf(item);
+      if (thumbnail) image.src = thumbnail;
+      image.hidden = !thumbnail;
+      hint.textContent = 'Prévia 3D indisponível neste dispositivo.';
+    }
+  });
   const activate = collection => {
     if (selected === collection) return;
     selected = collection;
