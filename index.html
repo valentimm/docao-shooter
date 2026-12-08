@@ -23,8 +23,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="assets/fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/audio/reverencia.mp3?v=faca-porcelana" as="audio">
-<link rel="stylesheet" href="style.css?v=quadro-cenario">
+<link rel="preload" href="assets/audio/reverencia.mp3?v=gongo-cc0" as="audio">
+<link rel="stylesheet" href="style.css?v=sons-volume">
 <link rel="stylesheet" href="hud-death.css">
 <link rel="stylesheet" href="gunfight-hud.css">
 <link rel="stylesheet" href="acessorios.css">
@@ -349,6 +349,20 @@
       </label>
       <label for="sensAds" class="range-ticket"><span class="field-caption">Mirando <output for="sensAds" id="sensAdsValue">1</output></span>
         <input id="sensAds" aria-label="Sensibilidade mirando" type="range" min="0.2" max="2" step="0.05" value="1">
+      </label>
+        </div>
+        <div class="row vol-row" aria-label="Volume">
+      <label class="range-ticket vol-ticket"><span class="field-caption">Geral <output data-vol-out="geral">100%</output></span>
+        <input data-vol="geral" aria-label="Volume geral" type="range" min="0" max="1" step="0.05" value="1">
+      </label>
+      <label class="range-ticket vol-ticket"><span class="field-caption">Efeitos <output data-vol-out="efeitos">100%</output></span>
+        <input data-vol="efeitos" aria-label="Volume efeitos" type="range" min="0" max="1" step="0.05" value="1">
+      </label>
+      <label class="range-ticket vol-ticket"><span class="field-caption">Música <output data-vol-out="musica">100%</output></span>
+        <input data-vol="musica" aria-label="Volume música" type="range" min="0" max="1" step="0.05" value="1">
+      </label>
+      <label class="range-ticket vol-ticket"><span class="field-caption">Vozes <output data-vol-out="vozes">100%</output></span>
+        <input data-vol="vozes" aria-label="Volume vozes" type="range" min="0" max="1" step="0.05" value="1">
       </label>
         </div>
         <label class="range-ticket gfx-ticket" for="gfxQuality"><span class="field-caption">Qualidade gráfica</span>
@@ -828,6 +842,13 @@
     </aside>
     <section class="pause-options" id="pauseOptions" aria-label="Opções">
       <h3>Opções da chapa</h3>
+      <div class="pause-vol" aria-label="Volume">
+        <label>Geral <input data-vol="geral" aria-label="Volume geral" type="range" min="0" max="1" step="0.05" value="1"> <output data-vol-out="geral">100%</output></label>
+        <label>Efeitos <input data-vol="efeitos" aria-label="Volume efeitos" type="range" min="0" max="1" step="0.05" value="1"> <output data-vol-out="efeitos">100%</output></label>
+        <label>Música <input data-vol="musica" aria-label="Volume música" type="range" min="0" max="1" step="0.05" value="1"> <output data-vol-out="musica">100%</output></label>
+        <label>Vozes <input data-vol="vozes" aria-label="Volume vozes" type="range" min="0" max="1" step="0.05" value="1"> <output data-vol-out="vozes">100%</output></label>
+        <label class="checkline"><input type="checkbox" data-vol-mute> Sem som</label>
+      </div>
       <label class="checkline nade-voice-hl" id="pauseNadeVoice"><input type="checkbox" data-nade-voice checked> <span>🔊 Vozes da granada <small>(&quot;granada!&quot; e &quot;banana!&quot;) · tecla H</small></span></label>
       <label class="checkline"><input type="checkbox" data-reduced-anim> Animações reduzidas</label>
       <label class="checkline"><input type="checkbox" data-chat-toggle checked> Mostrar chat</label>
@@ -1009,7 +1030,7 @@
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=passe-armas-nitidas2"></script>
+<script type="module" src="main.js?v=sons-upgrade"></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>

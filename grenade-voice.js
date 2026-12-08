@@ -1,8 +1,8 @@
 // Vozes do Copo Bomba: "granada" quando o copo sai da mão e "banana" quando explode.
-// Arquivos em assets/audio/*.mp3 (gravados pelo Matheus). Tocam pelo mesmo WebAudio do jogo (master), com volume por distância.
+// Arquivos em assets/audio/*.mp3 (gravados pelo Matheus). Tocam pelo mesmo WebAudio do jogo (barramento Vozes do mixer), com volume por distância.
 // Só o Copo Bomba usa isto (Pokébola, míssil e foguete não).
 const FILES = { granada: './assets/audio/granada.mp3', banana: './assets/audio/banana.mp3' };
-const GAIN = { granada: 1.25, banana: 1.35 }; // relativo aos efeitos sintetizados (o master do jogo ainda aplica o volume geral)
+const GAIN = { granada: 0.82, banana: 0.88 }; // ~-19 LUFS (antes -15, acima de quase todo tiro) no barramento Vozes (o jogo liga num ganho 0,4, como o master dos efeitos)
 const raw = {}; // baixa já na abertura da página (cache do navegador); decodifica quando o áudio liga
 for (const [k, url] of Object.entries(FILES)) raw[k] = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url + ' ' + r.status)))).catch((e) => { console.warn('voz do copo:', e.message); return null; });
 // Preferência (menu → Ajustes e pausa): desligada, o Copo Bomba fica só com os sons de sempre (arremesso e explosão sintetizados). Padrão: ligada.

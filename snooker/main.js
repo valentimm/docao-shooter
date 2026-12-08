@@ -1,3 +1,4 @@
+import { armAudioGestures, audioMix, resumeAudio, unlockAudio } from '../audio.js';
 import { chooseShot } from './ai.js';
 import { DIAM, HEAD, beginShot, createWorld, moving, previewShot, snapshot, step, strike } from './physics.js';
 import {
@@ -55,18 +56,20 @@ let replay = null;
 let heardHit = false;
 let heardPots = 0;
 let audio = null;
+armAudioGestures();
 
 const sound = (freq, dur, type) => {
   try {
-    audio = audio || new AudioContext();
-    if (audio.state === 'suspended') audio.resume();
+    audio = audio || unlockAudio(); // o AudioContext único do site (audio.js): no Safari um segundo contexto ficava mudo
+    if (!audio) return;
+    resumeAudio();
     const o = audio.createOscillator();
     const g = audio.createGain();
     o.type = type;
     o.frequency.value = freq;
     g.gain.setValueAtTime(0.05, audio.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
-    o.connect(g); g.connect(audio.destination);
+    o.connect(g); g.connect((audioMix(audio)?.efeitos || audio.destination));
     o.start();
     o.stop(audio.currentTime + dur);
   } catch { /* sem áudio */ }

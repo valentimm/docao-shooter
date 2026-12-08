@@ -1,3 +1,4 @@
+import { armAudioGestures, audioMix, resumeAudio, unlockAudio } from '../audio.js';
 import { getAccount, getElo, getToken, refreshStats } from '../account.js';
 import { ELO_START } from '../shared/elo.js';
 import { chooseMove } from './ai.js';
@@ -43,6 +44,7 @@ let round = 0;
 let pending = null;
 let eaten = { w: [], b: [] };
 let audio = null;
+armAudioGestures();
 
 function alg(i) {
   return 'abcdefgh'[i & 7] + ((i >> 3) + 1);
@@ -271,8 +273,8 @@ function begin(board, drop = true, greet) {
 
 function unlock() {
   try {
-    audio = audio || new AudioContext();
-    if (audio.state === 'suspended') audio.resume();
+    audio = audio || unlockAudio(); // o AudioContext único do site (audio.js): no Safari um segundo contexto ficava mudo
+    resumeAudio();
   } catch { /* sem áudio */ }
 }
 
@@ -286,7 +288,7 @@ function tone(freq, dur, type, gain) {
     amp.gain.setValueAtTime(gain, audio.currentTime);
     amp.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
     osc.connect(amp);
-    amp.connect(audio.destination);
+    amp.connect((audioMix(audio)?.efeitos || audio.destination));
     osc.start();
     osc.stop(audio.currentTime + dur);
   } catch { /* sem áudio */ }

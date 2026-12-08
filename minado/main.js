@@ -1,4 +1,5 @@
 // Docão Minado na quermesse. As regras ficam em rules.js.
+import { armAudioGestures, audioMix, resumeAudio, unlockAudio } from '../audio.js';
 import { BOMBS, SIZES, SHAPES, createGame, openCell, toggleFlag } from './rules.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +19,7 @@ let cursor = -1;
 let started = 0;
 let clock = 0;
 let audio = null;
+armAudioGestures();
 let suppressClick = false;
 let choice = loadChoice();
 
@@ -251,8 +253,9 @@ function backToLobby() {
 
 function sound(kind) {
   try {
-    audio = audio || new AudioContext();
-    audio.resume();
+    audio = audio || unlockAudio(); // o AudioContext único do site (audio.js): no Safari um segundo contexto ficava mudo
+    if (!audio) return;
+    resumeAudio();
     const now = audio.currentTime;
     const tone = (freq, at, dur, type, gain) => {
       const o = audio.createOscillator();
@@ -262,7 +265,7 @@ function sound(kind) {
       g.gain.setValueAtTime(gain, now + at);
       g.gain.exponentialRampToValueAtTime(0.0001, now + at + dur);
       o.connect(g);
-      g.connect(audio.destination);
+      g.connect((audioMix(audio)?.efeitos || audio.destination));
       o.start(now + at);
       o.stop(now + at + dur);
     };

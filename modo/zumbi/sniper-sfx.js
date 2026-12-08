@@ -20,11 +20,12 @@ const FILES = {
   'carabina-reload': './assets/audio/sniper/carabina-reload.ogg',
 };
 const NAME = { sniper: 'torresmo', canhao: 'canhao', carabina: 'carabina' };
-// Pico do arquivo ~0,86, já limitado. O master do jogo é 0,4: estes ganhos deixam a
-// sniper mais alta que o fuzil e a escopeta, com o Canhão no topo, sem passar de 1 na saída.
-const SHOT_GAIN = { sniper: 1.95, canhao: 2.2, carabina: 1.7 };
-const BOLT_GAIN = { sniper: 0.62, canhao: 0.72, carabina: 0.48 };
-const RELOAD_GAIN = { sniper: 0.70, canhao: 0.78, carabina: 0.52 };
+// Pico do arquivo ~0,86, já limitado. O master do jogo é 0,4. Nivelado por loudness (EBU R128,
+// momentânea máx.): Canhão ~-15 LUFS, Torresmo ~-17, Carabina ~-18,5 — o Canhão continua no topo,
+// mas não 9 dB acima do resto (antes: -7 / -10 / -16). Ferrolho ~-28 e recarga ~-29 LUFS, como as outras recargas.
+const SHOT_GAIN = { sniper: 0.88, canhao: 0.85, carabina: 1.25 };
+const BOLT_GAIN = { sniper: 0.41, canhao: 0.4, carabina: 0.43 };
+const RELOAD_GAIN = { sniper: 0.59, canhao: 0.45, carabina: 0.6 };
 // Longe, o Canhão vira boom; a Carabina ainda leva um pouco do estalo.
 const FAR_CUT = { sniper: 1800, canhao: 1050, carabina: 2400 };
 const KEYS = new Set(Object.keys(NAME));
@@ -73,7 +74,7 @@ export function createSniperSfx() {
   function farWeight(dist) {
     return Math.min(1, Math.max(0, (dist - 8) / 30));
   }
-  function playBuf(id, gain, cutoff, rate, pan, asFoley) {
+  function playBuf(id, gain, cutoff, rate, pan, asFoley, out) {
     if (!ctx || !bufs[id] || gain < 0.008) return null;
     const src = ctx.createBufferSource();
     src.buffer = bufs[id];
@@ -91,14 +92,14 @@ export function createSniperSfx() {
       src.connect(lp);
       last = lp;
     }
-    if (pan && ctx.createStereoPanner) {
+    if (pan && !out && ctx.createStereoPanner) {
       const panner = ctx.createStereoPanner();
       panner.pan.value = Math.max(-1, Math.min(1, pan));
       last.connect(panner);
       last = panner;
     }
     last.connect(g);
-    g.connect(bus);
+    g.connect(out || bus); // out: emissor 3D do jogo (PannerNode), quando o tiro vem de outra pessoa
     src.start();
     const rec = { src, g };
     src.onended = () => {
@@ -121,7 +122,7 @@ export function createSniperSfx() {
     }
     foley = [];
   }
-  function shot(key, vol = 1, dist = 0, pan = 0) {
+  function shot(key, vol = 1, dist = 0, pan = 0, out = null) {
     if (!handles(key) || !ready(key) || vol < 0.02) return false;
     const n = NAME[key];
     const w = farWeight(dist);
@@ -134,27 +135,27 @@ export function createSniperSfx() {
     const variant = Math.random() < 0.5 ? 'a' : 'b';
     const close = dist < 1.5;
     const cut = close ? 20000 : cutoffFor(dist, w);
-    if (near > 0.04) playBuf(n + '-near-' + variant, near * base, cut, rate, pan, false);
-    if (far > 0.04) playBuf(n + '-far', far * base, Math.min(cut, FAR_CUT[key]), rate, pan, false);
+    if (near > 0.04) playBuf(n + '-near-' + variant, near * base, cut, rate, pan, false, out);
+    if (far > 0.04) playBuf(n + '-far', far * base, Math.min(cut, FAR_CUT[key]), rate, pan, false, out);
     note({ ev: 'shot', key, dist: Math.round(dist), far: +w.toFixed(2) });
     return true;
   }
-  function bolt(key, vol = 1, dist = 0, pan = 0) {
+  function bolt(key, vol = 1, dist = 0, pan = 0, out = null) {
     if (!handles(key) || !bufs[NAME[key] + '-bolt'] || vol < 0.03) return false;
     cutFoley();
     // Tom quase fixo: o ferrolho precisa continuar casado com a animação (w.rate).
     const rate = 0.994 + Math.random() * 0.012;
     const cut = Math.max(700, 14000 * Math.exp(-Math.max(0, dist) / 34));
-    playBuf(NAME[key] + '-bolt', BOLT_GAIN[key] * vol * (0.94 + Math.random() * 0.08), cut, rate, pan, true);
+    playBuf(NAME[key] + '-bolt', BOLT_GAIN[key] * vol * (0.94 + Math.random() * 0.08), cut, rate, pan, true, out);
     note({ ev: 'bolt', key, dist: Math.round(dist) });
     return true;
   }
-  function reload(key, vol = 1, dist = 0, pan = 0) {
+  function reload(key, vol = 1, dist = 0, pan = 0, out = null) {
     if (!handles(key) || !bufs[NAME[key] + '-reload'] || vol < 0.03) return false;
     cutFoley();
     const rate = 0.99 + Math.random() * 0.02;
     const cut = Math.max(650, 12000 * Math.exp(-Math.max(0, dist) / 36));
-    playBuf(NAME[key] + '-reload', RELOAD_GAIN[key] * vol, cut, rate, pan, true);
+    playBuf(NAME[key] + '-reload', RELOAD_GAIN[key] * vol, cut, rate, pan, true, out);
     note({ ev: 'reload', key, dist: Math.round(dist) });
     return true;
   }
