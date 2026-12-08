@@ -4,6 +4,7 @@ import { kickRecoil, stepRecoil, resetRecoil, cancelRecoilReturn } from './share
 import { makeWardrobeCase } from './menu-wardrobe.js';
 import { makeMenuBackdrop } from './menu-backdrop.js?v=quadro-cenario';
 import { startMenuSnow } from './menu-neve.js?v=natal';
+import { setPolishQuality } from './polish.js';
 import { makeDocao, rottenCast, makeFPArms, makeFPForearm, poseFPForearm, setPose, setCrouchPose, setDownPose, poseDig, clearDigPose, poseHistoria, clearHistoriaPose, fpHistoriaPose, toon, outline, makeCup, makeRocket, drawLogo, makeKnife, applyKnifeSkin, poseButterfly, setExpression, updateExpression, makeNukeRider, gloveMat, gloveSparkles, KARAMBIT_RING_Z, SKELETON_HOLE } from './docao.js';
 import { DANCES, PAID_DANCE_LIST, isPaidDance, normDance, poseVictory, makeShadowDancer, hideVictoryGuns, resetVictoryPose } from './victory-dance.js';
 import { DANCE_TIME, danceId } from './shared/emote.js';
@@ -93,7 +94,7 @@ import { KILL_LIMIT, TIME_LIMIT, normTime, RESPAWN_TIME, INVULN, GRAV, JUMP, SPE
 import { W_TANK, TANK, JET, SUBIDO, applyCheatText, clearCheats, stepCheats, unpackCheats, jetVertical, cheatEye, subidoTaken } from './shared/gta-cheats.js';
 import { poseRemote, poseLocal, hideGta } from './gta-view.js';
 import { subidoBind, subidoPresent, subidoMotionOk } from './subido-view.js';
-import { createPostFx, postFxAllowed } from './post-fx.js';
+import { createPostFx, postFxAllowed, createFxaa, fxaaAllowed } from './post-fx.js';
 import { setMapDetail, mapStyleOn } from './map-style.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { ARMS_RACE, ARMS_STAGES, ARMS_LAST, isArmsRace, armsStage, armsScore, resetArmsRace, equipArmsRace, armsRaceKill } from './shared/arms-race.js';
@@ -152,6 +153,7 @@ function loadGfxQuality() {
   return TOUCH_MODE ? 'low' : 'high'; // celular: começa na Baixa (pixel ratio 1, sem antialias); dá pra subir nos Ajustes
 }
 let gfxQuality = loadGfxQuality();
+setPolishQuality(gfxQuality);
 let gfxDynPr = null, gfxSlow = 0, gfxFast = 0, gfxAAHint = false;
 const gfxCfg = () => GFX[gfxQuality] || GFX.high;
 function gfxPrCap() { return gfxCfg().pr; }
@@ -168,7 +170,7 @@ function applyDecorLights(on) {
 }
 function applyGfxQuality(q) {
   if (!GFX[q]) q = 'high';
-  const prev = gfxQuality; gfxQuality = q; gfxDynPr = null; gfxSlow = 0; gfxFast = 0; setMapDetail(q);
+  const prev = gfxQuality; gfxQuality = q; setPolishQuality(q); gfxDynPr = null; gfxSlow = 0; gfxFast = 0; setMapDetail(q);
   try { localStorage.setItem('docao.gfx', q); } catch (e) { /* sem storage */ }
   document.querySelectorAll('[data-gfx-quality]').forEach((el) => { if (el.value !== q) el.value = q; });
   const c = gfxCfg();
@@ -211,6 +213,9 @@ renderer.autoClear = false;
 setMapDetail(gfxQuality); // chanfro das caixas do mapa (Baixa = mais simples)
 let postFx = null;
 const postFxOn = () => !!gfxCfg().fx && postFxAllowed();
+let fxaa = null; // qualidade Baixa (sem MSAA e sem pós-processamento): FXAA leve alisa o contorno
+const fxaaOn = () => !gfxCfg().aa && !postFxOn() && fxaaAllowed();
+function renderAA(sc, cam) { if (fxaaOn()) { if (!fxaa) fxaa = createFxaa(renderer); fxaa.render(sc, cam); } else renderer.render(sc, cam); }
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8fd3ff);
@@ -8679,14 +8684,14 @@ function loop() {
       menuStyle.setProperty('--dance-x', `${Math.min(innerWidth - danceW - 10, Math.max(pigX + 130, left + dockW + 12))}px`);
       menuStyle.setProperty('--dance-y', '96px');
     }
-    renderer.render(menuScene, camera);
+    renderAA(menuScene, camera);
     renderWardrobePreview();
   } else {
     if (showcase.parent !== scene) scene.add(showcase);
     if (predator && !camO) renderMissileScreen();
     placeNameTags();
     if (subidoOn) subidoBind(renderer);
-    if (!subidoOn && postFxOn()) { if (!postFx) postFx = createPostFx(renderer); postFx.render(scene, camera); } else renderer.render(scene, camera);
+    if (!subidoOn && postFxOn()) { if (!postFx) postFx = createPostFx(renderer); postFx.render(scene, camera); } else if (!subidoOn) renderAA(scene, camera); else renderer.render(scene, camera);
   }
   poseGunnerRig(dt); if (fp.root && (gunner || ac130 || (player && player.tank))) fp.root.visible = false; // só esconde no tanque/Chopper/Grelha; na luneta a arma já some mais acima
   if (state === 'playing' && player) poseLocal(player, scene);

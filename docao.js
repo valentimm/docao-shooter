@@ -7,6 +7,7 @@ import { getSkin } from './skins.js';
 import { mergeVertices } from './vendor/BufferGeometryUtils.js';
 import { crouchAmount, stanceScale } from './shared/stance.js';
 import { butterflyInspectAngles } from './inspect.js';
+import { polishModel, polishOn, eyeGradMat, nostrilMat, localGradY } from './polish.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2;
 const TAU = Math.PI * 2;
@@ -141,9 +142,9 @@ function headTexture(tone, beard = null, paint = null, angry = false, ts = 1) { 
     const pxH = (y) => W / (TAU * headR(y)), pxV = H / (HEAD.y1 - HEAD.y0);
     // bochechas (blush) suaves
     for (const s of angry || (FM && FM.skin) ? [] : [-1, 1]) {
-      const [cx, cy] = P(s * 0.86, 1.47); const g = x.createRadialGradient(cx, cy, 2, cx, cy, 0.13 * pxH(1.47));
-      g.addColorStop(0, PALETTE.blush); g.addColorStop(0.55, PALETTE.blush + 'cc'); g.addColorStop(1, PALETTE.blush + '00');
-      x.save(); x.translate(cx, cy); x.scale(1, pxV / pxH(1.47) * 0.85); x.translate(-cx, -cy); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 0.13 * pxH(1.47), 0, TAU); x.fill(); x.restore();
+      const [cx, cy] = P(s * 0.86, 1.47); const BR = (polishOn() ? 0.15 : 0.13) * pxH(1.47); const g = x.createRadialGradient(cx, cy, 2, cx, cy, BR);
+      if (polishOn()) { g.addColorStop(0, PALETTE.blush); g.addColorStop(0.4, PALETTE.blush + 'e0'); g.addColorStop(0.75, PALETTE.blush + '66'); g.addColorStop(1, PALETTE.blush + '00'); } else { g.addColorStop(0, PALETTE.blush); g.addColorStop(0.55, PALETTE.blush + 'cc'); g.addColorStop(1, PALETTE.blush + '00'); }
+      x.save(); x.translate(cx, cy); x.scale(1, pxV / pxH(1.47) * 0.85); x.translate(-cx, -cy); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, BR, 0, TAU); x.fill(); x.restore();
     }
     if (beard) { // barba por fazer: pontinhos no queixo e nas laterais da boca (a boca é pintada por cima)
       let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -444,7 +445,7 @@ export function makeDocao(skinOrId, opts = {}) {
   const jaw = mesh(new THREE.BoxGeometry(0.34, 0.13, 0.18), snoutM, head, 0.008); // queixo quadrado, só aparece no Mewing
   jaw.position.set(0, snoutY - 0.22, sp.z + 0.06); jaw.visible = false;
   for (const s of [-1, 1]) {
-    const n = new THREE.Mesh(new THREE.CircleGeometry(0.042, 18), dark); n.scale.set(0.85, 1.35, 1);
+    const n = polishOn() ? new THREE.Mesh(new THREE.CircleGeometry(0.046, 24), nostrilMat()) : new THREE.Mesh(new THREE.CircleGeometry(0.042, 18), dark); n.scale.set(0.85, 1.35, 1); n.renderOrder = 2;
     n.position.set(s * 0.085, snoutY + 0.01, sp.z + snoutDepth - 0.08 + 0.004); n.rotation.set(-0.12, 0, -s * 0.2); head.add(n);
   }
   // olhos grandes: branco + íris marrom + pupila + brilho; sobrancelhas grossas
@@ -452,14 +453,14 @@ export function makeDocao(skinOrId, opts = {}) {
   for (const s of [-1, 1]) {
     const th = s * 0.33, ey = 1.7; const n = headNormal(th, ey); const p = headPoint(th, ey, -0.02);
     const eye = new THREE.Group(); eye.position.copy(p); eye.lookAt(p.clone().add(n)); eye.userData.n = n; head.add(eye);
-    const w = mesh(new THREE.SphereGeometry(0.135, 24, 16), white, eye, 0.012); w.scale.set(0.95, 1.2, 0.55);
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 14), basic((skin.eyes && skin.eyes.iris) || PALETTE.iris)); iris.scale.set(1, 1.1, 0.4); iris.position.set(-s * 0.012, -0.01, 0.052); eye.add(iris);
+    const w = mesh(new THREE.SphereGeometry(0.135, 24, 16), polishOn() ? eyeGradMat(PALETTE.eyeWhite, 'white') : white, eye, 0.012); w.scale.set(0.95, 1.2, 0.55);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 14), polishOn() ? eyeGradMat((skin.eyes && skin.eyes.iris) || PALETTE.iris, 'iris') : basic((skin.eyes && skin.eyes.iris) || PALETTE.iris)); iris.scale.set(1, 1.1, 0.4); iris.position.set(-s * 0.012, -0.01, 0.052); eye.add(iris);
     if (skin.eyes && skin.eyes.ring) { // anel mais escuro em volta da íris (opcional, por skin)
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.012, 8, 28), basic(skin.eyes.ring)); ring.scale.set(1, 1.1, 0.4); ring.position.set(-s * 0.012, -0.01, 0.066); eye.add(ring);
     }
     const pup = new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 12), basic(PALETTE.pupil)); pup.scale.set(1, 1.08, 0.4); pup.position.set(-s * 0.012, -0.01, 0.068); eye.add(pup);
-    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), white); hl.position.set(-s * 0.012 + 0.03, 0.025, 0.08); eye.add(hl);
-    const hl2 = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), white); hl2.position.set(-s * 0.012 - 0.025, -0.04, 0.078); eye.add(hl2);
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(polishOn() ? 0.03 : 0.024, polishOn() ? 12 : 10, 8), white); hl.position.set(-s * 0.012 + 0.03, 0.025, 0.08); eye.add(hl);
+    const hl2 = new THREE.Mesh(new THREE.SphereGeometry(polishOn() ? 0.015 : 0.011, 8, 6), white); hl2.position.set(-s * 0.012 - 0.025, -0.04, 0.078); eye.add(hl2);
     eyes.push(eye);
     const bp = headPoint(s * 0.36, 1.95, 0.02), bn = headNormal(s * 0.36, 1.95);
     const brow = new THREE.Group(); brow.position.copy(bp); brow.lookAt(bp.clone().add(bn)); head.add(brow);
@@ -694,6 +695,8 @@ export function makeDocao(skinOrId, opts = {}) {
   g.traverse((o) => { if (o.isMesh && !o.userData.isOutline && o.parent === g) o.castShadow = true; });
   for (const b of brows) b.userData.base = { p: b.position.clone(), q: b.quaternion.clone() };
   const face = { eyes, brows, faceM, tex: [tone, beard, facePaint], neutralMap: faceM.map, angryMap: null, t: 0, target: 0, hold: 0 };
+  snoutM.userData.polishSpec = 0.3; snoutM.userData.polishBroad = 0.04; skinM.userData.polishBroad = 0.06; faceM.userData.polishBroad = 0.06; shirtM.userData.polishBroad = 0.025; if (polishOn()) localGradY(earInM, 0.0, 0.34, 0.8, 1.08);
+  polishModel(g);
   return { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
 }
 
@@ -949,6 +952,7 @@ export function makeFPArms(skinOrId, pose = 'rifle') {
   if (pose === 'pistol') support = limb(new V3(-0.4, -0.6, 0.35), new V3(-0.07, -0.19, 0.0), 0.07);
   else if (pose !== 'knife') support = limb(new V3(-0.45, -0.52, 0.25), new V3(-0.04, -0.1, -0.3), 0.07);
   g.userData.grip = grip; g.userData.support = support;
+  polishModel(g, { outlines: false });
   return g;
 }
 
@@ -970,6 +974,7 @@ export function makeFPForearm(skinOrId) {
   const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.05, 4, 8), handM); thumb.position.set(0.05, 0.04, 0.02); thumb.rotation.set(0.7, 0, 0.8); outline(thumb, 0.004); g.add(thumb);
   if (glove && handM !== skinM) gloveSparkles(fist, glove, 0.1);
   g.userData.arm = arm; g.userData.armLen = armLen; g.userData.handR = 0.1;
+  polishModel(g, { outlines: false });
   return g;
 }
 export function poseFPForearm(hand, shoulder) {
