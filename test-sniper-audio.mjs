@@ -19,7 +19,7 @@ const zumbiSfx = readFileSync(new URL('./modo/zumbi/sniper-sfx.js', import.meta.
 ok(sfx === zumbiSfx, 'modo zumbi usa o mesmo player de sniper');
 ok(!sfx.includes('createConvolver') && !sfx.includes('createWaveShaper'), 'o tiro não cria reverb nem um limiter que achata o volume');
 ok(sfx.includes('dist < 1.5'), 'o tiro do próprio jogador não passa por lowpass');
-ok(sfx.includes('canhao: 2.2') && sfx.includes('sniper: 1.95') && sfx.includes('carabina: 1.7'), 'ganho: Canhão mais alto que Torresmo, Torresmo mais alto que Carabina');
+ok(sfx.includes('sniper: 0.88, canhao: 0.85, carabina: 1.25'), 'ganho nivelado por loudness: Canhão ~-15, Torresmo ~-17, Carabina ~-18,5 LUFS');
 ok(sfx.includes('bufs[id] = b'), 'cada amostra é decodificada uma vez e reusada');
 ok(/0\.965 \+ Math\.random\(\) \* 0\.07/.test(sfx), 'cada tiro varia o tom (±3,5%)');
 ok(/0\.90 \+ Math\.random\(\) \* 0\.14/.test(sfx), 'cada tiro varia o volume');

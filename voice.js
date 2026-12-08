@@ -1,6 +1,6 @@
 // Voz da sala: o áudio vai de navegador a navegador (WebRTC). O servidor só apresenta os jogadores.
 // O mesmo AudioContext do jogo. Um segundo contexto deixa o Safari mudo.
-import { sharedAudio, unlockAudio } from './audio.js';
+import { sharedAudio, unlockAudio, effectiveGain, onVolumeChange } from './audio.js';
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 const $ = (id) => document.getElementById(id);
 
@@ -26,12 +26,15 @@ function clampScope(next) {
   return s;
 }
 
+// Volume de quem fala: slider Vozes x Geral (o chat toca em <audio>, fora do WebAudio)
+const peerVolume = (id) => (muted.has(id) ? 0 : Math.min(1, effectiveGain('vozes')));
+onVolumeChange(() => { for (const [id, rec] of peers) if (rec && rec.audio) rec.audio.volume = peerVolume(id); });
 export function voiceTalking(id) { return talking.has(id); }
 export function voiceMuted(id) { return muted.has(id); }
 export function voiceToggleMute(id) {
   if (!id) return;
   if (muted.has(id)) muted.delete(id); else muted.add(id);
-  const rec = peers.get(id); if (rec && rec.audio) rec.audio.volume = muted.has(id) ? 0 : 1;
+  const rec = peers.get(id); if (rec && rec.audio) rec.audio.volume = peerVolume(id);
   hooks.onChange();
 }
 export function voiceScope() { return scope; }
@@ -197,7 +200,7 @@ function connect(id) {
   else pc.addTransceiver('audio', { direction: 'recvonly' });
   pc.onicecandidate = (ev) => { if (ev.candidate) hooks.send({ t: 'sig', to: id, kind: 'ice', data: ev.candidate.toJSON() }); };
   pc.ontrack = (ev) => {
-    const audioEl = new Audio(); audioEl.autoplay = true; audioEl.srcObject = ev.streams[0]; audioEl.volume = muted.has(id) ? 0 : 1;
+    const audioEl = new Audio(); audioEl.autoplay = true; audioEl.srcObject = ev.streams[0]; audioEl.volume = peerVolume(id);
     rec.audio = audioEl; audioEl.play().catch(() => {});
     const c = audio(); if (c) { const src = c.createMediaStreamSource(ev.streams[0]); const an = c.createAnalyser(); an.fftSize = 512; src.connect(an); rec.an = an; }
   };

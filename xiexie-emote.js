@@ -1,6 +1,6 @@
 // ============================================================
 //  Reverência 谢谢 (gesto final do Passe de Batalha, nível 30).
-//  Balão de texto em cima da cabeça + o gongo (arquivo em assets/audio/reverencia.mp3).
+//  Balão de texto em cima da cabeça + o gongo (arquivo em assets/audio/reverencia.mp3: gongo CC0 + melodia original, ver assets/audio/CREDITS.md).
 //  O arquivo é pré-carregado na abertura da página pra tocar sem atraso.
 // ============================================================
 import * as THREE from 'three';
@@ -8,7 +8,7 @@ import { XIEXIE_TIME } from './shared/emote.js';
 
 export const XIEXIE_DANCE = 'reverencia';
 export const XIEXIE_TEXT = '谢谢';
-export const XIEXIE_FILE = './assets/audio/reverencia.mp3?v=gongo-v3';
+export const XIEXIE_FILE = './assets/audio/reverencia.mp3?v=gongo-cc0';
 export { XIEXIE_TIME };
 
 const raw = (typeof fetch === 'function')

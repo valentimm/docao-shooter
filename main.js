@@ -57,7 +57,9 @@ import { initBacon, spawnBacon, updateBacon, clearBacon, popModel, baconStats, a
 import { Net, createRoom, roomInfo } from './net.js';
 import { initChat, chatTyping, chatShown, chatRoomOn, chatConsumeUnlock, chatNoteLocked, openChat, closeChat, chatSeed, chatPush, chatSetRoom, chatSetTeam, chatClear, chatUseAll, chatRefresh } from './chat.js';
 import { initVoice, voicePtt, voiceCycle, voiceReset, voiceRoster, voiceSignal, voiceTalking, voiceMuted, voiceToggleMute, voiceRefresh } from './voice.js';
-import { armAudioGestures, audioRunning, noteAudio, safeExpRamp, safeSet, unlockAudio, watchMaster, withAudioTag } from './audio.js';
+import { armAudioGestures, audioMix, audioRunning, getVolume, isMuted, noteAudio, safeExpRamp, safeSet, setVolume, unlockAudio, watchMaster, withAudioTag } from './audio.js';
+import { createSfxBank } from './sfx-bank.js';
+import { createMusic, musicForMap } from './music.js';
 import { SEND_HZ, INTERP_DELAY } from './config.js';
 import { cleanName, NAME_MAX } from './shared/names.js';
 import { createPhysics, mapSolids, rayHitboxes } from './shared/physics.js';
@@ -453,9 +455,32 @@ function raySphere(o, d, c, r) {
 const center = (e, y = 1.0) => new V3(e.pos.x, e.pos.y + y * stanceScale(e.crouch), e.pos.z);
 
 // ---------------- Áudio sintetizado ----------------
-let actx = null, master = null, subidoLp = null, noiseBuf = null, menuMuted = false;
+let actx = null, master = null, subidoLp = null, noiseBuf = null;
+const sfxBank = createSfxBank(); // samples CC0 (assets/audio/sfx.ogg); sem eles, o sintetizado de sempre
+const music = createMusic();
+let curTrim = 1, curPitch = 1; // nivelamento e variação do sintetizado (ver SYNTH_LEVEL)
+let emitAt = null, emitNode = null; // emissor 3D do som atual (at3)
 let sleighQueued = false, sleighTries = 0;
 let jetNode = null;
+// Por quadro: ouvido 3D na câmera, trilha por cena e o som de queda do jogador.
+let landVy = 0, wasAir = false;
+function tickAudio() {
+  if (!actx || !master) return;
+  sfxBank.listen(camera);
+  let id = '', kind = 'match';
+  if (state === 'menu') { id = 'menu'; kind = 'menu'; }
+  else if (currentMap && !invMode()) id = musicForMap(currentMap.id);
+  music.set(id, kind);
+  // Queda: só lê a física (velocidade vertical mínima no ar), não mexe em nada do jogo.
+  const p = player;
+  if (state === 'playing' && p && p.alive && !noclipOn) {
+    if (!p.onGround) { landVy = Math.min(landVy, p.vel.y); wasAir = true; }
+    else if (wasAir) {
+      const v = -landVy; wasAir = false; landVy = 0;
+      if (v > 4) sfx.land(clamp((v - 4) / 9, 0.3, 1));
+    }
+  } else { wasAir = false; landVy = 0; }
+}
 function jetHum(on) {
   if (!actx || !master) return; // o contexto é o único do jogo (audio.js); sem gesto, fica mudo
   if (on) {
@@ -478,19 +503,26 @@ function initAudio() {
   if (!c) return;
   if (actx && master) {
     try { if (c.state === 'suspended' || c.state === 'interrupted') c.resume(); } catch (e) { /* o próximo gesto retoma */ }
-    master.gain.value = menuMuted ? 0 : 0.4;
+    master.gain.value = 0.4;
     return;
   }
   try {
     actx = c;
+    const mix = audioMix(c);
     master = c.createGain();
-    master.gain.value = menuMuted ? 0 : 0.4;
-    master.connect(c.destination);
+    master.gain.value = 0.4; // volume e mudo ficam no mixer (audio.js): Geral/Efeitos/Música/Vozes
+    master.connect(mix ? mix.efeitos : c.destination);
     watchMaster(master);
+    const busIn = (bus, v) => { const g = c.createGain(); g.gain.value = v; g.connect(mix ? mix[bus] : c.destination); return g; };
+    voiceIn = busIn('vozes', 0.4);
+    musicIn = busIn('musica', 0.4 / 0.49); // a trilha da Invasão fica no volume de antes com o slider Música no padrão
+    sfxBank.bind(c, master);
+    sfxBank.setOcclusionTest(occluded);
+    music.bind(c, mix ? mix.musica : c.destination);
     const rate = c.sampleRate > 0 ? c.sampleRate : 44100;
     noiseBuf = c.createBuffer(1, rate, rate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    saberSfx.bind(actx, master); xiexieSfx.bind(actx, master); bindGrenadeVoice(actx, master); sniperSfx.bind(actx, master); invasionSfx.bind(actx, master);
+    saberSfx.bind(actx, master, sfxBank); xiexieSfx.bind(actx, master); bindGrenadeVoice(actx, voiceIn); sniperSfx.bind(actx, master); invasionSfx.bind(actx, master);
     if (!c.__sleighHook) {
       c.__sleighHook = true;
       c.addEventListener('statechange', () => { try { flushSleigh(); } catch (e) { /* espera o próximo quadro */ } });
@@ -500,8 +532,40 @@ function initAudio() {
     actx = null; master = null;
   }
 }
+let voiceIn = null, musicIn = null;
+// Parede entre o ouvido (câmera) e a fonte? Barato: um raio, no máximo a cada 150 ms por emissor (sfx-bank.js).
+const _occA = new V3(), _occB = new V3();
+function occluded(pos, y) {
+  if (!currentMap || !camera) return false;
+  _occA.copy(camera.position); _occB.set(pos.x, y, pos.z);
+  if (_occA.distanceToSquared(_occB) < 4) return false;
+  return !losClear(_occA, _occB);
+}
+// Som 3D: tudo que tocar dentro de fn sai do emissor na posição pos (PannerNode + ar + oclusão).
+// O volume por distância continua o do jogo (distVol, passos de 18 m...): o panner só dá direção.
+function at3(pos, fn) {
+  if (!pos || !actx || !master || !player || pos === player.pos) return fn();
+  const pa = emitAt, pn = emitNode;
+  emitAt = pos; emitNode = null;
+  try { return fn(); } finally { emitAt = pa; emitNode = pn; }
+}
+function emitterOut() {
+  if (!emitAt) return null;
+  if (!emitNode) emitNode = sfxBank.spatial(emitAt, master);
+  return emitNode;
+}
+function panNode(pan) {
+  try { const p = actx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(master); return p; } catch (e) { return master; }
+}
+// Toca um sample do banco; false = ainda não carregou (quem chama cai no sintetizado)
+function smp(id, vol = 1, o = {}) {
+  if (!master) return false;
+  const out = o.out || emitterOut() || (o.pan ? panNode(o.pan) : null);
+  return sfxBank.play(id, out ? { ...o, vol, out } : { ...o, vol });
+}
 function connectOut(node, pan = 0) {
   if (!master) return;
+  if (emitAt) { const em = emitterOut(); if (em) { node.connect(em); return; } }
   if (!pan) { node.connect(master); return; }
   try {
     const p = actx.createStereoPanner();
@@ -511,7 +575,7 @@ function connectOut(node, pan = 0) {
 }
 function noise(dur, freq, vol, type = 'lowpass', delay = 0, pan = 0) {
   if (!actx || !master || !noiseBuf) return;
-  const volN = Number(vol), durN = Number(dur), freqN = Number(freq), delayN = Number(delay);
+  const volN = Number(vol) * curTrim, durN = Number(dur), freqN = Number(freq) * curPitch, delayN = Number(delay);
   if (!(volN > 0) || !(durN > 0) || !(freqN > 0)) return;
   try {
     const t = actx.currentTime + (Number.isFinite(delayN) ? Math.max(0, delayN) : 0);
@@ -545,6 +609,7 @@ function spacedNotes(notes) {
   return out;
 }
 function playLine(type, notes, vol, kind, fall = 1) {
+  vol *= curTrim;
   if (!audioRunning() || !master || !(vol > 0)) return false;
   const seq = spacedNotes(notes);
   if (!seq.length) return false;
@@ -581,6 +646,7 @@ function playLine(type, notes, vol, kind, fall = 1) {
   } catch (e) { return false; }
 }
 function playTicks(notes, vol, kind) {
+  vol *= curTrim;
   if (!audioRunning() || !master || !noiseBuf || !(vol > 0)) return false;
   const seq = spacedNotes(notes);
   if (!seq.length) return false;
@@ -635,6 +701,7 @@ function hohoho() {
 }
 function queueSleigh() {
   sleighQueued = true; sleighTries = 0;
+  try { music.duck(7, 0.2); } catch (e) { /* sem trilha */ } // o Jingle Bells do trenó passa por cima da música
   try { flushSleigh(); } catch (e) { /* toca no quadro seguinte */ }
 }
 function flushSleigh() {
@@ -647,7 +714,7 @@ function flushSleigh() {
 }
 function tone(type, f0, f1, dur, vol, delay = 0, pan = 0) {
   if (!actx || !master) return;
-  const volN = Number(vol), durN = Number(dur), f0n = Number(f0), f1n = Number(f1), delayN = Number(delay);
+  const volN = Number(vol) * curTrim, durN = Number(dur), f0n = Number(f0) * curPitch, f1n = Number(f1) * curPitch, delayN = Number(delay);
   if (!(volN > 0) || !(durN > 0) || !Number.isFinite(f0n)) return;
   try {
     const t = actx.currentTime + (Number.isFinite(delayN) ? Math.max(0, delayN) : 0);
@@ -666,8 +733,9 @@ function tone(type, f0, f1, dur, vol, delay = 0, pan = 0) {
   } catch (e) { /* um tom falho não cala o resto */ }
 }
 const crateSfx = createCrateSfx({
-  audible: () => audioRunning() && master?.gain.value > 0 && document.visibilityState !== 'hidden',
+  audible: () => audioRunning() && !!master && !isMuted() && document.visibilityState !== 'hidden',
   noise, tone, playLine,
+  sample: (id, o = {}) => smp(id, o.vol ?? 1, o),
 });
 function prepareCrateAudio() {
   initAudio();
@@ -676,6 +744,8 @@ function prepareCrateAudio() {
 armAudioGestures();
 window.__audio._onstate = () => { try { flushSleigh(); } catch (e) { /* quadro seguinte */ } };
 window.__audio.master = () => (master ? master.gain.value : null);
+window.__audio.bank = sfxBank; window.__audio.music = music; window.__audio.saber = () => saberSfx; // depuração/testes
+window.__audio.sfx = (k, ...a) => { try { withAudioTag(k, () => sfx[k](...a)); return true; } catch (e) { return false; } };
 window.__audio.jingle = () => { try { return sleighTune(); } catch (e) { return false; } };
 window.__audio.hoho = () => { try { return hohoho(); } catch (e) { return false; } };
 window.__audio.bad = () => {
@@ -697,6 +767,7 @@ let stepSide = 0;
 function blasterLayer(vol = 1, tier = 1) {
   if (!actx || !master || !(vol > 0.02)) return;
   try {
+    if (smp('blaster', 0.8 * vol, { rate: 0.8 + tier * 0.12 })) return; // gravado (Kenney); o oscilador abaixo é a reserva
     const t0 = actx.currentTime, k = 0.65 + tier * 0.28;
     const o = actx.createOscillator(); o.type = 'sawtooth';
     safeSet(o.frequency, 980 * k + 420, t0);
@@ -730,9 +801,9 @@ const sfx = {
   pump: (v = 1, d = 0) => { noise(0.05, 1800, 0.35 * v, 'bandpass', d); tone('square', 240, 180, 0.04, 0.08 * v, d); noise(0.05, 2600, 0.4 * v, 'bandpass', d + 0.17); tone('square', 320, 260, 0.04, 0.1 * v, d + 0.17); },
   shell: () => { tone('square', 620, 520, 0.03, 0.08); noise(0.04, 3000, 0.15, 'bandpass', 0.02); },
   // Snipers: amostras sintetizadas (sniper-sfx.js). O bloco antigo fica de reserva se o arquivo ainda não decodificou.
-  sniper: (v = 1, dist = 0, pan = 0) => { if (!sniperSfx.shot('sniper', v, dist, pan)) { noise(0.9, 1800, 1.3 * v); tone('sine', 140, 28, 0.7, 0.6 * v); noise(0.18, 7000, 0.5 * v, 'highpass'); noise(1.4, 500, 0.35 * v, 'lowpass', 0.15); } },
-  canhao: (v = 1, dist = 0, pan = 0) => { if (!sniperSfx.shot('canhao', v, dist, pan)) { noise(1.15, 700, 1.5 * v); tone('sine', 70, 22, 0.85, 0.75 * v); noise(0.22, 5000, 0.35 * v, 'highpass'); noise(1.6, 280, 0.45 * v, 'lowpass', 0.12); } },
-  carabina: (v = 1, dist = 0, pan = 0) => { if (!sniperSfx.shot('carabina', v, dist, pan)) { noise(0.35, 2400, 0.85 * v); tone('sine', 200, 55, 0.28, 0.4 * v); noise(0.08, 6000, 0.3 * v, 'highpass'); } },
+  sniper: (v = 1, dist = 0, pan = 0) => { if (sniperSfx.shot('sniper', v, dist, pan, emitterOut())) sniperCrack('sniper', v, dist); else { noise(0.9, 1800, 1.3 * v); tone('sine', 140, 28, 0.7, 0.6 * v); noise(0.18, 7000, 0.5 * v, 'highpass'); noise(1.4, 500, 0.35 * v, 'lowpass', 0.15); } },
+  canhao: (v = 1, dist = 0, pan = 0) => { if (sniperSfx.shot('canhao', v, dist, pan, emitterOut())) sniperCrack('canhao', v, dist); else { noise(1.15, 700, 1.5 * v); tone('sine', 70, 22, 0.85, 0.75 * v); noise(0.22, 5000, 0.35 * v, 'highpass'); noise(1.6, 280, 0.45 * v, 'lowpass', 0.12); } },
+  carabina: (v = 1, dist = 0, pan = 0) => { if (sniperSfx.shot('carabina', v, dist, pan, emitterOut())) sniperCrack('carabina', v, dist); else { noise(0.35, 2400, 0.85 * v); tone('sine', 200, 55, 0.28, 0.4 * v); noise(0.08, 6000, 0.3 * v, 'highpass'); } },
   bolt: (v = 1, d = 0) => { tone('square', 420, 380, 0.04, 0.1 * v, d); noise(0.06, 2400, 0.3 * v, 'bandpass', d + 0.12); noise(0.05, 3200, 0.3 * v, 'bandpass', d + 0.42); tone('square', 520, 480, 0.03, 0.1 * v, d + 0.55); },
   bazooka: (v = 1) => { noise(0.6, 900, 0.9 * v, 'bandpass'); tone('sawtooth', 180, 60, 0.4, 0.3 * v); noise(1.0, 2500, 0.2 * v, 'highpass', 0.05); },
   pistol: (v = 1) => { noise(0.08, 3600, 0.45 * v); tone('square', 330, 90, 0.06, 0.14 * v); },
@@ -799,6 +870,117 @@ const sfx = {
     const n = Math.round(6 + dur * 10); for (let i = 0; i < n; i++) noise(0.025, 2500 + Math.random() * 3500, (0.12 + Math.random() * 0.2) * v, 'bandpass', Math.random() * dur);
   },
 };
+// ---------------- Nivelamento + samples ----------------
+// SYNTH_LEVEL: [loudness medida do sintetizado antigo, alvo] em LUFS (momentânea máx., EBU R128, saída do jogo).
+// Medido em 2026-12 renderizando cada som offline (ffmpeg ebur128, pelo mixer). O ganho (alvo - medido) entra em todo tone/noise do som.
+// Hierarquia: canhão/bazuca/explosão no topo (-15), escopeta -17, fuzis -18,5, pistolas e SMG -20, minigun -24,
+// recarga -28, passos -30 — antes ia de -1 (Canhão) a -47 (passo), 46 dB de diferença.
+const SYNTH_LEVEL = {
+  rifle: [-34.2, -18.5], commando: [-41.7, -18.5], lmg: [-35.5, -18.5], shotgun: [-24.2, -17], semi: [-31.4, -17],
+  pistol: [-35.6, -20], capataz: [-28.7, -18.5], capataz2: [-30.9, -18.5], uzi: [-40.0, -20.5], p90: [-42.1, -20.5], famas: [-36.6, -20],
+  prego: [-41.2, -22], minigun: [-40.0, -24], bazooka: [-23.7, -16], boom: [-18.7, -15],
+  sniper: [-18.4, -17], canhao: [-18.9, -15], carabina: [-24.6, -18.5],
+  disco: [-34.7, -22], ray: [-31.1, -22], rayHit: [-33.7, -26], rayBounce: [-39.9, -30], milho: [-34.0, -22], saco: [-41.1, -24],
+  giftJingle: [-40.7, -30], giftHo: [-35.4, -30], pipoca: [-39.0, -28], besta: [-38.1, -22], arco: [-34.8, -22], estilingue: [-48.3, -26],
+  estica: [-52.0, -38], splat: [-41.6, -28], tampa: [-38.7, -26], tampaBash: [-36.0, -24], tampaBreak: [-26.2, -22], inspect: [-45.9, -34],
+  zap: [-34.3, -24], stake: [-41.6, -28], wallPen: [-38.7, -28], incoming: [-28.8, -26], toss: [-39.6, -30], bounce: [-46.1, -32], pop: [-33.9, -26],
+  sizzle: [-25.8, -30], steam: [-23.1, -28], mgStart: [-42.8, -30], mgStop: [-40.3, -30], radioCall: [-40.5, -28], radioOk: [-38.3, -28],
+  pump: [-38.5, -27], shell: [-45.6, -30], bolt: [-40.7, -28], reload: [-34.8, -28], empty: [-47.1, -28], charge: [-57.7, -42],
+  hit: [-36.8, -24], kill: [-31.4, -23], oink: [-37.8, -28], die: [-31.8, -26], chomp: [-35.6, -28], pickup: [-32.4, -26], streak: [-42.0, -24],
+  jump: [-47.2, -32], step: [-47.2, -30], knife: [-33.0, -24], knifeHit: [-35.8, -22], knifeDraw: [-37.9, -30],
+};
+const NO_VARY = new Set(['radioOk', 'pickup', 'kill', 'streak', 'giftJingle', 'giftHo', 'oink', 'charge', 'radioCall']);
+// Superfície dos passos por mapa (Kenney "Impact Sounds", CC0)
+const STEP_SURFACE = {
+  'bar-cheers': 'wood', rodizio: 'wood', 'torres-do-barril': 'wood', 'x1-pinguela': 'wood',
+  'posto-nevasca': 'snow',
+  'duas-pocilgas': 'grass', 'fazenda-assombrada': 'grass', 'vizinhanca-cheers': 'grass', 'x1-chiqueiro': 'grass', 'x1-curral': 'grass',
+};
+const stepSurface = () => STEP_SURFACE[currentMap && currentMap.id] || 'concrete';
+// Tiro gravado (Free Firearm Sound Library, CC0): [corpo, cauda, grave sintetizado [Hz, s, ganho], mecânica]
+// Camadas: corpo (estalo seco de perto) + cauda (eco de campo aberto, cresce com a distância) + "thump" grave de perto.
+const SHOT_SMP = {
+  pistol: ['shot-pistol', 'tail-pistol', [90, 0.08, 0.18], 1], capataz: ['shot-revolver', 'tail-pistol', [70, 0.12, 0.3], 1],
+  capataz2: ['shot-revolver2', 'tail-pistol', [80, 0.1, 0.25], 1], uzi: ['shot-smg', 'tail-smg', [100, 0.05, 0.12], 0],
+  p90: ['shot-p90', 'tail-smg', [110, 0.05, 0.1], 0], rifle: ['shot-rifle', 'tail-rifle', [75, 0.09, 0.22], 1],
+  commando: ['shot-commando', 'tail-rifle', [70, 0.08, 0.2], 0], famas: ['shot-famas', 'tail-rifle', [85, 0.07, 0.16], 0],
+  lmg: ['shot-lmg', 'tail-rifle', [65, 0.1, 0.25], 0], minigun: ['shot-minigun', 'tail-smg', [60, 0.05, 0.14], 0],
+  shotgun: ['shot-shotgun', 'tail-shotgun', [55, 0.2, 0.4], 0], semi: ['shot-semi', 'tail-shotgun', [60, 0.16, 0.32], 0],
+  prego: ['shot-prego', null, null, 1],
+};
+// Snipers: os arquivos (sniper-sfx.js) são síntese só de grave (thump); o estalo de verdade vem de um tiro gravado por cima.
+function sniperCrack(key, v = 1, dist = 0) {
+  if (dist > 45) return;
+  const far = clamp((dist - 6) / 50, 0, 1);
+  smp('crack-' + key, v * (1 - far), { lp: dist > 3 ? Math.max(2400, 17000 - dist * 260) : 0 });
+}
+let mgTail = 0;
+function shotSample(key, v = 1, dist = 0) {
+  const s = SHOT_SMP[key]; if (!s || !sfxBank.ready()) return false;
+  const far = clamp((dist - 6) / 50, 0, 1); // 0 = perto, 1 = longe
+  const lp = dist > 3 ? Math.max(2400, 17000 - dist * 260) : 0;
+  if (!smp(s[0], v * (1 - far * 0.45), { lp })) return false;
+  if (s[1] && (key !== 'minigun' || (mgTail++ & 3) === 0)) smp(s[1], v * (0.6 + far * 0.55), { delay: 0.01, lp: lp ? lp * 0.7 : 0 });
+  if (s[2] && dist < 25) { const [hz, d, a] = s[2]; const tv = a * v * (1 - dist / 25); if (!smp('thump', tv * 3.1, { rate: hz / 80 })) tone('sine', hz * 1.6, hz * 0.55, d, tv); } // grave gravado (seno só de reserva)
+  if (s[3] && dist < 1.5) smp('dry-fire', v * 0.18, { delay: 0.035, pitch: 0.06 }); // mecânica da própria arma
+  return true;
+}
+const SAMPLE_SFX = {
+  bazooka: (v = 1) => smp('launch', v) && ((smp('launch-hiss', v, { delay: 0.05 }) || noise(1.0, 2500, 0.2 * v * 2.6, 'highpass', 0.05)), true),
+  boom: (v = 1) => smp('boom', v) && (smp('boom-low', v * 0.85), true),
+  pump: (v = 1, d = 0) => smp('rl-pump', v, { delay: d }),
+  shell: () => smp('rl-shell', 1),
+  bolt: (v = 1, d = 0) => smp('rl-bolt', v, { delay: d }),
+  empty: () => smp('dry-fire', 1),
+  hit: () => smp('hit', 1, { pitch: 0.03 }),
+  jump: () => smp('jump', 1),
+  step: (v = 1, pan = 0) => { if (v < 0.02) return true; stepSide ^= 1; return smp('step-' + stepSurface(), v, { pan, rate: stepSide ? 0.96 : 1.03, pitch: 0.03 }); },
+  knife: (v = 1, kind = 'slash') => smp('knife-slash', v, kind === 'stab' ? { rate: 0.82 } : {}),
+  knifeHit: (v = 1) => smp('knife-hit', v),
+  knifeDraw: (v = 1) => smp('knife-draw', v),
+  // Armas de brinquedo, escudo, choque, granadas: gravações CC0 (ver CREDITS.md); o sintetizado fica só de reserva
+  besta: (v = 1) => smp('shot-besta', v),
+  arco: (v = 1) => smp('shot-arco', v),
+  estilingue: (v = 0.5) => smp('shot-estilingue', v),
+  estica: (v = 1) => smp('estica', v),
+  splat: (v = 1) => smp('splat', v),
+  disco: (v = 1) => smp('shot-disco', v),
+  ray: (v = 1) => smp('shot-ray', v),
+  rayHit: (v = 1) => smp('ray-hit', v),
+  rayBounce: (v = 1) => smp('ray-bounce', v),
+  milho: (v = 1) => smp('shot-milho', v),
+  pipoca: (v = 1) => smp('pipoca', v),
+  saco: (v = 1) => smp('shot-saco', v),
+  giftJingle: (v = 1) => smp('gift-jingle', v),
+  tampa: (v = 1) => smp('tampa', v),
+  tampaBash: (v = 1) => smp('tampa-bash', v),
+  tampaBreak: (v = 1) => smp('tampa-break', v),
+  zap: (v = 1) => smp('zap', v),
+  stake: (v = 1) => smp('stake', v),
+  wallPen: (v = 1) => smp('wallpen', v),
+  toss: (v = 1) => smp('toss', v),
+  bounce: (v = 1) => smp('bounce', v),
+  pop: (v = 1) => smp('pop', v),
+  mgStart: (v = 1) => smp('mg-start', v),
+  mgStop: (v = 1) => smp('mg-stop', v),
+  steam: (v = 1) => smp('steam', v) && (smp('steam', v * 0.8, { delay: 0.4 }), smp('steam', v * 0.6, { delay: 0.85 }), true),
+};
+for (const k of Object.keys(SHOT_SMP)) SAMPLE_SFX[k] = (v = 1, dist = 0) => shotSample(k, v, dist);
+for (const k of Object.keys(sfx)) {
+  const fn = sfx[k], lv = SYNTH_LEVEL[k], alt = SAMPLE_SFX[k];
+  if (!lv && !alt) continue;
+  const g = lv ? Math.pow(10, (lv[1] - lv[0]) / 20) : 1, vary = !NO_VARY.has(k);
+  const synth = (...a) => {
+    const pt = curTrim, pp = curPitch;
+    curTrim = pt * g; if (vary) curPitch = pp * (1 + (Math.random() * 2 - 1) * 0.04);
+    try { return fn(...a); } finally { curTrim = pt; curPitch = pp; }
+  };
+  sfx[k] = alt ? (...a) => { let ok = false; try { ok = alt(...a); } catch (e) { ok = false; } if (!ok) return synth(...a); } : synth;
+}
+// Sons novos (sample, com reserva sintetizada)
+sfx.headshot = () => { if (smp('headshot', 1, { pitch: 0.03 })) { smp('hit', 0.7); return; } tone('sine', 1900, 2400, 0.08, 0.25 * 4); tone('triangle', 3800, 3600, 0.12, 0.08 * 4); };
+sfx.land = (v = 1) => { if (smp('land', v)) { smp('step-' + stepSurface(), v * 0.8, { delay: 0.015 }); return; } noise(0.08, 300, 0.4 * v * 8, 'lowpass'); };
+sfx.ui = (kind = 'ui-click') => { smp(kind, 1); };
 // Sons curtos da personalidade das armas (saque, inspeção, idle raro). Tudo sintetizado, com atraso pra cair no meio da animação.
 function flairCue(id, delay = 0, v = 1) {
   if (!actx || reducedAnims()) return;
@@ -822,7 +1004,8 @@ function flairCue(id, delay = 0, v = 1) {
   else if (id === 'hum') tone('sine', 220, 260, 0.18, 0.035 * v, delay);
   else if (id === 'slap') { noise(0.04, 900, 0.18 * v, 'bandpass', delay); tone('square', 200, 120, 0.04, 0.07 * v, delay); }
 }
-function playCueList(list, dur, v = 1) { if (reducedAnims()) return; for (const [id, at] of list) flairCue(id, at * dur, v); }
+const FLAIR_LV = Math.pow(10, 10 / 20); // os detalhes de saque/inspeção saíam ~-46 LUFS, quase inaudíveis
+function playCueList(list, dur, v = 1) { if (reducedAnims()) return; const pt = curTrim; curTrim = pt * FLAIR_LV; try { for (const [id, at] of list) flairCue(id, at * dur, v); } finally { curTrim = pt; } }
 // giro da minigun: oscilador contínuo; spin 0..1 sobe/desce o tom e o volume (atualizado todo quadro no loop)
 const mgWhirr = { o: null, o2: null, f: null, g: null, last: '', set(spin, firing) {
   if (!actx || (!this.g && !spin)) return; const key = spin.toFixed(2) + (firing ? 1 : 0); if (key === this.last) return; this.last = key;
@@ -845,7 +1028,7 @@ function updateFootsteps(dt) {
       const dx = e.pos.x - camera.position.x, dz = e.pos.z - camera.position.z;
       pan = clamp(Math.sin(Math.atan2(dx, dz) - camera.rotation.y), -1, 1) * 0.8;
     }
-    sfx.step(vol, pan);
+    if (self) sfx.step(vol, pan); else at3(e.pos, () => sfx.step(vol, pan));
   }
 }
 const sniperSfx = createSniperSfx();
@@ -859,7 +1042,7 @@ function stereoPan(pos) {
 }
 // Ferrolho no tempo da animação (o arquivo já começa com a mão indo no ferrolho). Outras armas continuam no clique antigo.
 function playSniperBolt(w, v, dist, pan) {
-  if (w && sniperSfx.handles(w.key) && sniperSfx.bolt(w.key, v, dist, pan)) return;
+  if (w && sniperSfx.handles(w.key) && sniperSfx.bolt(w.key, v, dist, pan, emitterOut())) return;
   sfx.bolt(v, 0.3);
 }
 const nadeEarVol = (p, range = 50) => (player ? clamp(1 - p.distanceTo(player.pos) / range, 0, 1) : 1); // vozes do copo: caem com a distância e somem além de `range` m (banana 50, granada 60)
@@ -956,7 +1139,7 @@ const invGfx = { hal: null, fog: null, crosses: new Map(), drops: new Map(), pro
 let invZid = 1000, invMusic = null; // trilha de terror procedural (invasion-music.js)
 function invMusicOn(on) {
   try {
-    if (on) { if (!actx) initAudio(); if (!actx || !master) return; if (!invMusic) invMusic = createInvMusic(actx, master); invMusic.start(); noteAudio('music', 'osc'); }
+    if (on) { if (!actx) initAudio(); if (!actx || !master) return; if (!invMusic) invMusic = createInvMusic(actx, musicIn || master); /* barramento Música */ invMusic.start(); noteAudio('music', 'osc'); }
     else if (invMusic) invMusic.stop();
   } catch (e) { /* trilha falha não cala o jogo */ }
 }
@@ -1540,7 +1723,7 @@ function throwGrenade(e, origin, vel) {
   const gnd = { owner: e, pos: origin.clone(), vel: vel.clone(), explodeAt: gameTime + NADE.fuse, mesh, spin: new V3(rand(-8, 8), rand(-4, 4), rand(-8, 8)), lastBounce: 0 };
   if (e.isPlayer) { gnd.launchScale = cupWorldScale(); mesh.quaternion.copy(camera.quaternion).multiply(fp.cup.quaternion); }
   poseGrenadeMesh(gnd);
-  grenades.push(gnd); sfx.toss(e.isPlayer ? 1 : distVol(e.pos)); playGrenadeVoice('granada', e.isPlayer ? 1 : nadeEarVol(e.pos, 60), e.isPlayer ? 0 : 0.3); return gnd; // "granada": no instante que sai da mão
+  grenades.push(gnd); at3(e.isPlayer ? null : e.pos, () => sfx.toss(e.isPlayer ? 1 : distVol(e.pos))); playGrenadeVoice('granada', e.isPlayer ? 1 : nadeEarVol(e.pos, 60), e.isPlayer ? 0 : 0.3); return gnd; // "granada": no instante que sai da mão
 }
 const stepNade = (pos, vel, dt, onBounce) => PHYS.stepNade(pos, vel, dt, onBounce);
 function throwVelocity(power) { // direção da câmera + leve arco pra cima
@@ -1620,7 +1803,7 @@ function throwOrigin() {
 function updateGrenades(dt) {
   for (let i = grenades.length - 1; i >= 0; i--) {
     const n = grenades[i];
-    PHYS.advanceNade(n, dt, () => { if (gameTime - n.lastBounce > 0.12) { sfx.bounce(distVol(n.pos)); n.lastBounce = gameTime; } n.spin.multiplyScalar(0.6); });
+    PHYS.advanceNade(n, dt, () => { if (gameTime - n.lastBounce > 0.12) { at3(n.pos, () => sfx.bounce(distVol(n.pos))); n.lastBounce = gameTime; } n.spin.multiplyScalar(0.6); });
     poseGrenadeMesh(n, dt);
     const left = n.explodeAt - gameTime;
     if (n.net) { if (left < -1.5) { scene.remove(n.mesh); grenades.splice(i, 1); } continue; } // online: explode quando o servidor mandar
@@ -1933,7 +2116,7 @@ function blindFromFlash(pos, listed) {
 function popTactical(n) {
   scene.remove(n.mesh);
   const cloud = makeSmokeCloud(n.pos);
-  scene.add(cloud.group); smokes.push(cloud); sfx.pop(distVol(n.pos));
+  scene.add(cloud.group); smokes.push(cloud); at3(n.pos, () => sfx.pop(distVol(n.pos)));
 }
 function updateSmokeSight() {
   const veil = $('smokeVeil'), flash = $('stunFlash');
@@ -1955,7 +2138,7 @@ function updateSmokeSight() {
 function updateTacticals(dt) {
   for (let i = tacticals.length - 1; i >= 0; i--) {
     const n = tacticals[i];
-    stepNade(n.pos, n.vel, dt, () => { if (gameTime - n.lastBounce > 0.12) { sfx.bounce(distVol(n.pos)); n.lastBounce = gameTime; } });
+    stepNade(n.pos, n.vel, dt, () => { if (gameTime - n.lastBounce > 0.12) { at3(n.pos, () => sfx.bounce(distVol(n.pos))); n.lastBounce = gameTime; } });
     n.mesh.position.copy(n.pos); n.mesh.rotation.x += n.spin.x * dt; n.mesh.rotation.z += n.spin.z * dt;
     if (n.net) { if (gameTime > n.explodeAt + 2.5) { scene.remove(n.mesh); tacticals.splice(i, 1); } continue; }
     if (gameTime >= n.explodeAt) { if (n.kind === 'flash') blindFromFlash(n.pos); else popTactical(n); tacticals.splice(i, 1); }
@@ -1991,11 +2174,11 @@ function throwShock() {
 function spawnShock(s) { s.t = 0; s.mesh = makeShockStake(); s.arcs = []; scene.add(s.mesh); shocks.push(s); placeShock(s); return s; }
 const UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
 function placeShock(s) { const m = s.mesh; if (s.stuck) { m.position.copy(s.pos).addScaledVector(s.n, -SHOCK.sink); m.quaternion.setFromUnitVectors(UP, s.n); } else { m.position.copy(s.pos); if (s.vel.lengthSq() > 1e-4) m.quaternion.setFromUnitVectors(DOWN, s.vel.clone().normalize()); } } // no ar: ponta pra frente
-function stickShock(s, pos, n) { s.pos.set(pos.x, pos.y, pos.z); s.n = new V3(n.x, n.y, n.z).normalize(); s.stuck = true; s.until = gameTime + SHOCK.life; s.nextPulse = gameTime; placeShock(s); sfx.stake(distVol(s.pos)); puff(s.pos.clone(), 0x9fe3ff); }
+function stickShock(s, pos, n) { s.pos.set(pos.x, pos.y, pos.z); s.n = new V3(n.x, n.y, n.z).normalize(); s.stuck = true; s.until = gameTime + SHOCK.life; s.nextPulse = gameTime; placeShock(s); at3(s.pos, () => sfx.stake(distVol(s.pos))); puff(s.pos.clone(), 0x9fe3ff); }
 function shockPulseFx(s, victims) { // arcos estaca→vítima, faíscas e zumbido; quem leva fica atordoado (visual; offline é a regra)
   for (const t of victims) { for (let k = 0; k < 2; k++) { const a = makeShockArc(); a.set(shockTop(s), center(t, 1)); scene.add(a.line); s.arcs.push({ a, t, life: 0.35 }); } puff(center(t, 1), 0x9fe3ff); t.stunUntil = Math.max(t.stunUntil || 0, gameTime + shockStun(t)); if (!t.isPlayer) { t.target = null; t.aim = 0; } } // 2 arcos por vítima: a linha do WebGL é fina
   s.lastPulse = gameTime; window.__shockPulses = (window.__shockPulses || 0) + 1;
-  sfx.zap(distVol(s.pos) * (victims.length ? 1 : 0.5));
+  at3(s.pos, () => sfx.zap(distVol(s.pos) * (victims.length ? 1 : 0.5)));
 }
 function removeShock(i) { const s = shocks[i]; scene.remove(s.mesh); for (const r of s.arcs) scene.remove(r.a.line); shocks.splice(i, 1); }
 function updateShocks(dt) {
@@ -2021,7 +2204,7 @@ function clearShocks() { for (let i = shocks.length - 1; i >= 0; i--) removeShoc
 // explosão genérica (Copo Bomba e foguete da bazuca)
 function blastFx(c, radius) {
   explosions++;
-  sfx.boom(player ? clamp(1 - c.distanceTo(player.pos) / 70, 0.15, 1) : 1);
+  at3(c, () => sfx.boom(player ? clamp(1 - c.distanceTo(player.pos) / 70, 0.15, 1) : 1));
   if (player) shake = Math.max(shake, clamp(1 - c.distanceTo(player.pos) / 16, 0, 1) * 0.6);
   burst(c, radius);
 }
@@ -2260,7 +2443,7 @@ function rayNick(at, owner) {
 }
 function rayBlast(c, owner, direct = null) {
   rayBurst(c);
-  if (player) sfx.rayHit(clamp(1 - c.distanceTo(player.pos) / 28, 0.2, 1));
+  if (player) at3(c, () => sfx.rayHit(clamp(1 - c.distanceTo(player.pos) / 28, 0.2, 1)));
   if (state === 'over') return;
   const w = owner && owner.isPlayer ? gunOf(owner, RAY) : WEAPONS[RAY];
   const o = { ...raySplash(w), wIdx: RAY };
@@ -2293,7 +2476,7 @@ function updateRays(dt) {
       m.position.copy(from); scene.add(m);
       particles.push({ mesh: m, vel: new V3(), life: 0.14, t: 0, kind: 'ray', s0: 1 });
     }
-    for (const h of hits) if (!h.dead) { const at = new V3(h.pos.x, h.pos.y, h.pos.z); raySpark(at, 0xc6ff8a, 6); sfx.rayBounce(distVol(at)); if (!r.net) rayNick(at, r.owner); }
+    for (const h of hits) if (!h.dead) { const at = new V3(h.pos.x, h.pos.y, h.pos.z); raySpark(at, 0xc6ff8a, 6); at3(at, () => sfx.rayBounce(distVol(at))); if (!r.net) rayNick(at, r.owner); }
     if (r.net) { if (r.dead) { dropRayMesh(r.mesh); rays.splice(i, 1); } continue; }
     const pts = [from, ...hits.map((h) => new V3(h.pos.x, h.pos.y, h.pos.z)), r.pos.clone()];
     let hit = null;
@@ -2320,7 +2503,7 @@ function launchEgg(e, origin, dir, k) {
   if (online && e.isPlayer) { netEv(['eg', v3a(origin), v3a(dir), +k.toFixed(3), +(performance.now() / 1000).toFixed(3)]); return; } // o servidor cria o ovo ('el')
   spawnEggFx({ owner: e, pos: origin.clone(), vel: dir.clone().multiplyScalar(eggSpeed(k)), k, t: 0 });
 }
-function eggBreakFx(p, onBody) { puff(p, 0xffd23f); puff(p, 0xfff8e8); if (player) sfx.splat(distVol(p)); (window.__eggLog ||= []).push(onBody ? 'hit' : 'wall'); }
+function eggBreakFx(p, onBody) { puff(p, 0xffd23f); puff(p, 0xfff8e8); if (player) at3(p, () => sfx.splat(distVol(p))); (window.__eggLog ||= []).push(onBody ? 'hit' : 'wall'); }
 function eggStain(p, n) { // mancha de ovo na parede/chão: some em EGG.stain s
   eggTex ||= canvasTex(128, 128, (x, w, h) => {
     x.fillStyle = 'rgba(255,250,235,.85)'; for (const [cx, cy, r] of [[64, 64, 40], [40, 52, 20], [88, 76, 22], [58, 92, 18], [84, 42, 16], [36, 84, 14]]) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); }
@@ -2388,7 +2571,7 @@ function launchCorn(e, origin, dir) {
   cornDirs(dir, id0).forEach((v, k) => spawnCornFx({ id: id0 + k, owner: e, pos: new V3(origin.x + v.x * 0.5, origin.y + v.y * 0.5 - 0.1, origin.z + v.z * 0.5), vel: new V3(v.x, v.y, v.z).multiplyScalar(CORN.speed), t: 0 }));
 }
 function popFx(c) { // estouro de pipoca: poc, pipocas voando, clarãozinho amarelo
-  window.__cornPops = (window.__cornPops || 0) + 1; if (player) sfx.pipoca(distVol(c));
+  window.__cornPops = (window.__cornPops || 0) + 1; if (player) at3(c, () => sfx.pipoca(distVol(c)));
   if (player) shake = Math.max(shake, clamp(1 - c.distanceTo(player.pos) / 6, 0, 1) * 0.15);
   for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(popGeo, new THREE.MeshBasicMaterial({ color: i % 3 ? 0xfff6dc : 0xffe7a0, transparent: true })); m.scale.set(rand(0.8, 1.3), rand(0.7, 1.1), rand(0.8, 1.3)); m.position.copy(c); scene.add(m); particles.push({ mesh: m, vel: new V3(rand(-1, 1), rand(0.6, 1.4), rand(-1, 1)).normalize().multiplyScalar(rand(2, 5)), life: rand(1.2, 1.8), t: 0, kind: 'corn', spin: new V3(rand(-10, 10), 0, rand(-10, 10)) }); }
   const fl = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.9 })); fl.position.copy(c); scene.add(fl); particles.push({ mesh: fl, vel: new V3(), life: 0.12, t: 0, kind: 'flash', radius: 0.6 });
@@ -2552,7 +2735,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
     if (vis) tracer(muzzle, end, !!w.beam);
     if (vis && tr.stop === 'wall' && tr.wallNormal) bulletHole({ p: end, n: tr.wallNormal });
     for (const h of tr.holes) bulletHole(h, vis);
-    if (tr.holes.length && vis) sfx.wallPen(shooter.isPlayer ? 0.8 : distVol(end) * 0.6);
+    if (tr.holes.length && vis) at3(shooter.isPlayer ? null : end, () => sfx.wallPen(shooter.isPlayer ? 0.8 : distVol(end) * 0.6));
     let stopped = false;
     for (const h of tr.hits) {
       if (stopped) { h.dmg = 0; continue; }
@@ -2623,7 +2806,7 @@ function damage(t, amount, attacker, wIdx, head, back = false, fx = 0, origin = 
     if (back > 0) { puff(center(attacker, attacker.size || 1), 0xff4a1a); damage(attacker, back, t, W_NADE, false); }
     if (t.alive && t.hp > 0) { const skin = cascaTime(t); if (skin > 0) { t.hImmuneUntil = Math.max(t.hImmuneUntil || 0, gameTime + skin); historiaRing(t.pos, '#f4f7ff', 1.15); } }
   }
-  if (attacker && attacker.isPlayer && attacker !== t) { if (t.hp > 0 && !(survOn() && t.zt)) feedbackHit({ head, wall: !!(fx & 1) }); sfx.hit(); if (training()) dmgPopup(t, amount, head); }
+  if (attacker && attacker.isPlayer && attacker !== t) { if (t.hp > 0 && !(survOn() && t.zt)) feedbackHit({ head, wall: !!(fx & 1) }); if (head) sfx.headshot(); else sfx.hit(); if (training()) dmgPopup(t, amount, head); }
   if (t.hp <= 0) { kill(t, attacker, wIdx, head, back, false, null, fx); return true; }
   return false;
 }
@@ -2742,7 +2925,7 @@ function startReload(e) {
   if (e.isPlayer) fp.reloadVar = Math.random(); // só escolhe a variação visual; o tempo continua o de rules.js
   if (online && e.isPlayer) netEv(['rl', e.weapon]);
   if (w.shellReload) e.reloadEnd = gameTime + w.reloadStart + w.reload; // Calibre 12: cartucho por cartucho
-  else { e.reloadEnd = gameTime + w.reload; reloadSfx(w, e.isPlayer ? 1 : distVol(e.pos) * 0.5, e.isPlayer || !player ? 0 : e.pos.distanceTo(player.pos), e.isPlayer ? 0 : stereoPan(e.pos)); }
+  else { e.reloadEnd = gameTime + w.reload; at3(e.isPlayer ? null : e.pos, () => reloadSfx(w, e.isPlayer ? 1 : distVol(e.pos) * 0.5, e.isPlayer || !player ? 0 : e.pos.distanceTo(player.pos), e.isPlayer ? 0 : stereoPan(e.pos))); }
 }
 function finishReload(e) {
   if (!e.reloadEnd || gameTime < e.reloadEnd) return;
@@ -2882,7 +3065,7 @@ function shieldStrike(attacker, kind, eye, dir) {
   } else attacker.nextFire = gameTime + spec.rate;
   if (attacker.model) { attacker.swingT = 0; attacker.swingKind = kind === 1 ? 'charge' : 'bash'; }
   if (attacker.isPlayer) { fp.actionT = fp.actionLen = kind === 1 ? spec.time : spec.rate * 0.55; }
-  sfx.tampaBash(attacker.isPlayer ? 1 : distVol(attacker.pos));
+  at3(attacker.isPlayer ? null : attacker.pos, () => sfx.tampaBash(attacker.isPlayer ? 1 : distVol(attacker.pos)));
   if (online && attacker.isPlayer) {
     const ev = ['tb', kind, v3a(eye), v3a(dir)];
     if (kind === 0) ev.push(+(performance.now() / 1000).toFixed(3));
@@ -2905,7 +3088,7 @@ const losPlain = (a, b) => losClear(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z)
 function knifeAttack(e, kind, eye, dir) { // offline (jogador e bots); online o jogador só manda o evento
   const K = MELEE[kind]; e.nextFire = gameTime + K.rate; e.invulnUntil = Math.min(e.invulnUntil, gameTime);
   const st = (window.__knifeStats ||= { player: 0, bot: 0, hits: 0 }); st[e.isPlayer ? 'player' : 'bot']++;
-  sfx.knife(e.isPlayer ? 1 : distVol(e.pos) * 0.8, kind);
+  at3(e.isPlayer ? null : e.pos, () => sfx.knife(e.isPlayer ? 1 : distVol(e.pos) * 0.8, kind));
   if (e.model) { e.swingT = 0; e.swingKind = kind; e.swingVar = (!reducedAnims() && kind === 'slash') ? Math.floor(Math.random() * 3) : 0; }
   if (e.isPlayer) fp.knifeVar = e.swingVar;
   if (online && e.isPlayer) { netEv(['m', MELEE_KINDS.indexOf(kind), v3a(eye), v3a(dir), +(performance.now() / 1000).toFixed(3), +renderServerT().toFixed(3)]); window.__lastMelee = { kind, net: true }; return null; }
@@ -2913,7 +3096,7 @@ function knifeAttack(e, kind, eye, dir) { // offline (jogador e bots); online o 
   const h = meleeHit(eye, dir, kind, meleeTargets(e), losPlain);
   window.__lastMelee = e.isPlayer ? { kind, hit: h ? h.e.name : null, back: !!(h && h.back), dmg: h ? h.dmg : 0, dist: h ? +h.dist.toFixed(2) : null } : window.__lastMelee;
   if (h) {
-    st.hits++; puff(new V3(h.point.x, h.point.y, h.point.z), 0xff9fb0); sfx.knifeHit(e.isPlayer || h.e.isPlayer ? 1 : distVol(e.pos) * 0.7);
+    st.hits++; puff(new V3(h.point.x, h.point.y, h.point.z), 0xff9fb0); at3(e.isPlayer || h.e.isPlayer ? null : e.pos, () => sfx.knifeHit(e.isPlayer || h.e.isPlayer ? 1 : distVol(e.pos) * 0.7));
     const met = meleeOnShield(h.e, modelYaw(h.e), eye, h.dmg, kind);
     applyShieldHurt(h.e, met.shield, met.blocked);
     if (met.dmg > 0) damage(h.e, met.dmg, e, e.weapon, false, h.back);
@@ -3395,7 +3578,7 @@ function ac130Boom(c, mode, local) {
   const light = new THREE.PointLight(0xffb15a, big ? 36 : 18, big ? 26 : 14);
   light.position.copy(c); light.position.y += 0.8; scene.add(light);
   ac130Jobs.push({ kind: 'light', light, power: big ? 36 : 18, t: 0, life: 0.22 });
-  sfx.boom(local ? (big ? 1 : 0.72) : skyVol(c) * (big ? 1 : 0.8));
+  at3(local ? null : c, () => sfx.boom(local ? (big ? 1 : 0.72) : skyVol(c) * (big ? 1 : 0.8)));
   if (player && !local) shake = Math.max(shake, clamp(1 - c.distanceTo(player.pos) / (big ? 32 : 18), 0, 1) * (big ? 0.62 : 0.32));
   ac130Danger(c, mode);
 }
@@ -4224,17 +4407,11 @@ function ensureSubidoFilter() {
   if (subidoFilterTried || !actx || !master) return false;
   subidoFilterTried = true;
   try {
-    const f = actx.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.value = 20000;
-    f.Q.value = 0.7;
-    try { master.disconnect(actx.destination); } catch (e) { /* já solto */ }
-    master.connect(f);
-    f.connect(actx.destination);
-    subidoLp = f;
+    const mix = audioMix(actx); // o abafador fica no mixer, antes do compressor (pega efeitos, música e vozes)
+    if (!mix || !mix.muffle) return false;
+    subidoLp = mix.muffle;
     return true;
   } catch (e) {
-    try { master.connect(actx.destination); } catch (e2) { /* segue direto */ }
     return false;
   }
 }
@@ -5303,10 +5480,23 @@ const RELOAD_SFX = { // momentos (fração do tempo de recarga) dos cliques
   canhao: [['bolt', 0.1], ['round', 0.38], ['round', 0.52], ['slap', 0.48], ['bolt', 0.86], ['grunt', 0.2]],
   carabina: [['bolt', 0.12], ['round', 0.4], ['round', 0.55], ['bolt', 0.86], ['whistle', 0.7]],
   bazooka: [['clank', 0.2], ['slide', 0.55], ['thunk', 0.8], ['in', 0.92], ['oink', 0.5]],
+  saco: [['cloth', 0.12], ['cloth', 0.45], ['jingle', 0.62], ['thunk', 0.88]], // saco abre, presentes entram, sininho, amarra
+  ray: [['out', 0.18], ['ray', 0.45], ['in', 0.8]], // célula sai, carga de energia, célula nova
 };
+// Recarga gravada (CC0, ver CREDITS.md): cada momento vira um trecho curto; sem o arquivo, o sintetizado de antes.
+const RELOAD_SMP = { out: 'rl-out', in: 'rl-in', charge: 'rl-charge', slide: 'rl-charge', bolt: 'rl-bolt', round: 'rl-round', clank: 'rl-clank', thunk: 'rl-thunk', cloth: 'rl-cloth', ray: 'rl-ray' };
+const RELOAD_LV = Math.pow(10, (-28 + 36.5) / 20); // recarga sintetizada saía ~-36 LUFS: sobe pro alvo de -28
 function reloadSfx(w, v = 1, dist = 0, pan = 0) {
-  if (sniperSfx.handles(w.key) && sniperSfx.reload(w.key, v, dist, pan)) return;
+  if (sniperSfx.handles(w.key) && sniperSfx.reload(w.key, v, dist, pan, emitterOut())) return;
+  const pt = curTrim; curTrim = pt * RELOAD_LV;
+  try { reloadCues(w, v, pan); } finally { curTrim = pt; }
+}
+function reloadCues(w, v, pan) {
   for (const [k, f] of RELOAD_SFX[w.key] || []) { const d = f * w.reload;
+    if (RELOAD_SMP[k] && smp(RELOAD_SMP[k], v, { delay: d, pan, rate: k === 'slide' ? 1.15 : 1 })) continue;
+    if (k === 'jingle') { const pt = curTrim; curTrim = 1; try { sfx.giftJingle(v); } finally { curTrim = pt; } continue; }
+    if (k === 'cloth') { noise(0.12, 900, 0.2 * v, 'bandpass', d); continue; }
+    if (k === 'ray') { tone('sine', 180, 720, 0.35, 0.08 * v, d); continue; }
     if (k === 'out') { tone('square', 520, 400, 0.04, 0.1 * v, d); noise(0.05, 2400, 0.25 * v, 'bandpass', d); }
     else if (k === 'in') { noise(0.06, 1600, 0.4 * v, 'bandpass', d); tone('square', 300, 240, 0.05, 0.14 * v, d); }
     else if (k === 'charge' || k === 'slide') { noise(0.05, 3000, 0.3 * v, 'bandpass', d); tone('square', 700, 600, 0.04, 0.1 * v, d); noise(0.05, 3600, 0.3 * v, 'bandpass', d + 0.09); tone('square', 820, 700, 0.03, 0.1 * v, d + 0.09); }
@@ -6711,8 +6901,8 @@ function botShoot(b, t, dist = 10) {
     if (w.scope) b.aim = b.reaction * 0.4; // precisa remirar depois de cada tiro de sniper
   }
   const bDist = b.pos.distanceTo(player.pos), bPan = stereoPan(b.pos), bVol = distVol(b.pos);
-  gunShot(w, bVol * 0.7, bDist, bPan, shotTier(b, b.weapon));
-  if (w.pump) sfx.pump(bVol * 0.5, 0.3); if (w.bolt) playSniperBolt(w, bVol * 0.55, bDist, bPan);
+  at3(b.pos, () => gunShot(w, bVol * 0.7, bDist, bPan, shotTier(b, b.weapon)));
+  at3(b.pos, () => { if (w.pump) sfx.pump(bVol * 0.5, 0.3); if (w.bolt) playSniperBolt(w, bVol * 0.55, bDist, bPan); });
   b.invulnUntil = Math.min(b.invulnUntil, gameTime);
 }
 
@@ -6768,14 +6958,32 @@ $('menu').addEventListener('keydown', (event) => {
     event.preventDefault(); openMenuView('match');
   }
 });
-$('menuSound').onclick = () => {
-  const muted = $('menuSound').getAttribute('aria-pressed') !== 'true';
+// Mudo e volumes (Geral/Efeitos/Música/Vozes) ficam salvos no navegador (audio.js, 'docao.audio').
+function paintVolumeUI() {
+  const muted = isMuted();
   $('menuSound').setAttribute('aria-pressed', String(muted));
   $('menuSound').setAttribute('aria-label', muted ? 'Ativar áudio' : 'Silenciar áudio');
   $('menuSound').title = muted ? 'Ativar áudio' : 'Silenciar áudio';
-  menuMuted = muted;
-  if (master) master.gain.value = muted ? 0 : 0.4;
-};
+  for (const el of document.querySelectorAll('input[data-vol]')) { if (document.activeElement !== el) el.value = String(getVolume(el.dataset.vol)); el.style.setProperty('--v', String(Number(el.value))); } /* --v: só pinta a trilha */
+  for (const el of document.querySelectorAll('[data-vol-out]')) el.value = Math.round(getVolume(el.dataset.volOut) * 100) + '%';
+  for (const el of document.querySelectorAll('input[data-vol-mute]')) el.checked = muted;
+}
+$('menuSound').onclick = () => { setVolume('mudo', !isMuted()); paintVolumeUI(); };
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el && el.dataset && el.dataset.vol) { setVolume(el.dataset.vol, Number(el.value)); paintVolumeUI(); }
+  else if (el && el.dataset && 'volMute' in el.dataset) { setVolume('mudo', !!el.checked); paintVolumeUI(); }
+});
+paintVolumeUI();
+// Clique de interface (menu, pausa, loja): sample curto, no barramento de efeitos. Na partida não toca.
+document.addEventListener('click', (e) => {
+  if (state === 'playing' || !e.isTrusted) return;
+  const el = e.target && e.target.closest ? e.target.closest('button, [role="button"], summary, input[type="checkbox"], .tab, [data-menu-view]') : null;
+  if (!el || el.disabled) return;
+  initAudio();
+  if (!actx || !master) return;
+  try { sfx.ui(el.matches('input[type="checkbox"]') ? 'ui-toggle' : 'ui-click'); } catch (er) { /* clique mudo */ }
+});
 
 // Os valores acompanham os controles nativos, inclusive pelo teclado.
 for (const id of ['sens', 'sensAds']) {
@@ -8456,6 +8664,7 @@ function loop() {
   poseGunnerRig(dt); if (fp.root && (gunner || ac130 || (player && player.tank))) fp.root.visible = false; // só esconde no tanque/Chopper/Grelha; na luneta a arma já some mais acima
   if (state === 'playing' && player) poseLocal(player, scene);
   jetHum(!!(state === 'playing' && player && player.alive && player.jet && spaceHold));
+  try { tickAudio(); } catch (e) { /* áudio falho não trava o quadro */ }
   mgWhirr.set(state === 'playing' && player && player.alive && player.weapon === MINIGUN && !gunner ? player.mgSpin || 0 : 0, !!(player && player.mgFiring)); // giro da minigun (zera fora do jogo: nunca fica zumbindo)
   if (state !== 'menu' && (state !== 'over' || (matchEnding && matchEnding.firstPerson && !victory.on)) && !emote.on && player && player.alive && !camO && !(hideS && player.hider)) { if (subidoOn) subidoBind(renderer); renderer.clearDepth(); renderer.render(fpScene, fpCam); } // no fim suave a arma continua na mão
   if (subidoOn) subidoPresent(renderer, gameTime, !subidoMotionOk());
@@ -9846,7 +10055,7 @@ function applySnapshot(s) {
       if (W && e.alive) { e.switchDur = isKnife(w) ? MELEE.draw : isSaber(w) ? 0.22 : W.heavy ? 0.7 : 0.35; e.switchEnd = gameTime + e.switchDur; } // saque visível pros outros (só visual)
     }
     e.invulnUntil = fl & 2 ? gameTime + 0.15 : 0; e.reloadEnd = fl & 8 ? gameTime + 0.15 : 0;
-    if ((fl & 8) && !e.wasRl) { e.reloadStartT = gameTime; const W = WEAPONS[w]; if (W && !W.shellReload && !W.melee) reloadSfx(W, distVol(e.pos) * 0.5, e.pos.distanceTo(player.pos), stereoPan(e.pos)); } e.wasRl = !!(fl & 8);
+    if ((fl & 8) && !e.wasRl) { e.reloadStartT = gameTime; const W = WEAPONS[w]; if (W && !W.shellReload && !W.melee) at3(e.pos, () => reloadSfx(W, distVol(e.pos) * 0.5, e.pos.distanceTo(player.pos), stereoPan(e.pos))); } e.wasRl = !!(fl & 8);
     e.buf.push({ t: now, x, y, z, yaw, crouch: crouchAmount(crouch) });
     if (e.buf.length > 30) e.buf.shift();
   }
@@ -9872,7 +10081,7 @@ function netEvent(ev) {
   if (k === 'sh') {
     const [, sid, w, , ends] = ev; if (sid === o.myId) return; const e = entOf(sid); if (!e) return; const W = WEAPONS[w];
     const dist = e.pos.distanceTo(player.pos), pan = stereoPan(e.pos), vol = distVol(e.pos) * 0.7;
-    gunShot(W, vol, dist, pan, e.pap ? (e.pap[w] | 0) : 0); if (W.pump) sfx.pump(vol * 0.7, 0.3); if (W.bolt) playSniperBolt(W, vol * 0.75, dist, pan); if (W.revolver) bumpWorldCyl(e, w, !!W.akimbo);
+    at3(e.pos, () => { gunShot(W, vol, dist, pan, e.pap ? (e.pap[w] | 0) : 0); if (W.pump) sfx.pump(vol * 0.7, 0.3); if (W.bolt) playSniperBolt(W, vol * 0.75, dist, pan); }); if (W.revolver) bumpWorldCyl(e, w, !!W.akimbo);
     e.invulnUntil = 0; const mz = remoteMuzzle(e); if (W.spin) e.mgShotT = gameTime;
     e.tpKick = Math.min(0.45, (e.tpKick || 0) + (W.recoil || 0.02) * tpKickScale(W.key) * 4);
     ends.slice(0, 4).forEach(([x, y, z, hit]) => { const end = new V3(x, y, z); tracer(mz, end, !!W.beam); puff(end, hit ? 0xff9fb0 : 0xffffff); });
@@ -9882,7 +10091,7 @@ function netEvent(ev) {
     const [, tid, aid, hp, head] = ev; const t = entOf(tid), a = entOf(aid); if (!t) return;
     const prevHp = t.hp; t.hp = hp; t.flashUntil = gameTime + 0.12; t.lastAttacker = a || null;
     if (t === player) { hurtFlash(); const dealt = ev[5] ?? Math.max(0, prevHp - hp); if (hp > 0 && dealt > 0) noteHit(ev.length > 7 ? ev[7] : a && a !== player && !a.fog ? a.pos : null); if (a && a !== player && dealt > 0) noteFlinch(dealt); sfx.oink(0.8, 1.15); } else if (Math.random() < 0.3) sfx.oink(distVol(t.pos) * 0.6, 1.3);
-    if (aid === o.myId && t !== player) { if (hp > 0 && !(survOn() && t.zt)) feedbackHit({ head: !!head, wall: !!((ev[6] || 0) & 1) }); sfx.hit(); if (training()) dmgPopup(t, ev[5] ?? Math.max(0, prevHp - hp), !!head); }
+    if (aid === o.myId && t !== player) { if (hp > 0 && !(survOn() && t.zt)) feedbackHit({ head: !!head, wall: !!((ev[6] || 0) & 1) }); if (head) sfx.headshot(); else sfx.hit(); if (training()) dmgPopup(t, ev[5] ?? Math.max(0, prevHp - hp), !!head); }
   } else if (k === 'td') { // tampa levou dano: [id, hp, quebrada, dano segurado]
     const e = entOf(ev[1]); if (!e) return;
     const was = !!e.shieldBroken, blocked = ev[4] || 0;
@@ -9895,12 +10104,12 @@ function netEvent(ev) {
     else syncShieldWorn(e);
   } else if (k === 'tb') { // porrada ou investida de outra pessoa (o dano vem no 'h')
     const e = entOf(ev[1]); if (!e || e === player) return;
-    e.swingT = 0; e.swingKind = ev[2] ? 'charge' : 'bash'; sfx.tampaBash(distVol(e.pos));
+    e.swingT = 0; e.swingKind = ev[2] ? 'charge' : 'bash'; at3(e.pos, () => sfx.tampaBash(distVol(e.pos)));
     if (ev[2]) e.shieldDashUntil = gameTime + SHIELD.charge.time;
   } else if (k === 'ml') { // golpe de faca de alguém: animação + som (o dano vem nos eventos 'h'/'k')
     const [, id, kind, hit] = ev; const e = entOf(id); if (!e) return; const kn = MELEE_KINDS[kind] || 'slash';
     if (e === player) { if (hit) sfx.knifeHit(1); return; }
-    e.swingT = 0; e.swingKind = kn; e.invulnUntil = 0; sfx.knife(distVol(e.pos) * 0.8, kn); if (hit) sfx.knifeHit(distVol(e.pos) * 0.7);
+    e.swingT = 0; e.swingKind = kn; e.invulnUntil = 0; at3(e.pos, () => { sfx.knife(distVol(e.pos) * 0.8, kn); if (hit) sfx.knifeHit(distVol(e.pos) * 0.7); });
   } else if (k === 'dn') {
     const e = entOf(ev[1]); if (!e || e === player || !e.model) return;
     if (e.emote) { resetVictoryPose(e.model); setWeapon(e, e.weapon); }
@@ -9946,14 +10155,14 @@ function netEvent(ev) {
     if (e === player) { keys.Space = false; eggSplatUntil = 0; player.sq = sq; player.yaw = yaw + Math.PI; player.pitch = 0; player.flinch = null; player.respawnAt = Infinity; player.onGround = true; $('stamp').classList.remove('show'); $('teamPick').classList.add('hidden'); if (!x1Mode() && !armsMode() && !survOn() && !compOn() && !gfLive()) { player.nextPrimary = prim; const handLoad = clampLoadout(prim, selectedSecondary, selectedMelee, activeWeapons()); player.secondary = handLoad.secondary; player.melee = handLoad.melee; player.slots = [prim, player.secondary, player.melee]; player.kit = kitsNow().kits; for (const i of player.slots) player.mag[i] = gunOf(player, i).mag; spawnedClass = classIndex; const hand = pauseSwapWeapon >= 0 && player.slots.includes(pauseSwapWeapon) ? pauseSwapWeapon : spawnHold === 'melee' ? player.melee : spawnHold === 'secondary' ? player.secondary : prim; if (player.slots.includes(hand)) setWeapon(player, hand); } onPlayerRespawn(); if (pauseSwapQuiet()) { flashMsg('Nasceu de novo com o equipamento novo'); pauseSwapWeapon = -1; pauseSwapUntil = performance.now() + 800; if (state === 'paused') resume(); } }
     else { e.yaw = yaw; e.model.group.visible = true; e.model.group.scale.set(1, 1, 1); e.buf = [{ t: performance.now() / 1000 - INTERP_DELAY, x: pos[0], y: pos[1], z: pos[2], yaw }]; }
   } else if (k === 'pk') { const p = pickups[ev[1]]; if (p) { p.active = !!ev[2]; p.mesh.visible = p.active; } }
-  else if (k === 'sk') { const [, pid, oid, op, vel] = ev; const owner = entOf(oid); spawnShock({ net: true, pid, owner, pos: a3v(op), vel: a3v(vel) }); if (oid !== o.myId && owner) sfx.toss(distVol(owner.pos)); } // pau de choque lançado
+  else if (k === 'sk') { const [, pid, oid, op, vel] = ev; const owner = entOf(oid); spawnShock({ net: true, pid, owner, pos: a3v(op), vel: a3v(vel) }); if (oid !== o.myId && owner) at3(owner.pos, () => sfx.toss(distVol(owner.pos))); } // pau de choque lançado
   else if (k === 'sx') { const s = shocks.find((x) => x.pid === ev[1]); if (s) { s.wait = false; stickShock(s, { x: ev[2][0], y: ev[2][1], z: ev[2][2] }, { x: ev[3][0], y: ev[3][1], z: ev[3][2] }); } } // fincou (posição do servidor)
   else if (k === 'sz') { const s = shocks.find((x) => x.pid === ev[1]); const v = (ev[2] || []).map(entOf).filter(Boolean); if (s && s.stuck) shockPulseFx(s, v); else for (const t of v) t.stunUntil = Math.max(t.stunUntil || 0, gameTime + shockStun(t)); } // pulso (o dano vem nos 'h')
   else if (k === 'se') { const i = shocks.findIndex((x) => x.pid === ev[1]); if (i >= 0) removeShock(i); }
   else if (k === 'nd') {
     const [, pid, oid, op, vel, pk] = ev; const mesh = pk ? makePokeball() : makeCup(1.15); scene.add(mesh); const owner = entOf(oid);
     grenades.push({ net: true, poke: !!pk, pid, owner, pos: a3v(op), vel: a3v(vel), explodeAt: gameTime + (pk ? POKE.fuse : NADE.fuse), mesh, spin: new V3(rand(-8, 8), rand(-4, 4), rand(-8, 8)), lastBounce: 0 });
-    if (oid !== o.myId && owner) { sfx.toss(distVol(owner.pos)); if (!pk) playGrenadeVoice('granada', nadeEarVol(owner.pos, 60), 0.3); } // Pokébola (pk) não tem a voz
+    if (oid !== o.myId && owner) { at3(owner.pos, () => sfx.toss(distVol(owner.pos))); if (!pk) playGrenadeVoice('granada', nadeEarVol(owner.pos, 60), 0.3); } // Pokébola (pk) não tem a voz
   } else if (k === 'pke') { // Pokébola abriu (o servidor já matou quem foi engolido)
     const [, pid, pos, ids] = ev; const i = grenades.findIndex((x) => x.pid === pid); if (i >= 0) { scene.remove(grenades[i].mesh); grenades.splice(i, 1); }
     pokeOpenFx(a3v(pos), ids.map((id) => entOf(id)).filter(Boolean));
@@ -9969,7 +10178,7 @@ function netEvent(ev) {
   } else if (k === 'yb') { const r = rays.find((x) => x.pid === ev[1]); if (r) { r.pos.copy(a3v(ev[2])); r.dir.copy(a3v(ev[3])); r.bounces = ev[4]; } }
   else if (k === 'bm' && ev[2] === 'y') {
     const i = rays.findIndex((x) => x.pid === ev[1]); if (i >= 0) { dropRayMesh(rays[i].mesh); rays.splice(i, 1); }
-    const at = a3v(ev[3]); rayBurst(at); if (player) sfx.rayHit(clamp(1 - at.distanceTo(player.pos) / 28, 0.2, 1));
+    const at = a3v(ev[3]); rayBurst(at); if (player) at3(at, () => sfx.rayHit(clamp(1 - at.distanceTo(player.pos) / 28, 0.2, 1)));
   }
   else if (k === 'el') { // ovo de alguém (estilingue é quase mudo: só ouve quem está perto)
     const [, pid, oid, pos, vel, kk] = ev; spawnEggFx({ net: true, pid, owner: entOf(oid), pos: a3v(pos), vel: a3v(vel), k: kk || 0, t: 0 });
@@ -10079,7 +10288,7 @@ function netEvent(ev) {
     const pos = a3v(ev[3]); const i = tacticals.findIndex((n) => n.net && n.id === ev[1]);
     if (i >= 0) { scene.remove(tacticals[i].mesh); tacticals.splice(i, 1); }
     if (ev[2] === 'flash') blindFromFlash(pos, ev[4] || []);
-    else { const cloud = makeSmokeCloud(pos); scene.add(cloud.group); smokes.push(cloud); sfx.pop(distVol(pos)); }
+    else { const cloud = makeSmokeCloud(pos); scene.add(cloud.group); smokes.push(cloud); at3(pos, () => sfx.pop(distVol(pos))); }
   }
   else if (k === 'ga') { const e = entOf(ev[1]); if (e) { e.armor = ev[2] | 0; e.helmet = !!ev[3]; } }
 }

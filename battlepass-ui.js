@@ -11,7 +11,7 @@ import { getAccount, getPass, getItems, onAccount, refreshStats, claimPass } fro
 import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays, seasonActive, SEASON_ENDS_LABEL, SEASON_NEWS } from './shared/battlepass.js';
 import { itemById, encodeLook, DEFAULT_LOOK } from './shared/closet.js';
 import { XIEXIE_DANCE, XIEXIE_TIME, makeXiexieBubble, poseXiexieBubble, createXiexieSfx } from './xiexie-emote.js';
-import { sharedAudio, resumeAudio } from './audio.js';
+import { sharedAudio, resumeAudio, audioMix } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -150,7 +150,7 @@ function renderDetail() {
 function playXiexie() {
   if (!three || !three.model) return; three.t = 0;
   const ctx = sharedAudio(); if (!ctx) return; resumeAudio();
-  if (!sfx.ready()) { const out = ctx.createGain(); out.gain.value = 0.5; out.connect(ctx.destination); sfx.bind(ctx, out); }
+  if (!sfx.ready()) { const out = ctx.createGain(); out.gain.value = 0.5; out.connect(audioMix(ctx)?.efeitos || ctx.destination); sfx.bind(ctx, out); }
   sfx.play(1);
 }
 export function openPass(level) {

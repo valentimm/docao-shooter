@@ -2531,3 +2531,48 @@ body.subido #hud::after{content:'';position:fixed;inset:0;pointer-events:none;ba
  #menu .mode-details{font-size:12px}
  #menu .mode-details-body{max-height:28dvh}
 }
+
+/* Volume: Geral / Efeitos / Música / Vozes (menu Ajustes e pausa).
+   --v (0..1) é pintado por paintVolumeUI() só para colorir a parte preenchida da trilha. */
+#menu .vol-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#menu .vol-ticket input{width:100%}
+input[data-vol]{--v:1;--thumb:22px;--fillw:calc(var(--thumb)/2 + (100% - var(--thumb))*var(--v))}
+#pause .pause-vol{display:grid;gap:2px;margin:2px 0 10px;padding:0 0 10px;border:0;border-bottom:2px dashed #b99b66;background:none;color:var(--ink)}
+#pause .pause-vol label:not(.checkline){
+  display:grid;grid-template-columns:64px minmax(0,1fr) 46px;align-items:center;gap:10px;margin:0;
+  color:var(--ink-deep);font:800 14px/1 var(--font);letter-spacing:.2px
+}
+#pause .pause-vol label:not(.checkline) input[data-vol]{
+  appearance:none;-webkit-appearance:none;width:100%;height:34px;min-height:34px;margin:0;padding:0;border:0;background:transparent;
+  box-shadow:none;cursor:pointer;touch-action:pan-y
+}
+#pause .pause-vol output{
+  display:block;padding:3px 0;color:#fff0cf;background:#a52e26;font:900 13px/1.2 var(--font);text-align:center;
+  font-variant-numeric:tabular-nums;border-radius:2px;box-shadow:1px 2px 0 #93774d55
+}
+#pause .pause-vol .checkline{margin:6px 0 0}
+input[data-vol]:focus{outline:none}
+input[data-vol]:focus-visible{outline:2px solid var(--brick);outline-offset:2px;border-radius:3px}
+#pause input[data-vol]::-webkit-slider-runnable-track{
+  height:9px;border:2px solid #57472e;border-radius:2px;box-shadow:inset 0 1px 2px #4d352b55;
+  background:linear-gradient(90deg,#a52e26 0 var(--fillw),#d8bf8a var(--fillw) 100%)
+}
+#pause input[data-vol]::-moz-range-track{height:5px;border:2px solid #57472e;border-radius:2px;background:#d8bf8a;box-shadow:inset 0 1px 2px #4d352b55}
+#pause input[data-vol]::-moz-range-progress{height:5px;border-radius:0;background:#a52e26}
+#pause input[data-vol]::-webkit-slider-thumb{
+  appearance:none;-webkit-appearance:none;width:var(--thumb);height:var(--thumb);margin-top:-8px;border:3px solid #6c2820;border-radius:50%;
+  background:#a52e26;box-shadow:inset 0 0 0 2px #e6b576,1px 2px 0 #5c412f55
+}
+#pause input[data-vol]::-moz-range-thumb{
+  box-sizing:border-box;width:var(--thumb);height:var(--thumb);border:3px solid #6c2820;border-radius:50%;
+  background:#a52e26;box-shadow:inset 0 0 0 2px #e6b576,1px 2px 0 #5c412f55
+}
+/* menu Ajustes: mesma trilha, parte preenchida em vermelho */
+#menu input[data-vol]::-webkit-slider-runnable-track{
+  background:linear-gradient(90deg,#a52e26 0 var(--fillw),transparent var(--fillw) 100%),repeating-linear-gradient(90deg,#c4a36b 0 9px,#856b4544 10px 11px)
+}
+#menu input[data-vol]::-moz-range-progress{height:5px;background:#a52e26}
+html.is-touch input[data-vol]{--thumb:28px;height:44px!important;min-height:44px!important}
+html.is-touch #pause input[data-vol]::-webkit-slider-thumb{margin-top:-11px}
+html.is-touch #menu input[data-vol]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px}
+html.is-touch #menu input[data-vol]::-moz-range-thumb{width:28px;height:28px}
