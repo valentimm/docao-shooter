@@ -9,7 +9,8 @@ import { seg, BODY, polyOn } from './poly.js';
 import { crouchAmount, stanceScale } from './shared/stance.js';
 import { butterflyInspectAngles } from './inspect.js';
 import { polishModel, polishOn, eyeGradMat, nostrilMat, localGradY } from './polish.js';
-import { sculptOn, snoutGeo, earShapes, cupEar, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo } from './sculpt.js';
+import { sculptOn, snoutGeo, earShapes, cupEar, earZf, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo } from './sculpt.js';
+import { caraOn, caraBump, headGeoCara, headUV, lidGeo, pupilLashGeo, glintGeo, browGeo, snoutGeoCara, earGeosCara, tuftCara } from './cara.js';
 import { vinylModel, vinylOn, vinylNostrilMat, vinylIrisMat, tagFinish, costumeFinish, finishScope, dropGloveSparkles } from './vinyl.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2;
@@ -80,6 +81,9 @@ function getHeadGeo() {
   const pts = []; for (let i = 0; i <= N; i++) { const y = HEAD.y0 + (HEAD.y1 - HEAD.y0) * i / N; pts.push(new V2(headR(y), y)); }
   headGeo = new THREE.LatheGeometry(pts, BODY.headRadial(), Math.PI, TAU); return headGeo;
 }
+// cara esculpida (cara.js): mesmas UVs, mais anéis e relevo de bochecha/boca/sobrancelha
+let headGeoC = null;
+const getHeadGeoCara = () => headGeoC || (headGeoC = headGeoCara(headR, HEAD, polyOn() ? 54 : 48, polyOn() ? 72 : 64));
 // ponto/normal na superfície da cabeça (θ = ângulo a partir da frente, + para a direita do personagem = +x)
 export function headPoint(theta, y, out = 0) {
   const r = headR(y) + out; return new V3(r * Math.sin(theta), y, r * HEAD.zs * Math.cos(theta));
@@ -441,7 +445,7 @@ export function makeDocao(skinOrId, opts = {}) {
   const shorts = mesh(roundedCyl(0.41, 0.24, 0.07, seg(40)), pantsM, body, 0.012, true); shorts.position.y = 0.47; shorts.scale.z = 0.85;
   // tronco/camiseta
   const torso = mesh(getTorsoGeo(), shirtM, body, 0.014, true); torso.scale.z = 0.85;
-  const SC = sculptOn();
+  const SC = sculptOn(), CA = caraOn();
   const collar = SC ? mesh(collarGeo(0.36, 0.056, seg(40)), toonWarm(darken(sleeveColor(shirt), 0.8), 0.12), body, 0.01) : mesh(new THREE.TorusGeometry(0.27, 0.045, seg(10), seg(32)), trimM, body, 0.01);
   if (SC) { collar.position.y = 1.09; collar.scale.z = 0.875; collar.name = 'gola'; } else { collar.rotation.x = Math.PI / 2; collar.position.y = 1.1; collar.scale.y = 0.85; }
   // rabinho enrolado
@@ -449,57 +453,66 @@ export function makeDocao(skinOrId, opts = {}) {
 
   // cabeça
   const head = new THREE.Group(); g.add(head);
-  const skull = mesh(getHeadGeo(), faceM, head, 0.016, true); skull.scale.z = 1; // lathe já usa HEAD.zs abaixo
+  const skull = mesh(CA ? getHeadGeoCara() : getHeadGeo(), faceM, head, 0.016, true); skull.scale.z = 1; // lathe já usa HEAD.zs abaixo
   skull.scale.set(1, 1, HEAD.zs);
   // tufinho no topo
-  const tuft = [];
+  const tuft = [], tuftParts = [];
   [[-0.06, 0.45, 0.4], [0.02, 0.05, 0.5], [0.09, -0.4, 0.36]].forEach(([x, rz, h]) => {
-    if (SC) { const t = tuftGeo(seg(12)); const o = new THREE.Object3D(); o.position.set(x, HEAD.y1 - 0.05, 0.08); o.rotation.set(0.35, 0, rz); o.scale.y = h / 0.4; o.updateMatrix(); t.applyMatrix4(o.matrix); tuft.push(t); return; }
+    if (SC) { if (CA) return; const t = tuftGeo(seg(12)); const o = new THREE.Object3D(); o.position.set(x, HEAD.y1 - 0.05, 0.08); o.rotation.set(0.35, 0, rz); o.scale.y = h / 0.4; o.updateMatrix(); t.applyMatrix4(o.matrix); tuftParts.push(t); return; }
     const c = mesh(new THREE.ConeGeometry(0.045, 0.16, seg(10)), skinM, head, 0.008); c.position.set(x, HEAD.y1 - 0.03, 0.08); c.rotation.set(0.35, 0, rz); c.scale.y = h / 0.4; tuft.push(c);
   });
-  if (SC) { const tm = mesh(mergeGeometries(tuft.splice(0)), skinM, head, 0.008); tm.name = 'tufinho'; tuft.push(tm); } // 3 gotas numa malha só
+  if (SC) { tuft.splice(0); } // (o piloto junta as 3 gotas numa malha só; a cara nova usa mechas curvas)
+  if (SC) { const tm = mesh(CA ? tuftCara(HEAD.y1 - 0.06, seg(12)) : mergeGeometries(tuftParts), skinM, head, 0.008); tm.name = 'tufinho'; tuft.push(tm); }
   // orelhas grandes e pontudas
   const earShape = new THREE.Shape(); earShape.moveTo(-0.17, 0); earShape.quadraticCurveTo(-0.2, 0.3, 0.03, 0.46); earShape.quadraticCurveTo(0.2, 0.26, 0.17, 0); earShape.quadraticCurveTo(0, -0.05, -0.17, 0);
   const ES = SC ? earShapes() : null;
+  let earGeoC = null, innerGeoC = null;
   const earGeo = new THREE.ExtrudeGeometry(SC ? ES.outer : earShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: polyOn() ? 5 : 3, curveSegments: seg(16) });
   const inner = earShape.getPoints(seg(24)).map((p) => new V2(p.x * 0.62, p.y * 0.66 + 0.06));
   const innerGeo = new THREE.ShapeGeometry(new THREE.Shape(inner), SC ? 6 : 12);
-  if (SC) { cupEar(earGeo); cupEar(innerGeo, true); }
+  if (SC && !CA) { cupEar(earGeo); cupEar(innerGeo, true); }
+  if (CA) { const cup = (gg) => cupEar(gg); cup.z = (x, y) => earZf(x, y, 0.038); cup.zz = (x, y, z) => earZf(x, y, z); const ip = earShape.getSpacedPoints(seg(30)).map((p) => new V2(p.x * 0.62, p.y * 0.66 + 0.06)); if (ip[0].distanceTo(ip[ip.length - 1]) < 1e-4) ip.pop(); const E = earGeosCara(ES.outer, ip, cup, seg); earGeo.dispose(); innerGeo.dispose(); earGeoC = E.ear; innerGeoC = E.inner; }
   const ears = [];
   for (const s of [-1, 1]) {
     const ear = new THREE.Group(); ears.push(ear); ear.position.set(s * 0.33, 1.84, -0.03); ear.rotation.set(-0.12, s * 0.3, -s * 0.62); ear.scale.setScalar(1.08); head.add(ear);
-    mesh(earGeo, skinM, ear, 0.012);
-    const inn = new THREE.Mesh(innerGeo, earInM); inn.position.z = SC ? 0 : 0.07; ear.add(inn);
+    mesh(earGeoC || earGeo, skinM, ear, 0.012);
+    const inn = new THREE.Mesh(innerGeoC || innerGeo, earInM); inn.position.z = SC ? 0 : 0.07; ear.add(inn);
     if (SC) { ear.position.x -= s * 0.012; ear.position.y -= 0.01; }
   }
   // focinho grande, oval e achatado na frente
   const snoutY = 1.47, snoutDepth = 0.22;
   const sp = headPoint(0, snoutY);
-  const snout = mesh(SC ? snoutGeo(seg(44)) : roundedCyl(0.2, snoutDepth, 0.065, seg(40)), snoutM, head, 0.012);
+  const snout = mesh(CA ? snoutGeoCara(seg(56)) : SC ? snoutGeo(seg(44)) : roundedCyl(0.2, snoutDepth, 0.065, seg(40)), snoutM, head, 0.012);
   snout.rotation.x = Math.PI / 2 - 0.12; snout.scale.set(1.22, 1, 0.82); snout.position.set(0, snoutY, sp.z + snoutDepth / 2 - 0.08);
   const jaw = mesh(new THREE.BoxGeometry(0.34, 0.13, 0.18), snoutM, head, 0.008); // queixo quadrado, só aparece no Mewing
   jaw.position.set(0, snoutY - 0.22, sp.z + 0.06); jaw.visible = false;
   for (const s of [-1, 1]) {
     const n = vinylOn() ? new THREE.Mesh(new THREE.CircleGeometry(0.056, seg(28)), vinylNostrilMat()) : polishOn() ? new THREE.Mesh(new THREE.CircleGeometry(0.046, 24), nostrilMat()) : new THREE.Mesh(new THREE.CircleGeometry(0.042, 18), dark); n.scale.set(0.85, 1.35, 1); n.renderOrder = 2;
-    n.position.set(s * 0.085, snoutY + 0.01, sp.z + snoutDepth - 0.08 + 0.004); n.rotation.set(-0.12, 0, -s * 0.2); head.add(n);
+    n.position.set(s * 0.085, snoutY + 0.01, sp.z + snoutDepth - 0.08 + 0.004 - (CA ? 0.012 : 0)); if (CA) n.scale.multiplyScalar(1.1); n.rotation.set(-0.12, 0, -s * 0.2); head.add(n);
   }
   // olhos grandes: branco + íris marrom + pupila + brilho; sobrancelhas grossas
   const eyes = [], brows = [];
   for (const s of [-1, 1]) {
-    const th = s * 0.33, ey = 1.7; const n = headNormal(th, ey); const p = headPoint(th, ey, SC ? -0.032 : -0.02);
+    const th = s * 0.33, ey = 1.7; const n = headNormal(th, ey); const p = headPoint(th, ey, CA ? -0.036 + caraBump(th, ey) : SC ? -0.032 : -0.02);
     const eye = new THREE.Group(); eye.position.copy(p); eye.lookAt(p.clone().add(n)); eye.userData.n = n; head.add(eye);
     const w = mesh(new THREE.SphereGeometry(0.135, seg(24), seg(16)), polishOn() || vinylOn() ? eyeGradMat(PALETTE.eyeWhite, 'white') : white, eye, 0.012); w.scale.set(0.95, 1.2, 0.55); if (vinylOn()) w.userData.vinylEyeWhite = true;
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.095, seg(20), seg(14)), vinylOn() ? vinylIrisMat((skin.eyes && skin.eyes.iris) || PALETTE.iris) : polishOn() ? eyeGradMat((skin.eyes && skin.eyes.iris) || PALETTE.iris, 'iris') : basic((skin.eyes && skin.eyes.iris) || PALETTE.iris)); iris.scale.set(1, 1.1, 0.4); iris.position.set(-s * 0.012, -0.01, 0.052); eye.add(iris);
     if (skin.eyes && skin.eyes.ring) { // anel mais escuro em volta da íris (opcional, por skin)
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.012, seg(8), seg(28)), basic(skin.eyes.ring)); ring.scale.set(1, 1.1, 0.4); ring.position.set(-s * 0.012, -0.01, 0.066); eye.add(ring);
     }
+    if (CA) { // cara esculpida: pupila + cílio numa malha, brilhos num corte só, pálpebra/borda na pele da cabeça
+      const pup = new THREE.Mesh(pupilLashGeo(s), basic(PALETTE.pupil)); pup.name = 'pupila'; eye.add(pup);
+      const hl = new THREE.Mesh(glintGeo(s), white); hl.name = 'brilho'; eye.add(hl);
+      eye.updateMatrix(); const lid = new THREE.Mesh(headUV(lidGeo(s, seg(20)), eye.matrix, HEAD), faceM); lid.name = 'palpebra'; eye.add(lid);
+    } else {
     const pup = new THREE.Mesh(new THREE.SphereGeometry(0.052, seg(16), seg(12)), basic(PALETTE.pupil)); pup.scale.set(1, 1.08, 0.4); pup.position.set(-s * 0.012, -0.01, 0.068); eye.add(pup);
     const hl = new THREE.Mesh(new THREE.SphereGeometry(polishOn() || vinylOn() ? 0.03 : 0.024, polishOn() || vinylOn() ? seg(12) : 10, seg(8)), white); hl.position.set(-s * 0.012 + 0.03, 0.025, 0.08); eye.add(hl);
     const hl2 = new THREE.Mesh(new THREE.SphereGeometry(polishOn() || vinylOn() ? 0.015 : 0.011, seg(8), seg(6)), white); hl2.position.set(-s * 0.012 - 0.025, -0.04, 0.078); eye.add(hl2);
+    }
     eyes.push(eye);
-    const bp = headPoint(s * 0.36, 1.95, SC ? 0.006 : 0.02), bn = headNormal(s * 0.36, 1.95);
+    const bp = headPoint(s * 0.36, 1.95, CA ? 0.004 + caraBump(s * 0.36, 1.95) : SC ? 0.006 : 0.02), bn = headNormal(s * 0.36, 1.95);
     const brow = new THREE.Group(); brow.position.copy(bp); brow.lookAt(bp.clone().add(bn)); head.add(brow);
-    const arc = 1.5; const b = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, seg(8), seg(20), arc), basic(PALETTE.brow));
+    const arc = 1.5; const b = new THREE.Mesh(CA ? browGeo(arc, seg(22)) : new THREE.TorusGeometry(0.12, 0.032, seg(8), seg(20), arc), basic(PALETTE.brow));
     b.rotation.z = (Math.PI - arc) / 2 - s * 0.18; b.position.y = -0.1; b.scale.set(1, 0.8, 0.6); brow.add(b); brows.push(brow);
   }
 
