@@ -47,7 +47,7 @@ export const V2_RECIPES = {
       { type: 'skinTone', color: PAL.crimson.base },
       { type: 'kitHeadTint', snout: PAL.gold.base, earIn: PAL.gold.shade, snoutFinish: mat('armor') },
       { type: 'kitFaceplate', color: PAL.gold.base },
-      { type: 'kitLenses', emissive: true, color: PAL.arc.glow, th: 0.3, y: 1.73, w: 0.095, h: 0.035, tilt: 0.25, tips: [[0, 0.45, 4], [Math.PI, 0.25, 4]], lift: 0.022, frame: '#4a1e08', frameW: 0.3 },
+      { type: 'kitLenses', emissive: true, color: PAL.arc.glow, th: 0.3, y: 1.73, w: 0.095, h: 0.05, tilt: 0.25, tips: [[0, 0.45, 4], [Math.PI, 0.25, 4]], lift: 0.022, frame: '#4a1e08', frameW: 0.3 },
       { type: 'kitSuit', sleeves: 'long', legs: true, legColor: PAL.crimson.base },
       { type: 'kitArmor', color: PAL.crimson.base, gold: PAL.gold.base },
       { type: 'kitGloves', color: PAL.gold.base, cuff: false },
