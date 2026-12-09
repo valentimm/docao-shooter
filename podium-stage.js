@@ -1,6 +1,6 @@
 // Pódio do fim de partida: até 3 Docões, cada um com a própria skin e a dança padrão.
 import * as THREE from 'three';
-import { makeDocao } from './docao.js';
+import { makeDocao, blinkTick } from './docao.js';
 import { poseVictory, hideVictoryGuns, normDance } from './victory-dance.js';
 import { getSkin } from './skins.js';
 
@@ -72,7 +72,7 @@ export function createPodiumStage(canvas) {
   function tick(dt) {
     clock += dt;
     resize();
-    for (const c of cast) poseVictory(c.model, c.dance, clock + c.phase);
+    for (const c of cast) { poseVictory(c.model, c.dance, clock + c.phase); blinkTick(c.model, dt); }
     renderer.render(scene, cam);
   }
   function dispose() {

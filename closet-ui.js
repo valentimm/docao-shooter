@@ -4,7 +4,7 @@
 //  Convidado não salva nem compra (a janela só convida a entrar na conta).
 // ============================================================
 import * as THREE from 'three';
-import { makeDocao, makeKnife, poseButterfly } from './docao.js';
+import { makeDocao, makeKnife, poseButterfly, blinkTick } from './docao.js';
 import { poseVictory, resetVictoryPose, ALL_DANCES, isPaidDance, normDance } from './victory-dance.js';
 import './costumes.js';
 import { getAccount, getItems, getCrateInventory, getEarn, getChal, onAccount, refreshStats, equipLook, buyItem, equipKnife, equipSniper, equipGun, openBox, buyBox, spinWheel } from './account.js';
@@ -78,6 +78,7 @@ function loop(now) {
   const dt = Math.min(0.05, three.last ? (now - three.last) / 1000 : 0.016); three.last = now;
   const m = three.model;
   if (m) {
+    blinkTick(m, dt);
     if (three.dance && now > three.danceUntil) stopDance();
     if (three.dance) { three.t += dt; m.danceBase = { x: 0, y: 0, z: 0, yaw: three.yaw }; poseVictory(m, three.dance, three.t); }
     else {

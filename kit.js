@@ -16,6 +16,7 @@ import { PAL } from './finishes.js';
 import { v2On } from './v2flag.js';
 import { vinylFull, tagFinish } from './vinyl.js';
 import { sculptOn, shortsGeo, shortsLegGeo } from './sculpt.js';
+import { caraOn, roundShoulder } from './cara.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2, TAU = Math.PI * 2;
 const M = (geo, mat, parent, ol = 0) => { const m = new THREE.Mesh(geo, mat); if (parent) parent.add(m); if (ol) outline(m, ol); m.castShadow = true; return m; };
@@ -338,11 +339,15 @@ Object.assign(PARTS, {
     if (o.sleeves) { // manga justa: ombro abaulado → cotovelo → punho (sem cilindro reto)
       const sm = o.sleeveTex ? kmat('#ffffff', { map: resolveTex(o.sleeveTex, rig), glossAlpha: true }) : (o.sleeveColor ? kmat(o.sleeveColor) : rig.sleeveM);
       const long = o.sleeves !== 'short';
-      const prof = long ? [[0.0, 0.11], [0.1, 0.1], [0.162, 0.05], [0.176, -0.04], [0.162, -0.2], [0.146, -0.36], [0.142, -0.46], [0.13, -0.47]]
-        : [[0.0, 0.11], [0.1, 0.1], [0.165, 0.05], [0.178, -0.04], [0.172, -0.14], [0.168, -0.2], [0.15, -0.21]];
+      const CAk = caraOn(); // ombro mais redondo (cara.js): cúpula mais cheia + inclinação aplicada abaixo
+      const topOld = long ? [[0.0, 0.11], [0.1, 0.1], [0.162, 0.05]] : [[0.0, 0.11], [0.1, 0.1], [0.165, 0.05]];
+      const topNew = long ? [[0.0, 0.128], [0.08, 0.12], [0.138, 0.085], [0.168, 0.03]] : [[0.0, 0.128], [0.08, 0.12], [0.14, 0.085], [0.17, 0.03]];
+      const prof = [...(CAk ? topNew : topOld), ...(long ? [[0.176, -0.04], [0.162, -0.2], [0.146, -0.36], [0.142, -0.46], [0.13, -0.47]]
+        : [[0.178, -0.04], [0.172, -0.14], [0.168, -0.2], [0.15, -0.21]])];
       rig.sleeveParts.forEach((sp, i) => {
         hideAll(sp); if (long && sp.arm) sp.arm.visible = false;
-        const sl = M(lathe(prof.map(([r, y]) => [r * (o.sleeveScale || 1), y]), 22), sm, rig.arms[i], 0.012); sl.name = 'manga2';
+        const slG = lathe(prof.map(([r, y]) => [r * (o.sleeveScale || 1), y]), 22); if (CAk) roundShoulder(slG, i === 0 ? -1 : 1, seg(22), 0.176 * (o.sleeveScale || 1));
+        const sl = M(slG, sm, rig.arms[i], 0.012); sl.name = 'manga2';
         if (o.cuff) { const c = M(band(long ? 0.138 : 0.162, 0.026, 22), kmat(o.cuff), rig.arms[i], 0.006); c.position.y = long ? -0.46 : -0.2; }
       });
     }

@@ -180,3 +180,29 @@ export function tuftCara(baseY, n = 12) {
   }
   return mergeGeometries(parts);
 }
+
+// ---------- ombros mais redondos ----------
+// A manga era uma cúpula baixa e reta em cima do braço: o topo fazia "quina" com o tronco. Agora o topo da manga sobe numa cúpula
+// mais cheia e inclina: o lado de dentro encosta na linha do pescoço/tronco e o de fora desce (ombro caído, sem canto).
+// Só mexe na malha da manga/braço (mesmos pivôs, mesmas rotações): rig, animação e hitbox iguais.
+export const SHOULDER = { R: 0.17, drop: 0.09 };
+// s = lado do braço (−1 = braço da mão direita, em −x; +1 = o outro). Funciona em qualquer lathe de manga (n = segmentos radiais).
+export function roundShoulder(geo, s, n, R = SHOULDER.R, drop = SHOULDER.drop) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), w = sm(y, -0.06, 0.07); if (w <= 0) continue;
+    const k = Math.max(-1, Math.min(1, s * p.getX(i) / R));
+    p.setY(i, y - drop * k * w);
+  }
+  p.needsUpdate = true; geo.computeVertexNormals();
+  const nm = geo.attributes.normal, L = p.count / (n + 1), v = new THREE.Vector3(), w2 = new THREE.Vector3();
+  for (let j = 0; j < L; j++) { const a = j, b = n * L + j; v.fromBufferAttribute(nm, a); w2.fromBufferAttribute(nm, b); v.add(w2).normalize(); nm.setXYZ(a, v.x, v.y, v.z); nm.setXYZ(b, v.x, v.y, v.z); }
+  geo.computeBoundingSphere(); geo.computeBoundingBox();
+  return geo;
+}
+// manga curta do corpo esculpido, com a cúpula mais cheia
+export const sleeveGeoCara = (s, n = 22) => roundShoulder(sLathe([[0.001, 0.125], [0.075, 0.118], [0.13, 0.088], [0.162, 0.04], [0.171, -0.01], [0.17, -0.06], [0.164, -0.13], [0.17, -0.16], [0.168, -0.19], [0.152, -0.205], [0.128, -0.2]], n), s, n);
+// topo do braço de pele mais baixo, para ficar escondido dentro da cúpula inclinada
+export const armGeoCara = (n = 14) => sLathe([[0.001, 0.0], [0.07, -0.006], [0.118, -0.04], [0.124, -0.15], [0.114, -0.3], [0.106, -0.4], [0.1, -0.47], [0.085, -0.52], [0.001, -0.53]], n);
+// manga comprida/bufante genérica: no lugar do cilindro de tampa reta
+export const sleeveLongCara = (s, R, n = 18) => roundShoulder(sLathe([[0.001, 0.115], [R * 0.5, 0.108], [R * 0.85, 0.068], [R, 0.0], [R * 0.955, -0.22], [R * 0.9, -0.43], [0.001, -0.43]], n), s, n, R);

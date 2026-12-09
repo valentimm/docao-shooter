@@ -10,7 +10,7 @@ import { crouchAmount, stanceScale } from './shared/stance.js';
 import { butterflyInspectAngles } from './inspect.js';
 import { polishModel, polishOn, eyeGradMat, nostrilMat, localGradY } from './polish.js';
 import { sculptOn, snoutGeo, earShapes, cupEar, earZf, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo } from './sculpt.js';
-import { caraOn, caraBump, headGeoCara, headUV, lidGeo, pupilLashGeo, glintGeo, browGeo, snoutGeoCara, earGeosCara, tuftCara } from './cara.js';
+import { caraOn, caraBump, headGeoCara, headUV, lidGeo, pupilLashGeo, glintGeo, browGeo, snoutGeoCara, earGeosCara, tuftCara, roundShoulder, sleeveGeoCara, armGeoCara, sleeveLongCara } from './cara.js';
 import { vinylModel, vinylOn, vinylNostrilMat, vinylIrisMat, tagFinish, costumeFinish, finishScope, dropGloveSparkles } from './vinyl.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2;
@@ -498,11 +498,12 @@ export function makeDocao(skinOrId, opts = {}) {
     const w = mesh(new THREE.SphereGeometry(0.135, seg(24), seg(16)), polishOn() || vinylOn() ? eyeGradMat(PALETTE.eyeWhite, 'white') : white, eye, 0.012); w.scale.set(0.95, 1.2, 0.55); if (vinylOn()) w.userData.vinylEyeWhite = true;
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.095, seg(20), seg(14)), vinylOn() ? vinylIrisMat((skin.eyes && skin.eyes.iris) || PALETTE.iris) : polishOn() ? eyeGradMat((skin.eyes && skin.eyes.iris) || PALETTE.iris, 'iris') : basic((skin.eyes && skin.eyes.iris) || PALETTE.iris)); iris.scale.set(1, 1.1, 0.4); iris.position.set(-s * 0.012, -0.01, 0.052); eye.add(iris);
     if (skin.eyes && skin.eyes.ring) { // anel mais escuro em volta da íris (opcional, por skin)
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.012, seg(8), seg(28)), basic(skin.eyes.ring)); ring.scale.set(1, 1.1, 0.4); ring.position.set(-s * 0.012, -0.01, 0.066); eye.add(ring);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.012, seg(8), seg(28)), basic(skin.eyes.ring)); ring.scale.set(1, 1.1, 0.4); ring.position.set(-s * 0.012, -0.01, 0.066); eye.add(ring); eye.userData.ringM = ring;
     }
     if (CA) { // cara esculpida: pupila + cílio numa malha, brilhos num corte só, pálpebra/borda na pele da cabeça
-      const pup = new THREE.Mesh(pupilLashGeo(s), basic(PALETTE.pupil)); pup.name = 'pupila'; eye.add(pup);
+      const pup = new THREE.Mesh(pupilLashGeo(s), basic(PALETTE.pupil)); pup.name = 'pupila'; eye.add(pup); eye.userData.pup = pup;
       const hl = new THREE.Mesh(glintGeo(s), white); hl.name = 'brilho'; eye.add(hl);
+      eye.userData.openParts = [w, iris, hl]; // somem com o olho fechado (só ficam a pálpebra e o cílio)
       eye.updateMatrix(); const lid = new THREE.Mesh(headUV(lidGeo(s, seg(20)), eye.matrix, HEAD), faceM); lid.name = 'palpebra'; eye.add(lid);
     } else {
     const pup = new THREE.Mesh(new THREE.SphereGeometry(0.052, seg(16), seg(12)), basic(PALETTE.pupil)); pup.scale.set(1, 1.08, 0.4); pup.position.set(-s * 0.012, -0.01, 0.068); eye.add(pup);
@@ -522,7 +523,7 @@ export function makeDocao(skinOrId, opts = {}) {
     const piv = new THREE.Group(); piv.position.set(s * 0.46, 1.0, 0); g.add(piv);
     const sp = []; sleeveParts.push(sp); // manga + punho deste braço (o kit 2.0 troca por manga anatômica)
     if (sleeves === 'short' && SC) {
-      const sl = mesh(sleeveGeo(seg(22)), sleeveM, piv, 0.012); sl.name = 'manga';
+      const sl = mesh(CA ? sleeveGeoCara(s, seg(22)) : sleeveGeo(seg(22)), sleeveM, piv, 0.012); sl.name = 'manga';
       sp.push(sl);
     } else if (sleeves === 'short') {
       const sl = mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.22, seg(18)), sleeveM, piv, 0.012); sl.position.y = -0.06;
@@ -530,11 +531,11 @@ export function makeDocao(skinOrId, opts = {}) {
       sp.push(sl, cuff);
     } else {
       const puffy = sleeves === 'puffy'; const R = puffy ? 0.2 : 0.155;
-      const sl = mesh(new THREE.CylinderGeometry(R, R * 0.9, 0.46, seg(18)), sleeveM, piv, 0.012); sl.position.y = -0.2; sp.push(sl);
+      const sl = CA ? mesh(sleeveLongCara(s, R, seg(18)), sleeveM, piv, 0.012) : mesh(new THREE.CylinderGeometry(R, R * 0.9, 0.46, seg(18)), sleeveM, piv, 0.012); if (!CA) sl.position.y = -0.2; sp.push(sl);
       if (puffy) for (const yy of [-0.08, -0.22, -0.36]) { const r = mesh(new THREE.TorusGeometry(R * 0.95, 0.05, seg(8), seg(20)), sleeveM, piv, 0.008); r.rotation.x = Math.PI / 2; r.position.y = yy; sp.push(r); }
       const cuff = mesh(new THREE.TorusGeometry(R * 0.85, 0.035, seg(8), seg(20)), trimM, piv, 0.008); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.44; sp.push(cuff);
     }
-    const upper = mesh(SC ? armGeo(BODY.limbRadial() + 2) : new THREE.CapsuleGeometry(0.125, 0.28, BODY.limbCaps(), BODY.limbRadial()), skinM, piv, 0.012); upper.position.y = SC ? 0 : -0.33; sp.arm = upper;
+    const upper = mesh(SC ? (CA ? armGeoCara(BODY.limbRadial() + 2) : armGeo(BODY.limbRadial() + 2)) : new THREE.CapsuleGeometry(0.125, 0.28, BODY.limbCaps(), BODY.limbRadial()), skinM, piv, 0.012); upper.position.y = SC ? 0 : -0.33; sp.arm = upper;
     const fist = mesh(new THREE.SphereGeometry(0.155, seg(18), seg(14)), skinM, piv, 0.012); fist.position.y = -0.57; fist.scale.set(1, 0.95, 1.05);
     const thumb = mesh(new THREE.CapsuleGeometry(0.04, 0.06, seg(4), seg(8)), skinM, piv, 0.008); thumb.position.set(-s * 0.08, -0.5, 0.08); thumb.rotation.z = s * 0.6; if (s === -1) thumb.userData.isThumb = true;
     arms.push(piv); fists.push({ fist, thumb });
@@ -756,7 +757,7 @@ export function makeDocao(skinOrId, opts = {}) {
   }
   g.traverse((o) => { if (o.isMesh && !o.userData.isOutline && (o.parent === g || o.parent === body)) o.castShadow = true; });
   for (const b of brows) b.userData.base = { p: b.position.clone(), q: b.quaternion.clone() };
-  const face = { eyes, brows, faceM, tex: [tone, beard, facePaint], neutralMap: faceM.map, angryMap: null, t: 0, target: 0, hold: 0 };
+  const face = { eyes, brows, faceM, tex: [tone, beard, facePaint], neutralMap: faceM.map, angryMap: null, t: 0, target: 0, hold: 0, blinkOn: CA, blinkLens: rig.blinkLens || null };
   snoutM.userData.polishSpec = 0.3; snoutM.userData.polishBroad = 0.04; skinM.userData.polishBroad = 0.06; faceM.userData.polishBroad = 0.06; shirtM.userData.polishBroad = 0.025; if (polishOn() || vinylOn()) localGradY(earInM, 0.0, 0.34, 0.8, 1.08);
   if (!shirtM.userData.vinylKind) shirtM.userData.vinylKind = [0.1, 0.3, 0, 0]; // camisa padrão: tecido moldado (acetinado), menos verniz que a pele
   polishModel(g);
@@ -1597,8 +1598,40 @@ export function setExpression(model, expr = 'neutral', hold = 0.5) {
   if (expr === 'angry') { f.target = 1; f.hold = Math.max(f.hold, hold); } else { f.target = 0; f.hold = 0; }
   model.expression = expr;
 }
+// ---------- piscar (só com a cara esculpida; ?cara=0 não pisca, como o piloto) ----------
+// Os dois olhos fecham juntos (escala Y do grupo do olho, igual ao apertar do bravo; a pálpebra é parte do grupo, então desce junto)
+// por ~0,2 s, a cada 2,4–5,6 s (aleatório por Docão; 1 em 5 vezes é piscada dupla). Custo: um timer por modelo e 2–4 escalas só
+// durante a piscada; fora dela retorna na hora. Olhos de máscara (lentes) piscam junto via face.blinkLens.
+const BLINK = { close: 0.07, hold: 0.045, open: 0.1 };
+export function setBlink(model, k) {
+  const f = model && model.face; if (!f) return;
+  const t = f.t || 0, base = 1 - 0.42 * t * t * (3 - 2 * t), y = base * (1 - 0.92 * k);
+  const shut = k > 0.72;
+  for (const e of f.eyes) {
+    e.scale.set(1, y, 1);
+    const op = e.userData.openParts; if (op && e.userData.shut !== shut) { e.userData.shut = shut; for (const o of op) o.visible = !shut; if (e.userData.ringM) e.userData.ringM.visible = !shut; if (e.userData.pup) e.userData.pup.scale.y = shut ? 0.2 : 1; }
+  }
+  if (f.blinkLens) for (const l of f.blinkLens) l.scale.y = 1 - 0.85 * k;
+  f.blinkK = k;
+}
+export function blinkTick(model, dt) {
+  const f = model && model.face; if (!f || !f.blinkOn || f.rotten) return;
+  let b = f.blink; if (!b) b = f.blink = { wait: 0.6 + Math.random() * 3.2, t: -1, dbl: false };
+  if (b.t < 0) {
+    if ((b.wait -= dt) > 0) return;
+    if (f.t > 0.2 || f.eyes[0].scale.y < 0.5) { b.wait = 0.5; return; } // atirando/golpeando ou piscadinha do emote: espera
+    b.t = 0; b.dbl = Math.random() < 0.2;
+  }
+  b.t += dt; const T = BLINK.close + BLINK.hold + BLINK.open; let k = 0;
+  if (b.t < BLINK.close) k = b.t / BLINK.close;
+  else if (b.t < BLINK.close + BLINK.hold) k = 1;
+  else if (b.t < T) k = 1 - (b.t - BLINK.close - BLINK.hold) / BLINK.open;
+  else { b.t = -1; b.wait = b.dbl ? 0.09 : 2.4 + Math.random() * 3.2; b.dbl = false; }
+  setBlink(model, k * k * (3 - 2 * k));
+}
 export function updateExpression(model, dt) {
   const f = model && model.face; if (!f) return;
+  blinkTick(model, dt);
   if (f.target && (f.hold -= dt) <= 0) { f.target = 0; model.expression = 'neutral'; }
   if (f.t === f.target && f.applied) return;
   f.t = f.target > f.t ? Math.min(f.target, f.t + dt / 0.08) : Math.max(f.target, f.t - dt / 0.15); f.applied = true;
