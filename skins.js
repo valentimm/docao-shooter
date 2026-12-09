@@ -49,6 +49,7 @@
 //   Peças novas: crie uma função em PARTS (costumes.js).
 
 import { lookToSkin, isLookCode, parseLook, itemById } from './shared/closet.js';
+import { applyV2 } from './skins-v2.js'; // 2.0: visual novo das skins do lote piloto (só cliente)
 
 export const SKINS = [
   {
@@ -263,5 +264,5 @@ const faixaItem = itemById('c9');
 if (faixaItem && faixaItem.costume) SKINS.push({ id: 'faixa-presidencial', name: faixaItem.name, ...JSON.parse(JSON.stringify(faixaItem.costume)) });
 
 export const DEFAULT_SKIN = 'classico';
-export const getSkin = (id) => SKINS.find((s) => s.id === id) || lookToSkin(id) || SKINS[0]; // id também pode ser um visual personalizado ("x1....", ver shared/closet.js)
+export const getSkin = (id) => applyV2(SKINS.find((s) => s.id === id) || lookToSkin(id) || SKINS[0]); // id também pode ser um visual personalizado ("x1....", ver shared/closet.js)
 export const skinOk = (id) => SKINS.some((s) => s.id === id) || isLookCode(id) && !!parseLook(id); // id existente ou visual personalizado bem formado

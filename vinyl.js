@@ -85,6 +85,12 @@ ${STUDIO}
 const FX = `
   {
     vec3 Vv = normalize(vViewPosition); vec3 Nn = normalize(normal);
+    // kit 2.0: brilho por texel no alfa da textura (1 = brilho do acabamento, 0.5 = fosco). Só materiais marcados (glossAlpha).
+    #ifdef V_GLOSSA
+    float gA = clamp((diffuseColor.a - 0.5) * 2.0, 0.0, 1.0); diffuseColor.a = 1.0;
+    #else
+    float gA = 1.0;
+    #endif
     float ndv = clamp(dot(Nn, Vv), 0.0, 1.0);
     vec3 alb = diffuseColor.rgb;
     outgoingLight *= uVDiff;
@@ -114,7 +120,7 @@ const FX = `
       float soft = n64 * n16;                   // n^80
       float coatL = n64 * n64 * n64 * n16;      // n^208
       float lit = smoothstep(-0.1, 0.4, nl);
-      float glossAmt = vKind.x * mix(0.75, 1.0, darkK); // vinil preto (Venom) também é brilhante
+      float glossAmt = vKind.x * mix(0.75, 1.0, darkK) * mix(0.08, 1.0, gA); // vinil preto (Venom) também é brilhante
       float sp = soft * uVSpec * glossAmt * lit;
       float ct = smoothstep(0.25, 0.8, coatL) * uVCoat * glossAmt * lit * mix(0.3, 1.0, uVFull);
       #ifdef V_FABRIC
@@ -129,7 +135,7 @@ const FX = `
     if (uVFull > 0.5) {
       vec3 Rw = normalize(inverseTransformDirection(reflect(-Vv, Nn), viewMatrix));
       float fres = 0.015 + 0.985 * pow(1.0 - ndv, 5.0);
-      outgoingLight += vStudio(Rw) * (0.012 + 0.30 * fres) * (1.0 - metK) * uVStudio * vKind.y * mix(1.6, 1.0, darkK); // no preto o reflexo é o que mostra a forma
+      outgoingLight += vStudio(Rw) * (0.012 + 0.30 * fres) * (1.0 - metK) * uVStudio * vKind.y * mix(1.6, 1.0, darkK) * mix(0.15, 1.0, gA); // no preto o reflexo é o que mostra a forma
     }
     #ifdef V_METAL
     {
@@ -159,10 +165,10 @@ export function vinylMaterial(m, kind = null) {
     if (prev) prev(s, r);
     Object.assign(s.uniforms, VU);
     s.uniforms.vKind = { value: new THREE.Vector4(k[0], k[1], k[2] || 0, k[3] || 0) };
-    const defs = ((k[2] || 0) > 0 ? '#define V_METAL\n' : '') + ((k[3] || 0) > 0 ? '#define V_FABRIC\n' : '');
+    const defs = ((k[2] || 0) > 0 ? '#define V_METAL\n' : '') + ((k[3] || 0) > 0 ? '#define V_FABRIC\n' : '') + (m.userData.glossAlpha ? '#define V_GLOSSA\n' : '');
     s.fragmentShader = s.fragmentShader.replace('void main() {', defs + DECL + 'uniform vec4 vKind;\nvoid main() {').replace('#include <opaque_fragment>', FX);
   };
-  m.customProgramCacheKey = () => prevKey + '|vinyl2' + ((k[2] || 0) > 0 ? 'm' : '') + ((k[3] || 0) > 0 ? 'f' : '');
+  m.customProgramCacheKey = () => prevKey + '|vinyl2' + ((k[2] || 0) > 0 ? 'm' : '') + ((k[3] || 0) > 0 ? 'f' : '') + (m.userData.glossAlpha ? 'g' : '');
   m.needsUpdate = true;
   return m;
 }
@@ -247,7 +253,7 @@ export function tagFinish(m, name) {
   const e = FINISH_EMISSIVE[name];
   if (e != null && m.emissive) { m.emissive.multiplyScalar(e); if (m.userData.baseEmissive) m.userData.baseEmissive.multiplyScalar(e); }
 }
-export const costumeFinish = (skin) => { const id = costumeIdOf(skin); return (id && FINISH_BY_COSTUME[id]) || null; };
+export const costumeFinish = (skin) => { if (skin && skin.finish) return skin.finish; const id = costumeIdOf(skin); return (id && FINISH_BY_COSTUME[id]) || null; }; // skin.finish: receita 2.0 (skins-v2.js)
 const matsOf = (root, out = new Set()) => { root.traverse((o) => { if (o.isMesh && !o.userData.isOutline) for (const m of [].concat(o.material)) if (m) out.add(m); }); return out; };
 // chamado em volta de cada peça da skin: o que for material novo depois da peça recebe o acabamento dela
 export function finishScope(root) {

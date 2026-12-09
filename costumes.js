@@ -1581,3 +1581,6 @@ Object.assign(PARTS, {
     g.position.set(0, 1.14, headR(1.14) * HEAD.zs * 0.9); return onHead(g);
   },
 });
+
+// Docão Shooter 2.0: kit de peças novas (só cliente). Registra PARTS/FACE_MASKS/SHIRT_DETAILS extras.
+import './kit.js';

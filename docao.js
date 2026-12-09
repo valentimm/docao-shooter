@@ -140,6 +140,10 @@ function cacheTex(key, t, ts) {
 const touchTex = (key) => { const i = hdKeys.indexOf(key); if (i >= 0) { hdKeys.splice(i, 1); hdKeys.push(key); } return texCache.get(key); };
 // Máscaras de rosto extras (Passe Marvel etc.): { color, skin?, cutY?, cutX?, draw?(x, c), over?(x, c) }. Registradas em costumes.js.
 export const FACE_MASKS = {};
+// ganchos de pintura extra (kit 2.0: AO pintada e brilho por texel no canal alfa). Recebem (x, info) no fim do desenho.
+export const TEX_HOOKS = { head: [], shirt: [] };
+// ganchos pós-peças (kit 2.0): recebem o rig depois que todas as peças da skin entraram
+export const MODEL_HOOKS = [];
 function headTexture(tone, beard = null, paint = null, angry = false, ts = 1) { // angry: true = bravo; 'rotten' = zumbi (boca rasgada). Os dois sem blush
   const rotten = angry === 'rotten';
   const key = 'head' + tone + beard + paint + (rotten ? ':rotten' : angry ? ':angry' : '') + (ts > 1 ? ':hd' : ''); if (texCache.has(key)) return touchTex(key);
@@ -246,7 +250,8 @@ function headTexture(tone, beard = null, paint = null, angry = false, ts = 1) { 
       const [fx, fy] = P(0, 1.9); x.fillStyle = '#f7f7f2'; x.beginPath(); x.moveTo(fx, fy - 26); x.lineTo(fx + 20, fy + 8); x.lineTo(fx - 20, fy + 8); x.closePath(); x.fill(); // losango na testa
       x.strokeStyle = '#2e0503'; x.lineWidth = 3; for (const s of [-1, 1]) { const [mx, my] = P(s * 0.55, 1.33); for (let k = 0; k < 3; k++) { x.beginPath(); x.moveTo(mx + s * k * 10, my - 8); x.lineTo(mx + s * k * 10, my + 8); x.stroke(); } } // pontinhos de costura no canto da boca
     }
-    for (const [p, s] of angry ? [] : [[L, -1], [R, 1]]) { x.beginPath(); x.moveTo(p[0] - s * 4, p[1] - 14); x.quadraticCurveTo(p[0] + s * 14, p[1] - 4, p[0] + s * 4, p[1] + 14); x.lineWidth = 6; x.stroke(); }
+    for (const [p, s] of angry || (FM && FM.noMouth) ? [] : [[L, -1], [R, 1]]) { x.beginPath(); x.moveTo(p[0] - s * 4, p[1] - 14); x.quadraticCurveTo(p[0] + s * 14, p[1] - 4, p[0] + s * 4, p[1] + 14); x.lineWidth = 6; x.stroke(); }
+    for (const h of TEX_HOOKS.head) h(x, { P, W, H, pxH, pxV, paint, FM, TAU });
   });
   return cacheTex(key, t, ts);
 }
@@ -266,6 +271,7 @@ function shirtTexture(shirt, ts = 1) {
     }
     const PT = (th, y) => [(0.5 + th / TAU) * W, (1 - torsoV(y)) * H];
     for (const d of shirt.details || []) { const fn = SHIRT_DETAILS[d.type]; if (fn) fn(x, d, PT, W, H); else console.warn('Detalhe de camiseta desconhecido:', d.type); }
+    const shirtHooks = () => { for (const h of TEX_HOOKS.shirt) h(x, { PT, W, H, shirt, TAU }); };
     const logo = shirt.logo;
     if (logo) {
       const v = torsoV(logo.y || 0.76), cy = (1 - v) * H, cx = (0.5 + (logo.x || 0) / TAU) * W;
@@ -278,6 +284,7 @@ function shirtTexture(shirt, ts = 1) {
       if (logo.sub) { x.font = `bold ${hp * 0.32}px "Trebuchet MS", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = logo.color || '#fff'; x.fillText(logo.sub, cx, cy + hp * 0.78); }
       x.restore();
     }
+    shirtHooks();
   });
   return cacheTex(key, t, ts);
 }
@@ -489,19 +496,21 @@ export function makeDocao(skinOrId, opts = {}) {
   }
 
   // braços: manga (cor da camiseta) + punho escuro + braço + mão-luva (punho fechado)
-  const arms = [], fists = [];
+  const arms = [], fists = [], sleeveParts = [];
   for (const s of [-1, 1]) {
     const piv = new THREE.Group(); piv.position.set(s * 0.46, 1.0, 0); g.add(piv);
+    const sp = []; sleeveParts.push(sp); // manga + punho deste braço (o kit 2.0 troca por manga anatômica)
     if (sleeves === 'short') {
       const sl = mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.22, seg(18)), sleeveM, piv, 0.012); sl.position.y = -0.06;
       const cuff = mesh(new THREE.TorusGeometry(0.15, 0.03, seg(8), seg(20)), trimM, piv, 0.008); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.17;
+      sp.push(sl, cuff);
     } else {
       const puffy = sleeves === 'puffy'; const R = puffy ? 0.2 : 0.155;
-      const sl = mesh(new THREE.CylinderGeometry(R, R * 0.9, 0.46, seg(18)), sleeveM, piv, 0.012); sl.position.y = -0.2;
-      if (puffy) for (const yy of [-0.08, -0.22, -0.36]) { const r = mesh(new THREE.TorusGeometry(R * 0.95, 0.05, seg(8), seg(20)), sleeveM, piv, 0.008); r.rotation.x = Math.PI / 2; r.position.y = yy; }
-      const cuff = mesh(new THREE.TorusGeometry(R * 0.85, 0.035, seg(8), seg(20)), trimM, piv, 0.008); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.44;
+      const sl = mesh(new THREE.CylinderGeometry(R, R * 0.9, 0.46, seg(18)), sleeveM, piv, 0.012); sl.position.y = -0.2; sp.push(sl);
+      if (puffy) for (const yy of [-0.08, -0.22, -0.36]) { const r = mesh(new THREE.TorusGeometry(R * 0.95, 0.05, seg(8), seg(20)), sleeveM, piv, 0.008); r.rotation.x = Math.PI / 2; r.position.y = yy; sp.push(r); }
+      const cuff = mesh(new THREE.TorusGeometry(R * 0.85, 0.035, seg(8), seg(20)), trimM, piv, 0.008); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.44; sp.push(cuff);
     }
-    mesh(new THREE.CapsuleGeometry(0.125, 0.28, BODY.limbCaps(), BODY.limbRadial()), skinM, piv, 0.012).position.y = -0.33;
+    const upper = mesh(new THREE.CapsuleGeometry(0.125, 0.28, BODY.limbCaps(), BODY.limbRadial()), skinM, piv, 0.012); upper.position.y = -0.33; sp.arm = upper;
     const fist = mesh(new THREE.SphereGeometry(0.155, seg(18), seg(14)), skinM, piv, 0.012); fist.position.y = -0.57; fist.scale.set(1, 0.95, 1.05);
     const thumb = mesh(new THREE.CapsuleGeometry(0.04, 0.06, seg(4), seg(8)), skinM, piv, 0.008); thumb.position.set(-s * 0.08, -0.5, 0.08); thumb.rotation.z = s * 0.6; if (s === -1) thumb.userData.isThumb = true;
     arms.push(piv); fists.push({ fist, thumb });
@@ -706,7 +715,9 @@ export function makeDocao(skinOrId, opts = {}) {
   setPose({ arms }, pose);
 
   // peças da skin
-  const rig = { group: g, head, eyes, brows, torso, legs, arms, fists, tail, tuft, ears, skin, skinM };
+  const rig = { group: g, head, eyes, brows, torso, legs, arms, fists, tail, tuft, ears, skin, skinM,
+    // kit 2.0 (kit.js): acesso às peças-base para trocar/esconder sem duplicar malha
+    body, snout, snoutM, earInM, faceM, shirtM, sleeveM, pantsM, trimM, shorts, collar, sleeveParts, ts: TS, skull };
   const cf = costumeFinish(skin), fin = finishScope(g);
   for (const part of skin.parts || []) {
     const b = PARTS[part.type]; if (!b) { console.warn('Peça de skin desconhecida:', part.type); continue; }
@@ -714,6 +725,7 @@ export function makeDocao(skinOrId, opts = {}) {
     if (obj) (obj.userData.anchor === 'head' || ['cap', 'glasses', 'sunglasses', 'headphones'].includes(part.type) ? head : body).add(obj);
     fin.part(part.type, cf); // acabamento de material da peça (vinil): metal, tecido, molhado...
   }
+  for (const h of MODEL_HOOKS) h(rig, skin);
   if (cf) {
     tagFinish(skinM, cf.skin); tagFinish(faceM, cf.face); tagFinish(shirtM, cf.shirt); tagFinish(sleeveM, cf.sleeve); tagFinish(pantsM, cf.pants); tagFinish(trimM, cf.trim);
     if (cf.noSparkle && vinylOn()) dropGloveSparkles(fists);
