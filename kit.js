@@ -15,6 +15,7 @@ import { mergeGeometries, mergeVertices } from './vendor/BufferGeometryUtils.js'
 import { PAL } from './finishes.js';
 import { v2On } from './v2flag.js';
 import { vinylFull, tagFinish } from './vinyl.js';
+import { sculptOn, shortsGeo, shortsLegGeo } from './sculpt.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2, TAU = Math.PI * 2;
 const M = (geo, mat, parent, ol = 0) => { const m = new THREE.Mesh(geo, mat); if (parent) parent.add(m); if (ol) outline(m, ol); m.castShadow = true; return m; };
@@ -511,7 +512,12 @@ Object.assign(PARTS, {
     if (o.shorts) {
       rig.shorts.visible = false;
       const sm = kmat(o.shorts);
+      if (sculptOn()) { // fundo arredondado + perninha do shorts presa em cada perna (acompanha o passo)
+        const sh = M(shortsGeo(seg(40)), sm, g, 0.012); sh.scale.z = 0.86; sh.name = 'shorts2';
+        const lg = shortsLegGeo(seg(20)); for (const leg of rig.legs) { const l = M(lg, sm, leg, 0.01); l.name = 'shorts-perna'; }
+      } else {
       const sh = M(lathe([[0.0, 0.6], [0.3, 0.6], [0.44, 0.59], [0.455, 0.5], [0.47, 0.38], [0.475, 0.3], [0.46, 0.27], [0.43, 0.27]], 40), sm, g, 0.012); sh.scale.z = 0.86;
+      }
       if (o.stripe) { const st = kmat(o.stripe); for (const s of [-1, 1]) { const p = M(lathe([[0.458, 0.58], [0.472, 0.45], [0.48, 0.3]], 4, s > 0 ? Math.PI / 2 - 0.05 : -Math.PI / 2 - 0.05, 0.1), st, g, 0); p.scale.z = 0.86; p.scale.x = 1.01; } }
     }
     return g;
