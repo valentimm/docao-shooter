@@ -23,6 +23,20 @@ function recolor(s, type, patch) { for (const p of s.parts || []) if (p.type ===
 
 const F = (o) => ({ noSparkle: true, ...o });
 
+// JanorDoc (c17 e o padrão 'cabeludo'): mesma identidade — cabelão castanho, boné preto com arcos, óculos, cavanhaque, camisa listrada
+function janor(s, cid) {
+  s.shirt = { ...s.shirt, details: [{ type: 'v2tee' }, ...(s.shirt.details || [])] };
+  drop(s, cid, ['longHair', 'cap', 'shortsStripes', 'shoes']);
+  add(s,
+    { type: 'kitRockHair', color: '#5a3518', shade: '#4a2a12', cap: false, top: false },
+    { type: 'kitBallCap', color: '#1a1a1d', brim: '#111114', logo: 'arcs', logoColor: '#2ec4b6', scale: 1.08, lift: 0.03, seam: '#2a2a30' },
+    { type: 'kitTee', color: '#f6f6f4', shorts: '#141416', stripe: '#f4f4f4' },
+    { type: 'kitSneakers', color: '#141416', sole: '#f4f4f4', accent: '#f4f4f4', collar: '#141416' },
+    { type: 'kitHeadTint', shirtGloss: true },
+  );
+  s.finish = { shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitTee: mat('suit'), kitSneakers: mat('sneaker'), sunglasses: mat('lens'), kitBallCap: mat('suit'), kitRockHair: 'hair' } };
+  return s;
+}
 export const V2_RECIPES = {
   // ---------------- Hulk ----------------
   c31(s) {
@@ -341,17 +355,7 @@ export const V2_RECIPES = {
     return s;
   },
   // ---------------- JanorDoc ----------------
-  c17(s) {
-    s.shirt = { ...s.shirt, details: [{ type: 'v2tee' }, ...(s.shirt.details || [])] };
-    drop(s, 'c17', ['shortsStripes', 'shoes']);
-    add(s,
-      { type: 'kitTee', color: '#f6f6f4', shorts: '#141416', stripe: '#f4f4f4' },
-      { type: 'kitSneakers', color: '#141416', sole: '#f4f4f4', accent: '#f4f4f4', collar: '#141416' },
-      { type: 'kitHeadTint', shirtGloss: true },
-    );
-    s.finish = { shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitTee: mat('suit'), kitSneakers: mat('sneaker'), sunglasses: mat('lens'), cap: mat('suit') } };
-    return s;
-  },
+  c17(s) { return janor(s, 'c17'); },
   // ---------------- SARKAO ----------------
   c18(s) {
     s.shirt = { ...s.shirt, details: [{ type: 'v2tee', dark: true, rib: '#f2c230' }] };
@@ -688,10 +692,107 @@ export const V2_RECIPES = {
     s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: 'satin', parts: { kitSuit: 'satin', kitFringe: 'satin', kitCape: 'satin', kitBoots: mat('boot'), boiHorns: 'enamel', ribbonSkirt: 'satin' } });
     return s;
   },
+
+  // ======================= LOTE 7 · variações do Docão =======================
+  // ---------------- Docão Dourado ----------------
+  c8(s) {
+    s.shirt = { ...s.shirt, sleeves: 'long', sleeveColor: '#d4a82a', details: [{ type: 'v2blazer', color: '#d4a82a', lapel: '#b8891c', shirt: '#fff3c4', square: '#fff3c4', button: '#fff3c4', brocade: '#fff3c4', glossy: true }] };
+    drop(s, 'c8', ['chain', 'glove', 'shoes']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.08, sleeveColor: '#d4a82a', cuff: '#fff3c4', legs: true, legColor: '#c9991f', legEnd: -0.3, pelvisColor: '#c9991f', collar: false },
+      { type: 'kitCoat', color: '#d4a82a', trim: '#fff3c4', open: 0.32, top: 0.6, bottom: 0.34, flare: 0.56, buttons: false },
+      { type: 'kitChain', color: '#f4f4f4' },
+      { type: 'kitGloves', color: '#fff3c4', cuffColor: '#d4a82a' },
+      { type: 'kitBoots', color: '#d4a82a', sole: '#fff3c4', toe: '#fff3c4', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'metal', sleeve: 'metal', pants: 'metal', parts: { kitSuit: 'metal', kitCoat: 'metal', kitChain: 'chrome', kitGloves: 'satin', kitBoots: 'metal', fedora: 'metal', epaulettes: 'metal', sunglasses: mat('lens') } });
+    return s;
+  },
+  // ---------------- Faixa Presidencial (item c9 e skin padrão) ----------------
+  c9(s, cid = 'c9') {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2blazer', color: '#2c333c', lapel: '#232931', shirt: '#f4f1ea', tie: '#1c2a5a', square: '#f4f1ea', pin: 'br' }] };
+    drop(s, cid, ['longPants', 'shoes']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.06, sleeveColor: '#2c333c', cuff: '#f4f1ea', legs: true, legColor: '#1c1f26', legEnd: -0.3, pelvisColor: '#1c1f26', collar: false },
+      { type: 'kitCoat', color: '#2c333c', trim: '#232931', open: 0.3, top: 0.6, bottom: 0.36, flare: 0.55, buttons: false },
+      { type: 'kitBoots', color: '#141416', sole: '#2a2a2e', toe: '#1c1c20', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitCoat: mat('suit'), kitBoots: 'leather', faixa: 'satin' } });
+    return s;
+  },
+  'faixa-presidencial'(s) { return V2_RECIPES.c9(s, 'faixa-presidencial'); },
+  // ---------------- Docão Barriguinha ----------------
+  c10(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee' }, ...(s.shirt.details || [])] };
+    add(s,
+      { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveScale: 1.08, sleeveColor: '#b73c28', cuff: '#8e2c1e', collar: false },
+      { type: 'kitTee', color: '#b73c28', shorts: '#2c5f92' },
+      { type: 'kitBelt', color: '#5a3a1c', buckle: '#c9a23a', kind: 'plate', y: 0.42, scale: 1.02 },
+      { type: 'kitSneakers', color: '#f4f1e8', sole: '#d9d6cf', accent: '#b73c28', collar: '#2c5f92' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: 'fabric', parts: { kitSuit: mat('suit'), kitTee: 'fabric', kitBelt: 'leather', kitSneakers: mat('sneaker') } });
+    return s;
+  },
+  // ---------------- Docão Bigzão (Paulo) ----------------
+  c11(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee', dark: true }, ...(s.shirt.details || [])] };
+    add(s,
+      { type: 'kitTee', color: '#3f291c', shorts: '#243044' },
+      { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveColor: '#3f291c', cuff: '#24160e', collar: false },
+      { type: 'kitPoloCollar', color: '#24160e' },
+      { type: 'kitSneakers', color: '#24160e', sole: '#e6d3b0', accent: '#a56b3c', collar: '#24160e' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'knit', sleeve: 'knit', pants: mat('suit'), parts: { kitSuit: 'knit', kitTee: 'knit', kitPoloCollar: 'knit', kitSneakers: mat('sneaker'), wavyHair: 'hair', squareGlasses: mat('lens'), pearl: 'enamel' } });
+    return s;
+  },
+  // ---------------- Clube Cheers (padrão) ----------------
+  clube(s) {
+    s.shirt = { ...s.shirt, sleeves: 'short', details: [{ type: 'v2clubJersey', color: '#7DF9FF', trim: '#12233a' }, { type: 'backNumber', name: 'CLUBE', number: 10, color: '#12233a', outline: '#f4f4f4', nameY: 0.92, nameSize: 40, numY: 0.62, numSize: 96 }] };
+    add(s,
+      { type: 'kitTee', color: '#7DF9FF', shorts: '#12233a', stripe: '#7DF9FF' },
+      { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveColor: '#12233a', cuff: '#7DF9FF', collar: false },
+      { type: 'kitSneakers', color: '#12233a', sole: '#f4f4f4', accent: '#7DF9FF', collar: '#7DF9FF' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'spandex', sleeve: 'spandex', pants: 'spandex', parts: { kitSuit: 'spandex', kitTee: 'spandex', kitSneakers: mat('sneaker') } });
+    return s;
+  },
+  // ---------------- Boné da Firma (padrão) ----------------
+  bone(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee' }, ...(s.shirt.details || [])] };
+    drop(s, 'bone', ['cap']);
+    add(s,
+      { type: 'kitBallCap', color: '#7DF9FF', brim: '#12233a', logo: true, logoColor: '#12233a', seam: '#4fc8d0', lift: 0.05, tilt: -0.16 },
+      { type: 'kitTee', color: '#d8261c', shorts: '#2a3550' },
+      { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveColor: '#d8261c', cuff: '#1d1410', collar: false },
+      { type: 'kitLanyard', color: '#12233a', accent: '#d8261c' },
+      { type: 'kitSneakers', color: '#f4f4f4', sole: '#e6e2da', accent: '#d8261c', collar: '#2a3550' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitTee: mat('suit'), kitBallCap: mat('suit'), kitLanyard: 'satin', kitSneakers: mat('sneaker') } });
+    return s;
+  },
+  // ---------------- JanorDoc (padrão 'cabeludo') ----------------
+  cabeludo(s) { return janor(s, 'cabeludo'); },
+  // ---------------- Clássico (retoque leve) ----------------
+  classico(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee' }, ...(s.shirt.details || [])] };
+    add(s,
+      { type: 'kitTee', color: '#d8261c', shorts: '#1d1410' },
+      { type: 'kitSneakers', color: '#1d1410', sole: '#f5e6d0', accent: '#d8261c', collar: '#1d1410' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitTee: mat('suit'), kitSneakers: mat('sneaker') } });
+    return s;
+  },
 };
 
 // skins padrão com receita 2.0 (id da skin em skins.js)
-const V2_DEFAULT = new Set(['kung-fu', 'boi-caprichoso']);
+const V2_DEFAULT = new Set(['kung-fu', 'boi-caprichoso', 'faixa-presidencial', 'clube', 'bone', 'cabeludo', 'classico']);
 const cache = new Map();
 export function applyV2(skin) {
   if (!v2On() || !skin || skin.v2) return skin;

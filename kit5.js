@@ -260,14 +260,14 @@ Object.assign(PARTS, {
     for (let j = 0; j <= R; j++) for (let i = 0; i <= C; i++) { const th = -Math.PI + (i / C) * TAU, front = Math.pow(Math.max(0, Math.cos(th)), 1.5); const yBot = 1.9 - (1 - front) * 0.56 - 0.05 * Math.abs(Math.sin(th * 9)) * front; const v = j / R; const y = 2.04 + (yBot - 2.04) * v; const off = 0.05 + 0.03 * Math.sin(v * Math.PI) + (1 - front) * 0.03 * v; const pt = headPt(th, Math.min(2.035, y), off); if (j === 0) pt.set(0, 2.04 + 0.07, 0); shell.push(pt.x, pt.y, pt.z); }
     const idx = []; for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { const a = j * (C + 1) + i, b = a + 1, c = a + C + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(shell, 3)); sg.setIndex(idx); sg.computeVertexNormals();
-    M(sg, m, g, 0.012).name = 'touca';
+    if (o.cap !== false) M(sg, m, g, 0.012).name = 'touca';
     // mechas: varrem pra trás e caem nos ombros, com pontas viradas pra fora
     const locks = [], locks2 = []; const r = rng(31);
     for (let i = 0; i < 13; i++) { const th = Math.PI + (i - 6) * 0.27, s = Math.sign(Math.sin(th)) || 1; const top = headPt(th, 1.78, 0.06), mid = headPt(th, 1.35, 0.14 + 0.05 * r()), low = headPt(th, 1.05, 0.2); low.y = 1.0 + r() * 0.08; const tip = low.clone().add(new V3(s * 0.12 * Math.abs(Math.sin(th)), -0.08, -0.06)); const geo = taperTube([top, mid, low, tip], 0.13 + 0.03 * r(), 0.015, 10, 8, 0.7); (i % 3 === 1 ? locks2 : locks).push(geo); }
     for (const s of [-1, 1]) for (let k = 0; k < 2; k++) { const th = s * (1.25 + k * 0.28); const a = headPt(th, 1.86, 0.05), b = headPt(th, 1.5, 0.13), c = headPt(th, 1.2, 0.16), d = c.clone().add(new V3(s * 0.12, -0.12, 0.04)); locks.push(taperTube([a, b, c, d], 0.13, 0.015, 10, 8, 0.65)); }
     // topete: 3 pontas pra cima/frente
-    for (let k = -1; k <= 1; k++) { const a = headPt(k * 0.35, 1.98, 0.04), b = headPt(k * 0.4, 2.02, 0.16), c = b.clone().add(new V3(k * 0.1, 0.16, 0.12)); locks2.push(taperTube([a, b, c], 0.1, 0.01, 8, 8, 0.7)); }
-    M(mergeGeometries(locks), m, g, 0.01).name = 'mechas'; M(mergeGeometries(locks2), m2, g, 0.01);
+    if (o.top !== false) for (let k = -1; k <= 1; k++) { const a = headPt(k * 0.35, 1.98, 0.04), b = headPt(k * 0.4, 2.02, 0.16), c = b.clone().add(new V3(k * 0.1, 0.16, 0.12)); locks2.push(taperTube([a, b, c], 0.1, 0.01, 8, 8, 0.7)); }
+    M(mergeGeometries(locks), m, g, 0.01).name = 'mechas'; if (locks2.length) M(mergeGeometries(locks2), m2, g, 0.01);
     if (o.headband) { const hb = M(new THREE.TorusGeometry(0.47, 0.03, seg(8), seg(40)), kmat(o.headband), g, 0.006); hb.rotation.x = Math.PI / 2 - 0.3; hb.position.set(0, 1.86, -0.06); }
     return onHead(g);
   },
@@ -311,3 +311,4 @@ Object.assign(PARTS, {
   },
 });
 void headPatch; void softShade;
+export const KIT5 = { torsoPatch, taperTube, headPt };

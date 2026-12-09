@@ -1588,3 +1588,4 @@ import './kit2.js';
 import './kit3.js';
 import './kit4.js';
 import './kit5.js';
+import './kit6.js';
