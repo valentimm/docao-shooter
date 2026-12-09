@@ -952,13 +952,18 @@ export function setPose(model, pose) {
   });
 }
 
+// luva vista em 1ª pessoa: a peça 'glove' ou a luva do kit 2.0 (kitGloves, sem brilhinhos)
+function fpGlove(skin) {
+  const parts = skin.parts || []; const g = parts.find((p) => p.type === 'glove'); if (g) return g;
+  const k = parts.find((p) => p.type === 'kitGloves'); return k ? { hand: 'both', color: k.color || '#ffffff', sparkle: false } : null;
+}
 // ---------- braços em 1ª pessoa (manga + punho + mão-luva) ----------
 export function makeFPArms(skinOrId, pose = 'rifle') {
   const skin = typeof skinOrId === 'string' ? getSkin(skinOrId) : skinOrId;
   const shirt = skin.shirt || {}; const tone = safeTone(skin.body && skin.body.tone);
   const skinM = toonWarm(tone, 0.42, {}, '#e0500a'), sleeveM = toonWarm(sleeveColor(shirt), 0.12), trimM = toon(shirt.trim || '#1d1410');
   const sleeves = shirt.sleeves || 'short', long = sleeves !== 'short', puffy = sleeves === 'puffy';
-  const glove = (skin.parts || []).find((p) => p.type === 'glove'); let limbIdx = 0;
+  const glove = fpGlove(skin); let limbIdx = 0;
   const wraps = (skin.parts || []).find((p) => p.type === 'armWraps'), bones = (skin.parts || []).find((p) => p.type === 'boneLimbs'); const sStripes = (skin.parts || []).find((p) => p.type === 'sleeveStripes');
   const webs = (skin.parts || []).find((p) => p.type === 'webLimbs'), fur = (skin.parts || []).find((p) => p.type === 'furTrim');
   const g = new THREE.Group();
@@ -1006,7 +1011,7 @@ export function makeFPForearm(skinOrId) {
   const shirt = skin.shirt || {};
   const tone = safeTone(skin.body && skin.body.tone);
   const skinM = toonWarm(tone, 0.42, {}, '#e0500a'), sleeveM = toonWarm(sleeveColor(shirt), 0.12);
-  const glove = (skin.parts || []).find((p) => p.type === 'glove');
+  const glove = fpGlove(skin);
   const handM = glove && (glove.hand === 'both' || glove.hand === 'left' || !glove.hand) ? gloveMat(glove.color, glove) : skinM;
   const g = new THREE.Group();
   const armLen = 0.52;

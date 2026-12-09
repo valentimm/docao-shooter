@@ -263,8 +263,9 @@ Object.assign(SHIRT_DETAILS, {
     x.beginPath(); x.ellipse(cx, cy - 6, 30, 46, 0, 0, TAU); x.fill();
     x.beginPath(); x.moveTo(cx - 18, cy + 30); x.quadraticCurveTo(cx, cy + 120, cx + 18, cy + 30); x.fill();
     for (const s of [-1, 1]) {
-      for (const [ty, k] of [[-30, 1], [-8, 0.9]]) { x.beginPath(); x.moveTo(cx + s * 20, cy + ty); x.bezierCurveTo(cx + s * 90, cy + ty - 60 * k, cx + s * 170, cy + ty - 40 * k, cx + s * 230, cy + ty - 100 * k); x.lineTo(cx + s * 236, cy + ty - 86 * k); x.bezierCurveTo(cx + s * 170, cy + ty - 10 * k, cx + s * 90, cy + ty - 20 * k, cx + s * 20, cy + ty + 16); x.closePath(); x.fill(); }
-      for (const [ty, k] of [[10, 1], [26, 0.9]]) { x.beginPath(); x.moveTo(cx + s * 18, cy + ty); x.bezierCurveTo(cx + s * 90, cy + ty + 30 * k, cx + s * 150, cy + ty + 70 * k, cx + s * 200, cy + ty + 150 * k); x.lineTo(cx + s * 188, cy + ty + 156 * k); x.bezierCurveTo(cx + s * 130, cy + ty + 90 * k, cx + s * 80, cy + ty + 50 * k, cx + s * 14, cy + ty + 22); x.closePath(); x.fill(); }
+      // patas de cima sobem para os ombros; as de baixo descem pelas costelas (afinando até a ponta)
+      for (const [ty, k] of [[-30, 1], [-10, 0.85]]) { x.beginPath(); x.moveTo(cx + s * 22, cy + ty - 6); x.bezierCurveTo(cx + s * 70, cy + ty - 50 * k, cx + s * 110, cy + ty - 70 * k, cx + s * 140, cy + ty - 120 * k); x.lineTo(cx + s * 146, cy + ty - 112 * k); x.bezierCurveTo(cx + s * 110, cy + ty - 40 * k, cx + s * 70, cy + ty - 16 * k, cx + s * 22, cy + ty + 14); x.closePath(); x.fill(); }
+      for (const [ty, k] of [[12, 1], [28, 0.85]]) { x.beginPath(); x.moveTo(cx + s * 20, cy + ty - 6); x.bezierCurveTo(cx + s * 70, cy + ty + 20 * k, cx + s * 100, cy + ty + 60 * k, cx + s * 118, cy + ty + 130 * k); x.lineTo(cx + s * 108, cy + ty + 134 * k); x.bezierCurveTo(cx + s * 86, cy + ty + 74 * k, cx + s * 60, cy + ty + 40 * k, cx + s * 16, cy + ty + 16); x.closePath(); x.fill(); }
     }
     for (const th of [Math.PI, -Math.PI]) { const [bx, by] = PT(th, 0.86); drawSpiderEmblem(x, bx, by, 2.0, PAL.snow.base); }
   },
@@ -343,8 +344,9 @@ Object.assign(PARTS, {
     }
     if (o.legs) { // perna justa com joelho sutil, termina dentro da bota/tênis
       const lm = o.legTex ? kmat('#ffffff', { map: resolveTex(o.legTex, rig), glossAlpha: true }) : (o.legColor ? kmat(o.legColor) : rig.pantsM);
-      const geo = lathe([[0.0, 0.08], [0.11, 0.07], [0.158, 0.02], [0.162, -0.08], [0.152, -0.18], [0.155, -0.24], [0.148, -0.32], [0.14, -0.34]], 18);
-      for (const leg of rig.legs) { M(geo, lm, leg, 0.01).name = 'perna2'; if (o.ankle) { const c = M(band(0.15, 0.03, 18), kmat(o.ankle), leg, 0.006); c.position.y = -0.31; } }
+      const e = o.legEnd || -0.34; // termina dentro da bota (−0.34) ou logo acima do tênis (−0.25)
+      const geo = lathe([[0.0, 0.08], [0.11, 0.07], [0.158, 0.02], [0.162, -0.08], [0.152, -0.18], [0.155, Math.max(e + 0.04, -0.24)], [0.148, e + 0.02], [0.14, e]], 18);
+      for (const leg of rig.legs) { M(geo, lm, leg, 0.01).name = 'perna2'; if (o.ankle) { const c = M(band(0.142, 0.026, 18), kmat(o.ankle), leg, 0.006); c.position.y = e + 0.015; } }
     }
     return g;
   },
@@ -367,11 +369,11 @@ Object.assign(PARTS, {
   kitSneakers(o, rig) {
     const up = kmat(o.color || '#f4f4f4'), sole = kmat(o.sole || '#e6e2da', { k: 0.04 }), acc = kmat(o.accent || '#d81e2a');
     const upG = new THREE.SphereGeometry(0.17, seg(20), seg(14)); const soleG = lathe([[0.0, -0.04], [0.15, -0.041], [0.176, -0.025], [0.18, 0.0], [0.172, 0.035], [0.0, 0.036]], 22);
-    const stripeG = new THREE.TorusGeometry(0.15, 0.016, seg(6), seg(16), Math.PI * 0.7);
+    const stripeG = new THREE.TorusGeometry(0.11, 0.014, seg(6), seg(14), Math.PI * 0.75);
     for (const leg of rig.legs) {
       const u = M(upG, up, leg, 0.01); u.position.set(0, -0.34, 0.07); u.scale.set(1.0, 0.66, 1.45);
       const s = M(soleG, sole, leg, 0.006); s.position.set(0, -0.43, 0.075); s.scale.set(1.04, 1, 1.5);
-      const st = M(stripeG, acc, leg, 0); st.position.set(0, -0.35, 0.06); st.rotation.set(0, Math.PI / 2, -0.35); st.scale.set(1.0, 0.62, 1.5); // faixa na lateral
+      for (const sx of [-1, 1]) { const st = M(stripeG, acc, leg, 0); st.position.set(sx * 0.163, -0.355, 0.05); st.rotation.set(0, Math.PI / 2, 2.6); st.scale.set(1.4, 0.55, 1); } // faixa curva nas duas laterais
       const col = M(band(0.13, 0.03, 18), kmat(o.collar || o.color || '#f4f4f4'), leg, 0.005); col.position.y = -0.24;
     }
     return null;

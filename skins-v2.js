@@ -32,9 +32,10 @@ export const V2_RECIPES = {
       { type: 'kitSuit', pelvis: false, collar: false, sleeves: 'long', sleeveColor: PAL.hulk.base, sleeveScale: 1.22 },
       { type: 'kitMuscle', size: 1.1, brows: true },
       { type: 'kitTornShorts', color: PAL.purple.base, band: PAL.purple.shade },
+      { type: 'kitGloves', color: PAL.hulk.base, cuff: false, scale: 1.0 }, // mão verde (também em 1ª pessoa)
       { type: 'kitHeadTint', earIn: PAL.hulk.shade, snout: '#7fbf4a' },
     );
-    s.finish = F({ skin: mat('skin'), face: mat('skin'), shirt: mat('skin'), sleeve: mat('skin'), pants: mat('suit'), parts: { kitSuit: mat('skin'), kitMuscle: mat('skin'), legSkin: mat('skin') } });
+    s.finish = F({ skin: mat('skin'), face: mat('skin'), shirt: mat('skin'), sleeve: mat('skin'), pants: mat('suit'), parts: { kitSuit: mat('skin'), kitMuscle: mat('skin'), legSkin: mat('skin'), kitGloves: mat('skin') } });
     return s;
   },
   // ---------------- Homem de Ferro ----------------
@@ -67,7 +68,7 @@ export const V2_RECIPES = {
       { type: 'kitHeadTint', snout: '#e0443a', earIn: PAL.red.shade, faceGloss: true, shirtGloss: true },
       { type: 'kitLenses', color: PAL.snow.light, frame: '#121216', frameW: 0.2, th: 0.38, y: 1.74, w: 0.125, h: 0.2, tilt: 0.35, tips: [[0.9, 0.4, 5]] },
       { type: 'kitSuit', collar: false, sleeves: 'long', sleeveTex: web, legs: true, legColor: PAL.blue.base },
-      { type: 'kitGloves', tex: web },
+      { type: 'kitGloves', tex: web, color: PAL.red.base },
       { type: 'kitBoots', tex: web, sole: '#15080a' },
     );
     s.finish = F({ skin: 'spandex', face: 'spandex', shirt: 'spandex', sleeve: 'spandex', pants: mat('suit'), parts: { kitSuit: 'spandex', kitGloves: 'spandex', kitBoots: 'spandex' } });
@@ -81,7 +82,7 @@ export const V2_RECIPES = {
     add(s,
       { type: 'skinTone', color: PAL.venom.base },
       { type: 'kitHeadTint', snout: '#22222c', earIn: '#2c2c3a' },
-      { type: 'kitLenses', color: PAL.snow.light, th: 0.42, y: 1.73, w: 0.12, h: 0.17, tilt: 0.4, tips: [[0.7, 0.75, 6], [3.8, 0.35, 6]] },
+      { type: 'kitLenses', color: PAL.snow.light, th: 0.42, y: 1.73, w: 0.13, h: 0.19, tilt: 0.4, tips: [[0.7, 0.75, 6], [3.8, 0.35, 6]] },
       { type: 'kitVenomMouth' },
       { type: 'kitMuscle', size: 0.85, color: PAL.venom.base },
       { type: 'kitSuit', collar: false, sleeves: 'long', legs: true, legColor: PAL.venom.base },
@@ -98,7 +99,7 @@ export const V2_RECIPES = {
     drop(s, 'c15', ['longPants', 'shoes']);
     add(s,
       { type: 'kitHoodie', color: '#1a1a1d', rib: '#0e0e10' },
-      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.13, cuff: '#0e0e10', legs: true, legColor: '#18181c', ankle: '#0e0e10' },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.13, cuff: '#0e0e10', legs: true, legColor: '#18181c', ankle: '#0e0e10', legEnd: -0.25 },
       { type: 'kitSneakers', color: '#f4f4f4', sole: '#d9d6cf', accent: PAL.cheers.base, collar: '#f4f4f4' },
       { type: 'kitHeadTint', shirtGloss: true },
     );
@@ -125,6 +126,10 @@ export function applyV2(skin) {
   const cid = costumeIdOf(skin); const r = cid && V2_RECIPES[cid]; if (!r) return skin;
   const key = skin.id; if (key && cache.has(key)) return cache.get(key);
   const out = r(JSON.parse(JSON.stringify(skin))); out.v2 = true;
+  // peça do Brechó vestida por cima vence a peça do kit equivalente (ex.: Luvas Docão Gold no lugar das luvas do traje)
+  const b = baseSet(cid), extra = new Set((skin.parts || []).filter((p) => !b.has(JSON.stringify(p))).map((p) => p.type));
+  const KIT_SLOT = { kitGloves: 'glove', kitBoots: 'shoes', kitSneakers: 'shoes' };
+  out.parts = out.parts.filter((p) => !(KIT_SLOT[p.type] && extra.has(KIT_SLOT[p.type])));
   if (key) { if (cache.size > 64) cache.clear(); cache.set(key, out); }
   return out;
 }
