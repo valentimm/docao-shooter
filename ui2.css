@@ -1240,3 +1240,26 @@ html.ui2 #gfBanner .b1{font-family:var(--r-display);-webkit-text-stroke:0;color:
 html.ui2 #gfBanner .b2{color:var(--r-cream);text-shadow:var(--r-halo)}
 html.ui2 #gfClass{color:var(--r-cream);text-shadow:var(--r-halo)}html.ui2 #gfNext{color:var(--r-mustard-l)}
 html.ui2 #gfWatch{background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm);font-family:var(--r-slab);font-size:20px;color:var(--r-burn);-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+
+/* ---- 9.5 Sobras do A2: fundo das fotos das armas (arsenal e bancada) ---- */
+/* fundo de mostruário: tábua castanha média com sombra interna, pra arma escura e detalhe vermelho aparecerem (sem creme) */
+html.ui2 #menu #arsenalApp .ar-photo{background-color:#c89a5e;border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:inset 0 0 0 2px rgba(255,236,196,.35),inset 0 -22px 30px rgba(110,66,28,.28),inset 0 14px 22px rgba(255,236,196,.22)}
+html.ui2 #menu #arsenalApp .ar-viewer-mount{background-color:#c89a5e;border:3px solid var(--r-ink);border-radius:10px;box-shadow:inset 0 0 0 2px rgba(255,236,196,.35),inset 0 -40px 60px rgba(110,66,28,.3),inset 0 30px 50px rgba(255,236,196,.2)}
+html.ui2 #menu #arsenalApp .selected .ar-photo,html.ui2 #menu #arsenalApp .previewing .ar-photo{background-color:#d2a566}
+
+/* ---- 9.6 Tela de morte por modo: cartão compacto (kill cam, Corrida Armada, X1, Competitivo) e Gunfight assistindo ---- */
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-top,
+html.ui2 #hud #deathpick.x1 .death-top,html.ui2 #hud #deathpick.comp .death-top{
+  padding:12px 14px 14px !important;background:var(--nails4),var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.9);border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-headline h2,
+html.ui2 #hud #deathpick.x1 .death-headline h2,html.ui2 #hud #deathpick.comp .death-headline h2{color:var(--r-barn-d);font-family:var(--r-display) !important;font-weight:400;text-shadow:var(--r-burned) !important;padding-bottom:8px;background:var(--t-rope) right bottom/24px 10px repeat-x}
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick #deathSub,
+html.ui2 #hud #deathpick.x1 #deathSub,html.ui2 #hud #deathpick.comp #deathSub{color:var(--r-burn);font-weight:600;text-shadow:none !important}
+html.ui2 #hud #deathpick #deathArmsBtn kbd{background:var(--plate-bg);color:var(--r-burn);border:1.5px solid var(--r-ink);border-radius:3px;font-family:var(--r-slab);font-weight:400}
+html.ui2 #hud #deathpick #deathArmsBtn:hover{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #f0cf8e}
+html.ui2 #hud #deathpick #deathArmsBtn.is-open{background:transparent;color:var(--r-burn);border-color:transparent;box-shadow:none}
+/* enquanto conta o tempo: placa de tábua com a barra oliva enchendo; pronto: celeiro */
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled,html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled:hover{background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100% #d9b27a;color:var(--r-burn);-webkit-text-fill-color:var(--r-burn);border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled b{color:var(--r-burn);-webkit-text-fill-color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled small{color:var(--r-burn-2);-webkit-text-fill-color:var(--r-burn-2)}
+html.ui2 #hud #deathpick #respawnFill{background:linear-gradient(rgba(163,181,100,.85),rgba(127,145,66,.85))}
