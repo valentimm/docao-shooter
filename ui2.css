@@ -962,3 +962,20 @@ html.ui2 #pause .pause-classes .clsrow.on{background:var(--p-must),var(--t-board
 html.ui2 #pause .pause-classes .clsmeta small{color:var(--r-burn-2)}
 html.ui2 #pause .pause-classes .clsrow kbd{background:var(--plate-bg);color:var(--r-burn);border:2px solid var(--r-ink);border-radius:4px}
 html.ui2 #pause button:focus-visible,html.ui2 #pause input:focus-visible{outline-color:var(--r-barn-d)}
+
+/* ---- 8.16 Dentro da caixa/mala: sem cabeçalho; provador claro ---- */
+html.ui2 #menu[data-crate-state=inside] .menu-header{display:none}
+html.ui2 #menu[data-crate-state=inside] #menu-operator .skinpick{background:var(--p-sun),var(--t-board) center/512px 100% #efd29b;border:2.5px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm);scrollbar-color:var(--r-ink) #ecd3a0}
+html.ui2 #menu[data-crate-state=inside] #wardrobeOwned{scrollbar-color:var(--r-ink) #ecd3a0}
+html.ui2 #menu[data-crate-state=inside] :is(#menu-operator .label2,.wardrobe-owned h4,.wardrobe-note,#skinIdx){color:var(--r-burn-2)}
+html.ui2 #menu[data-crate-state=inside] #menu-operator h4{color:var(--r-barn-d);font:400 16px/1.1 var(--r-slab)}
+html.ui2 #menu[data-crate-state=inside] #skinName{color:var(--r-barn-d);font:400 clamp(22px,2.3vw,32px)/1.1 var(--r-display);text-shadow:var(--r-burned)}
+html.ui2 #menu[data-crate-state=inside] button.skinchip{border:3px solid var(--r-ink);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 #menu[data-crate-state=inside] button.skinchip.active{outline:3px solid var(--r-barn-d)}
+html.ui2 #menu[data-crate-state=inside] button.arrow{background:var(--p-olive),var(--t-board) center/512px 100% #7f9142;color:var(--r-cream);border:2px solid var(--r-ink);box-shadow:0 3px 0 rgba(92,107,44,.6)}
+html.ui2 #menu[data-crate-state=inside] .wardrobe-preview{background:radial-gradient(ellipse at 50% 95%,rgba(122,78,38,.25) 0,transparent 45%)}
+html.ui2 #menu .wardrobe-preview>span{color:var(--r-burn-2)}
+html.ui2 #menu .wardrobe-owned .closet-chips button,html.ui2 #menu .wardrobe-owned .closet-sw{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn)}
+html.ui2 #menu .wardrobe-owned .closet-chips button.on{background:var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn)}
+html.ui2 #menu .wardrobe-owned .closet-sw.on{outline-color:var(--r-barn-d)}
+html.ui2 #menu .wardrobe-save{background:var(--nails2),var(--p-olive),var(--t-board) center/512px 100% #7f9142;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-cream);font-family:var(--r-slab);font-weight:400;box-shadow:var(--r-edge),var(--r-drop-sm)}
