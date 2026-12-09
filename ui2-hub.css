@@ -45,7 +45,7 @@ html.ui2 .stall.open:hover .stall-go{background:var(--nails2),linear-gradient(rg
 /* cartazes dos outros jogos: moldura de madeira */
 html.ui2 .stall.poster{padding:0;background:#ecc98e;border:4px solid var(--r-ink);box-shadow:var(--r-edge),var(--r-drop)}
 html.ui2 .stall.poster img{border-radius:8px}
-html.ui2 .poster-go{left:14px;bottom:14px;padding:8px 14px 7px}
+html.ui2 .poster-go{left:auto;right:14px;bottom:14px;padding:8px 16px 7px}
 html.ui2 .poster-go::after{font-size:18px}
 html.ui2 .stamp{font:400 13px/1.1 var(--r-slab);color:var(--r-barn-d);background:#fff4da;border:2px solid var(--r-barn-d)}
 /* xadrez em tábua clara */

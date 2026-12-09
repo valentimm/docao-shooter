@@ -1263,3 +1263,14 @@ html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled,html.ui2 #hud #deathpic
 html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled b{color:var(--r-burn);-webkit-text-fill-color:var(--r-burn);text-shadow:var(--r-burned)}
 html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled small{color:var(--r-burn-2);-webkit-text-fill-color:var(--r-burn-2)}
 html.ui2 #hud #deathpick #respawnFill{background:linear-gradient(rgba(163,181,100,.85),rgba(127,145,66,.85))}
+html.ui2 #hud #myTeam{display:inline-block;margin-top:4px;padding:2px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;font:700 12px/1.2 var(--r-body);text-shadow:var(--r-burned);filter:none}
+html.ui2 #hud #timer.gf-prep{color:#7a4c0c}
+/* Invasão: placas empilhadas abaixo do relógio (que no kit novo é maior) */
+html.ui2 #hud #invhud{top:74px}
+html.ui2 #hud #invhud>#invWaveN,html.ui2 #hud #invhud>#invWaveSub,html.ui2 #hud #invhud>#survPts{display:table;margin-left:auto;margin-right:auto}
+html.ui2 #hud #invhud>#invWaveSub{margin-top:4px}
+html.ui2 #hud #invBoss{top:196px}
+html.ui2 body.survmode #hud #invBoss{top:250px}
+html.ui2 #hud #invBanner:not(.narr){top:40%}
+html.ui2 #hud :is(#papMark,#boxMark,#zoneMark,.bmark) :is(.zlbl,span,b,small){text-shadow:none}
+html.ui2 #menu #arsenalApp canvas{background:radial-gradient(ellipse at 50% 38%,#d8ae72,#b8864e 75%);border:0;border-radius:7px}
