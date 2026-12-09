@@ -283,7 +283,7 @@ Object.assign(PARTS, {
     for (const s of [-1, 1]) for (const k of [0, 1]) { const p = M(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 6), chrome, g, 0); p.position.set(s * 0.08, 0.88 + k * 0.06, 0); p.rotation.z = Math.PI / 2; }
     const pick = M(new THREE.BoxGeometry(0.16, 0.05, 0.02), chrome, g, 0); pick.position.set(0, -0.02, 0.05);
     const strap = M(new THREE.TorusGeometry(0.5, 0.018, 6, seg(28), Math.PI * 0.9), kmat('#15151a'), g, 0); strap.position.set(0, 0.35, 0.1); strap.rotation.set(0, 0, 0.1); strap.visible = false;
-    g.position.set(0.05, 0.74, -0.56); g.rotation.set(-0.12, Math.PI, 0.55); return g;
+    g.position.set(0.02, 0.86, -0.6); g.rotation.set(-0.14, Math.PI, 0.32); return g;
   },
   // ---- corrente que deita na gola + pingente de estrela ----
   kitChain(o, rig) {
