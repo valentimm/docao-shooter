@@ -9,7 +9,8 @@ import { seg, BODY, polyOn } from './poly.js';
 import { crouchAmount, stanceScale } from './shared/stance.js';
 import { butterflyInspectAngles } from './inspect.js';
 import { polishModel, polishOn, eyeGradMat, nostrilMat, localGradY } from './polish.js';
-import { sculptOn, snoutGeo, earShapes, cupEar, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo } from './sculpt.js';
+import { sculptOn, snoutGeo, earShapes, cupEar, earZf, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo } from './sculpt.js';
+import { caraOn, caraBump, headGeoCara, headUV, lidGeo, pupilLashGeo, glintGeo, browGeo, snoutGeoCara, earGeosCara, tuftCara, roundShoulder, sleeveGeoCara, armGeoCara, sleeveLongCara } from './cara.js';
 import { vinylModel, vinylOn, vinylNostrilMat, vinylIrisMat, tagFinish, costumeFinish, finishScope, dropGloveSparkles } from './vinyl.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2;
@@ -80,6 +81,9 @@ function getHeadGeo() {
   const pts = []; for (let i = 0; i <= N; i++) { const y = HEAD.y0 + (HEAD.y1 - HEAD.y0) * i / N; pts.push(new V2(headR(y), y)); }
   headGeo = new THREE.LatheGeometry(pts, BODY.headRadial(), Math.PI, TAU); return headGeo;
 }
+// cara esculpida (cara.js): mesmas UVs, mais anéis e relevo de bochecha/boca/sobrancelha
+let headGeoC = null;
+const getHeadGeoCara = () => headGeoC || (headGeoC = headGeoCara(headR, HEAD, polyOn() ? 54 : 48, polyOn() ? 72 : 64));
 // ponto/normal na superfície da cabeça (θ = ângulo a partir da frente, + para a direita do personagem = +x)
 export function headPoint(theta, y, out = 0) {
   const r = headR(y) + out; return new V3(r * Math.sin(theta), y, r * HEAD.zs * Math.cos(theta));
@@ -441,7 +445,7 @@ export function makeDocao(skinOrId, opts = {}) {
   const shorts = mesh(roundedCyl(0.41, 0.24, 0.07, seg(40)), pantsM, body, 0.012, true); shorts.position.y = 0.47; shorts.scale.z = 0.85;
   // tronco/camiseta
   const torso = mesh(getTorsoGeo(), shirtM, body, 0.014, true); torso.scale.z = 0.85;
-  const SC = sculptOn();
+  const SC = sculptOn(), CA = caraOn();
   const collar = SC ? mesh(collarGeo(0.36, 0.056, seg(40)), toonWarm(darken(sleeveColor(shirt), 0.8), 0.12), body, 0.01) : mesh(new THREE.TorusGeometry(0.27, 0.045, seg(10), seg(32)), trimM, body, 0.01);
   if (SC) { collar.position.y = 1.09; collar.scale.z = 0.875; collar.name = 'gola'; } else { collar.rotation.x = Math.PI / 2; collar.position.y = 1.1; collar.scale.y = 0.85; }
   // rabinho enrolado
@@ -449,57 +453,67 @@ export function makeDocao(skinOrId, opts = {}) {
 
   // cabeça
   const head = new THREE.Group(); g.add(head);
-  const skull = mesh(getHeadGeo(), faceM, head, 0.016, true); skull.scale.z = 1; // lathe já usa HEAD.zs abaixo
+  const skull = mesh(CA ? getHeadGeoCara() : getHeadGeo(), faceM, head, 0.016, true); skull.scale.z = 1; // lathe já usa HEAD.zs abaixo
   skull.scale.set(1, 1, HEAD.zs);
   // tufinho no topo
-  const tuft = [];
+  const tuft = [], tuftParts = [];
   [[-0.06, 0.45, 0.4], [0.02, 0.05, 0.5], [0.09, -0.4, 0.36]].forEach(([x, rz, h]) => {
-    if (SC) { const t = tuftGeo(seg(12)); const o = new THREE.Object3D(); o.position.set(x, HEAD.y1 - 0.05, 0.08); o.rotation.set(0.35, 0, rz); o.scale.y = h / 0.4; o.updateMatrix(); t.applyMatrix4(o.matrix); tuft.push(t); return; }
+    if (SC) { if (CA) return; const t = tuftGeo(seg(12)); const o = new THREE.Object3D(); o.position.set(x, HEAD.y1 - 0.05, 0.08); o.rotation.set(0.35, 0, rz); o.scale.y = h / 0.4; o.updateMatrix(); t.applyMatrix4(o.matrix); tuftParts.push(t); return; }
     const c = mesh(new THREE.ConeGeometry(0.045, 0.16, seg(10)), skinM, head, 0.008); c.position.set(x, HEAD.y1 - 0.03, 0.08); c.rotation.set(0.35, 0, rz); c.scale.y = h / 0.4; tuft.push(c);
   });
-  if (SC) { const tm = mesh(mergeGeometries(tuft.splice(0)), skinM, head, 0.008); tm.name = 'tufinho'; tuft.push(tm); } // 3 gotas numa malha só
+  if (SC) { tuft.splice(0); } // (o piloto junta as 3 gotas numa malha só; a cara nova usa mechas curvas)
+  if (SC) { const tm = mesh(CA ? tuftCara(HEAD.y1 - 0.06, seg(12)) : mergeGeometries(tuftParts), skinM, head, 0.008); tm.name = 'tufinho'; tuft.push(tm); }
   // orelhas grandes e pontudas
   const earShape = new THREE.Shape(); earShape.moveTo(-0.17, 0); earShape.quadraticCurveTo(-0.2, 0.3, 0.03, 0.46); earShape.quadraticCurveTo(0.2, 0.26, 0.17, 0); earShape.quadraticCurveTo(0, -0.05, -0.17, 0);
   const ES = SC ? earShapes() : null;
+  let earGeoC = null, innerGeoC = null;
   const earGeo = new THREE.ExtrudeGeometry(SC ? ES.outer : earShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: polyOn() ? 5 : 3, curveSegments: seg(16) });
   const inner = earShape.getPoints(seg(24)).map((p) => new V2(p.x * 0.62, p.y * 0.66 + 0.06));
   const innerGeo = new THREE.ShapeGeometry(new THREE.Shape(inner), SC ? 6 : 12);
-  if (SC) { cupEar(earGeo); cupEar(innerGeo, true); }
+  if (SC && !CA) { cupEar(earGeo); cupEar(innerGeo, true); }
+  if (CA) { const cup = (gg) => cupEar(gg); cup.z = (x, y) => earZf(x, y, 0.038); cup.zz = (x, y, z) => earZf(x, y, z); const ip = earShape.getSpacedPoints(seg(30)).map((p) => new V2(p.x * 0.62, p.y * 0.66 + 0.06)); if (ip[0].distanceTo(ip[ip.length - 1]) < 1e-4) ip.pop(); const E = earGeosCara(ES.outer, ip, cup, seg); earGeo.dispose(); innerGeo.dispose(); earGeoC = E.ear; innerGeoC = E.inner; }
   const ears = [];
   for (const s of [-1, 1]) {
     const ear = new THREE.Group(); ears.push(ear); ear.position.set(s * 0.33, 1.84, -0.03); ear.rotation.set(-0.12, s * 0.3, -s * 0.62); ear.scale.setScalar(1.08); head.add(ear);
-    mesh(earGeo, skinM, ear, 0.012);
-    const inn = new THREE.Mesh(innerGeo, earInM); inn.position.z = SC ? 0 : 0.07; ear.add(inn);
+    mesh(earGeoC || earGeo, skinM, ear, 0.012);
+    const inn = new THREE.Mesh(innerGeoC || innerGeo, earInM); inn.position.z = SC ? 0 : 0.07; ear.add(inn);
     if (SC) { ear.position.x -= s * 0.012; ear.position.y -= 0.01; }
   }
   // focinho grande, oval e achatado na frente
   const snoutY = 1.47, snoutDepth = 0.22;
   const sp = headPoint(0, snoutY);
-  const snout = mesh(SC ? snoutGeo(seg(44)) : roundedCyl(0.2, snoutDepth, 0.065, seg(40)), snoutM, head, 0.012);
+  const snout = mesh(CA ? snoutGeoCara(seg(56)) : SC ? snoutGeo(seg(44)) : roundedCyl(0.2, snoutDepth, 0.065, seg(40)), snoutM, head, 0.012);
   snout.rotation.x = Math.PI / 2 - 0.12; snout.scale.set(1.22, 1, 0.82); snout.position.set(0, snoutY, sp.z + snoutDepth / 2 - 0.08);
   const jaw = mesh(new THREE.BoxGeometry(0.34, 0.13, 0.18), snoutM, head, 0.008); // queixo quadrado, só aparece no Mewing
   jaw.position.set(0, snoutY - 0.22, sp.z + 0.06); jaw.visible = false;
   for (const s of [-1, 1]) {
     const n = vinylOn() ? new THREE.Mesh(new THREE.CircleGeometry(0.056, seg(28)), vinylNostrilMat()) : polishOn() ? new THREE.Mesh(new THREE.CircleGeometry(0.046, 24), nostrilMat()) : new THREE.Mesh(new THREE.CircleGeometry(0.042, 18), dark); n.scale.set(0.85, 1.35, 1); n.renderOrder = 2;
-    n.position.set(s * 0.085, snoutY + 0.01, sp.z + snoutDepth - 0.08 + 0.004); n.rotation.set(-0.12, 0, -s * 0.2); head.add(n);
+    n.position.set(s * 0.085, snoutY + 0.01, sp.z + snoutDepth - 0.08 + 0.004 - (CA ? 0.012 : 0)); if (CA) n.scale.multiplyScalar(1.1); n.rotation.set(-0.12, 0, -s * 0.2); head.add(n);
   }
   // olhos grandes: branco + íris marrom + pupila + brilho; sobrancelhas grossas
   const eyes = [], brows = [];
   for (const s of [-1, 1]) {
-    const th = s * 0.33, ey = 1.7; const n = headNormal(th, ey); const p = headPoint(th, ey, SC ? -0.032 : -0.02);
+    const th = s * 0.33, ey = 1.7; const n = headNormal(th, ey); const p = headPoint(th, ey, CA ? -0.036 + caraBump(th, ey) : SC ? -0.032 : -0.02);
     const eye = new THREE.Group(); eye.position.copy(p); eye.lookAt(p.clone().add(n)); eye.userData.n = n; head.add(eye);
     const w = mesh(new THREE.SphereGeometry(0.135, seg(24), seg(16)), polishOn() || vinylOn() ? eyeGradMat(PALETTE.eyeWhite, 'white') : white, eye, 0.012); w.scale.set(0.95, 1.2, 0.55); if (vinylOn()) w.userData.vinylEyeWhite = true;
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.095, seg(20), seg(14)), vinylOn() ? vinylIrisMat((skin.eyes && skin.eyes.iris) || PALETTE.iris) : polishOn() ? eyeGradMat((skin.eyes && skin.eyes.iris) || PALETTE.iris, 'iris') : basic((skin.eyes && skin.eyes.iris) || PALETTE.iris)); iris.scale.set(1, 1.1, 0.4); iris.position.set(-s * 0.012, -0.01, 0.052); eye.add(iris);
     if (skin.eyes && skin.eyes.ring) { // anel mais escuro em volta da íris (opcional, por skin)
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.012, seg(8), seg(28)), basic(skin.eyes.ring)); ring.scale.set(1, 1.1, 0.4); ring.position.set(-s * 0.012, -0.01, 0.066); eye.add(ring);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.012, seg(8), seg(28)), basic(skin.eyes.ring)); ring.scale.set(1, 1.1, 0.4); ring.position.set(-s * 0.012, -0.01, 0.066); eye.add(ring); eye.userData.ringM = ring;
     }
+    if (CA) { // cara esculpida: pupila + cílio numa malha, brilhos num corte só, pálpebra/borda na pele da cabeça
+      const pup = new THREE.Mesh(pupilLashGeo(s), basic(PALETTE.pupil)); pup.name = 'pupila'; eye.add(pup); eye.userData.pup = pup;
+      const hl = new THREE.Mesh(glintGeo(s), white); hl.name = 'brilho'; eye.add(hl);
+      eye.userData.openParts = [w, iris, hl]; // somem com o olho fechado (só ficam a pálpebra e o cílio)
+      eye.updateMatrix(); const lid = new THREE.Mesh(headUV(lidGeo(s, seg(20)), eye.matrix, HEAD), faceM); lid.name = 'palpebra'; eye.add(lid);
+    } else {
     const pup = new THREE.Mesh(new THREE.SphereGeometry(0.052, seg(16), seg(12)), basic(PALETTE.pupil)); pup.scale.set(1, 1.08, 0.4); pup.position.set(-s * 0.012, -0.01, 0.068); eye.add(pup);
     const hl = new THREE.Mesh(new THREE.SphereGeometry(polishOn() || vinylOn() ? 0.03 : 0.024, polishOn() || vinylOn() ? seg(12) : 10, seg(8)), white); hl.position.set(-s * 0.012 + 0.03, 0.025, 0.08); eye.add(hl);
     const hl2 = new THREE.Mesh(new THREE.SphereGeometry(polishOn() || vinylOn() ? 0.015 : 0.011, seg(8), seg(6)), white); hl2.position.set(-s * 0.012 - 0.025, -0.04, 0.078); eye.add(hl2);
+    }
     eyes.push(eye);
-    const bp = headPoint(s * 0.36, 1.95, SC ? 0.006 : 0.02), bn = headNormal(s * 0.36, 1.95);
+    const bp = headPoint(s * 0.36, 1.95, CA ? 0.004 + caraBump(s * 0.36, 1.95) : SC ? 0.006 : 0.02), bn = headNormal(s * 0.36, 1.95);
     const brow = new THREE.Group(); brow.position.copy(bp); brow.lookAt(bp.clone().add(bn)); head.add(brow);
-    const arc = 1.5; const b = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, seg(8), seg(20), arc), basic(PALETTE.brow));
+    const arc = 1.5; const b = new THREE.Mesh(CA ? browGeo(arc, seg(22)) : new THREE.TorusGeometry(0.12, 0.032, seg(8), seg(20), arc), basic(PALETTE.brow));
     b.rotation.z = (Math.PI - arc) / 2 - s * 0.18; b.position.y = -0.1; b.scale.set(1, 0.8, 0.6); brow.add(b); brows.push(brow);
   }
 
@@ -509,7 +523,7 @@ export function makeDocao(skinOrId, opts = {}) {
     const piv = new THREE.Group(); piv.position.set(s * 0.46, 1.0, 0); g.add(piv);
     const sp = []; sleeveParts.push(sp); // manga + punho deste braço (o kit 2.0 troca por manga anatômica)
     if (sleeves === 'short' && SC) {
-      const sl = mesh(sleeveGeo(seg(22)), sleeveM, piv, 0.012); sl.name = 'manga';
+      const sl = mesh(CA ? sleeveGeoCara(s, seg(22)) : sleeveGeo(seg(22)), sleeveM, piv, 0.012); sl.name = 'manga';
       sp.push(sl);
     } else if (sleeves === 'short') {
       const sl = mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.22, seg(18)), sleeveM, piv, 0.012); sl.position.y = -0.06;
@@ -517,11 +531,11 @@ export function makeDocao(skinOrId, opts = {}) {
       sp.push(sl, cuff);
     } else {
       const puffy = sleeves === 'puffy'; const R = puffy ? 0.2 : 0.155;
-      const sl = mesh(new THREE.CylinderGeometry(R, R * 0.9, 0.46, seg(18)), sleeveM, piv, 0.012); sl.position.y = -0.2; sp.push(sl);
+      const sl = CA ? mesh(sleeveLongCara(s, R, seg(18)), sleeveM, piv, 0.012) : mesh(new THREE.CylinderGeometry(R, R * 0.9, 0.46, seg(18)), sleeveM, piv, 0.012); if (!CA) sl.position.y = -0.2; sp.push(sl);
       if (puffy) for (const yy of [-0.08, -0.22, -0.36]) { const r = mesh(new THREE.TorusGeometry(R * 0.95, 0.05, seg(8), seg(20)), sleeveM, piv, 0.008); r.rotation.x = Math.PI / 2; r.position.y = yy; sp.push(r); }
       const cuff = mesh(new THREE.TorusGeometry(R * 0.85, 0.035, seg(8), seg(20)), trimM, piv, 0.008); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.44; sp.push(cuff);
     }
-    const upper = mesh(SC ? armGeo(BODY.limbRadial() + 2) : new THREE.CapsuleGeometry(0.125, 0.28, BODY.limbCaps(), BODY.limbRadial()), skinM, piv, 0.012); upper.position.y = SC ? 0 : -0.33; sp.arm = upper;
+    const upper = mesh(SC ? (CA ? armGeoCara(BODY.limbRadial() + 2) : armGeo(BODY.limbRadial() + 2)) : new THREE.CapsuleGeometry(0.125, 0.28, BODY.limbCaps(), BODY.limbRadial()), skinM, piv, 0.012); upper.position.y = SC ? 0 : -0.33; sp.arm = upper;
     const fist = mesh(new THREE.SphereGeometry(0.155, seg(18), seg(14)), skinM, piv, 0.012); fist.position.y = -0.57; fist.scale.set(1, 0.95, 1.05);
     const thumb = mesh(new THREE.CapsuleGeometry(0.04, 0.06, seg(4), seg(8)), skinM, piv, 0.008); thumb.position.set(-s * 0.08, -0.5, 0.08); thumb.rotation.z = s * 0.6; if (s === -1) thumb.userData.isThumb = true;
     arms.push(piv); fists.push({ fist, thumb });
@@ -743,7 +757,7 @@ export function makeDocao(skinOrId, opts = {}) {
   }
   g.traverse((o) => { if (o.isMesh && !o.userData.isOutline && (o.parent === g || o.parent === body)) o.castShadow = true; });
   for (const b of brows) b.userData.base = { p: b.position.clone(), q: b.quaternion.clone() };
-  const face = { eyes, brows, faceM, tex: [tone, beard, facePaint], neutralMap: faceM.map, angryMap: null, t: 0, target: 0, hold: 0 };
+  const face = { eyes, brows, faceM, tex: [tone, beard, facePaint], neutralMap: faceM.map, angryMap: null, t: 0, target: 0, hold: 0, blinkOn: CA, blinkLens: rig.blinkLens || null };
   snoutM.userData.polishSpec = 0.3; snoutM.userData.polishBroad = 0.04; skinM.userData.polishBroad = 0.06; faceM.userData.polishBroad = 0.06; shirtM.userData.polishBroad = 0.025; if (polishOn() || vinylOn()) localGradY(earInM, 0.0, 0.34, 0.8, 1.08);
   if (!shirtM.userData.vinylKind) shirtM.userData.vinylKind = [0.1, 0.3, 0, 0]; // camisa padrão: tecido moldado (acetinado), menos verniz que a pele
   polishModel(g);
@@ -1584,8 +1598,40 @@ export function setExpression(model, expr = 'neutral', hold = 0.5) {
   if (expr === 'angry') { f.target = 1; f.hold = Math.max(f.hold, hold); } else { f.target = 0; f.hold = 0; }
   model.expression = expr;
 }
+// ---------- piscar (só com a cara esculpida; ?cara=0 não pisca, como o piloto) ----------
+// Os dois olhos fecham juntos (escala Y do grupo do olho, igual ao apertar do bravo; a pálpebra é parte do grupo, então desce junto)
+// por ~0,2 s, a cada 2,4–5,6 s (aleatório por Docão; 1 em 5 vezes é piscada dupla). Custo: um timer por modelo e 2–4 escalas só
+// durante a piscada; fora dela retorna na hora. Olhos de máscara (lentes) piscam junto via face.blinkLens.
+const BLINK = { close: 0.07, hold: 0.045, open: 0.1 };
+export function setBlink(model, k) {
+  const f = model && model.face; if (!f) return;
+  const t = f.t || 0, base = 1 - 0.42 * t * t * (3 - 2 * t), y = base * (1 - 0.92 * k);
+  const shut = k > 0.72;
+  for (const e of f.eyes) {
+    e.scale.set(1, y, 1);
+    const op = e.userData.openParts; if (op && e.userData.shut !== shut) { e.userData.shut = shut; for (const o of op) o.visible = !shut; if (e.userData.ringM) e.userData.ringM.visible = !shut; if (e.userData.pup) e.userData.pup.scale.y = shut ? 0.2 : 1; }
+  }
+  if (f.blinkLens) for (const l of f.blinkLens) l.scale.y = 1 - 0.85 * k;
+  f.blinkK = k;
+}
+export function blinkTick(model, dt) {
+  const f = model && model.face; if (!f || !f.blinkOn || f.rotten) return;
+  let b = f.blink; if (!b) b = f.blink = { wait: 0.6 + Math.random() * 3.2, t: -1, dbl: false };
+  if (b.t < 0) {
+    if ((b.wait -= dt) > 0) return;
+    if (f.t > 0.2 || f.eyes[0].scale.y < 0.5) { b.wait = 0.5; return; } // atirando/golpeando ou piscadinha do emote: espera
+    b.t = 0; b.dbl = Math.random() < 0.2;
+  }
+  b.t += dt; const T = BLINK.close + BLINK.hold + BLINK.open; let k = 0;
+  if (b.t < BLINK.close) k = b.t / BLINK.close;
+  else if (b.t < BLINK.close + BLINK.hold) k = 1;
+  else if (b.t < T) k = 1 - (b.t - BLINK.close - BLINK.hold) / BLINK.open;
+  else { b.t = -1; b.wait = b.dbl ? 0.09 : 2.4 + Math.random() * 3.2; b.dbl = false; }
+  setBlink(model, k * k * (3 - 2 * k));
+}
 export function updateExpression(model, dt) {
   const f = model && model.face; if (!f) return;
+  blinkTick(model, dt);
   if (f.target && (f.hold -= dt) <= 0) { f.target = 0; model.expression = 'neutral'; }
   if (f.t === f.target && f.applied) return;
   f.t = f.target > f.t ? Math.min(f.target, f.t + dt / 0.08) : Math.max(f.target, f.t - dt / 0.15); f.applied = true;

@@ -4,7 +4,7 @@
 //  Prévia 3D própria (mesmo esquema do Brechó: um renderizador criado uma vez, laço de desenho só com a janela aberta).
 // ============================================================
 import * as THREE from 'three';
-import { makeDocao } from './docao.js';
+import { makeDocao, blinkTick } from './docao.js';
 import './costumes.js';
 import { poseVictory, resetVictoryPose } from './victory-dance.js';
 import { getAccount, getPass, getItems, onAccount, refreshStats, claimPass } from './account.js';
@@ -106,6 +106,7 @@ function loop(now) {
   const dt = Math.min(0.05, three.last ? (now - three.last) / 1000 : 0.016); three.last = now;
   const m = three.model;
   if (m) {
+    blinkTick(m, dt);
     if (three.dance) {
       three.t += dt; const T = three.dance === XIEXIE_DANCE ? XIEXIE_TIME : 3.2, u = three.t % (T + 0.8);
       m.danceBase = { x: 0, y: 0, z: 0, yaw: three.yaw };

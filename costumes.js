@@ -985,6 +985,7 @@ Object.assign(PARTS, {
       lens.lookAt(lens.position.clone().add(e.userData.n));
       lens.rotateZ(s * -0.22); lens.rotateX(-0.08);
       g.add(lens);
+      (rig.blinkLens || (rig.blinkLens = [])).push(lens); // pisca junto (docao.js blinkTick)
     }
     return onHead(g);
   },
@@ -1459,6 +1460,7 @@ Object.assign(PARTS, {
       const ring = M(new THREE.TorusGeometry(0.2, o.ring || 0.022, seg(8), seg(28)), rim, lens, 0); ring.scale.set(o.w || 1.1, o.h || 1.2, 0.45);
       lens.position.copy(e.position).addScaledVector(e.userData.n, 0.07);
       lens.lookAt(lens.position.clone().add(e.userData.n)); lens.rotateZ(s * -(o.tilt == null ? 0.3 : o.tilt)); lens.rotateX(-0.08);
+      (rig.blinkLens || (rig.blinkLens = [])).push(lens);
       g.add(lens);
     }
     return onHead(g);

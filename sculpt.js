@@ -40,6 +40,7 @@ export function earShapes() {
 }
 // concha: bordas vêm para frente, ponta inclina para trás, espessura afina até a ponta
 const earZ = (x, y, z, mid = 0.02) => { const t = Math.max(0, Math.min(1, y / 0.46)); return mid + (z - mid) * (1 - 0.5 * t) + 1.0 * x * x - 0.16 * t * t; };
+export const earZf = earZ;
 export function cupEar(geo, front = false) {
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, front ? earZ(x, y, 0.065) + 0.006 : earZ(x, y, p.getZ(i))); }

@@ -7,7 +7,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script></head>
 <body><script type="module">
 import * as THREE from 'three';
-import { makeDocao } from './docao.js';
+import { makeDocao, setBlink } from './docao.js';
 import './costumes.js';
 const q = new URLSearchParams(location.search);
 const W = +(q.get('w') || 600), H = +(q.get('h') || 800);
@@ -16,6 +16,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(q.get('bg') 
 scene.add(new THREE.HemisphereLight(0xffffff, 0xb07040, 1.7));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 4, 5); scene.add(sun);
 const d = makeDocao(q.get('skin') || 'classico', { withGun: q.get('gun') === '1', pose: q.get('pose') || 'idle', hd: q.get('hd') === '1' });
+if (q.get('blink')) setBlink(d, +q.get('blink'));
 d.group.rotation.y = +(q.get('rot') || 0); scene.add(d.group);
 if (q.get('debug') === 'skull') d.head.children.forEach((c, i) => { if (i > 0) c.visible = false; });
 const framing = q.get('frame') || 'body';
