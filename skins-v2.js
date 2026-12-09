@@ -769,7 +769,7 @@ export const V2_RECIPES = {
       { type: 'kitBallCap', color: '#7DF9FF', brim: '#12233a', logo: true, logoColor: '#12233a', seam: '#4fc8d0', lift: 0.05, tilt: -0.16 },
       { type: 'kitTee', color: '#d8261c', shorts: '#2a3550' },
       { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveColor: '#d8261c', cuff: '#1d1410', collar: false },
-      { type: 'kitLanyard', color: '#12233a', accent: '#d8261c' },
+      { type: 'kitLanyard', color: '#12233a', accent: '#d8261c', y: 0.56 },
       { type: 'kitSneakers', color: '#f4f4f4', sole: '#e6e2da', accent: '#d8261c', collar: '#2a3550' },
       { type: 'kitHeadTint', shirtGloss: true },
     );
