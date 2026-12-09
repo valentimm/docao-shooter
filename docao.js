@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { makeWorldSaber } from './saber-view.js';
 import { makeWorldShield } from './shield-view.js';
 import { getSkin } from './skins.js';
-import { mergeVertices } from './vendor/BufferGeometryUtils.js';
+import { mergeVertices, mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { seg, BODY, polyOn } from './poly.js';
 import { crouchAmount, stanceScale } from './shared/stance.js';
 import { butterflyInspectAngles } from './inspect.js';
 import { polishModel, polishOn, eyeGradMat, nostrilMat, localGradY } from './polish.js';
+import { sculptOn, snoutGeo, earShapes, cupEar, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo } from './sculpt.js';
 import { vinylModel, vinylOn, vinylNostrilMat, vinylIrisMat, tagFinish, costumeFinish, finishScope, dropGloveSparkles } from './vinyl.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2;
@@ -440,9 +441,11 @@ export function makeDocao(skinOrId, opts = {}) {
   const shorts = mesh(roundedCyl(0.41, 0.24, 0.07, seg(40)), pantsM, body, 0.012, true); shorts.position.y = 0.47; shorts.scale.z = 0.85;
   // tronco/camiseta
   const torso = mesh(getTorsoGeo(), shirtM, body, 0.014, true); torso.scale.z = 0.85;
-  const collar = mesh(new THREE.TorusGeometry(0.27, 0.045, seg(10), seg(32)), trimM, body, 0.01); collar.rotation.x = Math.PI / 2; collar.position.y = 1.1; collar.scale.y = 0.85;
+  const SC = sculptOn();
+  const collar = SC ? mesh(collarGeo(0.36, 0.056, seg(40)), toonWarm(darken(sleeveColor(shirt), 0.8), 0.12), body, 0.01) : mesh(new THREE.TorusGeometry(0.27, 0.045, seg(10), seg(32)), trimM, body, 0.01);
+  if (SC) { collar.position.y = 1.09; collar.scale.z = 0.875; collar.name = 'gola'; } else { collar.rotation.x = Math.PI / 2; collar.position.y = 1.1; collar.scale.y = 0.85; }
   // rabinho enrolado
-  var tail = mesh(new THREE.TorusGeometry(0.08, 0.032, seg(8), seg(16), Math.PI * 1.7), skinM, body, 0.01); tail.position.set(0, 0.6, -0.44); tail.rotation.y = Math.PI / 2;
+  var tail = mesh(sculptOn() ? tailGeo() : new THREE.TorusGeometry(0.08, 0.032, seg(8), seg(16), Math.PI * 1.7), skinM, body, 0.01); tail.position.set(0, 0.6, -0.44); tail.rotation.y = Math.PI / 2;
 
   // cabeça
   const head = new THREE.Group(); g.add(head);
@@ -451,23 +454,28 @@ export function makeDocao(skinOrId, opts = {}) {
   // tufinho no topo
   const tuft = [];
   [[-0.06, 0.45, 0.4], [0.02, 0.05, 0.5], [0.09, -0.4, 0.36]].forEach(([x, rz, h]) => {
+    if (SC) { const t = tuftGeo(seg(12)); const o = new THREE.Object3D(); o.position.set(x, HEAD.y1 - 0.05, 0.08); o.rotation.set(0.35, 0, rz); o.scale.y = h / 0.4; o.updateMatrix(); t.applyMatrix4(o.matrix); tuft.push(t); return; }
     const c = mesh(new THREE.ConeGeometry(0.045, 0.16, seg(10)), skinM, head, 0.008); c.position.set(x, HEAD.y1 - 0.03, 0.08); c.rotation.set(0.35, 0, rz); c.scale.y = h / 0.4; tuft.push(c);
   });
+  if (SC) { const tm = mesh(mergeGeometries(tuft.splice(0)), skinM, head, 0.008); tm.name = 'tufinho'; tuft.push(tm); } // 3 gotas numa malha só
   // orelhas grandes e pontudas
   const earShape = new THREE.Shape(); earShape.moveTo(-0.17, 0); earShape.quadraticCurveTo(-0.2, 0.3, 0.03, 0.46); earShape.quadraticCurveTo(0.2, 0.26, 0.17, 0); earShape.quadraticCurveTo(0, -0.05, -0.17, 0);
-  const earGeo = new THREE.ExtrudeGeometry(earShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: polyOn() ? 5 : 3, curveSegments: seg(16) });
+  const ES = SC ? earShapes() : null;
+  const earGeo = new THREE.ExtrudeGeometry(SC ? ES.outer : earShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: polyOn() ? 5 : 3, curveSegments: seg(16) });
   const inner = earShape.getPoints(seg(24)).map((p) => new V2(p.x * 0.62, p.y * 0.66 + 0.06));
-  const innerGeo = new THREE.ShapeGeometry(new THREE.Shape(inner));
+  const innerGeo = new THREE.ShapeGeometry(new THREE.Shape(inner), SC ? 6 : 12);
+  if (SC) { cupEar(earGeo); cupEar(innerGeo, true); }
   const ears = [];
   for (const s of [-1, 1]) {
     const ear = new THREE.Group(); ears.push(ear); ear.position.set(s * 0.33, 1.84, -0.03); ear.rotation.set(-0.12, s * 0.3, -s * 0.62); ear.scale.setScalar(1.08); head.add(ear);
     mesh(earGeo, skinM, ear, 0.012);
-    const inn = new THREE.Mesh(innerGeo, earInM); inn.position.z = 0.07; ear.add(inn);
+    const inn = new THREE.Mesh(innerGeo, earInM); inn.position.z = SC ? 0 : 0.07; ear.add(inn);
+    if (SC) { ear.position.x -= s * 0.012; ear.position.y -= 0.01; }
   }
   // focinho grande, oval e achatado na frente
   const snoutY = 1.47, snoutDepth = 0.22;
   const sp = headPoint(0, snoutY);
-  const snout = mesh(roundedCyl(0.2, snoutDepth, 0.065, seg(40)), snoutM, head, 0.012);
+  const snout = mesh(SC ? snoutGeo(seg(44)) : roundedCyl(0.2, snoutDepth, 0.065, seg(40)), snoutM, head, 0.012);
   snout.rotation.x = Math.PI / 2 - 0.12; snout.scale.set(1.22, 1, 0.82); snout.position.set(0, snoutY, sp.z + snoutDepth / 2 - 0.08);
   const jaw = mesh(new THREE.BoxGeometry(0.34, 0.13, 0.18), snoutM, head, 0.008); // queixo quadrado, só aparece no Mewing
   jaw.position.set(0, snoutY - 0.22, sp.z + 0.06); jaw.visible = false;
@@ -478,7 +486,7 @@ export function makeDocao(skinOrId, opts = {}) {
   // olhos grandes: branco + íris marrom + pupila + brilho; sobrancelhas grossas
   const eyes = [], brows = [];
   for (const s of [-1, 1]) {
-    const th = s * 0.33, ey = 1.7; const n = headNormal(th, ey); const p = headPoint(th, ey, -0.02);
+    const th = s * 0.33, ey = 1.7; const n = headNormal(th, ey); const p = headPoint(th, ey, SC ? -0.032 : -0.02);
     const eye = new THREE.Group(); eye.position.copy(p); eye.lookAt(p.clone().add(n)); eye.userData.n = n; head.add(eye);
     const w = mesh(new THREE.SphereGeometry(0.135, seg(24), seg(16)), polishOn() || vinylOn() ? eyeGradMat(PALETTE.eyeWhite, 'white') : white, eye, 0.012); w.scale.set(0.95, 1.2, 0.55); if (vinylOn()) w.userData.vinylEyeWhite = true;
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.095, seg(20), seg(14)), vinylOn() ? vinylIrisMat((skin.eyes && skin.eyes.iris) || PALETTE.iris) : polishOn() ? eyeGradMat((skin.eyes && skin.eyes.iris) || PALETTE.iris, 'iris') : basic((skin.eyes && skin.eyes.iris) || PALETTE.iris)); iris.scale.set(1, 1.1, 0.4); iris.position.set(-s * 0.012, -0.01, 0.052); eye.add(iris);
@@ -489,7 +497,7 @@ export function makeDocao(skinOrId, opts = {}) {
     const hl = new THREE.Mesh(new THREE.SphereGeometry(polishOn() || vinylOn() ? 0.03 : 0.024, polishOn() || vinylOn() ? seg(12) : 10, seg(8)), white); hl.position.set(-s * 0.012 + 0.03, 0.025, 0.08); eye.add(hl);
     const hl2 = new THREE.Mesh(new THREE.SphereGeometry(polishOn() || vinylOn() ? 0.015 : 0.011, seg(8), seg(6)), white); hl2.position.set(-s * 0.012 - 0.025, -0.04, 0.078); eye.add(hl2);
     eyes.push(eye);
-    const bp = headPoint(s * 0.36, 1.95, 0.02), bn = headNormal(s * 0.36, 1.95);
+    const bp = headPoint(s * 0.36, 1.95, SC ? 0.006 : 0.02), bn = headNormal(s * 0.36, 1.95);
     const brow = new THREE.Group(); brow.position.copy(bp); brow.lookAt(bp.clone().add(bn)); head.add(brow);
     const arc = 1.5; const b = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, seg(8), seg(20), arc), basic(PALETTE.brow));
     b.rotation.z = (Math.PI - arc) / 2 - s * 0.18; b.position.y = -0.1; b.scale.set(1, 0.8, 0.6); brow.add(b); brows.push(brow);
@@ -500,7 +508,10 @@ export function makeDocao(skinOrId, opts = {}) {
   for (const s of [-1, 1]) {
     const piv = new THREE.Group(); piv.position.set(s * 0.46, 1.0, 0); g.add(piv);
     const sp = []; sleeveParts.push(sp); // manga + punho deste braço (o kit 2.0 troca por manga anatômica)
-    if (sleeves === 'short') {
+    if (sleeves === 'short' && SC) {
+      const sl = mesh(sleeveGeo(seg(22)), sleeveM, piv, 0.012); sl.name = 'manga';
+      sp.push(sl);
+    } else if (sleeves === 'short') {
       const sl = mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.22, seg(18)), sleeveM, piv, 0.012); sl.position.y = -0.06;
       const cuff = mesh(new THREE.TorusGeometry(0.15, 0.03, seg(8), seg(20)), trimM, piv, 0.008); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.17;
       sp.push(sl, cuff);
@@ -510,7 +521,7 @@ export function makeDocao(skinOrId, opts = {}) {
       if (puffy) for (const yy of [-0.08, -0.22, -0.36]) { const r = mesh(new THREE.TorusGeometry(R * 0.95, 0.05, seg(8), seg(20)), sleeveM, piv, 0.008); r.rotation.x = Math.PI / 2; r.position.y = yy; sp.push(r); }
       const cuff = mesh(new THREE.TorusGeometry(R * 0.85, 0.035, seg(8), seg(20)), trimM, piv, 0.008); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.44; sp.push(cuff);
     }
-    const upper = mesh(new THREE.CapsuleGeometry(0.125, 0.28, BODY.limbCaps(), BODY.limbRadial()), skinM, piv, 0.012); upper.position.y = -0.33; sp.arm = upper;
+    const upper = mesh(SC ? armGeo(BODY.limbRadial() + 2) : new THREE.CapsuleGeometry(0.125, 0.28, BODY.limbCaps(), BODY.limbRadial()), skinM, piv, 0.012); upper.position.y = SC ? 0 : -0.33; sp.arm = upper;
     const fist = mesh(new THREE.SphereGeometry(0.155, seg(18), seg(14)), skinM, piv, 0.012); fist.position.y = -0.57; fist.scale.set(1, 0.95, 1.05);
     const thumb = mesh(new THREE.CapsuleGeometry(0.04, 0.06, seg(4), seg(8)), skinM, piv, 0.008); thumb.position.set(-s * 0.08, -0.5, 0.08); thumb.rotation.z = s * 0.6; if (s === -1) thumb.userData.isThumb = true;
     arms.push(piv); fists.push({ fist, thumb });
