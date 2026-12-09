@@ -19,6 +19,7 @@ if (!root.classList.contains('ui2')) {
   // letterings em imagem → texto (o texto vem do alt da imagem ou do aria-label do botão)
   const SEL = 'img.menu-lettering, img.action-lettering';
   const swap = (img) => {
+    if (img.closest('.arsenal-crate')) return; // caixa Arsenal: fica a letra pintada original (imagem), sem plaquinha
     const host = img.closest('button,[aria-label]');
     const txt = (img.getAttribute('alt') || (host && host.getAttribute('aria-label')) || '').trim();
     if (!txt) return;

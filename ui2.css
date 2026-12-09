@@ -1274,3 +1274,33 @@ html.ui2 body.survmode #hud #invBoss{top:250px}
 html.ui2 #hud #invBanner:not(.narr){top:40%}
 html.ui2 #hud :is(#papMark,#boxMark,#zoneMark,.bmark) :is(.zlbl,span,b,small){text-shadow:none}
 html.ui2 #menu #arsenalApp canvas{background:radial-gradient(ellipse at 50% 38%,#d8ae72,#b8864e 75%);border:0;border-radius:7px}
+
+/* ================= Correções pós-lançamento (v2-fixes) ================= */
+/* trilho direito sobre a arte do quadro (telas >= 1201x650): usa a mesma face de madeira do cenário, sem painel próprio */
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board{
+  left:82%;right:auto;top:23vh;width:13vw;max-height:48vh;padding:0;gap:1vh;
+  background:none;border:0;border-radius:0;box-shadow:none;overflow:visible
+}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board button.farm-plaque{min-height:clamp(36px,5.6vh,54px);padding:6px 8px;font-size:clamp(11px,.95vw,16px)}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board button.account-plaque{font-size:clamp(10px,.9vw,15px);padding:6px 8px}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board button.farm-plaque .farm-icon{width:26px;height:26px;padding:4px}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board .acct-txt{padding:5px;font-size:clamp(9px,.72vw,13px);line-height:1.25}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board .elo-dock .comp-elo-btn{grid-template-columns:34px minmax(0,1fr);gap:5px;padding:5px}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board .elo-dock .elo-brasao{width:34px;height:34px}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board .elo-dock .comp-elo-text b{font-size:clamp(11px,.9vw,15px)}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board .elo-dock .elo-kicker{font-size:8px}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board .elo-dock .comp-elo-text small{font-size:9px}
+/* miniaturas das armas inteiras (antes: ampliadas 145% e cortadas, a arma ficava irreconhecível) */
+html.ui2 #menu #arsenalApp :is(.ar-weapon-slot,.ar-weapon-card,.ar-option) .ar-photo{box-sizing:border-box;padding:10px;background-size:contain;background-origin:content-box;background-position:center;background-repeat:no-repeat}
+html.ui2 #menu #arsenalApp .ar-owned-skins .ar-photo{padding:6px}
+/* passe: o rodapé (Resgatar tudo + Como ganhar XP) ganha uma tabuinha lisa; as emendas das tábuas do painel não cortam mais o texto */
+html.ui2 .pass-foot{background:linear-gradient(#fff2d0,#f6e1b0);border:2.5px solid var(--r-ink);border-radius:8px;padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 rgba(122,78,38,.35)}
+html.ui2 .pass-how{color:var(--r-burn)}
+/* barras de rolagem do rancho: fina, trilho de palha e alça de madeira queimada (Firefox/Chrome/Safari novos) */
+html.ui2 body *{scrollbar-width:thin;scrollbar-color:var(--r-ink) #ecd3a0}
+@supports not (scrollbar-color:auto){
+  html.ui2 ::-webkit-scrollbar{width:10px;height:10px;background:#ecd3a0}
+  html.ui2 ::-webkit-scrollbar-track{background:#ecd3a0;border-radius:6px}
+  html.ui2 ::-webkit-scrollbar-thumb{background:var(--r-ink);border-radius:6px;border:2px solid #ecd3a0}
+  html.ui2 ::-webkit-scrollbar-corner{background:#ecd3a0}
+}
