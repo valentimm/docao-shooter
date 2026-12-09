@@ -128,3 +128,11 @@ Spawns: 6 na rua sul (z ≈ −31) e 6 no platô norte (y = 4). Distância míni
 Auditoria: ponto mais aberto a 7,9 m; linha longa de 110 m (os flancos do dossiê são longos de propósito; dá para quebrar na rodada 2); 9% dos pares a ≥ 10 m se enxergam; os 7 bots sobem. Queda na borda: y < −8.
 
 Manhã clara: céu `#9ec4ea`, sol forte, neblina só a 210 m. Cores de tijolo `#a0503a`, azulejo `#8fc4b8`, reboco `#e6d7b8`, grama do campo `#7a8a45`.
+
+## Modelos GLB decorativos em mapa de bloco (`map.models`)
+
+Campo opcional. Cada item: `{ src, x, y, z, rot, scale, tint, edges, collide: [[x0,y0,z0,x1,y1,z1], ...] }`.
+- Visual: `block-models.js` baixa cada GLB uma vez (cache por `src`), troca o material por toon de cor chapada (`tint` por nome de material) e desenha as cópias de um mesmo `src` como `InstancedMesh`. Carrega depois do mapa; a malha não entra no raycast.
+- Colisão: `modelBoxes()` (`shared/block-models.js`) vira cada `collide` numa caixa `hide` em `map.boxes`. Por isso cliente (`world.js`), servidor (`mapSolids`), tiro e nav usam as mesmas caixas. `blockModel()` monta a peça `cliff_block` do Kenney com 1 caixa igual à malha.
+- Mapa sem `models` não muda nada. `window.__noBlockModels = true` desliga só o visual (prints de antes/depois).
+- Primeiro uso: Pistoleiro da Pocilga, com 4 GLB do Kenney Nature Kit (CC0, `assets/models/kenney-nature/License.txt`). Teste: `node test-block-models.mjs`.
