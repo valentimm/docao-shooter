@@ -792,7 +792,9 @@ function rainbowGloveTex() {
 export function gloveMat(color = '#ffffff', opt = {}) {
   if (opt && opt.rainbow) return toonWarm('#ffffff', 0.1, { map: rainbowGloveTex() }, '#ffffff');
   if (opt && opt.gold) return toonWarm(opt.color || color || '#f3d78a', 0.32, {}, '#fff1a8');
-  return toonWarm(color, 0.18, {}, (opt && opt.warm) || '#c8d8ff');
+  // vinil: luva colorida sem 'warm' próprio brilha na própria cor (o branco-azulado deixava a luva vermelha rosa)
+  const lightGlove = !color || /^#(f[0-9a-f]){3}$/i.test(color);
+  return toonWarm(color, 0.18, {}, (opt && opt.warm) || (vinylOn() && !lightGlove ? color : '#c8d8ff'));
 }
 export function gloveSparkles(mesh, glove, r = 0.158) {
   if (!mesh || !glove) return;
