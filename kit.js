@@ -498,7 +498,7 @@ Object.assign(PARTS, {
     const knit = kmat(o.rib || '#101013', { k: 0.05 });
     const hem = M(band(torsoR(0.43) * 1.05 + 0.005, 0.045, 40), knit, g, 0.006); hem.position.y = 0.435; hem.scale.z = 0.86;
     const pocketPts = []; for (let i = 0; i <= 6; i++) { const y = 0.5 + i * 0.035; pocketPts.push([torsoR(y) * 1.05 + 0.02 - (i === 0 || i === 6 ? 0.012 : 0), y]); }
-    const pk = M(lathe(pocketPts, 14, -0.62, 1.24), kmat(o.color || '#1a1a1d'), g, 0); pk.scale.z = 0.86 * 1.0;
+    if (o.pocket !== false) { const pk = M(lathe(pocketPts, 14, -0.62, 1.24), kmat(o.color || '#1a1a1d'), g, 0); pk.scale.z = 0.86 * 1.0; }
     return g;
   },
   // ---- camiseta (Felipe): barra dobrada e gola canelada; shorts esportivo com bainha arredondada e faixas ----

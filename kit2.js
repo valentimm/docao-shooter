@@ -303,3 +303,40 @@ Object.assign(PARTS, {
     return onHead(g);
   },
 });
+
+// ============================================================
+//  LOTE 3 · amigos (time Tech e Brechó): roupa do dia a dia
+// ============================================================
+// barba rala 2.0: sombra suave no formato do queixo + fios curtinhos direcionais (no lugar da mancha de pontinhos)
+function stubble(x, P, color) {
+  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const top = (th) => { const e = Math.abs(th) / 0.92; return 1.38 - e * e * 0.12; }, bot = (th) => 1.02 + Math.abs(th) / 0.92 * 0.1;
+  // sombra azulada bem leve que some antes da borda (sem contorno duro)
+  const [cx, cy] = P(0, 1.1); const g = x.createRadialGradient(cx, cy, 10, cx, cy, 150); g.addColorStop(0, color + '30'); g.addColorStop(0.6, color + '18'); g.addColorStop(1, color + '00');
+  x.save(); x.translate(cx, cy); x.scale(1.5, 0.55); x.translate(-cx, -cy); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 150, 0, TAU); x.fill(); x.restore();
+  x.lineWidth = 1.2; x.lineCap = 'round';
+  for (let i = 0; i < 1300; i++) {
+    const th = (rnd() * 2 - 1) * 0.92, t = rnd(), y = bot(th) + (top(th) - bot(th)) * t;
+    const fade = Math.min(1, (1 - t) / 0.35) * Math.min(1, (0.92 - Math.abs(th)) / 0.25); if (rnd() > fade) continue; // rareia nas bordas
+    const [px, py] = P(th, y); const a = Math.PI / 2 + th * 0.9 + (rnd() - 0.5) * 0.6;
+    x.strokeStyle = color + (fade > 0.7 ? '80' : '55'); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * 3.2, py + Math.sin(a) * 3.2); x.stroke();
+  }
+}
+Object.assign(FACE_MASKS, {
+  // sem máscara (corte fora da cabeça): só pinta a barba rala por cima
+  v2stubbleHiro: { color: '#000', cutY: 2.3, cutX: Math.PI, over(x, { P }) { stubble(x, P, '#2a1a10'); } },
+});
+// camiseta/moletom: malha fininha, costuras dos ombros e laterais, gola com sombra (vai por baixo do logo/estampa da skin)
+Object.assign(SHIRT_DETAILS, {
+  v2tee(x, d, PT, W, H) {
+    x.save(); x.globalAlpha = 0.035; x.strokeStyle = d.dark ? '#ffffff' : '#000000'; x.lineWidth = 1;
+    for (let i = 0; i < W; i += 4) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+    x.restore();
+    const c = d.dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.22)';
+    for (const s of [-1, 1]) { stitch(x, line(x, [PT(s * 0.38, 1.12), PT(s * 1.3, 1.0)]), c); stitch(x, line(x, [PT(s * 1.57, 1.0), PT(s * 1.57, 0.42)]), c); }
+    stitch(x, line(x, [PT(-Math.PI, 0.47), PT(Math.PI, 0.47)]), c);
+    // gola careca canelada
+    x.save(); x.strokeStyle = d.rib || 'rgba(0,0,0,0.25)'; x.lineWidth = 10; x.beginPath(); for (let i = 0; i <= 40; i++) { const th = -Math.PI + i * TAU / 40; x.lineTo(...PT(th, 1.12 - 0.05 * Math.pow(Math.cos(th / 2), 8))); } x.stroke(); x.restore();
+  },
+});
+SHIRT_GLOSS.v2tee = (x, d, PT, W, H) => { matteAll(x, W, H, 0.06); };

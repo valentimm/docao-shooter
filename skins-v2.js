@@ -294,6 +294,99 @@ export const V2_RECIPES = {
     s.finish = F({ skin: 'spandex', face: 'spandex', shirt: 'spandex', sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitGloves: mat('glove'), kitBoots: mat('boot'), kitBelt: mat('glove'), dpSwords: 'chrome' } });
     return s;
   },
+
+  // ======================= LOTE 3 · amigos =======================
+  // regra: rosto, cabelo, barba, óculos, cores e logos ficam iguais; muda caimento, mãos/pés, textura e acabamento
+  // ---------------- DocHiro ----------------
+  c12(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee', dark: true }, { type: 'v2hoodie', zip: '#a8acb2' }] };
+    s.face = { paint: 'v2stubbleHiro' };
+    recolor(s, 'beard', { stubble: false });
+    drop(s, 'c12', ['longPants', 'shoes']);
+    add(s,
+      { type: 'kitHoodie', color: '#1a1f2e', rib: '#12151c', pocket: false }, // o C! do Hiro fica na barra, onde seria o bolso
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.13, cuff: '#12151c', legs: true, legColor: '#15151a', ankle: '#0e0e10', legEnd: -0.25 },
+      { type: 'kitSneakers', color: '#b8b4c8', sole: '#f4f4f4', accent: '#8a84a6', collar: '#b8b4c8' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = { shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), trim: mat('knit'), parts: { kitSuit: mat('suit'), kitHoodie: mat('knit'), kitSneakers: mat('sneaker'), roundCap: mat('knit'), headphones: mat('sneaker') } };
+    return s;
+  },
+  // ---------------- DocYuri ----------------
+  c13(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee', dark: true }, { type: 'v2hoodie', zip: '#d5dde8' }] };
+    drop(s, 'c13', ['longPants', 'shoes']);
+    add(s,
+      { type: 'kitHoodie', color: '#2b6cb0', rib: '#1e4e8c' },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.13, cuff: '#1e4e8c', legs: true, legColor: '#1a1c20', ankle: '#111114', legEnd: -0.25 },
+      { type: 'kitSneakers', color: '#141416', sole: '#e8dfd0', accent: '#e8dfd0', collar: '#141416' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = { shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), trim: mat('knit'), parts: { kitSuit: mat('suit'), kitHoodie: mat('knit'), kitSneakers: mat('sneaker') } };
+    return s;
+  },
+  // ---------------- DocOny ----------------
+  c14(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee', rib: '#8fbf00' }] };
+    drop(s, 'c14', ['shoes']);
+    add(s,
+      { type: 'kitTee', color: '#d4ff00', shorts: '#3a3e46' },
+      { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveColor: '#d4ff00', cuff: '#8fbf00' },
+      { type: 'kitSneakers', color: '#16181c', sole: '#3a3c40', accent: '#4a4e56', collar: '#16181c' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = { shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitTee: mat('suit'), kitSneakers: mat('sneaker') } };
+    return s;
+  },
+  // ---------------- JanorDoc ----------------
+  c17(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee' }, ...(s.shirt.details || [])] };
+    drop(s, 'c17', ['shortsStripes', 'shoes']);
+    add(s,
+      { type: 'kitTee', color: '#f6f6f4', shorts: '#141416', stripe: '#f4f4f4' },
+      { type: 'kitSneakers', color: '#141416', sole: '#f4f4f4', accent: '#f4f4f4', collar: '#141416' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = { shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitTee: mat('suit'), kitSneakers: mat('sneaker'), sunglasses: mat('lens'), cap: mat('suit') } };
+    return s;
+  },
+  // ---------------- SARKAO ----------------
+  c18(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee', dark: true, rib: '#f2c230' }] };
+    drop(s, 'c18', ['shoes']);
+    add(s,
+      { type: 'kitTee', color: '#2a7a3a', shorts: '#2c2c30' },
+      { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveColor: '#2a7a3a', cuff: '#f2c230' },
+      { type: 'kitSneakers', color: '#f4f4f4', sole: '#2a2a2e', accent: '#d81e2a', collar: '#f4f4f4' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = { shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitTee: mat('suit'), kitSneakers: mat('sneaker'), rabbitHead: 'knit' } };
+    return s;
+  },
+  // ---------------- Él Big ----------------
+  c20(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee', dark: true }, ...(s.shirt.details || [])] };
+    drop(s, 'c20', ['shoes']);
+    add(s,
+      { type: 'kitTee', color: '#1c1c20', shorts: '#2a2f3a' },
+      { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveColor: '#26262b', cuff: '#0e0e10' },
+      { type: 'kitSneakers', color: '#f4f4f4', sole: '#141416', accent: '#141416', collar: '#f4f4f4' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = { shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitTee: mat('suit'), kitSneakers: mat('sneaker'), cap: mat('suit') } };
+    return s;
+  },
+  // ---------------- Thalao ----------------
+  c24(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee' }, ...(s.shirt.details || [])] };
+    drop(s, 'c24', ['shoes']);
+    add(s,
+      { type: 'kitTee', color: '#141418' },
+      { type: 'kitSneakers', color: '#f6f6f4', sole: '#e8e8e6', accent: '#141418', collar: '#f6f6f4' },
+    );
+    s.finish = { ...(s.finish || {}), parts: { ...((s.finish && s.finish.parts) || {}), kitSneakers: mat('sneaker') } };
+    return s;
+  },
 };
 
 const cache = new Map();
