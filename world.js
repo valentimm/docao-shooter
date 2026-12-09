@@ -88,8 +88,12 @@ function buildProp(p, ctx) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(p.x1 - p.x0), Math.abs(p.z1 - p.z0)), new THREE.MeshBasicMaterial({ color: p.c || 0xF2D9A0, transparent: true, opacity: p.o || 0.85, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, p.y, (p.z0 + p.z1) / 2); group.add(m); break;
     }
-    case 'decal': {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(p.x1 - p.x0), Math.abs(p.z1 - p.z0)), new THREE.MeshBasicMaterial({ color: p.c || 0x4a5258 }));
+    case 'decal': { // look (opcional): textura de piso do map-style.js; layer: empurra pra frente no depth (decal sobre decal)
+      const dw = Math.abs(p.x1 - p.x0), dd = Math.abs(p.z1 - p.z0);
+      let dm = new THREE.MeshBasicMaterial({ color: p.c || 0x4a5258 });
+      if (p.look && mapStyleOn()) { dm = groundMat(p.c || '#4a5258', p.look); groundRepeat(dm, dw, dd, p.look); }
+      if (p.layer) decal(dm, p.layer);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(dw, dd), dm); if (p.look) m.receiveShadow = true;
       m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, p.y || 0.02, (p.z0 + p.z1) / 2); group.add(m); break;
     }
     case 'sign': {

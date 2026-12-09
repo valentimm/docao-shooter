@@ -50,6 +50,17 @@ export const MAP_LOOKS = {
   pocilga: { outsideLook: 'snow', wall: 'stone', gray: 'stone', decor: 'pines' },
   granja: { ground: 'dirt', outside: '#8fc262', wall: 'fence', boxes: { '8d2a22': 'fence', '5c2e24': 'fence' }, decor: 'farm', barn: true },
   'morro-leitao': { ground: 'dirt', outsideLook: 'dirt', wall: 'stone', paint: 'plaster', gray: 'concrete', boxes: { d9d3c4: 'plaster', a0503a: 'brick', '8a4030': 'brick' } },
+  // Ilha Pururuca: rocha escura no vulcão, neve na serra, terra/feno na Fazendinha, tijolo/reboco na Vila, ferrugem/metal no Cânion.
+  // O chão de cada bioma é decal com look (maps-ilha-pururuca.js); aqui só as caixas.
+  'ilha-pururuca': { ground: 'grass', outside: '#4a90c8', wall: 'stone', gray: 'stone', boxes: {
+    '6b5148': 'stone', '574039': 'stone', '463632': 'stone', '2a1f1d': 'stone', '3a2b29': 'stone', // vulcão, cratera, pontes
+    c9d6dd: 'stone', b6c6d0: 'stone', eef4f7: 'stone', d8c9a8: 'plank', // serra e rampas
+    c0392b: 'plank', f28fb0: 'plaster', e0b84a: 'hay', cf9152: 'fence', b8c4c9: 'metal', // Fazendinha
+    c96f4a: 'brick', d9825b: 'brick', e6d3b3: 'plaster', d9c9a8: 'plaster', f0dcb4: 'plaster', '3f7fbf': 'metal', // Vila
+    f6a24a: 'plank', a98457: 'plank', f4f4f4: 'plaster', e8e8e8: 'plaster', // Praia
+    '7d8790': 'metal', c4783a: 'rust', '5a626a': 'metal', c98f4a: 'stone', // Cânion
+    cfc6b8: 'concrete', cfe3ee: 'concrete', c8a27a: 'wood', '8b5a2b': 'wood', b5793e: 'wood',
+  } },
 };
 const hexKey = (c) => new THREE.Color(c).getHexString();
 export function lookOf(map) { return (map && (map.style || MAP_LOOKS[map.id])) || null; }

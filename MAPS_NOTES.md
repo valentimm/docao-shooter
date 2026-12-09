@@ -136,3 +136,13 @@ Campo opcional. Cada item: `{ src, x, y, z, rot, scale, tint, edges, collide: [[
 - Colisão: `modelBoxes()` (`shared/block-models.js`) vira cada `collide` numa caixa `hide` em `map.boxes`. Por isso cliente (`world.js`), servidor (`mapSolids`), tiro e nav usam as mesmas caixas. `blockModel()` monta a peça `cliff_block` do Kenney com 1 caixa igual à malha.
 - Mapa sem `models` não muda nada. `window.__noBlockModels = true` desliga só o visual (prints de antes/depois).
 - Primeiro uso: Pistoleiro da Pocilga, com 4 GLB do Kenney Nature Kit (CC0, `assets/models/kenney-nature/License.txt`). Teste: `node test-block-models.mjs`.
+
+## Ilha Pururuca (`ilha-pururuca`, maps-ilha-pururuca.js)
+
+- Mapa grande de teste do battle royale (180 × 140 m), exportado da planta v2 do kit de mapas (`br-compacto/v2/planta.json`) com as mesmas coordenadas. Mudou o desenho? Mude a planta, regenere e reexporte.
+- `heavy: true`: fica fora do rodízio online e do sorteio, mas aparece no seletor de mapas (Mata-mata/sala).
+- Vulcão de 3 patamares (5/10/15 m) com rampas ao longo dos terraços, cratera jogável (borda + 2 entradas) e Estação Bacon no topo (2 andares, telhado fechado).
+- Lava e mar são decals sem colisão e sem dano (não existe sistema de dano por área no jogo).
+- As 36 "ARMA" são placas de marcação (`armaParede`): placeholder até existir arma de parede.
+- Penhascos e pinheiros usam `map.models` (Kenney Nature Kit, CC0); os pinheiros e o penhasco grande colidem pelo `modelBoxes`.
+- Testes: `node test-ilha-pururuca.mjs` (node) e `node test-ilha-pururuca-browser.mjs` (com `npm run dev` rodando).
