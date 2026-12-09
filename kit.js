@@ -384,6 +384,7 @@ Object.assign(PARTS, {
     const gm = tex ? kmat('#ffffff', { map: tex, glossAlpha: true }) : kmat(o.color || '#ffffff');
     const cuffG = lathe([[0.122, -0.36], [0.14, -0.42], [0.16, -0.47], [0.158, -0.49], [0.13, -0.49]], 20);
     rig.fists.forEach(({ fist, thumb }, i) => {
+      if (o.hands && !o.hands.includes(i)) return; // 0 = mão direita, 1 = esquerda
       fist.material = gm; thumb.material = gm; fist.scale.multiplyScalar(o.scale || 1.06);
       for (const c of [...fist.children]) if (c.isMesh && c.geometry && c.geometry.type === 'OctahedronGeometry') c.visible = false;
       if (o.cuff !== false) M(cuffG, o.cuffColor ? kmat(o.cuffColor) : gm, rig.arms[i], 0.008);
@@ -536,3 +537,5 @@ export function addCornea(rig) {
 }
 export { webTex };
 if (v2On()) MODEL_HOOKS.push((rig) => addCornea(rig));
+// helpers internos do kit, para os lotes seguintes (kit2.js)
+export const KIT = { M, onHead, smooth, hideAll, ktex, emboss, matteAll, resolveTex, lathe, band, webPaths, drawSpiderEmblem };

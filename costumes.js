@@ -1584,3 +1584,4 @@ Object.assign(PARTS, {
 
 // Docão Shooter 2.0: kit de peças novas (só cliente). Registra PARTS/FACE_MASKS/SHIRT_DETAILS extras.
 import './kit.js';
+import './kit2.js';
