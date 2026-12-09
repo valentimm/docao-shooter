@@ -160,10 +160,10 @@ export const V2_RECIPES = {
       { type: 'kitHeadTint', snout: '#4a7ee6', earIn: '#1a3a9c' },
       { type: 'kitSuit', sleeves: 'long', sleeveColor: '#2b66d4', legs: true, legColor: '#2b66d4', pelvisColor: '#f4f4f4' },
       { type: 'kitBelt', color: '#f4f4f4', buckle: '#e8e4da', kind: 'round', w: 0.03 },
-      { type: 'kitGloves', color: '#f4f4f4', cuff: true },
+      { type: 'kitGloves', color: '#2b66d4', cuff: false },
       { type: 'kitBoots', color: '#f4f4f4', sole: '#a8acb4' },
     );
-    s.finish = F({ skin: mat('skin'), face: mat('skin'), shirt: mat('skin'), sleeve: mat('skin'), pants: mat('suit'), parts: { kitSuit: mat('skin'), kitGloves: mat('glove'), kitBoots: mat('boot') } });
+    s.finish = F({ skin: mat('skin'), face: mat('skin'), shirt: mat('skin'), sleeve: mat('skin'), pants: mat('suit'), parts: { kitSuit: mat('skin'), kitGloves: mat('skin'), kitBoots: mat('boot') } });
     return s;
   },
   // ---------------- Senhor Fantástico ----------------

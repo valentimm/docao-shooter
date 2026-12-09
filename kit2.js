@@ -47,7 +47,7 @@ Object.assign(FACE_MASKS, {
     },
   },
   // Mística: pele azul com escamas em relevo (fileiras de arcos), sobrancelha marcada
-  v2mystique: { skin: '#2b66d4', color: '#2b66d4', cutY: 0.9,
+  v2mystique: { skin: '#2b66d4', color: '#2b66d4', cutY: 1.4,
     draw(x, { P }) {
       for (let r = 0; r < 9; r++) {
         const y = 2.0 - r * 0.1, n = 26;
