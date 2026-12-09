@@ -24,7 +24,7 @@ const hideAll = (arr) => { for (const o of arr || []) if (o) o.visible = false; 
 // material do kit: toon (o vinil converte) com emissive quente leve, opcionalmente com textura e brilho por texel
 export function kmat(color, opts = {}) {
   const m = opts.warm === false ? toon(color, opts.extra || {}) : toonWarm(color, opts.k == null ? 0.14 : opts.k, opts.extra || {});
-  if (opts.map) { m.map = opts.map; m.color.set('#ffffff'); if (opts.glossAlpha) m.userData.glossAlpha = true; }
+  if (opts.map) { m.map = opts.map; m.color.set('#ffffff'); if (m.emissive && m.emissive.getHex()) m.emissiveMap = opts.map; if (opts.glossAlpha) m.userData.glossAlpha = true; } // emissivo quente segue a textura (antes lavava peças escuras para cinza)
   return m;
 }
 
@@ -52,11 +52,14 @@ function stripeTex(base, stripe, ts) {
     for (let i = -2; i < 8; i++) { const x0 = i * W / 5; x.beginPath(); x.moveTo(x0, 0); x.lineTo(x0 + 26, 0); x.lineTo(x0 + 26 + H * 0.5, H); x.lineTo(x0 + H * 0.5, H); x.closePath(); x.fill(); }
   });
 }
+// texturas extras registradas pelos lotes seguintes (kit4.js): TEX_KINDS[kind](a, b, ts)
+export const TEX_KINDS = {};
 // textura por descrição em texto ("web:#base:#linha", "stripe:#base:#listra") — a receita continua sendo só dados
 function resolveTex(spec, rig) {
   const [kind, a, b] = String(spec).split(':');
   if (kind === 'web') return webTex(a, b, rig.ts || 1);
   if (kind === 'stripe') return stripeTex(a, b, rig.ts || 1);
+  if (TEX_KINDS[kind]) return TEX_KINDS[kind](a, b, rig.ts || 1);
   return null;
 }
 // teia em grade para mangas/luvas/botas (UV de lathe/esfera: u em volta, v ao longo)

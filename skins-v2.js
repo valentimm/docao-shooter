@@ -11,7 +11,9 @@ import { PAL, mat } from './finishes.js';
 import { costumeIdOf } from './finishes.js';
 import { v2On } from './v2flag.js';
 
-const baseSet = (cid) => { const it = itemById(cid); return new Set(((it && it.costume && it.costume.parts) || []).map((p) => JSON.stringify(p))); };
+// skins padrão (skins.js, sem item no Brechó): a "fantasia original" é a própria definição da skin
+let defaultBase = null;
+const baseSet = (cid) => { if (defaultBase && defaultBase.id === cid) return defaultBase.set; const it = itemById(cid); return new Set(((it && it.costume && it.costume.parts) || []).map((p) => JSON.stringify(p))); };
 // remove peças da fantasia original pelos tipos (não mexe em peças do Brechó)
 function drop(s, cid, types) { const b = baseSet(cid); s.parts = (s.parts || []).filter((p) => !(types.includes(p.type) && b.has(JSON.stringify(p)))); return s; }
 const has = (s, type) => (s.parts || []).some((p) => p.type === type);
@@ -478,12 +480,110 @@ export const V2_RECIPES = {
     s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: mat('suit'), parts: { kitSuit: 'satin', kitBoots: mat('suit'), mandarinCollar: 'satin', roundCap: 'satin' } });
     return s;
   },
+
+  // ======================= LOTE 5 · Ásia =======================
+  // ---------------- Panda do Bambuzal ----------------
+  c25(s) {
+    s.shirt = { color: '#f4f4f2', trim: '#15151a', sleeves: 'long', sleeveColor: '#17171b', details: [{ type: 'v2pandaBody' }] };
+    drop(s, 'c25', ['longPants', 'shoes']);
+    const fur = 'fur:#1c1c21:#3a3a44';
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.15, sleeveTex: fur, legs: true, legTex: fur, legEnd: -0.3, pelvisColor: '#17171b', collar: false },
+      { type: 'kitGloves', tex: fur, color: '#17171b', cuff: false, scale: 1.1 },
+      { type: 'kitBoots', tex: fur, sole: '#2a2a30', shaft: false },
+      { type: 'kitPawPads', color: '#4a4650', toes: '#4a4650' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'knit', sleeve: 'knit', pants: 'knit', parts: { kitSuit: 'knit', kitGloves: 'knit', kitBoots: 'knit', pandaHead: 'knit', kitPawPads: 'rubber' } });
+    return s;
+  },
+  // ---------------- Monge Shaolin ----------------
+  c27(s) {
+    s.shirt = { color: '#ef8a1f', trim: '#b4501a', sleeves: 'long', sleeveColor: '#ef8a1f', details: [{ type: 'v2kasaya' }] };
+    drop(s, 'c27', ['longPants', 'shoes']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.28, cuff: '#b4351a', legs: true, legColor: '#b4501a', legEnd: -0.25, ankle: '#f4efe2', pelvisColor: '#ef8a1f' },
+      { type: 'kitCoat', color: '#ef8a1f', trim: '#b4351a', open: 0.0, top: 0.6, bottom: 0.1, flare: 0.6, buttons: false, lining: '#c2591c' },
+      { type: 'kitStaffBack', color: '#8a5a2b', tip: '#d4a82a', wrap: '#b4351a' },
+      { type: 'kitBoots', color: '#3a2414', sole: '#1d1410', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitCoat: mat('suit'), kitBoots: mat('suit'), kitStaffBack: 'enamel', monkBeads: 'enamel' } });
+    return s;
+  },
+  // ---------------- Guerreiro de Terracota (vira estatueta de barro) ----------------
+  c28(s) {
+    s.shirt = { color: '#5e311c', trim: '#5e311c', sleeves: 'long', sleeveColor: '#8f4e30', details: [{ type: 'v2lamellar' }] };
+    s.pants = '#7d4429'; s.face = { paint: 'v2clay' };
+    drop(s, 'c28', ['epaulettes', 'santaBelt', 'longPants', 'shoes']);
+    const clay = 'clay:#c07850:#6a3420';
+    add(s,
+      { type: 'skinTone', color: '#c07850' },
+      { type: 'kitHeadTint', snout: '#b86a44', earIn: '#8f4e30' },
+      { type: 'kitSuit', sleeves: 'long', sleeveTex: 'clay:#7a3e24:#3a1a0c', legs: true, legTex: 'clay:#6a3820:#3a1a0c', legEnd: -0.25, collar: false },
+      { type: 'kitCoat', tex: 'lamellar:#c47a52:#5e311c', trim: '#5e311c', open: 0.35, top: 0.6, bottom: 0.26, flare: 0.58, buttons: false },
+      { type: 'kitPauldrons', color: '#b86a44', rim: '#5e311c', size: 1.05 },
+      { type: 'kitBelt', color: '#5e311c', buckle: '#c47a52', kind: 'round' },
+      { type: 'kitGloves', tex: clay, color: '#c07850', cuff: false },
+      { type: 'kitBoots', tex: 'clay:#5e311c:#3a1e10', sole: '#3a1e10', toe: '#7d4429' },
+    );
+    const C = 'fabric';
+    s.finish = F({ skin: C, face: C, shirt: C, sleeve: C, pants: C, parts: { kitSuit: C, kitCoat: C, kitPauldrons: C, kitGloves: C, kitBoots: C, kitBelt: C, topknot: C } });
+    return s;
+  },
+  // ---------------- Dança do Leão ----------------
+  c29(s) {
+    s.shirt = { color: '#d8261c', trim: '#f2c14e', sleeves: 'long', sleeveColor: '#d8261c', details: [{ type: 'v2lionSuit' }] };
+    drop(s, 'c29', ['longPants', 'shoes', 'furTrim']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.1, legs: true, legTex: 'fur:#f2c14e:#b8860b', legEnd: -0.28, pelvisColor: '#f2c14e', collar: false },
+      { type: 'kitFurRings', color: '#f2c14e', dark: '#b8860b' },
+      { type: 'kitGloves', color: '#d8261c', cuff: false, claws: '#f6f0e0' },
+      { type: 'kitBoots', color: '#d8261c', sole: '#8a1010', shaft: false, toe: '#f2c14e' },
+      { type: 'kitPawPads', color: '#8a1010', toes: '#f6f0e0' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: 'knit', parts: { kitSuit: 'knit', kitFurRings: 'knit', kitGloves: mat('glove'), kitBoots: mat('boot'), lionHead: 'enamel' } });
+    return s;
+  },
+  // ---------------- Imperador Dragão ----------------
+  c30(s) {
+    s.shirt = { color: '#e8b923', trim: '#c8102e', sleeves: 'long', sleeveColor: '#e8b923', details: [{ type: 'v2dragonRobe' }] };
+    drop(s, 'c30', ['santaBelt', 'longPants', 'shoes']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.3, cuff: '#c8102e', legs: true, legColor: '#c8102e', legEnd: -0.25, collar: false },
+      { type: 'kitCoat', tex: 'lishui:#e8b923:#a8741a', trim: '#c8102e', open: 0.06, top: 0.6, bottom: 0.06, flare: 0.64, buttons: false, lining: '#c8102e' },
+      { type: 'kitBelt', color: '#c8102e', buckle: '#2a8a5a', kind: 'round', bs: 1.2 },
+      { type: 'kitBoots', color: '#15151a', sole: '#f4f4f4', cuff: '#f2c14e' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: 'satin', parts: { kitSuit: 'satin', kitCoat: 'satin', kitBelt: 'enamel', kitBoots: mat('boot'), emperorHat: 'satin', mandarinCollar: 'satin' } });
+    return s;
+  },
+  // ---------------- Mestre do Kung Fu (skin padrão) ----------------
+  'kung-fu'(s) {
+    s.shirt = { ...s.shirt, sleeveColor: '#b3121b', details: [{ type: 'v2tangSuit', color: '#b3121b' }] };
+    drop(s, 'kung-fu', ['shoes']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.25, cuff: '#f4f1e8', legs: true, legColor: '#15151a', legEnd: -0.25, ankle: '#f4f1e8', pelvisColor: '#15151a' },
+      { type: 'kitBelt', color: '#15151a', buckle: '#f2c14e', kind: 'round' },
+      { type: 'kitKatanaBack', sheath: '#15151a', wrap: '#b3121b', guard: '#f2c14e' },
+      { type: 'kitBoots', color: '#15151a', sole: '#f4f1e8', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: mat('suit'), parts: { kitSuit: 'satin', kitBoots: mat('suit'), kitBelt: mat('suit'), kitKatanaBack: 'enamel', mandarinCollar: 'satin', roundCap: 'satin' } });
+    return s;
+  },
 };
 
+// skins padrão com receita 2.0 (id da skin em skins.js)
+const V2_DEFAULT = new Set(['kung-fu']);
 const cache = new Map();
 export function applyV2(skin) {
   if (!v2On() || !skin || skin.v2) return skin;
-  const cid = costumeIdOf(skin); const r = cid && V2_RECIPES[cid]; if (!r) return skin;
+  let cid = costumeIdOf(skin);
+  if (!cid && skin.id && V2_DEFAULT.has(skin.id)) { cid = skin.id; defaultBase = { id: cid, set: new Set((skin.parts || []).map((p) => JSON.stringify(p))) }; }
+  const r = cid && V2_RECIPES[cid]; if (!r) return skin;
   const key = skin.id; if (key && cache.has(key)) return cache.get(key);
   const out = r(JSON.parse(JSON.stringify(skin))); out.v2 = true;
   // peça do Brechó vestida por cima vence a peça do kit equivalente (ex.: Luvas Docão Gold no lugar das luvas do traje)

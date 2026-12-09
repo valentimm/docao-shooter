@@ -70,12 +70,12 @@ Object.assign(SHIRT_DETAILS, {
   },
   // Lanterna Vermelha: túnica de seda, botões de nó (pankou) dourados em relevo, nuvens douradas na barra
   v2tangSuit(x, d, PT, W, H) {
-    x.fillStyle = '#c8102e'; x.fillRect(0, 0, W, H);
+    x.fillStyle = d.color || '#c8102e'; x.fillRect(0, 0, W, H);
     // brocado sutil
     x.save(); x.globalAlpha = 0.12; x.strokeStyle = '#ffd27a'; x.lineWidth = 2;
     for (let r = 0; r < 7; r++) for (let i = 0; i < 18; i++) { const [px, py] = PT(-Math.PI + (i + (r % 2) * 0.5) * TAU / 18, 1.05 - r * 0.08); x.beginPath(); x.arc(px, py, 9, 0, TAU); x.moveTo(px - 13, py); x.lineTo(px + 13, py); x.stroke(); }
     x.restore();
-    const G = '#f2c14e';
+    const G = d.gold || '#f2c14e';
     emboss(x, line(x, [PT(0.02, 1.12), PT(0.1, 1.0), PT(0.42, 0.98)]), { line: G, shadow: 'rgba(80,0,0,0.35)', light: 'rgba(255,240,190,0.6)', w: 4 }); // abertura da gola
     for (const y of [1.0, 0.88, 0.76, 0.64]) {
       const [cx, cy] = PT(0.12, y);
@@ -191,12 +191,13 @@ Object.assign(PARTS, {
   // ---- casaca: abas compridas atrás (aberta na frente), barra dourada e botões ----
   kitCoat(o, rig) {
     if (rig.tail) rig.tail.visible = false;
-    const g = new THREE.Group(); const m = kmat(o.color || '#1c2a5a'); m.side = THREE.DoubleSide; const gold = kmat(o.trim || '#d4a82a', { k: 0.1 });
-    const open = o.open || 0.55;
-    const pts = [[0.47, 0.64], [0.5, 0.56], [0.54, 0.42], [0.58, 0.28], [0.62, 0.14]];
+    const g = new THREE.Group(); const m = o.tex ? kmat('#ffffff', { map: KIT.resolveTex(o.tex, rig), glossAlpha: true }) : kmat(o.color || '#1c2a5a'); m.side = THREE.DoubleSide; const gold = kmat(o.trim || '#d4a82a', { k: 0.1 });
+    const open = o.open == null ? 0.55 : o.open, bot = o.bottom || 0.14, fl = o.flare || 0.62, top = o.top || 0.64;
+    const pts = []; for (let i = 0; i <= 5; i++) { const t = i / 5, y = top + (bot - top) * t; pts.push([0.47 + (fl - 0.47) * Math.pow(t, 1.2) + (i === 0 ? 0 : 0.01), y]); }
     const sh = M(lathe(pts, 40, open, TAU - 2 * open), m, g, 0.012); sh.scale.z = 0.88;
-    const hem = M(lathe([[0.615, 0.17], [0.63, 0.14], [0.615, 0.12]], 40, open, TAU - 2 * open), gold, g, 0); hem.scale.z = 0.88;
-    for (const s of [-1, 1]) for (const y of [0.5, 0.36]) { const b = M(new THREE.SphereGeometry(0.03, seg(10), seg(8)), gold, g, 0); const a = s * (open + 0.08), r = 0.52 + (0.5 - y) * 0.3; b.position.set(Math.sin(a) * r, y, Math.cos(a) * r * 0.88); }
+    if (o.lining) { const lm = kmat(o.lining); lm.side = THREE.BackSide; const li = M(lathe(pts.map(([r, y]) => [r - 0.008, y]), 40, open, TAU - 2 * open), lm, g, 0); li.scale.z = 0.88; m.side = THREE.FrontSide; }
+    const hem = M(lathe([[fl - 0.005, bot + 0.03], [fl + 0.012, bot], [fl - 0.005, bot - 0.02]], 40, open, TAU - 2 * open), gold, g, 0); hem.scale.z = 0.88;
+    if (o.buttons !== false && open > 0.1) for (const s of [-1, 1]) for (const y of [0.5, 0.36]) { const b = M(new THREE.SphereGeometry(0.03, seg(10), seg(8)), gold, g, 0); const a = s * (open + 0.08), r = 0.52 + (0.5 - y) * 0.3; b.position.set(Math.sin(a) * r, y, Math.cos(a) * r * 0.88); }
     return g;
   },
   // ---- katana nas costas: bainha, tsuba e cabo trançado (por cima do ombro direito) ----
