@@ -9,7 +9,7 @@ import { seg, BODY, polyOn } from './poly.js';
 import { crouchAmount, stanceScale } from './shared/stance.js';
 import { butterflyInspectAngles } from './inspect.js';
 import { polishModel, polishOn, eyeGradMat, nostrilMat, localGradY } from './polish.js';
-import { vinylModel, vinylOn, vinylNostrilMat, vinylIrisMat } from './vinyl.js';
+import { vinylModel, vinylOn, vinylNostrilMat, vinylIrisMat, tagFinish, costumeFinish, finishScope, dropGloveSparkles } from './vinyl.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2;
 const TAU = Math.PI * 2;
@@ -65,6 +65,8 @@ function safeTone(hex) {
 export const HEAD = { y0: 1.0, y1: 2.04, zs: 0.92, n: 40 };
 // teste de polígonos: o perfil da cabeça ganha mais anéis quando o modo está ligado (ver poly.js)
 const headProfileN = () => BODY.headProfile();
+// vinil: corpo um pouco mais gordinho (escala x/z do grupo do corpo; a cabeça e os braços ficam iguais)
+export const BODY_FAT = { x: 1.08, z: 1.1 };
 export function headR(y) {
   const t = THREE.MathUtils.clamp((y - HEAD.y0) / (HEAD.y1 - HEAD.y0), 0, 1);
   const u = 2 * t - 1; const p = t < 0.45 ? 0.26 : 0.55;
@@ -409,21 +411,31 @@ export function makeDocao(skinOrId, opts = {}) {
   const g = new THREE.Group();
   const mesh = (geo, mat, parent = g, ol = 0.012, shadow = false) => { const m = new THREE.Mesh(geo, mat); parent.add(m); if (ol) outline(m, ol); if (shadow) m.castShadow = true; return m; };
 
-  // pernas, shorts, cascos
+  // corpo (tronco, shorts, pernas, rabinho e as peças de skin presas no corpo): no vinil fica um pouco mais gordinho,
+  // escalando o grupo inteiro em x/z. Como as peças da skin entram no mesmo grupo, tudo acompanha junto (nada flutua nem atravessa).
+  // Só visual: hitbox e colisão continuam no shared/ (não mudam).
+  const body = new THREE.Group(); body.name = 'corpo'; g.add(body);
+  if (vinylOn()) body.scale.set(BODY_FAT.x, 1, BODY_FAT.z);
+  // pernas, shorts, cascos (no vinil: pezinhos redondos da cor da pele, como no conceito)
   const legs = [];
   for (const s of [-1, 1]) {
-    const leg = new THREE.Group(); leg.position.set(s * 0.2, 0.4, 0); g.add(leg);
+    const leg = new THREE.Group(); leg.position.set(s * 0.2, 0.4, 0); body.add(leg);
     mesh(new THREE.CapsuleGeometry(0.13, 0.2, BODY.limbCaps(), BODY.limbRadial()), skinM, leg, 0.012, true).position.y = -0.2;
-    const hoof = mesh(new THREE.SphereGeometry(0.155, seg(16), seg(10)), hoofM, leg, 0.012, true); hoof.position.set(0, -0.36, 0.04); hoof.scale.set(1, 0.6, 1.25);
-    const cleft = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.1), dark); cleft.position.set(0, -0.36, 0.22); leg.add(cleft);
+    if (vinylOn()) {
+      // pezinho: gota arredondada (cabe dentro do sapato das skins: sapato = esfera 0.17 em (0, −0.35, 0.07) com escala 1/0.58/1.45)
+      const foot = mesh(new THREE.SphereGeometry(0.158, seg(20), seg(14)), skinM, leg, 0.012, true); foot.position.set(0, -0.36, 0.05); foot.scale.set(1, 0.6, 1.3); foot.name = 'pezinho';
+    } else {
+      const hoof = mesh(new THREE.SphereGeometry(0.155, seg(16), seg(10)), hoofM, leg, 0.012, true); hoof.position.set(0, -0.36, 0.04); hoof.scale.set(1, 0.6, 1.25);
+      const cleft = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.1), dark); cleft.position.set(0, -0.36, 0.22); leg.add(cleft);
+    }
     legs.push(leg);
   }
-  const shorts = mesh(roundedCyl(0.41, 0.24, 0.07, seg(40)), pantsM, g, 0.012, true); shorts.position.y = 0.47; shorts.scale.z = 0.85;
+  const shorts = mesh(roundedCyl(0.41, 0.24, 0.07, seg(40)), pantsM, body, 0.012, true); shorts.position.y = 0.47; shorts.scale.z = 0.85;
   // tronco/camiseta
-  const torso = mesh(getTorsoGeo(), shirtM, g, 0.014, true); torso.scale.z = 0.85;
-  const collar = mesh(new THREE.TorusGeometry(0.27, 0.045, seg(10), seg(32)), trimM, g, 0.01); collar.rotation.x = Math.PI / 2; collar.position.y = 1.1; collar.scale.y = 0.85;
+  const torso = mesh(getTorsoGeo(), shirtM, body, 0.014, true); torso.scale.z = 0.85;
+  const collar = mesh(new THREE.TorusGeometry(0.27, 0.045, seg(10), seg(32)), trimM, body, 0.01); collar.rotation.x = Math.PI / 2; collar.position.y = 1.1; collar.scale.y = 0.85;
   // rabinho enrolado
-  var tail = mesh(new THREE.TorusGeometry(0.08, 0.032, seg(8), seg(16), Math.PI * 1.7), skinM, g, 0.01); tail.position.set(0, 0.6, -0.44); tail.rotation.y = Math.PI / 2;
+  var tail = mesh(new THREE.TorusGeometry(0.08, 0.032, seg(8), seg(16), Math.PI * 1.7), skinM, body, 0.01); tail.position.set(0, 0.6, -0.44); tail.rotation.y = Math.PI / 2;
 
   // cabeça
   const head = new THREE.Group(); g.add(head);
@@ -695,16 +707,22 @@ export function makeDocao(skinOrId, opts = {}) {
 
   // peças da skin
   const rig = { group: g, head, eyes, brows, torso, legs, arms, fists, tail, tuft, ears, skin, skinM };
+  const cf = costumeFinish(skin), fin = finishScope(g);
   for (const part of skin.parts || []) {
     const b = PARTS[part.type]; if (!b) { console.warn('Peça de skin desconhecida:', part.type); continue; }
-    const obj = b(part, rig); if (!obj) continue;
-    (obj.userData.anchor === 'head' || ['cap', 'glasses', 'sunglasses', 'headphones'].includes(part.type) ? head : g).add(obj);
+    const obj = b(part, rig);
+    if (obj) (obj.userData.anchor === 'head' || ['cap', 'glasses', 'sunglasses', 'headphones'].includes(part.type) ? head : body).add(obj);
+    fin.part(part.type, cf); // acabamento de material da peça (vinil): metal, tecido, molhado...
   }
-  g.traverse((o) => { if (o.isMesh && !o.userData.isOutline && o.parent === g) o.castShadow = true; });
+  if (cf) {
+    tagFinish(skinM, cf.skin); tagFinish(shirtM, cf.shirt); tagFinish(sleeveM, cf.sleeve); tagFinish(pantsM, cf.pants); tagFinish(trimM, cf.trim);
+    if (cf.noSparkle && vinylOn()) dropGloveSparkles(fists);
+  }
+  g.traverse((o) => { if (o.isMesh && !o.userData.isOutline && (o.parent === g || o.parent === body)) o.castShadow = true; });
   for (const b of brows) b.userData.base = { p: b.position.clone(), q: b.quaternion.clone() };
   const face = { eyes, brows, faceM, tex: [tone, beard, facePaint], neutralMap: faceM.map, angryMap: null, t: 0, target: 0, hold: 0 };
   snoutM.userData.polishSpec = 0.3; snoutM.userData.polishBroad = 0.04; skinM.userData.polishBroad = 0.06; faceM.userData.polishBroad = 0.06; shirtM.userData.polishBroad = 0.025; if (polishOn() || vinylOn()) localGradY(earInM, 0.0, 0.34, 0.8, 1.08);
-  shirtM.userData.vinylKind = [0.1, 0.3]; // camisa: tecido moldado (acetinado), menos verniz que a pele
+  if (!shirtM.userData.vinylKind) shirtM.userData.vinylKind = [0.1, 0.3, 0, 0.35]; // camisa padrão: tecido moldado (acetinado), menos verniz que a pele
   polishModel(g);
   vinylModel(g, { skin, skinM, faceM, snoutM, shirtM, earInM, keepEyeOutlines: true });
   return { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };

@@ -9,6 +9,7 @@
 // ============================================================
 import * as THREE from 'three';
 import * as Polish from './polish.js';
+import { FINISH, FINISH_EMISSIVE, FINISH_BY_TYPE, FINISH_BY_COSTUME, costumeIdOf } from './finishes.js';
 
 export const VINYL = {
   level: 'auto',
@@ -83,6 +84,11 @@ const FX = `
     // escuridão do albedo: peças pretas (Venom, boca) não levam calor nem brilho leitoso
     float albL = dot(alb, vec3(0.299, 0.587, 0.114));
     float darkK = smoothstep(0.015, 0.12, albL);
+    float metK = vKind.z, fabK = vKind.w;
+    vec3 Nw = inverseTransformDirection(Nn, viewMatrix);
+    // metal: o difuso cai (a cor vem do reflexo); tecido: sem verniz, com brilho aveludado na borda
+    outgoingLight *= mix(1.0, 0.5, metK);
+    vec3 hiC = mix(vec3(1.0, 0.97, 0.92), min(alb * 1.7 + 0.08, vec3(1.0)), metK * 0.85);
     #if NUM_DIR_LIGHTS > 0
       vec3 Ld = normalize(directionalLights[0].direction);
       float nl = dot(Nn, Ld);
@@ -101,9 +107,9 @@ const FX = `
       float lit = smoothstep(-0.1, 0.4, nl);
       float glossAmt = vKind.x * mix(0.75, 1.0, darkK); // vinil preto (Venom) também é brilhante
       float sp = soft * uVSpec * glossAmt * lit;
-      float ct = smoothstep(0.25, 0.8, coatL) * uVCoat * glossAmt * lit * mix(0.3, 1.0, uVFull);
+      float ct = smoothstep(0.25, 0.8, coatL) * uVCoat * glossAmt * lit * mix(0.3, 1.0, uVFull) * (1.0 - fabK);
       // soma de luz branca-quente (reflexo especular de verdade): preserva o matiz da peça
-      outgoingLight += vec3(1.0, 0.97, 0.92) * ct + vec3(1.0, 0.9, 0.8) * sp * 0.5;
+      outgoingLight += hiC * ct + hiC * vec3(1.0, 0.93, 0.86) * sp * (0.5 + 0.9 * metK);
       // lóbulo largo (brilho acetinado da testa/bochechas do brinquedo)
       outgoingLight += alb * vec3(1.0, 0.95, 0.85) * n16 * 0.10 * glossAmt * lit;
     #endif
@@ -111,8 +117,13 @@ const FX = `
     if (uVFull > 0.5) {
       vec3 Rw = normalize(inverseTransformDirection(reflect(-Vv, Nn), viewMatrix));
       float fres = 0.015 + 0.985 * pow(1.0 - ndv, 5.0);
-      outgoingLight += vStudio(Rw) * (0.012 + 0.30 * fres) * uVStudio * vKind.y * mix(1.6, 1.0, darkK); // no preto o reflexo é o que mostra a forma
+      vec3 env = vStudio(Rw) * mix(vec3(1.0), alb * 1.5 + 0.05, metK);
+      outgoingLight += env * mix(0.012 + 0.30 * fres, 0.55 + 0.4 * fres, metK) * uVStudio * vKind.y * mix(1.6, 1.0, darkK); // no preto o reflexo é o que mostra a forma
+    } else if (metK > 0.0) {
+      // Média/Baixa: "ambiente falso" do metal (degradê céu/chão pela normal), quase de graça
+      outgoingLight += alb * (0.18 + 0.55 * smoothstep(-0.3, 0.9, Nw.y)) * metK * 0.6;
     }
+    outgoingLight += alb * pow(1.0 - ndv, 2.0) * 0.22 * fabK;
     // rim fresnel suave (luz de borda quente)
     float rimF = pow(1.0 - ndv, 3.2);
     outgoingLight += (alb * 0.6 + vec3(0.25, 0.2, 0.15)) * rimF * uVRim;
@@ -130,10 +141,10 @@ export function vinylMaterial(m, kind = null) {
   m.onBeforeCompile = (s, r) => {
     if (prev) prev(s, r);
     Object.assign(s.uniforms, VU);
-    s.uniforms.vKind = { value: new THREE.Vector2(k[0], k[1]) };
-    s.fragmentShader = s.fragmentShader.replace('void main() {', DECL + 'uniform vec2 vKind;\nvoid main() {').replace('#include <opaque_fragment>', FX);
+    s.uniforms.vKind = { value: new THREE.Vector4(k[0], k[1], k[2] || 0, k[3] || 0) };
+    s.fragmentShader = s.fragmentShader.replace('void main() {', DECL + 'uniform vec4 vKind;\nvoid main() {').replace('#include <opaque_fragment>', FX);
   };
-  m.customProgramCacheKey = () => prevKey + '|vinyl1';
+  m.customProgramCacheKey = () => prevKey + '|vinyl2';
   m.needsUpdate = true;
   return m;
 }
@@ -207,4 +218,32 @@ export function vinylIrisMat(color) {
   };
   m.customProgramCacheKey = () => 'vinyl-iris';
   return m;
+}
+
+// ---------- acabamentos por peça (finishes.js) ----------
+// marca o material com um acabamento (o primeiro que marcar vence: peça específica antes do padrão)
+export function tagFinish(m, name) {
+  if (!vinylOn() || !m || !m.isMeshToonMaterial || !name || m.userData.vinylFinish || done.has(m)) return;
+  const k = FINISH[name]; if (!k) return;
+  m.userData.vinylFinish = name; m.userData.vinylKind = k;
+  const e = FINISH_EMISSIVE[name];
+  if (e != null && m.emissive) { m.emissive.multiplyScalar(e); if (m.userData.baseEmissive) m.userData.baseEmissive.multiplyScalar(e); }
+}
+export const costumeFinish = (skin) => { const id = costumeIdOf(skin); return (id && FINISH_BY_COSTUME[id]) || null; };
+const matsOf = (root, out = new Set()) => { root.traverse((o) => { if (o.isMesh && !o.userData.isOutline) for (const m of [].concat(o.material)) if (m) out.add(m); }); return out; };
+// chamado em volta de cada peça da skin: o que for material novo depois da peça recebe o acabamento dela
+export function finishScope(root) {
+  if (!vinylOn()) return { part() {}, done() {} };
+  const seen = matsOf(root);
+  return {
+    part(type, cf) {
+      const name = (cf && cf.parts && cf.parts[type]) || FINISH_BY_TYPE[type];
+      const fresh = []; for (const m of matsOf(root)) if (!seen.has(m)) { seen.add(m); fresh.push(m); }
+      if (name) for (const m of fresh) tagFinish(m, name);
+    },
+  };
+}
+// luvas das fantasias Marvel: some com os brilhinhos (octaedros brancos) que ficavam estranhos no vinil
+export function dropGloveSparkles(fists) {
+  for (const f of fists || []) for (const c of [...f.fist.children]) if (c.isMesh && c.geometry && c.geometry.type === 'OctahedronGeometry') c.visible = false;
 }
