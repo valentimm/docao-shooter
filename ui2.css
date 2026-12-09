@@ -990,3 +990,45 @@ html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-
 html.ui2:not(.is-touch) #menu #menu-match button.mapcard .thumb{height:50px}
 html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .mappick{margin:6px 0 8px}
 }
+
+/* ============================================================
+   9. Lote A3 — Truco, UNO, HUD dos modos, killstreaks e sobras
+   ============================================================ */
+/* ---- 9.1 Truco e UNO: painel do menu ---- */
+html.ui2 #trucoPanel .truco-cover{border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #unoPanel .uno-cover{border:3px solid var(--r-ink);border-radius:10px;background:radial-gradient(ellipse at 50% 40%,#9fbf5e,#6f8f3a 70%),#7f9142;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #unoPanel .uno-cover i{border-color:#fff4da;box-shadow:0 3px 0 rgba(61,36,18,.35)}
+html.ui2 #unoPanel .uno-cover b{font:400 20px/1 var(--r-display);color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2 #unoPanel .uno-blurb{color:var(--r-burn);font:600 13.5px/1.4 var(--r-body)}
+html.ui2 :is(#trucoPanel .truco-actions button,#unoPanel .uno-actions button,#trucoJoin,#unoJoin){background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100% #b5523e;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-cream);font:400 14px/1 var(--r-slab);letter-spacing:.04em;text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm);padding:12px 18px 11px}
+html.ui2 :is(#trucoPanel .truco-actions button.alt,#unoPanel .uno-actions button.alt,#trucoJoin,#unoJoin){background:var(--nails2),var(--p-olive),var(--t-board) center/512px 100% #7f9142}
+html.ui2 :is(#trucoPanel .truco-actions button,#unoPanel .uno-actions button,#trucoJoin,#unoJoin):active{transform:translateY(2px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 :is(#trucoCode,#unoCode){background:#fff8e6;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 18px/1 var(--r-slab);box-shadow:inset 0 2px 4px rgba(122,78,38,.25)}
+html.ui2 :is(#trucoMenuErr,#unoMenuErr){color:var(--r-barn-d);font:700 13px/1.3 var(--r-body)}
+/* ---- 9.2 Truco e UNO: mesa ---- */
+html.ui2 :is(#trucoApp,#unoApp){background:#f0d29a}
+html.ui2 :is(#trucoScore,#unoScore){background:var(--nails4),var(--p-sun),var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.9);border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm);color:var(--r-burn);padding:9px 22px}
+html.ui2 #trucoScore b,html.ui2 #unoScore .who b{font:400 28px/1 var(--r-slab);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 #unoScore .who b{font-size:22px}
+html.ui2 :is(#trucoScore span,#unoScore .who span,#unoScore .who small){font:600 12px/1.2 var(--r-body);color:var(--r-burn-2)}
+html.ui2 :is(#trucoScore .stake,#unoScore .mid){font:400 13px/1.25 var(--r-slab);color:var(--r-burn)}
+html.ui2 #unoScore .who.on{outline:none;border-radius:6px;background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:inset 0 0 0 2px var(--r-ink)}
+html.ui2 #trucoBanner{font:400 30px/1 var(--r-display);color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #unoBanner{background:var(--p-barn),var(--t-board) center/512px 100% #b5523e;border:3px solid var(--r-ink);border-radius:8px;font:400 24px/1.2 var(--r-display);color:var(--r-cream);text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 :is(#trucoActs,#trucoTop,#trucoEmotes,#trucoOver,#trucoLobby,#unoActs,#unoTop,#unoEmotes,#unoOver,#unoLobby) button{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100% #b5523e;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-cream);font:400 15px/1 var(--r-slab);letter-spacing:.03em;text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm);padding:11px 18px 10px}
+html.ui2 :is(#trucoActs button.alt,#trucoTop button,#trucoEmotes button,#unoActs button.alt,#unoTop button,#unoEmotes button,#unoLobby button.alt){background:var(--p-sun),var(--t-board) center/512px 100% #efd29b;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 :is(#trucoActs,#trucoTop,#trucoEmotes,#trucoOver,#trucoLobby,#unoActs,#unoTop,#unoEmotes,#unoOver,#unoLobby) button:active{transform:translateY(2px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #unoActs button.on,html.ui2 :is(#trucoVoice,#unoVoice) button.on{outline:3px solid var(--r-mustard);outline-offset:1px}
+html.ui2 :is(#trucoVoice,#unoVoice) button{background:var(--p-sun),var(--t-board) center/512px 100% #efd29b;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 13px/1 var(--r-slab);box-shadow:var(--r-edge),var(--r-drop-sm);padding:9px 12px 8px}
+html.ui2 :is(#trucoLog,#unoLog){background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.88);border:2.5px solid var(--r-ink);color:var(--r-burn);font:600 13px/1.35 var(--r-body);border-radius:8px}
+html.ui2 :is(#trucoSay,#unoSay) input{background:#fff8e6;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:600 14px var(--r-body)}
+html.ui2 :is(#trucoEmotes,#unoEmotes){background:var(--nails4),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 :is(#trucoLobby,#trucoOver,#unoLobby,#unoOver){background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn);padding:20px}
+html.ui2 :is(#trucoLobby,#trucoOver,#unoLobby,#unoOver) h2{font:400 26px/1.1 var(--r-display);color:var(--r-barn-d);text-shadow:var(--r-burned);padding-bottom:12px;background:var(--t-rope) left bottom/24px 10px repeat-x}
+html.ui2 :is(#trucoSeats,#unoSeats) button{background:var(--p-sun),var(--t-board) center/512px 100% #f0d29a;color:var(--r-burn);text-shadow:none;text-align:left}
+html.ui2 :is(#trucoSeats,#unoSeats) button.me{outline:none;background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 #unoSetup label{color:var(--r-burn);font:400 13px var(--r-slab)}
+html.ui2 :is(#trucoHint,#unoHint,#trucoToast,#unoToast){background:var(--t-leather) 0 0/256px #d9b27a;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:700 14px/1.3 var(--r-body);text-shadow:var(--r-burned);box-shadow:var(--r-drop-sm)}
+html.ui2 :is(#trucoClock,#unoClock){background:#f3e2b8;border:2px solid var(--r-ink);height:10px;border-radius:5px}
+html.ui2 :is(#trucoClock,#unoClock) i{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
+html.ui2 #unoColors button{border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);font:400 12px/1 var(--r-slab)}
