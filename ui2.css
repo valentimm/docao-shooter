@@ -927,3 +927,38 @@ html.ui2:not(.is-touch) #menu .rules{margin-bottom:8px}
 html.ui2:not(.is-touch) #menu .playrow button{min-height:72px}
 html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .section-heading{min-height:0;height:auto;padding:0}
 html.ui2:not(.is-touch) #menu-match .mappick{padding:0}
+
+/* ---- 8.12 Ficha da morte: coluna lateral clara ---- */
+html.ui2 #hud #deathpick .death-side{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #e8bd7c;border-right:4px solid var(--r-ink);box-shadow:4px 0 0 rgba(122,78,38,.35);color:var(--r-burn)}
+html.ui2 #hud #deathpick .death-kicker{color:var(--r-barn-d);font:400 13px/1 var(--r-slab);letter-spacing:1.5px}
+html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow:focus,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow:active{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow:hover,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow:focus-visible{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #f0cf8e;color:var(--r-burn)}
+html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow.on,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow.on:hover,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow.on:focus{background:var(--p-must),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);color:var(--r-burn);box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 #hud #deathpick .death-side .cls-list{scrollbar-color:var(--r-ink) transparent;gap:6px}
+
+/* ---- 8.13 Arsenal: selecionado e trilhos claros ---- */
+html.ui2 #menu #arsenalApp .selected{border-color:var(--r-barn-d)!important;background:var(--p-must),var(--t-board) center/512px 100% #e7b043!important;box-shadow:inset 0 0 0 2px #fff4da,0 3px 0 rgba(122,78,38,.5)}
+html.ui2 #menu #arsenalApp .selected :is(b,strong,span,small,p){color:var(--r-burn)}
+html.ui2 #menu #arsenalApp .previewing{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #f0cf8e}
+html.ui2 #menu #arsenalApp .ar-button.active{background:var(--p-barn),var(--t-board) center/512px 100% #b5523e;color:var(--r-cream)}
+html.ui2 #menu #arsenalApp :is(.ar-track,.ar-camo-swatch){background-color:#e2c48e}
+html.ui2 #menu #arsenalApp :is(.ar-photo,.ar-viewer-mount){background-color:#f6e6c2}
+html.ui2 #menu #arsenalApp .ar-rotate-hint{color:var(--r-burn-2)}
+html.ui2 #menu #arsenalApp :is(button,input,canvas):focus-visible{outline-color:var(--r-barn-d)}
+html.ui2 #menu[data-view=arsenal] .menu-content,html.ui2 #menu #arsenalApp .ar-owned-skins{scrollbar-color:var(--r-ink) #ecd3a0}
+
+/* ---- 8.14 Ajustes: foco programático e botão voltar ---- */
+html.ui2 #menu .menu-content section:focus,html.ui2 #menu .menu-content section:focus-visible{outline:none}
+html.ui2 #menu .ticket-board .ticket-back{width:calc(100% - 28px);box-sizing:border-box}
+html.ui2 #menu #menu-settings .section-heading{margin-top:10px}
+
+/* ---- 8.15 Pausa: "Trocar classe" e lista de classes ---- */
+html.ui2 #pause .pause-nav #pauseClassBtn{margin:3px 0;padding:11px 16px 10px;border:2.5px solid transparent;border-radius:6px;background:transparent;color:var(--r-burn);font:400 17px/1 var(--r-slab);letter-spacing:.03em;text-shadow:var(--r-burned);box-shadow:none;min-height:0}
+html.ui2 #pause .pause-nav #pauseClassBtn:hover,html.ui2 #pause .pause-nav #pauseClassBtn.is-focus{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;border-color:var(--r-ink);color:var(--r-cream);text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #pause .pause-classes{border-top:3px solid transparent;background:var(--t-rope) left top/24px 10px repeat-x}
+html.ui2 #pause .pause-classes .clsrow{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 #pause .pause-classes .clsrow:hover,html.ui2 #pause .pause-classes .clsrow.is-focus{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #f0cf8e;color:var(--r-burn)}
+html.ui2 #pause .pause-classes .clsrow.on{background:var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn);box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 #pause .pause-classes .clsmeta small{color:var(--r-burn-2)}
+html.ui2 #pause .pause-classes .clsrow kbd{background:var(--plate-bg);color:var(--r-burn);border:2px solid var(--r-ink);border-radius:4px}
+html.ui2 #pause button:focus-visible,html.ui2 #pause input:focus-visible{outline-color:var(--r-barn-d)}
