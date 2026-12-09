@@ -23,7 +23,7 @@ export const sculptOn = () => SCULPT.on && v2On();
 
 const V2 = THREE.Vector2;
 // lathe com perfil [r, y] de baixo para cima
-export function sLathe(pts, n = 24) { if (pts[0][1] > pts[pts.length - 1][1]) pts = [...pts].reverse(); return new THREE.LatheGeometry(pts.map(([r, y]) => new V2(Math.max(0.001, r), y)), n); }
+export function sLathe(pts, n = 24, phi0 = 0) { if (pts[0][1] > pts[pts.length - 1][1]) pts = [...pts].reverse(); return new THREE.LatheGeometry(pts.map(([r, y]) => new V2(Math.max(0.001, r), y)), n, phi0, Math.PI * 2); }
 
 // focinho: mesmo volume do disco antigo (r 0.2, prof. 0.22, centrado), mas a base se alarga num filete côncavo
 // que afunda na cabeça; a frente tem borda bem arredondada.
@@ -69,3 +69,42 @@ export function tailGeo() {
   const end = curve.getPoint(1), tip = new THREE.SphereGeometry(0.03, 10, 8); tip.translate(end.x, end.y, end.z);
   const g = mergeGeometries([tube.toNonIndexed(), tip.toNonIndexed()]); g.computeBoundingSphere(); return g;
 }
+// pescoço/queixo (vai na cabeça, em coordenadas do mundo): sai de dentro da camiseta, faz uma cintura côncava curtinha
+// e encosta tangente na parte de baixo da cabeça; a gola cobre a emenda com o tronco
+// pescoço: coluna contínua da cabeça até a gola nos lados e atrás; na frente ele recua para dentro
+// da cabeça (hr = raio da cabeça) e o fundo do ovo vira um queixinho sobre o pescoço, sem cobrir a boca
+// usa a mesma costura/UV da cabeça (phi0 = π; v = altura na cabeça), então pinturas e máscaras de rosto continuam no pescoço
+export function neckGeo(n = 40, hr = null, y0 = 1.0, y1 = 2.04) {
+  const g = sLathe([[0.3, 0.97], [0.4, 0.99], [0.44, 1.02], [0.462, 1.06], [0.47, 1.1], [0.464, 1.13], [0.43, 1.16], [0.38, 1.18]], n, Math.PI);
+  if (hr) {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-4) continue;
+      const w = THREE.MathUtils.smoothstep(z / r, 0.05, 0.75);
+      const rt = Math.min(r, Math.max(0.3, hr(y) - 0.02)), nr = r + (rt - r) * w;
+      p.setXYZ(i, x * nr / r, y, z * nr / r);
+    }
+    g.computeVertexNormals();
+    // perto da cabeça a normal vira a normal da própria cabeça: a emenda some na luz
+    const nm = g.attributes.normal, v = new THREE.Vector3(), h = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-4) continue;
+      const t = THREE.MathUtils.smoothstep(y, 1.03, 1.12); if (t <= 0) continue;
+      const dr = (hr(y + 0.01) - hr(y - 0.01)) / 0.02; h.set(x / r, -dr, z / r).normalize();
+      v.fromBufferAttribute(nm, i).lerp(h, t).normalize(); nm.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setY(i, THREE.MathUtils.clamp((p.getY(i) - y0) / (y1 - y0), 0.004, 1));
+  return g;
+}
+// mão-luva de uma peça: pulso que continua o braço, palma cheia e polegar fundido (coordenadas locais do punho antigo)
+export function mittenGeo(s, n = 20) {
+  // luva de uma peça: o punho nasce dentro do fim do braço e abre devagar numa palma achatada (sem bola)
+  const palm = sLathe([[0.001, -0.19], [0.062, -0.182], [0.108, -0.155], [0.137, -0.105], [0.148, -0.045], [0.142, 0.01], [0.124, 0.055], [0.108, 0.09], [0.1, 0.13], [0.097, 0.16]], n);
+  palm.scale(0.86, 1, 1.1);
+  const th = new THREE.CapsuleGeometry(0.044, 0.06, 4, 10); const o = new THREE.Object3D();
+  o.position.set(-s * 0.05, -0.02, 0.118); o.rotation.set(0.5, 0, s * 0.35); o.updateMatrix(); th.applyMatrix4(o.matrix);
+  const g = mergeGeometries([palm.toNonIndexed(), th.toNonIndexed()]); g.computeBoundingSphere(); return g;
+}
+export const emptyGeo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([], 3)); return g; };

@@ -9,7 +9,7 @@ import { seg, BODY, polyOn } from './poly.js';
 import { crouchAmount, stanceScale } from './shared/stance.js';
 import { butterflyInspectAngles } from './inspect.js';
 import { polishModel, polishOn, eyeGradMat, nostrilMat, localGradY } from './polish.js';
-import { sculptOn, snoutGeo, earShapes, cupEar, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo } from './sculpt.js';
+import { sculptOn, snoutGeo, earShapes, cupEar, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo, neckGeo, mittenGeo, emptyGeo } from './sculpt.js';
 import { vinylModel, vinylOn, vinylNostrilMat, vinylIrisMat, tagFinish, costumeFinish, finishScope, dropGloveSparkles } from './vinyl.js';
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2;
@@ -92,7 +92,9 @@ export function headNormal(theta, y) {
 // ---------- geometria: tronco (camiseta) ----------
 const TORSO_CURVE = new THREE.SplineCurve([new V2(0.01, 0.4), new V2(0.36, 0.42), new V2(0.47, 0.56), new V2(0.5, 0.72), new V2(0.48, 0.9), new V2(0.42, 1.03), new V2(0.28, 1.12), new V2(0.01, 1.15)]);
 let torsoPts = null, torsoPtsN = 0;
-function buildTorsoPts() { const n = BODY.torsoProfile(); if (!torsoPts || torsoPtsN !== n) { torsoPts = TORSO_CURVE.getSpacedPoints(n); torsoPtsN = n; torsoGeo = null; } return torsoPts; }
+// escultura: ombro caído e macio (sem a quina da "caixa"), subindo em rampa até a gola
+const TORSO_CURVE_SC = new THREE.SplineCurve([new V2(0.01, 0.4), new V2(0.36, 0.42), new V2(0.47, 0.56), new V2(0.5, 0.72), new V2(0.485, 0.87), new V2(0.45, 0.97), new V2(0.4, 1.05), new V2(0.32, 1.11), new V2(0.01, 1.15)]);
+function buildTorsoPts() { const n = BODY.torsoProfile(); if (!torsoPts || torsoPtsN !== n) { torsoPts = (sculptOn() ? TORSO_CURVE_SC : TORSO_CURVE).getSpacedPoints(n); torsoPtsN = n; torsoGeo = null; } return torsoPts; }
 export const TORSO_PTS = new Proxy([], { get(t, k) { const a = buildTorsoPts(); const v = a[k]; return typeof v === 'function' ? v.bind(a) : v; }, has(t, k) { return k in buildTorsoPts(); }, ownKeys() { return Reflect.ownKeys(buildTorsoPts()); }, getOwnPropertyDescriptor(t, k) { return Reflect.getOwnPropertyDescriptor(buildTorsoPts(), k); } });
 let torsoGeo = null;
 const getTorsoGeo = () => torsoGeo || (torsoGeo = new THREE.LatheGeometry(TORSO_PTS, BODY.torsoRadial(), Math.PI, TAU));
@@ -442,8 +444,8 @@ export function makeDocao(skinOrId, opts = {}) {
   // tronco/camiseta
   const torso = mesh(getTorsoGeo(), shirtM, body, 0.014, true); torso.scale.z = 0.85;
   const SC = sculptOn();
-  const collar = SC ? mesh(collarGeo(0.36, 0.056, seg(40)), toonWarm(darken(sleeveColor(shirt), 0.8), 0.12), body, 0.01) : mesh(new THREE.TorusGeometry(0.27, 0.045, seg(10), seg(32)), trimM, body, 0.01);
-  if (SC) { collar.position.y = 1.09; collar.scale.z = 0.875; collar.name = 'gola'; } else { collar.rotation.x = Math.PI / 2; collar.position.y = 1.1; collar.scale.y = 0.85; }
+  const collar = SC ? mesh(collarGeo(0.42, 0.05, seg(40)), toonWarm(darken(sleeveColor(shirt), 0.8), 0.12), body, 0.01) : mesh(new THREE.TorusGeometry(0.27, 0.045, seg(10), seg(32)), trimM, body, 0.01);
+  if (SC) { collar.position.y = 1.035; collar.scale.z = 0.82; collar.name = 'gola'; } else { collar.rotation.x = Math.PI / 2; collar.position.y = 1.1; collar.scale.y = 0.85; }
   // rabinho enrolado
   var tail = mesh(sculptOn() ? tailGeo() : new THREE.TorusGeometry(0.08, 0.032, seg(8), seg(16), Math.PI * 1.7), skinM, body, 0.01); tail.position.set(0, 0.6, -0.44); tail.rotation.y = Math.PI / 2;
 
@@ -451,6 +453,7 @@ export function makeDocao(skinOrId, opts = {}) {
   const head = new THREE.Group(); g.add(head);
   const skull = mesh(getHeadGeo(), faceM, head, 0.016, true); skull.scale.z = 1; // lathe já usa HEAD.zs abaixo
   skull.scale.set(1, 1, HEAD.zs);
+  const neck = SC ? mesh(neckGeo(seg(40), headR, HEAD.y0, HEAD.y1), faceM, head, 0.012) : null; if (neck) { neck.scale.z = HEAD.zs; neck.name = 'pescoco'; }
   // tufinho no topo
   const tuft = [];
   [[-0.06, 0.45, 0.4], [0.02, 0.05, 0.5], [0.09, -0.4, 0.36]].forEach(([x, rz, h]) => {
@@ -522,8 +525,9 @@ export function makeDocao(skinOrId, opts = {}) {
       const cuff = mesh(new THREE.TorusGeometry(R * 0.85, 0.035, seg(8), seg(20)), trimM, piv, 0.008); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.44; sp.push(cuff);
     }
     const upper = mesh(SC ? armGeo(BODY.limbRadial() + 2) : new THREE.CapsuleGeometry(0.125, 0.28, BODY.limbCaps(), BODY.limbRadial()), skinM, piv, 0.012); upper.position.y = SC ? 0 : -0.33; sp.arm = upper;
-    const fist = mesh(new THREE.SphereGeometry(0.155, seg(18), seg(14)), skinM, piv, 0.012); fist.position.y = -0.57; fist.scale.set(1, 0.95, 1.05);
-    const thumb = mesh(new THREE.CapsuleGeometry(0.04, 0.06, seg(4), seg(8)), skinM, piv, 0.008); thumb.position.set(-s * 0.08, -0.5, 0.08); thumb.rotation.z = s * 0.6; if (s === -1) thumb.userData.isThumb = true;
+    const fist = mesh(SC ? mittenGeo(s, seg(20)) : new THREE.SphereGeometry(0.155, seg(18), seg(14)), skinM, piv, 0.012); fist.position.y = -0.57; if (SC) fist.name = 'mao'; else fist.scale.set(1, 0.95, 1.05);
+    const thumb = mesh(SC ? emptyGeo() : new THREE.CapsuleGeometry(0.04, 0.06, seg(4), seg(8)), skinM, piv, SC ? 0 : 0.008); // na escultura o polegar já vem fundido na mão (objeto fica para luvas/poses)
+    thumb.position.set(-s * 0.08, -0.5, 0.08); thumb.rotation.z = s * 0.6; if (s === -1) thumb.userData.isThumb = true;
     arms.push(piv); fists.push({ fist, thumb });
   }
   // dedo indicador da mão direita: só aparece no Mewing, arrastando a mandíbula
@@ -728,7 +732,7 @@ export function makeDocao(skinOrId, opts = {}) {
   // peças da skin
   const rig = { group: g, head, eyes, brows, torso, legs, arms, fists, tail, tuft, ears, skin, skinM,
     // kit 2.0 (kit.js): acesso às peças-base para trocar/esconder sem duplicar malha
-    body, snout, snoutM, earInM, faceM, shirtM, sleeveM, pantsM, trimM, shorts, collar, sleeveParts, ts: TS, skull };
+    body, neck, snout, snoutM, earInM, faceM, shirtM, sleeveM, pantsM, trimM, shorts, collar, sleeveParts, ts: TS, skull };
   const cf = costumeFinish(skin), fin = finishScope(g);
   for (const part of skin.parts || []) {
     const b = PARTS[part.type]; if (!b) { console.warn('Peça de skin desconhecida:', part.type); continue; }
@@ -737,6 +741,8 @@ export function makeDocao(skinOrId, opts = {}) {
     fin.part(part.type, cf); // acabamento de material da peça (vinil): metal, tecido, molhado...
   }
   for (const h of MODEL_HOOKS) h(rig, skin);
+  if (neck) neck.material = skull.material; // segue a pintura/máscara do rosto
+  if (neck && (!collar.visible || !skull.visible)) neck.visible = false; // traje sem gola / cabeça trocada: o pescoço some junto
   if (cf) {
     tagFinish(skinM, cf.skin); tagFinish(faceM, cf.face); tagFinish(shirtM, cf.shirt); tagFinish(sleeveM, cf.sleeve); tagFinish(pantsM, cf.pants); tagFinish(trimM, cf.trim);
     if (cf.noSparkle && vinylOn()) dropGloveSparkles(fists);
