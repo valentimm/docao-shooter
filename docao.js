@@ -232,7 +232,7 @@ function headTexture(tone, beard = null, paint = null, angry = false, ts = 1) { 
       x.restore();
     }
     if (FM) { // máscara genérica: cobre o topo e as laterais da cabeça (a frente do focinho/boca continua), com detalhes por dentro
-      const c = { P, W, H, pxH, pxV, TAU };
+      const c = { P, W, H, pxH, pxV, TAU, tone };
       const yCut = P(0, FM.cutY || 1.40)[1], xL = P(-(FM.cutX || 0.95), 1.2)[0], xR = P((FM.cutX || 0.95), 1.2)[0];
       x.save(); x.beginPath(); x.rect(0, 0, W, yCut); x.rect(0, yCut, xL, H - yCut); x.rect(xR, yCut, W - xR, H - yCut); x.clip();
       x.fillStyle = FM.color; x.fillRect(0, 0, W, H);

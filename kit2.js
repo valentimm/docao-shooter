@@ -340,3 +340,4 @@ Object.assign(SHIRT_DETAILS, {
   },
 });
 SHIRT_GLOSS.v2tee = (x, d, PT, W, H) => { matteAll(x, W, H, 0.06); };
+export const KIT2 = { plate, poly, line, star, stitch, seam, softShade, hideEyes };

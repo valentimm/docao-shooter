@@ -387,6 +387,97 @@ export const V2_RECIPES = {
     s.finish = { ...(s.finish || {}), parts: { ...((s.finish && s.finish.parts) || {}), kitSneakers: mat('sneaker') } };
     return s;
   },
+
+  // ======================= LOTE 4 · personagens clássicos =======================
+  // ---------------- Super Porco ----------------
+  c1(s) {
+    s.shirt = { color: '#1446b8', trim: '#d8261c', sleeves: 'long', sleeveColor: '#1446b8', details: [{ type: 'v2superSuit' }] };
+    s.pants = '#d8261c';
+    drop(s, 'c1', ['robe', 'glove', 'shoes']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', legs: true, legColor: '#1446b8', pelvisColor: '#d8261c', collar: false },
+      { type: 'kitBelt', color: '#f2c94c', buckle: '#d8261c', kind: 'plate' },
+      { type: 'kitCape', color: '#d8261c', lining: '#b81c14', clasp: '#f2c94c', span: 0.95, bottom: 0.14 },
+      { type: 'kitGloves', color: '#d8261c', cuffColor: '#b81c14' },
+      { type: 'kitBoots', color: '#d8261c', sole: '#7d1f19', cuff: '#f2c94c' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'spandex', sleeve: 'spandex', pants: 'spandex', parts: { kitSuit: 'spandex', kitCape: 'satin', kitGloves: mat('glove'), kitBoots: mat('boot'), kitBelt: mat('glove') } });
+    return s;
+  },
+  // ---------------- Ninja do Chiqueiro ----------------
+  c2(s) {
+    s.shirt = { color: '#17171c', trim: '#17171c', sleeves: 'long', sleeveColor: '#17171c', details: [{ type: 'v2ninjaGi' }] };
+    s.pants = '#17171c'; s.face = { paint: 'v2ninja' };
+    drop(s, 'c2', ['roundCap', 'shoes']);
+    add(s,
+      { type: 'kitHeadTint', earIn: '#3a1010' },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.08, legs: true, legColor: '#17171c', collar: false },
+      { type: 'kitKatanaBack', sheath: '#141416', wrap: '#b3261e', guard: '#8a8a8a' },
+      { type: 'kitGloves', color: '#17171c', cuffColor: '#b3261e' },
+      { type: 'kitBoots', color: '#17171c', sole: '#0b0b0f', cuff: '#b3261e' },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitGloves: mat('suit'), kitBoots: mat('suit'), kitKatanaBack: 'enamel', bandana: mat('suit'), sash: mat('suit'), armWraps: mat('suit') } });
+    return s;
+  },
+  // ---------------- Capitão Costelinha ----------------
+  c6(s) {
+    s.shirt = { ...s.shirt, sleeveColor: '#1c2a5a', details: [{ type: 'v2tee' }, { type: 'v2pirateShirt' }] };
+    s.face = { paint: 'v2pirate' };
+    drop(s, 'c6', ['fedora', 'shoes']);
+    add(s,
+      { type: 'kitTricorn', color: '#15151a', trim: '#d4a82a' },
+      { type: 'kitEyepatch', eye: 'right' },
+      { type: 'kitSuit', sleeves: 'long', sleeveColor: '#1c2a5a', sleeveScale: 1.12, cuff: '#d4a82a', legs: true, legColor: '#2c2c30', pelvisColor: '#2c2c30' },
+      { type: 'kitCoat', color: '#1c2a5a', trim: '#d4a82a' },
+      { type: 'kitHook', hand: 'left', cuff: '#3a2412' },
+      { type: 'kitGloves', color: '#3a2412', hands: [0], cuff: false },
+      { type: 'kitBoots', color: '#3a2412', sole: '#15151a', cuff: '#5a3a1e' },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitCoat: mat('suit'), kitTricorn: mat('suit'), kitGloves: mat('glove'), kitBoots: mat('boot'), kitHook: 'chrome', epaulettes: mat('armor') } });
+    return s;
+  },
+  // ---------------- Neymar ----------------
+  c21(s) {
+    s.shirt = { ...s.shirt, sleeves: 'short', details: [{ type: 'v2jerseyBR' }, ...(s.shirt.details || [])] };
+    drop(s, 'c21', ['shoes']);
+    add(s,
+      { type: 'kitTee', color: '#f7d417', shorts: '#1d3f9a', stripe: '#f4f4f4' },
+      { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveColor: '#f7d417', cuff: '#0f8a3c' },
+      { type: 'kitSneakers', color: '#f4f4f4', sole: '#0f8a3c', accent: '#f7d417', collar: '#f4f4f4' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitSuit: mat('suit'), kitTee: mat('suit'), kitSneakers: mat('sneaker') } });
+    return s;
+  },
+  // ---------------- Homem-Porco-Aranha (clássico vermelho e azul, reaproveita a teia do Homem-Aranha) ----------------
+  c22(s) {
+    s.shirt = { color: PAL.red.base, trim: '#15080a', sleeves: 'long', sleeveColor: '#1a3a9c', details: [{ type: 'v2spiderSuit' }] };
+    s.pants = '#1a3a9c'; s.face = { paint: 'v2spider' };
+    drop(s, 'c22', ['spiderEyes', 'webLimbs', 'longPants', 'glove', 'shoes']);
+    const web = `web:${PAL.red.base}:#15080a`;
+    add(s,
+      { type: 'kitHeadTint', faceGloss: true, shirtGloss: true },
+      { type: 'kitLenses', color: PAL.snow.light, frame: '#121216', frameW: 0.26, th: 0.38, y: 1.74, w: 0.13, h: 0.18, tilt: 0.3, tips: [[0.8, 0.35, 5]] },
+      { type: 'kitSuit', collar: false, sleeves: 'long', sleeveColor: '#1a3a9c', legs: true, legColor: '#1a3a9c' },
+      { type: 'kitGloves', tex: web, color: PAL.red.base },
+      { type: 'kitBoots', tex: web, sole: '#15080a' },
+    );
+    s.finish = F({ face: 'spandex', shirt: 'spandex', sleeve: 'spandex', pants: 'spandex', parts: { kitSuit: 'spandex', kitGloves: 'spandex', kitBoots: 'spandex' } });
+    return s;
+  },
+  // ---------------- Lanterna Vermelha ----------------
+  c26(s) {
+    s.shirt = { color: '#c8102e', trim: '#f2c14e', sleeves: 'long', sleeveColor: '#c8102e', details: [{ type: 'v2tangSuit' }] };
+    drop(s, 'c26', ['longPants', 'shoes']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.2, cuff: '#f2c14e', legs: true, legColor: '#15151a' },
+      { type: 'kitBoots', color: '#15151a', sole: '#e8e0cc', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: mat('suit'), parts: { kitSuit: 'satin', kitBoots: mat('suit'), mandarinCollar: 'satin', roundCap: 'satin' } });
+    return s;
+  },
 };
 
 const cache = new Map();
