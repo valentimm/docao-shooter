@@ -66,7 +66,7 @@ export const HEAD = { y0: 1.0, y1: 2.04, zs: 0.92, n: 40 };
 // teste de polígonos: o perfil da cabeça ganha mais anéis quando o modo está ligado (ver poly.js)
 const headProfileN = () => BODY.headProfile();
 // vinil: corpo um pouco mais gordinho (escala x/z do grupo do corpo; a cabeça e os braços ficam iguais)
-export const BODY_FAT = { x: 1.08, z: 1.1 };
+export const BODY_FAT = { x: 1.1, z: 1.14 };
 export function headR(y) {
   const t = THREE.MathUtils.clamp((y - HEAD.y0) / (HEAD.y1 - HEAD.y0), 0, 1);
   const u = 2 * t - 1; const p = t < 0.45 ? 0.26 : 0.55;
@@ -715,7 +715,7 @@ export function makeDocao(skinOrId, opts = {}) {
     fin.part(part.type, cf); // acabamento de material da peça (vinil): metal, tecido, molhado...
   }
   if (cf) {
-    tagFinish(skinM, cf.skin); tagFinish(shirtM, cf.shirt); tagFinish(sleeveM, cf.sleeve); tagFinish(pantsM, cf.pants); tagFinish(trimM, cf.trim);
+    tagFinish(skinM, cf.skin); tagFinish(faceM, cf.face); tagFinish(shirtM, cf.shirt); tagFinish(sleeveM, cf.sleeve); tagFinish(pantsM, cf.pants); tagFinish(trimM, cf.trim);
     if (cf.noSparkle && vinylOn()) dropGloveSparkles(fists);
   }
   g.traverse((o) => { if (o.isMesh && !o.userData.isOutline && (o.parent === g || o.parent === body)) o.castShadow = true; });

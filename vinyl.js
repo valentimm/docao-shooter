@@ -70,6 +70,13 @@ vec3 vStudio(vec3 d) {
   float k3 = dot(d, normalize(vec3(0.3, 0.45, -0.85)));
   c += vec3(0.55, 0.5, 0.45) * smoothstep(0.86, 0.98, k3);
   return c;
+}
+// metal: horizonte marcado (chão escuro × céu claro) é o que faz a peça "ler" como metal; barato o bastante para todas as qualidades
+vec3 vMetalEnv(vec3 d) {
+  vec3 c = mix(vec3(0.10, 0.08, 0.07), vec3(0.42, 0.38, 0.34), smoothstep(-0.45, -0.04, d.y));
+  c = mix(c, vec3(1.15, 1.1, 1.02), smoothstep(0.02, 0.22, d.y));
+  c += vec3(0.9, 0.85, 0.75) * smoothstep(0.86, 0.97, dot(d, normalize(vec3(-0.45, 0.72, 0.52))));
+  return c;
 }`;
 
 const DECL = `uniform float uVFull; uniform float uVStudio; uniform float uVSpec; uniform float uVCoat; uniform float uVSSS; uniform float uVRim; uniform float uVDiff; uniform float uVAmb;
@@ -87,7 +94,7 @@ const FX = `
     float metK = vKind.z, fabK = vKind.w;
     vec3 Nw = inverseTransformDirection(Nn, viewMatrix);
     // metal: o difuso cai (a cor vem do reflexo); tecido: sem verniz, com brilho aveludado na borda
-    outgoingLight *= mix(1.0, 0.5, metK);
+    outgoingLight *= mix(1.0, 0.32, metK);
     vec3 hiC = mix(vec3(1.0, 0.97, 0.92), min(alb * 1.7 + 0.08, vec3(1.0)), metK * 0.85);
     #if NUM_DIR_LIGHTS > 0
       vec3 Ld = normalize(directionalLights[0].direction);
@@ -117,11 +124,12 @@ const FX = `
     if (uVFull > 0.5) {
       vec3 Rw = normalize(inverseTransformDirection(reflect(-Vv, Nn), viewMatrix));
       float fres = 0.015 + 0.985 * pow(1.0 - ndv, 5.0);
-      vec3 env = vStudio(Rw) * mix(vec3(1.0), alb * 1.5 + 0.05, metK);
-      outgoingLight += env * mix(0.012 + 0.30 * fres, 0.55 + 0.4 * fres, metK) * uVStudio * vKind.y * mix(1.6, 1.0, darkK); // no preto o reflexo é o que mostra a forma
-    } else if (metK > 0.0) {
-      // Média/Baixa: "ambiente falso" do metal (degradê céu/chão pela normal), quase de graça
-      outgoingLight += alb * (0.18 + 0.55 * smoothstep(-0.3, 0.9, Nw.y)) * metK * 0.6;
+      outgoingLight += vStudio(Rw) * (0.012 + 0.30 * fres) * (1.0 - metK) * uVStudio * vKind.y * mix(1.6, 1.0, darkK); // no preto o reflexo é o que mostra a forma
+    }
+    if (metK > 0.0) {
+      // metal (todas as qualidades): reflexo tingido pela cor da peça, com horizonte marcado
+      vec3 Rm = normalize(inverseTransformDirection(reflect(-Vv, Nn), viewMatrix));
+      outgoingLight += vMetalEnv(Rm) * min(alb * 1.25 + 0.04, vec3(1.0)) * metK * mix(0.75, 0.95, uVFull);
     }
     outgoingLight += alb * pow(1.0 - ndv, 2.0) * 0.22 * fabK;
     // rim fresnel suave (luz de borda quente)

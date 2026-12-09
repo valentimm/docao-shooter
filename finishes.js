@@ -34,18 +34,18 @@ export const FINISH_BY_TYPE = {
   messyHair: 'hair', quiffHair: 'hair', longHair: 'hair', santaBelt: 'leather', shoes: 'leather', legSkin: 'skin',
 };
 
-// por fantasia: base = materiais do próprio Docão (skin, shirt, sleeve, pants, trim); parts = por tipo de peça; noSparkle = luva sem brilhinhos
+// por fantasia: base = materiais do próprio Docão (skin, face, shirt, sleeve, pants, trim); parts = por tipo de peça; noSparkle = luva sem brilhinhos
 const SUIT = { shirt: 'fabric', sleeve: 'fabric', pants: 'fabric', trim: 'fabric' };
 export const FINISH_BY_COSTUME = {
   // Passe Marvel
   c31: { skin: 'skin', shirt: 'skin', sleeve: 'skin', pants: 'fabric', parts: { glove: 'skin' }, noSparkle: true },                       // Hulk
-  c32: { shirt: 'metal', sleeve: 'metal', pants: 'metal', trim: 'metal', parts: { glove: 'metal', shoes: 'metal', longPants: 'metal' }, noSparkle: true }, // Homem de Ferro
+  c32: { face: 'enamel', shirt: 'metal', sleeve: 'metal', pants: 'metal', trim: 'metal', parts: { glove: 'metal', shoes: 'metal', longPants: 'metal' }, noSparkle: true }, // Homem de Ferro
   c33: { ...SUIT, parts: { glove: 'leather' }, noSparkle: true },                                                                      // Capitão América
   c34: { ...SUIT, parts: { glove: 'leather' }, noSparkle: true },                                                                      // Ciclope
   c35: { skin: 'skin', shirt: 'skin', sleeve: 'skin', pants: 'fabric', parts: { glove: 'skin' }, noSparkle: true },                   // Mística
   c36: { ...SUIT, parts: { glove: 'fabric' }, noSparkle: true },                                                                       // Senhor Fantástico
   c37: { skin: 'skin', shirt: 'satin', sleeve: 'skin', pants: 'metal', trim: 'metal', parts: { glove: 'skin', shoes: 'metal' }, noSparkle: true }, // Thanos
-  c38: { shirt: 'metal', sleeve: 'metal', pants: 'fabric', trim: 'metal', parts: { glove: 'metal', shoes: 'metal' }, noSparkle: true }, // Doutor Destino
+  c38: { face: 'enamel', shirt: 'metal', sleeve: 'metal', pants: 'fabric', trim: 'metal', parts: { glove: 'metal', shoes: 'metal' }, noSparkle: true }, // Doutor Destino
   c39: { ...SUIT, trim: 'metal', parts: { glove: 'leather', robe: 'satin' }, noSparkle: true },                                       // Loki
   c40: { ...SUIT, trim: 'metal', parts: { glove: 'fabric' }, noSparkle: true },                                                        // Feiticeira Escarlate
   c41: { shirt: 'metal', sleeve: 'satin', pants: 'satin', trim: 'metal', parts: { glove: 'metal', shoes: 'metal', longPants: 'satin' }, noSparkle: true }, // Galactus
