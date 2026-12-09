@@ -1032,3 +1032,211 @@ html.ui2 :is(#trucoHint,#unoHint,#trucoToast,#unoToast){background:var(--t-leath
 html.ui2 :is(#trucoClock,#unoClock){background:#f3e2b8;border:2px solid var(--r-ink);height:10px;border-radius:5px}
 html.ui2 :is(#trucoClock,#unoClock) i{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
 html.ui2 #unoColors button{border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);font:400 12px/1 var(--r-slab)}
+
+/* ---- 9.3 HUD dos modos: tabuinhas claras semitransparentes, letra marrom; letreiros soltos creme com contorno escuro ----
+   Tudo é fundo/borda estático: nada de blur, filter ou animação nova (custo por frame igual ao de antes). */
+html.ui2 #hud{--r-hud-board:var(--t-board-a) center/512px 100%;--r-hud-pine:var(--t-pine-a) 0 0/512px 256px}
+/* tabuinha padrão do HUD */
+html.ui2 #hud :is(#bCarrier:not(:empty),#papCard,#bPrompt,#sPrompt,#downHud,#graveHud,#pitCod,#survPts,#invOut){
+  background:var(--r-hud-pine);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm);color:var(--r-burn);text-shadow:var(--r-burned);-webkit-text-stroke:0}
+/* Dominação */
+html.ui2 #hud #domhud{top:86px}
+html.ui2 #hud #domScore{font:400 18px/1 var(--r-slab);padding:6px 14px 5px;gap:12px;-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#domScore,#bScore) .tr{color:#9a2f22}html.ui2 #hud :is(#domScore,#bScore) .tb{color:#245a86}html.ui2 #hud :is(#domScore,#bScore) .vs{color:var(--r-burn-2)}
+html.ui2 #hud #zoneBar{width:300px;height:22px;margin-top:6px;border:2.5px solid var(--r-ink);border-radius:5px;background:rgba(243,226,184,.88);box-shadow:var(--r-drop-sm)}
+html.ui2 #hud #zoneText,html.ui2 #hud #myTeam{color:var(--r-cream);font-weight:700;text-shadow:var(--r-halo)}
+html.ui2 #hud #zoneText{color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #hud #zoneBar.contested{border-color:var(--r-mustard-d)}
+html.ui2 #hud #zoneMark{color:var(--r-cream);text-shadow:var(--r-halo)}
+/* Bomba */
+html.ui2 #hud #bombhud{top:86px;text-shadow:none}
+html.ui2 #hud #bScore{font:400 18px/1 var(--r-slab);padding:6px 14px 5px;gap:12px;-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#bRound,#bSide){display:inline-block;margin-top:5px;padding:3px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 12px/1.2 var(--r-body);text-shadow:var(--r-burned)}
+html.ui2 #hud #bCarrier:not(:empty){display:inline-block;margin-top:5px;padding:3px 10px;font:700 13px/1.2 var(--r-body);color:var(--r-barn-d)}
+html.ui2 #hud #bProg{height:24px;border:2.5px solid var(--r-ink);border-radius:6px;background:rgba(243,226,184,.9);box-shadow:var(--r-drop-sm)}
+html.ui2 #hud #bProgFill{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
+html.ui2 #hud #bProg.defuse #bProgFill{background:linear-gradient(#7fb0d8,#3f77a6)}
+html.ui2 #hud #bProgText{color:var(--r-burn);font:400 12px/20px var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#bPrompt,#sPrompt){padding:8px 18px 9px}
+html.ui2 #hud :is(#bPrompt,#sPrompt) .bp1{font:400 20px/1.1 var(--r-slab);color:var(--r-burn);-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#bPrompt,#sPrompt) .bp2{color:var(--r-barn-d);font-weight:700;text-shadow:none}
+html.ui2 #hud :is(#bPrompt,#sPrompt) kbd{background:var(--plate-bg);color:var(--r-burn);border:2px solid var(--r-ink);border-radius:4px;-webkit-text-stroke:0;font-family:var(--r-slab);font-weight:400}
+html.ui2 #hud #bPrompt.hot{border-color:var(--r-mustard-d);background:var(--p-must),var(--r-hud-pine)}
+html.ui2 #hud #bPrompt.def.hot{border-color:#3f77a6}
+html.ui2 #hud #bombBanner .b1{font:400 46px/1 var(--r-display);color:var(--r-cream);-webkit-text-stroke:0;text-shadow:0 3px 0 var(--r-line),3px 0 0 var(--r-line),-3px 0 0 var(--r-line),0 -3px 0 var(--r-line),2px 2px 0 var(--r-line),-2px 2px 0 var(--r-line),2px -2px 0 var(--r-line),-2px -2px 0 var(--r-line),0 6px 0 rgba(61,36,18,.4)}
+html.ui2 #hud #bombBanner .b2{display:inline-block;margin-top:6px;padding:3px 12px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 16px/1.2 var(--r-body);text-shadow:var(--r-burned)}
+html.ui2 #hud .bmark{color:var(--r-cream);text-shadow:var(--r-halo)}
+/* caído / cova (reviver) e cartões de caixa/PaP */
+html.ui2 #hud :is(#downHud,#graveHud){padding:10px 16px 12px}
+html.ui2 #hud :is(#downTitle,#graveTitle){font:400 18px/1.1 var(--r-slab);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#downSub,#graveSub){color:var(--r-burn);font-weight:600;text-shadow:none}
+html.ui2 #hud :is(#downBar,#graveBar){background:rgba(243,226,184,.9);border:2px solid var(--r-ink);border-radius:5px}
+html.ui2 #hud :is(#downFill,#graveFill){background:linear-gradient(#e0806c,var(--r-barn) 55%,var(--r-barn-d))}
+html.ui2 #hud #papCard b{font:400 17px/1.1 var(--r-slab);color:var(--r-barn-d)}
+html.ui2 #hud #papCard span{color:var(--r-burn)}
+html.ui2 #hud :is(#papMark,#boxMark){color:var(--r-cream);text-shadow:var(--r-halo)}
+/* Invasão / Survival */
+html.ui2 #hud #invhud{top:46px;color:var(--r-cream);text-shadow:none}
+html.ui2 #hud #invhud>b,html.ui2 #hud #invWaveN{display:inline-block;padding:7px 20px 6px;border:3px solid var(--r-ink);border-radius:8px;background:var(--nails2),var(--r-hud-board);color:var(--r-barn-d);font:400 22px/1 var(--r-slab);letter-spacing:.06em;text-shadow:var(--r-burned);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #hud #invWaveSub{display:inline-block;margin-top:5px;padding:3px 12px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 13px/1.2 var(--r-body);text-shadow:var(--r-burned)}
+html.ui2 #hud #invLives{color:var(--r-barn);text-shadow:0 1px 0 var(--r-line),1px 0 0 var(--r-line),-1px 0 0 var(--r-line),0 -1px 0 var(--r-line)}
+html.ui2 #hud #invLives .lost{color:rgba(255,244,218,.45)}
+html.ui2 #hud #invDiffTag{color:var(--r-cream);font:400 10px/1.2 var(--r-slab);letter-spacing:.14em;text-shadow:var(--r-halo);opacity:1}
+html.ui2 #hud #invDiffTag.hard{color:#ffd0c2}
+html.ui2 #hud #survPts,html.ui2 #hud #invhud #survPts{padding:4px 18px 6px;border-width:3px}
+html.ui2 #hud #survPts small,html.ui2 #hud #invhud #survPts small{color:var(--r-burn-2);font:400 10px/1.2 var(--r-slab);letter-spacing:.16em}
+html.ui2 #hud #survPts span,html.ui2 #hud #invhud #survPts span{color:var(--r-barn-d);font:400 30px/1 var(--r-slab);text-shadow:var(--r-burned)}
+/* chefão (Invasão e história): placa de ferro claro com barra de vida celeiro */
+html.ui2 #hud #invBoss{color:var(--r-cream);font:400 14px/1.2 var(--r-slab);letter-spacing:.08em;text-shadow:var(--r-halo)}
+html.ui2 #hud #invBoss .ibar{height:16px;margin-top:5px;border:2.5px solid var(--r-ink);border-radius:5px;background:rgba(243,226,184,.9);box-shadow:0 0 0 2px var(--r-iron),var(--r-drop-sm)}
+html.ui2 #hud #invBossFill{background:linear-gradient(#e0806c,var(--r-barn) 55%,var(--r-barn-d));box-shadow:inset 0 1px 0 rgba(255,230,210,.5)}
+/* letreiros grandes (wave, história) */
+html.ui2 #hud #invBanner b{font:400 46px/1 var(--r-display);letter-spacing:.03em;color:var(--r-cream);text-shadow:0 3px 0 var(--r-line),3px 0 0 var(--r-line),-3px 0 0 var(--r-line),0 -3px 0 var(--r-line),2px 2px 0 var(--r-line),-2px 2px 0 var(--r-line),2px -2px 0 var(--r-line),-2px -2px 0 var(--r-line),0 6px 0 rgba(61,36,18,.4)}
+html.ui2 #hud #invBanner.big b{font-size:60px}
+html.ui2 #hud #invBanner span{display:inline-block;margin-top:8px;padding:4px 14px;border:2px solid var(--r-ink);border-radius:5px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 16px/1.3 var(--r-body);text-shadow:var(--r-burned)}
+html.ui2 #hud #invBanner.narr b{font:400 14px/1.2 var(--r-slab);letter-spacing:.14em;color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #hud #invBanner.narr span{background:var(--r-hud-pine);border:2.5px solid var(--r-ink);border-radius:8px;padding:8px 14px;color:var(--r-burn);font:600 16px/1.4 var(--r-body)}
+html.ui2 #hud #invBanner.narr span.hint{color:var(--r-burn-2)}
+/* poderes da Invasão */
+html.ui2 #hud #invSlots .islot{border:2.5px solid var(--r-ink);border-radius:8px;background:var(--r-hud-board);box-shadow:var(--r-drop-sm)}
+html.ui2 #hud #invSlots .islot small{color:var(--r-burn);font-weight:700}
+html.ui2 #hud #invSlots .islot.on{border-color:var(--r-mustard-d)}
+html.ui2 #hud #invSlots .islot.sel{border-color:var(--r-ink);background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:var(--r-drop-sm),0 0 0 3px #fff4da;transform:translateY(-2px)}
+html.ui2 #hud #invPowers .ikeys,html.ui2 #hud #hBar .hkey{color:var(--r-cream);font-weight:700;text-shadow:var(--r-halo)}
+html.ui2 #hud :is(#invPowers,#iLoad) kbd{background:var(--plate-bg);color:var(--r-burn);border:1.5px solid var(--r-ink);border-radius:3px}
+html.ui2 #hud #invOut b{font:400 26px/1.1 var(--r-display);color:#7a3a8a;text-shadow:var(--r-burned)}
+html.ui2 #hud #invOut span{color:var(--r-burn);text-shadow:none}
+html.ui2 #hud #invFogArrow{color:var(--r-cream);text-shadow:var(--r-halo)}
+/* Modo história: barra de ultimates, ofertas e o "Help do Grok" */
+html.ui2 #hud #hPips span{background:var(--r-hud-board);color:var(--r-burn);border:2px solid var(--r-ink);border-radius:5px;font:700 11px var(--r-body)}
+html.ui2 #hud #hPips span.rank-1,html.ui2 #hOfferCards button small.rank-1{color:#9a5a1c}
+html.ui2 #hud #hPips span.rank-2,html.ui2 #hOfferCards button small.rank-2{color:#5f6670}
+html.ui2 #hud #hPips span.rank-3,html.ui2 #hOfferCards button small.rank-3{color:var(--r-barn-d)}
+html.ui2 #hud #hBar button{background:var(--r-hud-board);color:var(--r-burn);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);font-family:var(--r-body)}
+html.ui2 #hud #hBar button b{font:400 13px/1.15 var(--r-slab);color:var(--r-burn)}
+html.ui2 #hud #hBar button small{color:var(--r-barn-d);font-weight:700}
+html.ui2 #hud #hBar button.on{border-color:var(--r-ink);background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:var(--r-edge),var(--r-drop-sm),0 0 0 3px #fff4da}
+html.ui2 #hud #hShield{background:var(--p-sun),var(--t-board) center/512px 100% #f6c9d6;color:var(--r-burn);border:2px solid var(--r-ink);border-radius:5px}
+html.ui2 :is(#hOffer,#hMap){background:rgba(110,70,30,.42)}
+html.ui2 :is(#hOffer,#hMap) .hcard{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 :is(#hOffer,#hMap) h3{color:var(--r-barn-d);font:400 28px/1.1 var(--r-display);text-shadow:var(--r-burned);padding-bottom:12px;background:var(--t-rope) left bottom/24px 10px repeat-x;margin-bottom:10px}
+html.ui2 :is(#hOffer,#hMap) p{color:var(--r-burn);font-weight:600}
+html.ui2 #hMap canvas{background:#e9d3a2;border:3px solid var(--r-ink);border-radius:10px;box-shadow:inset 0 2px 6px rgba(122,78,38,.3)}
+html.ui2 #hMap .hrow{color:var(--r-burn);font-weight:600}
+html.ui2 #hMap button{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100% #b5523e;color:var(--r-cream);border:2.5px solid var(--r-ink);border-radius:6px;padding:8px 16px 7px;font:400 14px/1 var(--r-slab);text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #hOfferCards button{background:var(--p-sun),var(--t-board) center/512px 100% #f0d29a;color:var(--r-burn);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #hOfferCards button:hover{background:var(--p-must),var(--t-board) center/512px 100%}
+/* Pistoleiro (Pocilga) */
+html.ui2 #hud #pitCod{background:var(--r-hud-pine);color:var(--r-burn)}
+html.ui2 #hud #pitCod .pit-cod-time span{color:var(--r-burn-2);font:400 10px/1.2 var(--r-slab);opacity:1}
+html.ui2 #hud #pitCod .pit-cod-time b{font:400 28px/1 var(--r-slab);color:var(--r-barn-d)}
+html.ui2 #hud #pitCod .pit-cod-stars .on{color:var(--r-mustard-d)}
+html.ui2 #hud #pitCod .pit-cod-stars .off{color:rgba(107,68,36,.35)}
+html.ui2 #hud #pitCod .pit-cod-hint{color:var(--r-burn-2);opacity:1}
+html.ui2 #hud #pitGhostHud{border-top:2px solid rgba(138,90,48,.35);color:var(--r-burn)}
+html.ui2 #hud #pitGhostHud .behind{color:var(--r-barn-d)}html.ui2 #hud #pitGhostHud .ahead{color:var(--r-olive-d)}
+html.ui2 #hud #pitBanner{font:400 40px/1.1 var(--r-display);color:var(--r-cream);-webkit-text-stroke:0;text-shadow:0 3px 0 var(--r-line),3px 0 0 var(--r-line),-3px 0 0 var(--r-line),0 -3px 0 var(--r-line),2px 2px 0 var(--r-line),-2px 2px 0 var(--r-line),2px -2px 0 var(--r-line),-2px -2px 0 var(--r-line)}
+html.ui2 #hud #pitBanner.bad{color:#ffd0c2}
+html.ui2 #hud #pitTalk{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;color:var(--r-burn);border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+/* letreiros soltos do meio da tela */
+html.ui2 #hud #centermsg{color:var(--r-cream);font-family:var(--r-body);font-weight:700;text-shadow:var(--r-halo)}
+html.ui2 #hud #stamp{font-family:var(--r-display);color:var(--r-barn);border-color:var(--r-barn);background:rgba(255,244,218,.82)}
+html.ui2 #hud #points .pop{font-family:var(--r-slab);color:var(--r-cream);-webkit-text-stroke:5px var(--r-line)}
+html.ui2 #hud #points .pop.kill{color:var(--r-mustard-l)}html.ui2 #hud #points .pop.head{color:#ffb44a}
+html.ui2 #hud #streak b{font-family:var(--r-display);-webkit-text-stroke:7px var(--r-line)}
+html.ui2 #hud #streak small{display:inline-block;margin-top:6px;padding:3px 12px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #hud #medals .medal{background:var(--r-hud-board);border:2.5px solid var(--r-ink);border-radius:6px;box-shadow:var(--r-drop-sm)}
+html.ui2 #hud #medals .medal b{color:var(--r-barn-d);font:400 14px/1.1 var(--r-slab)}
+html.ui2 #hud #medals .medal small{color:var(--r-burn);font-weight:600}
+/* escolha de time */
+html.ui2 #hud #teamPick{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 #hud #teamPick .tpt{font:400 24px/1.1 var(--r-display);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+/* GTA / noclip / treino: tabuinha */
+html.ui2 #hud #gtaHud{background:var(--r-hud-pine);border:2.5px solid var(--r-ink);border-radius:8px;color:var(--r-burn);box-shadow:var(--r-drop-sm);text-shadow:none}
+
+/* ---- 9.4 Killstreaks: contador, coluna, tablet do míssil, Fim da Chapa e HUDs dos veículos ---- */
+html.ui2 body #streakCount small{display:inline-block;margin-top:5px;padding:2px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 12px/1.2 var(--r-body);letter-spacing:.06em;text-shadow:var(--r-burned)}
+html.ui2 body #streakBar .streak-card{color:var(--r-burn);opacity:.92}
+html.ui2 body #streakBar .streak-card b{color:var(--r-burn);font:400 13px/1 var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 body #streakBar .streak-card.ready{color:var(--r-cream)}
+html.ui2 body #streakBar .streak-card.ready b{color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2 body #streakBar .streak-card.ready .streak-sq{border-color:var(--r-ink);box-shadow:var(--r-drop-sm),0 0 0 3px #fff4da;animation:none}
+html.ui2 body #streakBar .streak-glyph:is(.eye,.missiles,.radio,.heli,.heli.gunner,.plane){color:var(--r-burn)}
+html.ui2 body #streakBar .streak-card.ready .streak-glyph{color:var(--r-cream)}
+html.ui2 body #streakBar .streak-pips i{background:rgba(243,226,184,.9);box-shadow:inset 0 0 0 1px var(--r-ink)}
+html.ui2 body #streakBar .streak-pips i.on{background:var(--r-barn);box-shadow:inset 0 0 0 1px var(--r-barn-d)}
+html.ui2 body #nukeReady{background:var(--p-must),var(--t-board) center/512px 100% #e7b043;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 12px/1.2 var(--r-slab);box-shadow:var(--r-drop-sm)}
+/* tablet do míssil: prancheta de mel com o mapa */
+html.ui2 body #strikeMap .strike-tablet{background:var(--nails4),var(--p-sun),var(--t-honey) 0 0/512px 256px #e8bd7c;border:3px solid var(--r-ink);border-radius:16px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 body #strikeMap .strike-tablet::before{width:54px;height:12px;border-radius:4px;background:var(--plate-bg);box-shadow:0 0 0 2px var(--r-ink)}
+html.ui2 body #strikeMap .strike-tablet::after{display:none}
+html.ui2 body #strikeMap h2{font:400 18px/1.1 var(--r-display);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 body #strikeMap .strike-left{font:400 18px/1 var(--r-slab);color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 body #strikeMap canvas{border-radius:8px;box-shadow:0 0 0 3px var(--r-ink),inset 0 0 0 2px rgba(255,244,218,.4)}
+/* Fim da Chapa: placa grande pintada */
+html.ui2 body #nukeBanner{padding:12px 34px 18px;background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:4px solid var(--r-ink);border-radius:14px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 body #nukeBanner b{font-family:var(--r-slab);font-weight:400;color:var(--r-barn);text-shadow:0 5px 0 var(--r-barn-d),0 9px 0 rgba(96,34,22,.3)}
+html.ui2 body #nukeBanner span{font:400 40px/1 var(--r-display);letter-spacing:.04em;color:var(--r-burn);text-shadow:var(--r-burned)}
+@media (max-height:760px){html.ui2 body #nukeBanner span{font-size:28px}}
+/* barras de cima dos veículos (Olho, Gavião, Chopper, Grelha) */
+html.ui2 #uav{background:var(--nails4),var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm);color:var(--r-burn)}
+html.ui2 #uav .uav-title{font:400 12px/1.2 var(--r-slab);color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #uav .uav-title:before{background:var(--r-barn);box-shadow:none}
+html.ui2 #uav canvas{border-radius:6px;box-shadow:0 0 0 2px var(--r-ink)}
+html.ui2 #uavTime{font:400 16px/1.1 var(--r-slab);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 #heliHud{background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm)}
+html.ui2 #heliHud b{font:400 13px/1 var(--r-slab);color:var(--r-burn)}
+html.ui2 #heliHud i{height:10px;border-radius:4px;background:#f3e2b8;box-shadow:inset 0 0 0 2px var(--r-ink)}
+html.ui2 #heliHud i span{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d));border-radius:3px}
+html.ui2 #heliHud small{font:400 15px/1 var(--r-slab);color:var(--r-barn-d)}
+html.ui2 :is(#gunnerHud .gh-top,#ac130Hud .ac-top){padding:7px 16px 8px;background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.9);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm)}
+html.ui2 :is(#gunnerHud .gh-top b,#ac130Hud .ac-top b){font:400 15px/1 var(--r-slab);letter-spacing:.06em;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 :is(#gunnerHud .gh-top small,#ac130Hud .ac-top small){color:var(--r-barn-d);text-shadow:none}
+html.ui2 :is(#gunnerHud .gh-hp,#ac130Hud .ac-hp){height:10px;background:#f3e2b8;border:2px solid var(--r-ink);border-radius:5px}
+html.ui2 #gunnerHud .gh-hp span{background:linear-gradient(var(--r-olive-l),var(--r-olive-d))}
+html.ui2 #ac130Hud .ac-hp span{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
+html.ui2 #gunnerHud .gh-modes span{background:var(--t-board-a) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);opacity:.8}
+html.ui2 #gunnerHud .gh-modes span.on{opacity:1;background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink);color:var(--r-burn)}
+html.ui2 #gunnerHud .gh-heat{color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gunnerHud .gh-heat i{background:#f3e2b8;border:2px solid var(--r-ink)}
+/* mira de luneta do Chopper: véu sólido, sem blur (mais barato que o original) */
+html.ui2 #gunnerHud .gh-scope::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(40,26,14,.78)}
+html.ui2 #ac130Hud .ac-modes button{background:var(--t-board-a) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font-family:var(--r-body)}
+html.ui2 #ac130Hud .ac-modes button.on{background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink);color:var(--r-burn);box-shadow:0 0 0 2px #fff4da}
+html.ui2 #ac130Hud .ac-modes button em{background:var(--r-barn)}
+html.ui2 #ac130Hud .ac-hint{color:var(--r-cream);text-shadow:var(--r-halo);opacity:1}
+html.ui2 #ac130Hud .ac-toast{font-family:var(--r-display);color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #ac130Alert{background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:2.5px solid #3f77a6;color:var(--r-burn);text-shadow:none}
+html.ui2 #ac130Alert.foe{border-color:var(--r-barn-d);color:var(--r-barn-d)}
+html.ui2 #predatorHud b{display:inline-block;padding:5px 14px;background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 15px/1 var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 #predatorHud small{color:var(--r-cream);text-shadow:var(--r-halo)}
+/* Gunfight */
+html.ui2 #gfhud{text-shadow:none}
+html.ui2 #gfScore{font-family:var(--r-slab);-webkit-text-stroke:0;color:var(--r-burn)}
+html.ui2 #gfScore .gfvs{color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gfScore .gfname{background:var(--t-board-a) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);font:400 14px/1.1 var(--r-slab);text-shadow:var(--r-burned);padding:4px 10px 3px}
+html.ui2 #gfScore .gfside.red .gfname{box-shadow:inset 0 -3px 0 var(--r-barn)}
+html.ui2 #gfScore .gfside.blue .gfname{box-shadow:inset 0 -3px 0 #3f77a6}
+html.ui2 #gfScore .gfside b{color:var(--r-cream);-webkit-text-stroke:0;text-shadow:var(--r-halo)}
+html.ui2 .gfpip{border-color:var(--r-ink);background:rgba(243,226,184,.9);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 .gfside.red .gfpip.on{background:var(--r-barn)}html.ui2 .gfside.blue .gfpip.on{background:#3f77a6}
+html.ui2 .gfpip.off::after{background:var(--r-barn-d)}
+html.ui2 #gfMeta{display:inline-block;padding:3px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #gfTime{font-family:var(--r-slab);-webkit-text-stroke:0;color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gfTime.ot{color:#ffc2b4}html.ui2 #gfTime.prep{color:var(--r-mustard-l)}
+html.ui2 #gfZone{height:22px;background:rgba(243,226,184,.9);border:2.5px solid var(--r-ink);border-radius:5px}
+html.ui2 #gfZoneFill{background:var(--r-mustard)}
+html.ui2 #gfZoneFill[data-team="0"]{background:var(--r-barn)}html.ui2 #gfZoneFill[data-team="1"]{background:#3f77a6}
+html.ui2 #gfZoneText{color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 .gfhp{background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.9);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm)}
+html.ui2 .gfhp .lab{color:var(--r-burn-2);font:400 11px/1.2 var(--r-slab);letter-spacing:.12em}
+html.ui2 .gfhp b{font-family:var(--r-slab);font-weight:400;-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+html.ui2 .gfhp.red b{color:var(--r-barn-d)}html.ui2 .gfhp.blue b{color:#245a86}
+html.ui2 .gfhp .bar{background:#f3e2b8;box-shadow:inset 0 0 0 1.5px var(--r-ink)}
+html.ui2 .gfhp.red .bar i{background:var(--r-barn)}html.ui2 .gfhp.blue .bar i{background:#3f77a6}
+html.ui2 .gfhp em{color:var(--r-barn-d);text-shadow:none}
+html.ui2 .gfhp.lead{border-color:var(--r-mustard-d);box-shadow:var(--r-drop-sm),0 0 0 3px #fff4da}
+html.ui2 #gfBanner .b1{font-family:var(--r-display);-webkit-text-stroke:0;color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gfBanner .b2{color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gfClass{color:var(--r-cream);text-shadow:var(--r-halo)}html.ui2 #gfNext{color:var(--r-mustard-l)}
+html.ui2 #gfWatch{background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm);font-family:var(--r-slab);font-size:20px;color:var(--r-burn);-webkit-text-stroke:0;text-shadow:var(--r-burned)}
