@@ -1,0 +1,1276 @@
+/* ============================================================
+   Docão Shooter 2.0 · UI kit "rancho de dia" (lote A1c)
+   Tudo aqui depende de <html class="ui2">, marcado no <head> pela mesma chave das skins 2.0
+   (?v2=0 ou localStorage docao.v2 = '0' volta para a interface antiga).
+   Madeira clara de mel e pinho, couro bege, juta clara, corda clara e ferro cinza-claro só em detalhes.
+   Texturas: imagens pequenas tileáveis (assets/ui2/tex, geradas por assets/ui2/src/gen-tex.py) + gradientes.
+   Sem blur/backdrop-filter e sem filter: só sombras suaves, bordas e camadas de fundo.
+   ============================================================ */
+@font-face{font-family:'Rye';src:url('assets/fonts/Rye-Regular.woff2') format('woff2');font-display:swap}            /* OFL · títulos de faroeste */
+@font-face{font-family:'Alfa Slab One';src:url('assets/fonts/AlfaSlabOne-Regular.woff2') format('woff2');font-display:swap} /* OFL · placas e botões */
+
+/* ---------- 1. Tokens ---------- */
+html.ui2{
+  /* paleta de dia */
+  --r-ink:#8a5a30;          /* contorno de madeira (marrom médio, não preto) */
+  --r-line:#3d2412;         /* contorno de TEXTO sobre a cena 3D */
+  --r-burn:#4a2a14;         /* letra queimada marrom-escura */
+  --r-burn-2:#6b4424;       /* texto secundário */
+  --r-cream:#fff4da;        /* letra clara sobre placa pintada */
+  --r-barn:#b5523e;  --r-barn-d:#8f3a2b;  --r-barn-l:#cf6e57;   /* vermelho celeiro desbotado */
+  --r-mustard:#e7b043; --r-mustard-l:#f3cc6a; --r-mustard-d:#b07f1c;
+  --r-olive:#7f9142;   --r-olive-l:#a3b564;   --r-olive-d:#5c6b2c;
+  --r-iron:#b8b2a8;    --r-iron-d:#8d877e;
+  --r-display:'Rye','Alfa Slab One',Georgia,serif;
+  --r-slab:'Alfa Slab One','Rockwell','Roboto Slab',Georgia,serif;
+  --r-body:'Fredoka',"Trebuchet MS","Segoe UI",Arial,sans-serif;
+  /* texturas */
+  --t-honey:url('assets/ui2/tex/wood-honey.webp');
+  --t-pine:url('assets/ui2/tex/wood-pine.webp');
+  --t-pine-a:url('assets/ui2/tex/wood-pine-a.webp');
+  --t-board:url('assets/ui2/tex/wood-board.webp');
+  --t-board-a:url('assets/ui2/tex/wood-board-a.webp');
+  --t-burlap:url('assets/ui2/tex/burlap.webp');
+  --t-leather:url('assets/ui2/tex/leather.webp');
+  --t-rope:url('assets/ui2/tex/rope.svg');
+  --t-nail:url('assets/ui2/tex/nail.svg');
+  /* tinta das placas pintadas (por cima da tábua) */
+  --p-barn:linear-gradient(rgba(196,98,76,.84),rgba(160,66,50,.9));
+  --p-must:linear-gradient(rgba(246,196,84,.8),rgba(222,160,50,.88));
+  --p-olive:linear-gradient(rgba(150,168,84,.84),rgba(114,134,58,.9));
+  --p-sun:linear-gradient(rgba(255,246,214,.16),rgba(255,246,214,0));
+  /* pregos e rebites claros */
+  --nails4:var(--t-nail) 9px 9px/11px no-repeat,var(--t-nail) calc(100% - 9px) 9px/11px no-repeat,var(--t-nail) 9px calc(100% - 9px)/11px no-repeat,var(--t-nail) calc(100% - 9px) calc(100% - 9px)/11px no-repeat;
+  --nails2:var(--t-nail) 9px 50%/10px no-repeat,var(--t-nail) calc(100% - 9px) 50%/10px no-repeat;
+  --riv:#fffaf0 0 2px,#8d877e 2.5px 3.2px,transparent 3.6px;
+  --plate-bg:linear-gradient(#d9d4cb,#b8b2a8 60%,#a39d93);
+  /* bordas gastas: luz de quina + sombra baixa e quente */
+  --r-edge:inset 0 0 0 2px rgba(255,246,222,.28),inset 0 2px 0 rgba(255,250,232,.55),inset 0 -3px 0 rgba(120,76,36,.22);
+  --r-drop:0 4px 0 rgba(122,78,38,.55),0 8px 12px rgba(96,60,26,.22);
+  --r-drop-sm:0 3px 0 rgba(122,78,38,.5),0 5px 7px rgba(96,60,26,.16);
+  --r-press:0 1px 0 rgba(122,78,38,.5);
+  --r-focus:0 0 0 3px #fff4da,0 0 0 6px var(--r-barn);
+  /* letras */
+  --r-burned:0 1px 0 rgba(255,246,222,.6);
+  --r-paintshadow:0 2px 0 rgba(96,34,22,.55);
+  --r-halo:0 2px 0 var(--r-line),2px 0 0 var(--r-line),-2px 0 0 var(--r-line),0 -2px 0 var(--r-line),1.5px 1.5px 0 var(--r-line),-1.5px 1.5px 0 var(--r-line),1.5px -1.5px 0 var(--r-line),-1.5px -1.5px 0 var(--r-line);
+}
+
+/* ---------- 2. Componentes (A2 reaproveita) ---------- */
+html.ui2 .r-panel{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px;color:var(--r-burn);border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 .r-sign{
+  display:inline-flex;align-items:center;justify-content:center;gap:.5em;margin:0;padding:.7em 1.6em .62em;
+  background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;
+  border:3px solid var(--r-ink);border-radius:7px;color:var(--r-burn);font:400 17px/1 var(--r-slab);letter-spacing:.04em;text-transform:uppercase;text-shadow:var(--r-burned);
+  box-shadow:var(--r-edge),var(--r-drop-sm);cursor:pointer;transition:transform .07s,box-shadow .07s
+}
+html.ui2 .r-sign:hover{transform:translateY(-1px) rotate(-.4deg)}
+html.ui2 .r-sign:active{transform:translateY(3px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 .r-sign:focus-visible{outline:none;box-shadow:var(--r-edge),var(--r-drop-sm),var(--r-focus)}
+html.ui2 .r-sign.is-barn{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2 .r-sign.is-mustard{background:var(--nails2),var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 .r-sign.is-olive{background:var(--nails2),var(--p-olive),var(--t-board) center/512px 100%;color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2 .r-plate{background:radial-gradient(circle at 8px 8px,var(--riv)),radial-gradient(circle at calc(100% - 8px) 8px,var(--riv)),radial-gradient(circle at 8px calc(100% - 8px),var(--riv)),radial-gradient(circle at calc(100% - 8px) calc(100% - 8px),var(--riv)),var(--plate-bg);border:2.5px solid var(--r-ink);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),var(--r-drop-sm);color:var(--r-burn)}
+html.ui2 .r-leather{background:var(--t-leather) 0 0/256px;border:2px solid var(--r-ink);border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,246,222,.45),var(--r-drop-sm);color:var(--r-burn);outline:1.5px dashed rgba(255,244,214,.7);outline-offset:-6px}
+html.ui2 .r-burlap{background:var(--t-burlap) 0 0/96px;border:2px solid var(--r-ink);border-radius:4px;color:var(--r-burn)}
+html.ui2 .r-rope{height:12px;background:var(--t-rope) 0 0/24px 12px repeat-x;border-radius:6px;box-shadow:0 2px 0 rgba(122,78,38,.3)}
+
+/* ---------- 3. Tela de carregamento: céu de manhã, placa pendurada, chão de tábuas ---------- */
+#u2Boot{display:none}
+html.ui2 #u2Boot{
+  display:flex;position:fixed;inset:0;z-index:200000;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.6vh,22px);overflow:hidden;
+  background:radial-gradient(circle at 50% 36%,rgba(255,244,196,.95) 0,rgba(255,236,170,.55) 22%,rgba(255,236,170,0) 52%),linear-gradient(#9fd3ea 0,#c9e8ee 40%,#fdebc2 66%);
+  color:var(--r-burn);transition:opacity .35s ease,visibility .35s
+}
+html.ui2 #u2Boot::before{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(rgba(255,246,214,.18),rgba(255,246,214,0) 30%),var(--t-honey) 0 0/512px 256px;border-top:4px solid var(--r-ink);box-shadow:inset 0 6px 0 rgba(255,250,232,.45)}
+html.ui2 #u2Boot>*{position:relative}
+html.ui2 #u2Boot.done{opacity:0;visibility:hidden;pointer-events:none}
+html.ui2 #u2Boot .u2-boot-sign{position:relative;padding:clamp(10px,3vh,22px) clamp(16px,4vw,34px) clamp(8px,2.4vh,18px);background:var(--nails4),var(--p-sun),var(--t-honey) 0 0/512px 256px;border:4px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);transform-origin:50% -60px;animation:u2Swing 3.2s ease-in-out infinite}
+html.ui2 #u2Boot .u2-boot-sign::before,html.ui2 #u2Boot .u2-boot-sign::after{content:"";position:absolute;top:-64px;width:12px;height:64px;border-radius:6px;background:linear-gradient(90deg,rgba(122,78,38,.2),transparent 40%,rgba(122,78,38,.2)),repeating-linear-gradient(35deg,#f0dcae 0 5px,#cfae74 5px 7px)}
+html.ui2 #u2Boot .u2-boot-sign::before{left:22%}
+html.ui2 #u2Boot .u2-boot-sign::after{right:22%}
+html.ui2 #u2Boot img{display:block;width:min(400px,62vw,calc((100vh - 170px) * 1.3));height:auto}
+html.ui2 #u2Boot .u2-boot-bar{width:min(320px,62vw);height:20px;padding:3px;border:3px solid var(--r-ink);border-radius:6px;background:linear-gradient(#e9d3a6,#f6e6c0);box-shadow:inset 0 2px 3px rgba(122,78,38,.35),var(--r-drop-sm);overflow:hidden}
+html.ui2 #u2Boot .u2-boot-bar i{display:block;height:100%;width:40%;border-radius:3px;background:linear-gradient(var(--r-mustard-l),var(--r-mustard) 55%,var(--r-mustard-d));box-shadow:inset 0 1px 0 rgba(255,255,255,.5);animation:u2BootRun 1.1s ease-in-out infinite alternate}
+html.ui2 #u2Boot p{margin:0;padding:6px 14px 5px;border:2.5px solid var(--r-ink);border-radius:5px;background:var(--p-sun),var(--t-board) center/512px 100%;font:400 14px/1.2 var(--r-slab);letter-spacing:.08em;text-transform:uppercase;color:var(--r-burn);text-shadow:var(--r-burned);box-shadow:var(--r-drop-sm)}
+@keyframes u2Swing{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
+@keyframes u2BootRun{from{transform:translateX(-10%)}to{transform:translateX(160%)}}
+@media (prefers-reduced-motion:reduce){html.ui2 #u2Boot .u2-boot-sign,html.ui2 #u2Boot .u2-boot-bar i{animation:none}}
+
+/* ---------- 4. Menu principal ---------- */
+html.ui2 #menu{--ink:var(--r-ink);--red:var(--r-barn);--paper:var(--r-cream);background:radial-gradient(ellipse at 18% 40%,rgba(255,226,160,.30),rgba(255,226,160,0) 62%)}
+/* logo vetorial pregado numa placa de madeira de mel */
+html.ui2 #menu .menu-header{display:flex;align-items:flex-end;gap:12px;padding:0 4px 10px}
+html.ui2 #menu .menu-logo{position:relative}
+html.ui2 #menu .menu-logo h1{
+  position:relative;display:inline-block;margin:0;padding:10px 18px 8px;line-height:0;
+  background:var(--nails4),var(--p-sun),var(--t-honey) 0 0/512px 256px;
+  border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop);transform:rotate(-1.5deg)
+}
+html.ui2 #menu .menu-logo img{width:auto;height:108px;max-width:none;object-fit:contain}
+html.ui2 #menu .hub-link{
+  margin:0 0 16px;padding:9px 24px 8px;transform:rotate(1deg);
+  background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;
+  border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 11px/1 var(--r-slab);letter-spacing:.08em;text-shadow:var(--r-burned);box-shadow:var(--r-edge),var(--r-drop-sm)
+}
+html.ui2 #menu .hub-link:hover{transform:rotate(-.5deg) translateY(-1px)}
+html.ui2 #menu .hub-link:active{transform:translateY(2px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #menu .hub-link:focus-visible{outline:none;box-shadow:var(--r-edge),var(--r-focus)}
+
+/* painel: quadro de tábuas de pinho claro, com friso de corda */
+html.ui2 #menu:not([data-crate-state=inside]) .ticket-board{
+  border:3px solid var(--r-ink);border-radius:12px;background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;background-clip:border-box;
+  box-shadow:var(--r-edge),var(--r-drop);overflow:hidden;color:var(--r-burn)
+}
+html.ui2 #menu:not([data-crate-state=inside]) .ticket-board::after{display:none}
+html.ui2 #menu:not([data-crate-state=inside]) .ticket-board .menu-content{padding:14px 20px 8px;background:transparent;scrollbar-width:thin;scrollbar-color:var(--r-ink) transparent}
+html.ui2 #menu:not([data-crate-state=inside]) .ticket-board .menu-content::before{display:none}
+html.ui2 #menu:not([data-crate-state=inside]) .ticket-board .menu-footer{position:relative;background:rgba(255,246,214,.28);padding:22px 20px 18px;border:0}
+html.ui2 #menu:not([data-crate-state=inside]) .ticket-board .menu-footer::before{content:"";position:absolute;left:10px;right:10px;top:0;height:12px;background:var(--t-rope) 0 0/24px 12px repeat-x;border-radius:6px;box-shadow:0 2px 0 rgba(122,78,38,.3)}
+html.ui2 #menu .ticket-board .ticket-back{margin:10px 14px 0;border-radius:6px;background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;color:var(--r-cream);border:2.5px solid var(--r-ink);box-shadow:var(--r-edge),var(--r-drop-sm);font:400 13px/1 var(--r-slab);letter-spacing:.05em;text-shadow:var(--r-paintshadow)}
+html.ui2 #menu .section-heading::after{display:none}
+html.ui2 #menu .playrow button:first-child::after{display:none}
+
+/* abas do jogo: tira de couro bege costurada; aba ativa = plaquinha mostarda */
+html.ui2 #menu:not([data-crate-state=inside]) #gameSwitch{
+  display:flex;gap:4px;padding:5px;margin:0 0 12px;background:var(--t-leather) 0 0/256px;border:2.5px solid var(--r-ink);border-radius:8px;
+  box-shadow:inset 0 2px 4px rgba(122,78,38,.3),0 3px 0 rgba(122,78,38,.4);outline:1.5px dashed rgba(255,244,214,.75);outline-offset:-5px
+}
+html.ui2 #menu:not([data-crate-state=inside]) #gameSwitch button{
+  flex:1 1 auto;width:auto;min-width:0;margin:0;padding:9px 8px 8px;border:2px solid transparent;border-radius:5px;background:transparent;box-shadow:none;transform:none;
+  color:var(--r-burn);font:400 12px/1 var(--r-slab);letter-spacing:0;text-transform:uppercase;text-shadow:var(--r-burned);white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+html.ui2 #menu:not([data-crate-state=inside]) #gameSwitch button:hover{background:rgba(255,244,214,.3)}
+html.ui2 #menu:not([data-crate-state=inside]) #gameSwitch button.on{
+  background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink);color:var(--r-burn);
+  box-shadow:inset 0 1px 0 rgba(255,250,224,.6),0 2px 0 rgba(122,78,38,.55)
+}
+html.ui2 #menu:not([data-crate-state=inside]) #gameSwitch button:focus-visible{outline:none;box-shadow:var(--r-focus)}
+
+/* título da seção: tábua clara com letra queimada */
+html.ui2 #menu:not([data-crate-state=inside]) .section-heading{border:0;padding:0;margin:0 0 14px}
+html.ui2 #menu:not([data-crate-state=inside]) .ticket-stamp{display:none}
+html.ui2 #menu:not([data-crate-state=inside]) .section-heading h2{
+  display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:10px 26px 9px;
+  background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;
+  border:3px solid var(--r-ink);border-radius:7px;box-shadow:var(--r-edge),var(--r-drop-sm);transform:rotate(-.6deg)
+}
+html.ui2 #menu:not([data-crate-state=inside]) .section-heading h2 .chapa-flame{width:22px;height:30px}
+html.ui2 .u2-lettering{display:inline-block;font:400 1em/1 var(--r-display);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+html.ui2 #menu:not([data-crate-state=inside]) .section-heading .u2-lettering{font-size:clamp(22px,2.2vw,32px);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 #menu:not([data-crate-state=inside]) .section-heading>span:not(.ticket-stamp){color:var(--r-barn-d);font-family:var(--r-slab);letter-spacing:.12em}
+html.ui2 #menu:not([data-crate-state=inside]) .section-heading p{color:var(--r-burn-2);margin-top:8px}
+
+/* campos: legenda em juta, selects de madeira clara afundada */
+html.ui2 #menu:not([data-crate-state=inside]) label,html.ui2 #menu:not([data-crate-state=inside]) .label2{color:var(--r-burn)}
+html.ui2 #menu:not([data-crate-state=inside]) .field-caption,html.ui2 #menu:not([data-crate-state=inside]) .match-options .field-caption{
+  display:inline-block;margin:0 0 5px 4px;padding:4px 9px 3px;transform:rotate(-1deg);box-shadow:0 2px 0 rgba(122,78,38,.3);border-radius:3px;
+  background:var(--t-burlap) 0 0/96px;border:1.5px solid var(--r-ink);color:var(--r-burn);font:400 10px/1.2 var(--r-slab);letter-spacing:.1em
+}
+html.ui2 #menu:not([data-crate-state=inside]) input:not([type=range]):not([type=checkbox]):not([type=radio]),html.ui2 #menu:not([data-crate-state=inside]) select{
+  background-color:#fbecc4;background-image:linear-gradient(rgba(255,252,236,.6),rgba(255,236,190,.4));
+  border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:600 15px var(--r-body);
+  box-shadow:inset 0 2px 4px rgba(122,78,38,.25),0 1px 0 rgba(255,250,232,.6)
+}
+html.ui2 #menu:not([data-crate-state=inside]) select option{background:#fff4da;color:var(--r-burn)}
+html.ui2 #menu:not([data-crate-state=inside]) select:focus-visible,html.ui2 #menu:not([data-crate-state=inside]) input:focus-visible{outline:none;box-shadow:inset 0 2px 4px rgba(122,78,38,.25),var(--r-focus)}
+html.ui2 #menu:not([data-crate-state=inside]) input[type=range]{accent-color:var(--r-barn)}
+html.ui2 #menu:not([data-crate-state=inside]) .diffnote,html.ui2 #menu:not([data-crate-state=inside]) .rules,html.ui2 #menu:not([data-crate-state=inside]) #menuRulesPreview{color:var(--r-burn-2)}
+html.ui2 #menu:not([data-crate-state=inside]) .details-toggle{color:var(--r-barn-d)}
+/* cartão do mapa: moldura de mel com foto pregada */
+html.ui2 #menu:not([data-crate-state=inside]) button.mapcard{
+  background:var(--p-sun),var(--t-honey) 0 0/512px 256px;border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);padding:8px;transition:transform .07s
+}
+html.ui2 #menu:not([data-crate-state=inside]) button.mapcard:hover{transform:translateY(-1px) rotate(-.3deg)}
+html.ui2 #menu:not([data-crate-state=inside]) button.mapcard:active{transform:translateY(3px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #menu:not([data-crate-state=inside]) button.mapcard .thumb{border:3px solid var(--r-ink);border-radius:4px;box-shadow:0 2px 0 rgba(122,78,38,.35)}
+html.ui2 #menu:not([data-crate-state=inside]) button.mapcard b{color:var(--r-burn);-webkit-text-stroke:0;font:400 19px/1.1 var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 #menu:not([data-crate-state=inside]) button.mapcard small{color:var(--r-burn-2)}
+html.ui2 #menu:not([data-crate-state=inside]) button.mapcard .mchange{display:inline-flex;padding:5px 10px 4px;border:2px solid var(--r-ink);border-radius:4px;background:var(--plate-bg);color:var(--r-burn);font:400 10px/1 var(--r-slab);letter-spacing:.08em;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 rgba(122,78,38,.45)}
+
+/* botões grandes: tábuas pintadas e pregadas (JOGAR celeiro desbotado, JUNTAR A PORCADA mostarda) */
+html.ui2 #menu .playrow{gap:12px;align-items:stretch}
+html.ui2 #menu .playrow button{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;min-height:80px;padding:9px 26px 10px;
+  border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop);transform:none;transition:transform .07s,box-shadow .07s
+}
+html.ui2 #menu #playBtn{flex:1.25;color:var(--r-cream);text-shadow:var(--r-paintshadow);background:var(--nails4),var(--p-barn),var(--t-board) center/512px 100%}
+html.ui2 #menu #onlineBtn{color:var(--r-burn);text-shadow:var(--r-burned);background:var(--nails4),var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 #menu .playrow button:hover{transform:translateY(-2px)}
+html.ui2 #menu .playrow button:active{transform:translateY(4px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #menu .playrow button:focus-visible{outline:none;box-shadow:var(--r-edge),var(--r-drop),var(--r-focus)}
+html.ui2 #menu .playrow button:disabled{opacity:.7}
+html.ui2 #menu #playBtn .u2-lettering{font-size:40px;line-height:.95;color:var(--r-cream);text-shadow:0 3px 0 var(--r-barn-d),0 4px 0 rgba(96,34,22,.45)}
+html.ui2 #menu #onlineBtn .u2-lettering{font-size:clamp(15px,1.45vw,20px);line-height:1.08;white-space:normal;text-align:center;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #menu .playrow button small{font:400 10.5px/1 var(--r-slab);letter-spacing:.14em;opacity:.95}
+html.ui2 #menu .playrow .play-title{display:block;font:400 34px/1 var(--r-display);text-transform:uppercase}
+
+/* topo direito: som e ajustes em rodelas de tronco claro com aro de ferro cinza-claro */
+html.ui2 #menu .menu-tools{gap:10px}
+html.ui2 #menu .menu-tools>button{
+  width:54px;height:54px;min-height:0;padding:0;margin:0;border:3px solid var(--r-ink);border-radius:50%;
+  background:radial-gradient(circle,transparent 0 55%,rgba(122,78,38,.18) 56% 58%,transparent 59% 70%,rgba(122,78,38,.14) 71% 72%,transparent 73%),radial-gradient(circle at 40% 35%,#f6d79c,#e2b06a 70%,#cf9a55);
+  color:var(--r-burn);box-shadow:inset 0 0 0 3px var(--r-iron),inset 0 0 0 4px rgba(122,78,38,.35),var(--r-drop-sm);transform:none;filter:none
+}
+html.ui2 #menu .menu-tools>button::before,html.ui2 #menu .menu-tools>button::after{display:none}
+html.ui2 #menu .menu-tools>button:hover{transform:translateY(-1px) rotate(-8deg)}
+html.ui2 #menu .menu-tools>button:active{transform:translateY(3px);box-shadow:inset 0 0 0 3px var(--r-iron),var(--r-press)}
+html.ui2 #menu .menu-tools>button:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--r-iron),var(--r-focus)}
+html.ui2 #menu .menu-tools svg{width:26px;height:26px;fill:var(--r-burn);stroke:var(--r-burn);color:var(--r-burn)}
+html.ui2 #menu .menu-tools .settings-cap>span{display:grid;place-items:center;width:auto;height:auto;background:none;border:0;box-shadow:none}
+html.ui2 #menu .menu-tools .settings-cap svg path{fill:var(--r-burn)}
+
+/* trilho direito: quadro de avisos de pinho com placas penduradas */
+html.ui2 #menu .notice-board{
+  width:clamp(232px,17vw,290px);top:96px;padding:18px 14px;gap:10px;filter:none;
+  background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop)
+}
+html.ui2 #menu .notice-board .acct-txt{background:var(--t-burlap) 0 0/96px;border:2px solid var(--r-ink);border-radius:3px;box-shadow:0 2px 0 rgba(122,78,38,.3);color:var(--r-burn);font:600 12px/1.4 var(--r-body);transform:rotate(.6deg)}
+html.ui2 #menu .notice-board .acct-txt b{color:var(--r-barn-d)}
+html.ui2 #menu .notice-board button.farm-plaque{
+  --paint:var(--p-barn);
+  position:relative;justify-content:flex-start;gap:10px;min-height:52px;padding:6px 16px 6px 10px;transform:none;
+  border:3px solid var(--r-ink);border-radius:7px;background:var(--nails2),var(--paint),var(--t-board) center/512px 100%;
+  color:var(--r-cream);font:400 16px/1 var(--r-slab);letter-spacing:.06em;text-shadow:var(--r-paintshadow);
+  box-shadow:var(--r-edge),var(--r-drop-sm);transition:transform .07s,box-shadow .07s
+}
+html.ui2 #menu .notice-board button.farm-plaque::before,html.ui2 #menu .notice-board button.farm-plaque::after{display:none}
+html.ui2 #menu .notice-board button.account-plaque{background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;justify-content:center;color:var(--r-burn);text-shadow:var(--r-burned);font-size:14px;white-space:nowrap;padding:6px 24px;transform:rotate(-.6deg)}
+html.ui2 #menu .notice-board #closetBtn{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;transform:rotate(.5deg)}
+html.ui2 #menu .notice-board #passBtn{background:var(--nails2),var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn);text-shadow:var(--r-burned);transform:rotate(-.5deg)}
+html.ui2 #menu .notice-board #rankBtn{background:var(--nails2),var(--p-olive),var(--t-board) center/512px 100%;transform:rotate(.4deg)}
+html.ui2 #menu .notice-board #passBtn:has(.pass-dot){padding-right:42px}
+html.ui2 #menu .notice-board .farm-icon{width:32px;height:32px;padding:5px;border:2px solid var(--r-ink);border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6dc,#ead3a2);filter:none;box-sizing:border-box;box-shadow:0 1px 0 rgba(122,78,38,.35)}
+html.ui2 #menu .notice-board button.farm-plaque:hover{filter:none;transform:translateY(-1px) rotate(-.8deg)}
+html.ui2 #menu .notice-board button.farm-plaque:active{transform:translateY(3px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #menu .notice-board button.farm-plaque:focus-visible{outline:none;box-shadow:var(--r-edge),var(--r-focus)}
+html.ui2 #menu .notice-board .pass-dot{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border:2px solid var(--r-ink);border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--r-barn-l),var(--r-barn-d));color:var(--r-cream);font:400 12px/1 var(--r-slab);font-style:normal;box-shadow:0 2px 0 rgba(122,78,38,.5)}
+html.ui2 #menu .notice-board .elo-dock .comp-elo-btn{
+  flex-direction:row;align-items:center;gap:8px;padding:9px 10px;text-align:left;transform:none;
+  background:var(--t-leather) 0 0/256px;border:2px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm);outline:1.5px dashed rgba(255,244,214,.75);outline-offset:-5px;color:var(--r-burn)
+}
+html.ui2 #menu .notice-board .elo-dock .comp-elo-btn{grid-template-columns:50px minmax(0,1fr)}
+html.ui2 #menu .notice-board .elo-dock .comp-elo-go{display:none}
+html.ui2 #menu .notice-board .elo-dock .comp-elo-btn:hover{background:var(--t-leather) 0 0/256px;transform:translateY(-1px)}
+html.ui2 #menu .notice-board .elo-dock .elo-brasao{width:50px;height:50px}
+html.ui2 #menu .notice-board .elo-dock .comp-elo-text{align-items:flex-start}
+html.ui2 #menu .notice-board .elo-dock .comp-elo-text b{color:var(--r-barn-d);font:400 16px/1.05 var(--r-slab)}
+html.ui2 #menu .notice-board .elo-dock .comp-elo-text small{text-align:left;color:var(--r-burn)}
+html.ui2 #menu .notice-board .elo-dock .elo-kicker{color:var(--r-burn-2);font-family:var(--r-slab);letter-spacing:.04em;font-size:9.5px;white-space:nowrap}
+html.ui2 #menu .notice-board .elo-dock .comp-elo-go{margin-top:0;padding:6px 9px 5px;align-self:center;border-radius:4px;border:2px solid var(--r-ink);background:var(--plate-bg);color:var(--r-burn);font:400 10px/1 var(--r-slab);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 rgba(122,78,38,.45)}
+
+/* arma padrão: etiquetas de caixote */
+html.ui2 #menu .dock-title{transform:rotate(-1.5deg);border-radius:3px;background:var(--t-burlap) 0 0/96px;color:var(--r-burn);border:1.5px solid var(--r-ink);box-shadow:0 2px 0 rgba(122,78,38,.3);padding:5px 10px;font-family:var(--r-slab);font-weight:400}
+html.ui2 #menu .gun-card{border:3px solid var(--r-ink);border-radius:6px;background:var(--p-sun),var(--t-honey) 0 0/512px 256px;box-shadow:var(--r-edge),var(--r-drop-sm);color:var(--r-burn);animation:none}
+html.ui2 #menu .gun-card.in-hand{box-shadow:var(--r-edge),0 3px 0 rgba(122,78,38,.5),0 0 0 3px var(--r-mustard)}
+html.ui2 #menu .gun-face b{font:400 12px/1.2 var(--r-slab);color:var(--r-burn)}
+html.ui2 #menu .gun-face small{color:var(--r-burn-2)}
+html.ui2 #menu .gun-card.in-hand .gun-face small{color:var(--r-barn-d)}
+html.ui2 #menu .loadout-dock .wthumb{border-radius:3px;background-color:rgba(255,246,214,.4);box-shadow:inset 0 2px 4px rgba(122,78,38,.25)}
+html.ui2 #menu .gun-step{border:2px solid var(--r-ink);background:var(--plate-bg);color:var(--r-burn);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 rgba(122,78,38,.45)}
+html.ui2 #menu .gun-step:hover{background:linear-gradient(#e6e1d8,#c6c0b6)}
+
+/* Arsenal: plaquinha de ferro claro presa na caixa 3D */
+html.ui2 #menu .showcase-actions .u2-lettering{
+  display:inline-flex;align-items:center;padding:9px 20px 8px;pointer-events:none;
+  background:radial-gradient(circle at 8px 50%,var(--riv)),radial-gradient(circle at calc(100% - 8px) 50%,var(--riv)),var(--plate-bg);
+  border:2.5px solid var(--r-ink);border-radius:5px;color:var(--r-burn);font:400 19px/1 var(--r-display);letter-spacing:.06em;text-shadow:var(--r-burned);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),var(--r-drop-sm)
+}
+@media(min-width:721px){
+  html.ui2 #menu .arsenal-crate .crate-mark{display:none}
+  html.ui2 #menu .showcase-actions .arsenal-crate{padding:0;background:transparent}
+  html.ui2 #menu .showcase-actions .wardrobe-sign .u2-lettering{visibility:hidden} /* a mala 3D já traz o rótulo */
+}
+html.ui2 #menu .showcase-actions button:hover .u2-lettering{translate:0 -2px}
+html.ui2 #menu .showcase-actions button:active .u2-lettering{translate:0 2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),var(--r-press)}
+html.ui2 #menu .showcase-actions button:focus-visible{outline:none}
+html.ui2 #menu .showcase-actions button:focus-visible .u2-lettering{box-shadow:var(--r-drop-sm),var(--r-focus)}
+
+/* dicas de teclado: teclas de madeira clara */
+html.ui2 #menu .menu-key-hints{color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #menu .menu-key-hints kbd{background:var(--p-sun),var(--t-board) center/512px 100%;color:var(--r-burn);border:2px solid var(--r-ink);border-radius:4px;box-shadow:0 2px 0 rgba(122,78,38,.5);text-shadow:var(--r-burned);font:400 10px/1 var(--r-slab);padding:4px 7px}
+html.ui2 #menu .menu-key-hints button{border-radius:4px;border:2px solid var(--r-ink);background:var(--plate-bg);color:var(--r-burn);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 rgba(122,78,38,.5);text-shadow:none;padding:4px 10px;font-family:var(--r-slab)}
+
+/* ---------- 5. Sala (lobby online): quadro de tábuas à esquerda, Docão 3D visível à direita ---------- */
+html.ui2 #lobby{justify-content:flex-start;padding:18px 0 18px 3vw;background:radial-gradient(ellipse at 20% 40%,rgba(255,226,160,.30),rgba(255,226,160,0) 65%)}
+html.ui2 body:has(#lobby:not(.hidden)) #streakBar{display:none!important}
+html.ui2 #lobby>.panel{
+  display:flex;flex-direction:column;width:min(560px,46vw);min-width:0;max-width:none;max-height:calc(100dvh - 36px);padding:0 22px 18px;text-align:left;
+  background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;color:var(--r-burn);border:3px solid var(--r-ink);border-radius:12px;
+  box-shadow:var(--r-edge),var(--r-drop);scrollbar-width:thin;scrollbar-color:var(--r-ink) transparent
+}
+html.ui2 #lobby>.panel>*{flex:none}
+html.ui2 #lobby h2{
+  position:sticky;top:0;z-index:3;order:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -22px 14px;padding:14px 22px 16px;
+  background:linear-gradient(rgba(255,246,214,.2),rgba(255,246,214,.2)),var(--t-honey) 0 0/512px 256px #e8bd7c;border-bottom:0;
+  font:400 30px/1 var(--r-display);color:var(--r-barn-d);-webkit-text-stroke:0;text-shadow:var(--r-burned);text-transform:uppercase
+}
+html.ui2 #lobby h2::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:12px;background:var(--t-rope) 0 0/24px 12px repeat-x;border-radius:6px;box-shadow:0 2px 0 rgba(122,78,38,.3)}
+html.ui2 #lobby h2 .code{
+  display:inline-block;padding:7px 18px 6px;color:var(--r-burn);letter-spacing:.24em;font:400 26px/1 var(--r-slab);text-shadow:var(--r-burned);
+  background:radial-gradient(circle at 8px 8px,var(--riv)),radial-gradient(circle at calc(100% - 8px) 8px,var(--riv)),radial-gradient(circle at 8px calc(100% - 8px),var(--riv)),radial-gradient(circle at calc(100% - 8px) calc(100% - 8px),var(--riv)),var(--plate-bg);
+  border:2.5px solid var(--r-ink);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),var(--r-drop-sm)
+}
+html.ui2 #lobby .sub{color:var(--r-burn-2);letter-spacing:.03em;font-weight:600;text-transform:none;font-size:13px;margin:6px 0 10px}
+html.ui2 #lobby #lobbyInfo{order:1;padding:9px 12px;border-radius:3px;background:var(--t-burlap) 0 0/96px;border:2px solid var(--r-ink);color:var(--r-burn);font-weight:700;font-size:12.5px;line-height:1.35;box-shadow:0 2px 0 rgba(122,78,38,.3)}
+html.ui2 #lobby #lobbyWait{color:var(--r-barn-d)}
+html.ui2 #lobby .err{color:#b0301c}
+html.ui2 #lobby label,html.ui2 #lobby .label2{color:var(--r-burn);font:400 11.5px/1.2 var(--r-slab);letter-spacing:.08em;text-transform:uppercase}
+html.ui2 #lobby .label2 span{color:var(--r-burn-2);text-transform:none;letter-spacing:0;font-family:var(--r-body);font-weight:600}
+html.ui2 #lobby input,html.ui2 #lobby select{
+  background-color:#fbecc4;background-image:linear-gradient(rgba(255,252,236,.6),rgba(255,236,190,.4));
+  color:var(--r-burn);border:2.5px solid var(--r-ink);border-radius:6px;font:600 15px var(--r-body);box-shadow:inset 0 2px 4px rgba(122,78,38,.25)
+}
+html.ui2 #lobby select option{background:#fff4da;color:var(--r-burn)}
+html.ui2 #lobby input:focus-visible,html.ui2 #lobby select:focus-visible{outline:none;box-shadow:inset 0 2px 4px rgba(122,78,38,.25),var(--r-focus)}
+html.ui2 #lobby .invite-link{font-size:12px}
+html.ui2 #lobby :where(.panel>button,#hostCtl>button,.invite-btns button,.namerow button,.chatform button,.voicebox button){
+  margin-top:12px;border:3px solid var(--r-ink);border-radius:7px;color:var(--r-cream);font:400 18px/1 var(--r-slab);letter-spacing:.05em;text-shadow:var(--r-paintshadow);
+  background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;box-shadow:var(--r-edge),var(--r-drop-sm);transition:transform .07s,box-shadow .07s
+}
+html.ui2 #lobby :where(.panel>button,#hostCtl>button):hover{transform:translateY(-1px)}
+html.ui2 #lobby :where(.panel>button,#hostCtl>button,button.small):active{transform:translateY(3px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #lobby button:focus-visible{outline:none;box-shadow:var(--r-edge),var(--r-focus)}
+html.ui2 #lobby button.small{margin:0;padding:8px 13px 7px;font-size:11.5px;box-shadow:var(--r-edge),0 2px 0 rgba(122,78,38,.5);
+  background:var(--p-sun),var(--t-board) center/512px 100%;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #lobby button.small:is(.on,.active,[aria-pressed=true]){background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 #lobby .invite-btns{display:flex;flex-wrap:wrap;gap:8px}
+html.ui2 #lobby #startOnline{width:100%;min-height:64px;font:400 26px/1 var(--r-display);background:var(--nails4),var(--p-olive),var(--t-board) center/512px 100%;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 #lobby button.secondary{background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;color:var(--r-burn);text-shadow:var(--r-burned);font-size:14px;padding:11px}
+html.ui2 #lobby #leaveLobby{width:100%}
+/* jogadores: tábuas claras pregadas, você em mostarda */
+html.ui2 #lobbyPlayers table{border-collapse:separate;border-spacing:0 6px;margin:6px 0}
+html.ui2 #lobbyPlayers th{color:var(--r-burn-2);border:0;font:400 11px/1 var(--r-slab);letter-spacing:.1em;text-transform:uppercase;padding:2px 8px}
+html.ui2 #lobbyPlayers td{background:var(--p-sun),var(--t-board) center/512px 100%;color:var(--r-burn);border-top:2.5px solid var(--r-ink);border-bottom:2.5px solid var(--r-ink);font:400 15px/1.1 var(--r-slab);padding:9px 10px;text-shadow:var(--r-burned)}
+html.ui2 #lobbyPlayers td:first-child{border-left:2.5px solid var(--r-ink);border-radius:6px 0 0 6px;padding-left:12px}
+html.ui2 #lobbyPlayers td:last-child{border-right:2.5px solid var(--r-ink);border-radius:0 6px 6px 0;text-align:right;color:var(--r-burn-2);font:700 13px/1.1 var(--r-body)}
+html.ui2 #lobbyPlayers tr.me td{background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 #lobbyPlayers .dot{width:16px;height:16px;border:2.5px solid var(--r-ink);margin-right:10px}
+html.ui2 #lobbyPlayers .host{display:inline-block;margin-left:8px;padding:3px 7px 2px;border:2px solid var(--r-ink);border-radius:3px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:400 10px/1 var(--r-slab);letter-spacing:.06em;text-shadow:var(--r-burned)}
+html.ui2 #lobbyPlayers .bot{color:#2e4a6a}
+html.ui2 #lobbyPlayers .tm0{color:var(--r-barn-d)}html.ui2 #lobbyPlayers .tm1{color:#2e4a6a}
+html.ui2 #lobby .chatpanel,html.ui2 #lobby .voicebox,html.ui2 #lobby .loadout-box{background:rgba(255,246,214,.4);border:2px solid var(--r-ink);border-radius:8px;padding:9px;color:var(--r-burn);box-shadow:inset 0 2px 4px rgba(122,78,38,.2)}
+html.ui2 #lobby .chatlog{color:var(--r-burn)}
+html.ui2 #lobby .voicehint{color:var(--r-burn-2)}
+html.ui2 #lobby #hostCtl{order:4;margin-top:10px;padding:13px;border-radius:8px;border:2.5px solid var(--r-ink);background:var(--t-leather) 0 0/256px;box-shadow:var(--r-drop-sm);outline:1.5px dashed rgba(255,244,214,.75);outline-offset:-6px}
+html.ui2 #lobby #hostCtl .row{flex-wrap:wrap;gap:8px 12px}
+html.ui2 #lobby #hostCtl .row label{flex:1 1 120px;margin:4px 0}
+html.ui2 #lobbyClasses button{background:var(--p-sun),var(--t-honey) 0 0/512px 256px;color:var(--r-burn);border:2.5px solid var(--r-ink);border-radius:6px;box-shadow:var(--r-edge),var(--r-drop-sm);text-shadow:none}
+html.ui2 #lobbyClasses button:is(.on,.active,.sel,[aria-pressed=true],[aria-selected=true],[aria-checked=true]){box-shadow:var(--r-edge),0 3px 0 rgba(122,78,38,.5),0 0 0 3px var(--r-mustard)}
+/* ordem: quem está na sala e o botão de iniciar primeiro */
+html.ui2 #lobby #lobbyPlayers{order:2}
+html.ui2 #lobby #lobbyTeam{order:3}
+html.ui2 #lobby #lobbyWait{order:5}
+html.ui2 #lobby #lobbyStatus{order:6}
+html.ui2 #lobby #lobbyInvite{order:7;margin-top:14px}
+html.ui2 #lobby .namerow{order:8}
+html.ui2 #lobby #lobbyNameMsg{order:9}
+html.ui2 #lobby #lobbyLoadout{order:10;margin-top:6px}
+html.ui2 #lobby #lobbyChat{order:11;margin-top:10px}
+html.ui2 #lobby #lobbyVoice{order:12;margin-top:8px}
+html.ui2 #lobby #leaveLobby{order:13}
+@media (max-width:720px),(max-height:520px){
+  html.ui2 #lobby{padding:8px;justify-content:center}
+  html.ui2 #lobby>.panel{width:min(620px,calc(100vw - 16px));max-height:calc(100dvh - 16px)}
+}
+
+/* ---------- 6. HUD da partida: madeira clara semitransparente, letras marrons; números soltos com contorno escuro ---------- */
+html.ui2 #hud{--ink:var(--r-ink);--ink-deep:var(--r-line);--paper:var(--r-cream);--paper-2:#f0dcae;--wood:#c89358;--shadow:var(--r-ink);--brick:var(--r-barn);--cream:var(--r-cream)}
+html.ui2 #hud #lb{
+  min-width:182px;padding:0 6px 7px;background:var(--t-pine-a) 0 0/512px 256px;color:var(--r-burn);
+  border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);font:700 13px/1.35 var(--r-body);overflow:hidden
+}
+html.ui2 #hud #lb .lbh{margin:0 -6px 5px;padding:6px 10px 5px;background:var(--t-leather) 0 0/256px;border-bottom:2px solid var(--r-ink);color:var(--r-burn);font:400 10.5px/1.1 var(--r-slab);letter-spacing:.12em;text-shadow:var(--r-burned)}
+html.ui2 #hud #lb .lbh .r{color:#8f2a1c}html.ui2 #hud #lb .lbh .b{color:#245a86}
+html.ui2 #hud #lb .row{margin-top:3px;padding:2px 8px;border-radius:3px;background:rgba(255,246,214,.38);color:var(--r-burn);line-height:19px}
+html.ui2 #hud #lb .row.me{background:var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn);box-shadow:inset 0 0 0 1.5px var(--r-ink)}
+html.ui2 #hud #lb .dot{border-color:var(--r-ink)}
+html.ui2 #hud #netbar{background:var(--t-leather) 0 0/256px;color:var(--r-burn);border:2px solid var(--r-ink);border-radius:4px;box-shadow:0 2px 0 rgba(122,78,38,.45);font:700 11px/1.2 var(--r-body);padding:3px 10px}
+/* relógio: placa de madeira pendurada + tira de couro com o objetivo */
+html.ui2 #hud #topbar{max-width:min(380px,72vw);padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;align-items:center}
+html.ui2 #hud #timer{
+  min-width:124px;padding:9px 26px 7px;border:3px solid var(--r-ink);border-radius:8px;
+  background:var(--nails2),var(--t-board-a) center/512px 100%;
+  color:var(--r-burn);box-shadow:var(--r-edge),var(--r-drop-sm);font:400 30px/1 var(--r-slab);letter-spacing:.04em;text-shadow:var(--r-burned)
+}
+html.ui2 #hud #timer.gf-ot{color:var(--r-barn-d)}html.ui2 #hud #timer.gf-prep{color:var(--r-mustard-d)}
+html.ui2 #hud #leader{
+  margin-top:-3px;padding:5px 14px 4px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;
+  color:var(--r-burn);font:700 12px/1.2 var(--r-body);box-shadow:0 2px 0 rgba(122,78,38,.45);text-shadow:var(--r-burned);outline:1px dashed rgba(255,244,214,.75);outline-offset:-4px
+}
+html.ui2 #hud #trainInfo{margin-top:4px;padding:3px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-burlap) 0 0/96px;color:var(--r-burn)}
+html.ui2 #hud #score{background:var(--t-burlap) 0 0/96px;color:var(--r-burn);border:2px solid var(--r-ink);border-radius:3px;box-shadow:0 2px 0 rgba(122,78,38,.4);padding:4px 12px 3px;font:700 13px/1.3 var(--r-body);bottom:104px}
+/* feed de abates: tábuas claras semitransparentes */
+html.ui2 #hud #killfeed{bottom:142px}
+html.ui2 #hud #killfeed .kf{padding:4px 11px 3px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-board-a) center/512px 100%;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4);font:700 13.5px/1.25 var(--r-body);text-shadow:var(--r-burned)}
+html.ui2 #hud #killfeed .kf b{color:var(--r-barn-d);font-weight:700}
+html.ui2 #hud #killfeed .kf b.me{color:#1f5f8c}
+html.ui2 #hud #killfeed .kf i{color:var(--r-burn-2);font-style:normal;font-weight:600}
+html.ui2 #hud #killfeed .kfi{filter:none}
+/* mira: quatro traços creme com contorno escuro (legível em fundo claro e escuro) */
+html.ui2 #crosshair{width:26px;height:26px}
+html.ui2 #crosshair:not(.shield):before,html.ui2 #crosshair:not(.shield):after{box-shadow:none}
+html.ui2 #crosshair:not(.shield):before{left:11px;top:0;width:4px;height:26px;border-radius:2px;
+  background:linear-gradient(var(--r-line) 0 1px,#fff4da 1px 8px,var(--r-line) 8px 9px,transparent 9px 17px,var(--r-line) 17px 18px,#fff4da 18px 25px,var(--r-line) 25px)}
+html.ui2 #crosshair:not(.shield):after{top:11px;left:0;height:4px;width:26px;border-radius:2px;
+  background:linear-gradient(90deg,var(--r-line) 0 1px,#fff4da 1px 8px,var(--r-line) 8px 9px,transparent 9px 17px,var(--r-line) 17px 18px,#fff4da 18px 25px,var(--r-line) 25px)}
+html.ui2 #crosshair:not(.shield){background:radial-gradient(circle,#fff4da 0 1.6px,var(--r-line) 1.7px 2.8px,transparent 2.9px)}
+html.ui2 #crosshair.ads:not(.shield):before{background:linear-gradient(var(--r-line) 0 1px,var(--r-mustard-l) 1px 8px,var(--r-line) 8px 9px,transparent 9px 17px,var(--r-line) 17px 18px,var(--r-mustard-l) 18px 25px,var(--r-line) 25px)}
+html.ui2 #crosshair.ads:not(.shield):after{background:linear-gradient(90deg,var(--r-line) 0 1px,var(--r-mustard-l) 1px 8px,var(--r-line) 8px 9px,transparent 9px 17px,var(--r-line) 17px 18px,var(--r-mustard-l) 18px 25px,var(--r-line) 25px)}
+/* vida: medalhão de ferro claro com coração + barra clara com tampa de ferro */
+html.ui2 #hud #bottomleft{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-left:24px}
+html.ui2 #hud #bottomleft::before{
+  content:"";position:absolute;left:-6px;top:-10px;width:46px;height:46px;z-index:2;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Ccircle cx='23' cy='23' r='20' fill='%23d9d4cb' stroke='%238a5a30' stroke-width='3'/%3E%3Ccircle cx='23' cy='23' r='16.5' fill='none' stroke='%23fffaf0' stroke-width='1.5'/%3E%3Cpath d='M23 34C14 27.5 10 22.5 10 17.5 10 13.8 12.8 11 16.3 11c2.8 0 5 1.5 6.7 4 1.7-2.5 3.9-4 6.7-4C33.2 11 36 13.8 36 17.5c0 5-4 10-13 16.5Z' fill='%23c4513d' stroke='%233d2412' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M14.5 16c1-1.4 2.6-1.9 4-1.4' fill='none' stroke='%23ffd0c0' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat
+}
+html.ui2 #hud #hpbar{
+  width:232px;height:26px;background:#f3e2b8;border:3px solid var(--r-ink);border-radius:5px;
+  box-shadow:inset 0 2px 4px rgba(122,78,38,.3),0 0 0 2px var(--r-iron),var(--r-drop-sm);overflow:hidden
+}
+html.ui2 #hud #hpfill{background:linear-gradient(#bccb78,var(--r-olive-l) 40%,var(--r-olive) 75%,var(--r-olive-d));border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,255,230,.5)}
+html.ui2 #hud #hptext{left:auto;right:10px;text-align:right;font:400 15px/20px var(--r-slab);color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #hud #hpregen{right:auto;left:30px;line-height:20px;font-size:15px;color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #hud #hpbar.regen{box-shadow:inset 0 2px 4px rgba(122,78,38,.3),0 0 0 2px var(--r-olive-l),var(--r-drop-sm)}
+html.ui2 #hud #hpbar.low #hpfill,html.ui2 #hud #hpbar.downed #hpfill{background:linear-gradient(#e0806c,var(--r-barn) 55%,var(--r-barn-d))}
+html.ui2 #hud #shieldbox{width:232px}
+html.ui2 #hud #shieldbar{height:16px;border:2.5px solid var(--r-ink);border-radius:4px;background:#f3e2b8}
+/* munição: números de faroeste creme com contorno marrom-escuro; armas em caixotinhos de mel */
+html.ui2 #hud #bottomright{bottom:28px;width:auto;min-width:300px;max-width:min(460px,calc(100vw - 36px));align-items:flex-end}
+html.ui2 #hud #ammo{padding:0 4px;border:0;background:none;box-shadow:none;color:var(--r-cream)}
+html.ui2 #hud #bottomright #ammo,html.ui2 #hud #bottomright #ammo *{text-shadow:0 3px 0 var(--r-line),3px 0 0 var(--r-line),-3px 0 0 var(--r-line),0 -3px 0 var(--r-line),2px 2px 0 var(--r-line),-2px 2px 0 var(--r-line),2px -2px 0 var(--r-line),-2px -2px 0 var(--r-line),0 6px 0 rgba(61,36,18,.4)}
+html.ui2 #hud #mag{font:400 58px/.95 var(--r-slab);color:var(--r-cream);letter-spacing:.01em}
+html.ui2 #hud #ammo.dual #mag{font-size:40px}
+html.ui2 #hud #reserve{font:400 26px/1 var(--r-slab);color:var(--r-mustard-l);margin-left:4px}
+html.ui2 #hud #wname{
+  margin:8px 0 0;padding:6px 16px 5px;clip-path:none;filter:none;border:2px solid var(--r-ink);border-radius:4px;align-self:stretch;
+  background:var(--t-leather) 0 0/256px;box-shadow:0 2px 0 rgba(122,78,38,.45);outline:1px dashed rgba(255,244,214,.75);outline-offset:-4px
+}
+html.ui2 #hud #wtitle{color:var(--r-burn);font:400 13px/1.15 var(--r-slab);letter-spacing:.04em;text-shadow:var(--r-burned)}
+html.ui2 #hud #wmeta,html.ui2 #hud #wmode,html.ui2 #hud #wmode:not(:empty)::before{color:var(--r-barn-d)}
+html.ui2 #hud #gear{align-self:stretch;gap:8px;margin-top:8px;padding:0}
+html.ui2 #hud #slots{gap:8px}
+html.ui2 #hud .slot,html.ui2 #hud .gitem,html.ui2 #hud .nlabel,html.ui2 #hud .gsep,html.ui2 #hud .cupicon{filter:none}
+html.ui2 #hud .slot{
+  flex-direction:column;justify-content:center;gap:0;width:62px;height:50px;padding:4px 4px 10px;
+  border:3px solid var(--r-ink);border-radius:5px;background:var(--t-board-a) center/512px 100%;box-shadow:var(--r-edge),var(--r-drop-sm);color:var(--r-burn)
+}
+html.ui2 #hud .slot .wico{width:46px;height:18px;color:var(--r-burn)}
+html.ui2 #hud .slot>b{
+  position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);display:grid;place-items:center;width:22px;height:20px;
+  border:2px solid var(--r-ink);border-radius:4px;background:var(--plate-bg);color:var(--r-burn);font:400 11px/1 var(--r-slab);box-shadow:0 1px 0 rgba(122,78,38,.5)
+}
+html.ui2 #hud .slot.active{background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:var(--r-edge),0 3px 0 rgba(122,78,38,.55),0 0 0 3px #fff4da;transform:translateY(-3px)}
+html.ui2 #hud .slot.active::after{display:none}
+html.ui2 #hud .slot.active>b{background:linear-gradient(var(--r-barn-l),var(--r-barn-d));color:var(--r-cream)}
+html.ui2 #hud .gsep{width:2px;height:28px;background:var(--r-line);border-radius:2px;opacity:.5}
+html.ui2 #hud #tac,html.ui2 #hud #nades{padding:5px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.45);gap:7px}
+html.ui2 #hud #tac b,html.ui2 #hud .nlabel{color:var(--r-burn)}
+html.ui2 #hud .tico.smoke{color:var(--r-burn-2)}
+html.ui2 #hud .tico.stun{color:#245a86}
+html.ui2 #hud .cupicon{background:linear-gradient(#fff4da 0 18%,#a87444 18% 100%)}
+html.ui2 #hud .cupicon.on{background:linear-gradient(#fff 0 16%,var(--r-barn) 16% 100%)}
+html.ui2 #hud #reloadmsg{margin-top:12px;padding:3px 10px;border-radius:3px;background:var(--t-burlap) 0 0/96px;border:2px solid var(--r-ink);color:var(--r-barn-d);text-shadow:none;box-shadow:0 2px 0 rgba(122,78,38,.45)}
+/* contadores de killstreak: tabuinhas */
+html.ui2 body #streakBar .streak-sq{background:var(--t-board-a) center/512px 100%;border:2.5px solid var(--r-ink);border-radius:5px;box-shadow:var(--r-drop-sm)}
+html.ui2 body #streakBar .streak-card.ready .streak-sq{background:var(--p-barn),var(--t-board) center/512px 100%}
+html.ui2 body #streakBar .streak-pips i.on{background:var(--r-mustard-l)}
+html.ui2 body #streakCount b{background:var(--p-sun),var(--t-board) center/512px 100%;border:2.5px solid var(--r-ink);border-radius:6px;box-shadow:var(--r-drop-sm);color:var(--r-burn);font-family:var(--r-slab);font-weight:400}
+html.ui2 #hud #domScore,html.ui2 #hud #bScore{background:var(--t-board-a) center/512px 100%;border:3px solid var(--r-ink);border-radius:6px;box-shadow:var(--r-drop-sm);color:var(--r-burn)}
+html.ui2 #hud #zoneBar,html.ui2 #hud #powerbar{border:2.5px solid var(--r-ink);border-radius:4px;background:#f3e2b8}
+html.ui2 #hud #zoneMark .zlbl,html.ui2 #hud .bmark .zlbl{background:var(--t-burlap) 0 0/96px;color:var(--r-burn);border:2px solid var(--r-ink);border-radius:3px;box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 #hud #inspect{border:2.5px solid var(--r-ink);border-left:6px solid var(--r-mustard);border-radius:5px;background:var(--t-pine-a) 0 0/512px 256px;color:var(--r-burn);box-shadow:var(--r-drop-sm)}
+/* pausa no celular: sem blur (custa caro na GPU do telefone) */
+html.ui2.is-touch body:has(#pause:not(.hidden)) #game{filter:brightness(.6)}
+html.ui2.is-touch #pause{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ---------- 7. Celular / toque ---------- */
+html.ui2.is-touch #menu .menu-logo img{height:62px;max-height:none;width:auto;max-width:none}
+html.ui2.is-touch #menu .menu-logo h1{padding:6px 10px 5px}
+html.ui2.is-touch #menu .menu-header{padding-bottom:8px}
+html.ui2.is-touch #menu #gameSwitch{margin-bottom:10px}
+html.ui2.is-touch #menu #gameSwitch button{font-size:11.5px;padding:8px 3px 7px;min-height:34px}
+html.ui2.is-touch #menu:not([data-crate-state=inside]) .section-heading .u2-lettering{font-size:21px}
+html.ui2.is-touch #menu:not([data-crate-state=inside]) .section-heading{margin-bottom:8px}
+html.ui2.is-touch #menu:not([data-crate-state=inside]) .section-heading h2{padding:6px 18px 5px}
+html.ui2.is-touch #menu .notice-board{width:186px;top:calc(var(--sat) + 64px);padding:12px 10px;gap:8px}
+html.ui2.is-touch #menu .notice-board button.farm-plaque{min-height:42px;font-size:13px;padding:4px 12px 4px 8px}
+html.ui2.is-touch #menu .notice-board .farm-icon{width:27px;height:27px;padding:4px}
+html.ui2.is-touch #menu .notice-board button.account-plaque{font-size:12px}
+html.ui2.is-touch #menu .notice-board .acct-txt{font-size:10.5px;padding:5px}
+html.ui2.is-touch #menu .menu-tools>button{width:46px;height:46px}
+html.ui2.is-touch #menu .playrow button{min-height:60px;padding:6px 10px 7px}
+html.ui2.is-touch #menu #playBtn{background:var(--p-barn),var(--t-board) center/512px 100%}
+html.ui2.is-touch #menu #onlineBtn{background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2.is-touch #menu #playBtn .u2-lettering{font-size:29px}
+html.ui2.is-touch #menu #onlineBtn .u2-lettering{font-size:13.5px}
+html.ui2.is-touch #menu .playrow button small{font-size:9px;letter-spacing:.08em}
+html.ui2.is-touch #tFsMenu{border:3px solid var(--r-ink);border-radius:6px;background:var(--p-sun),var(--t-board) center/512px 100%;color:var(--r-burn);font-family:var(--r-slab);font-weight:400;box-shadow:var(--r-drop-sm)}
+/* HUD no toque: placar menor, feed fora dos botões do topo (correção do A1 mantida) */
+html.ui2.is-touch #hud #lb{zoom:.9}
+html.ui2.is-touch #hud #lb .row{margin-top:1px;line-height:17px}
+html.ui2.is-touch #killfeed{right:calc((var(--sar) + var(--u)*3.9) / .62);max-width:calc((100vw - var(--u)*3.9 - 50vw - 70px) / .62)}
+html.ui2.is-touch #hud #killfeed .kf{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html.ui2.is-touch #hud #bottomright{bottom:calc(var(--sab) + 14px);min-width:0}
+html.ui2.is-touch #hud #bottomleft{bottom:calc(var(--sab) + 12px)}
+/* botões de toque: rodelas de madeira de mel (semitransparentes), letra marrom; ATIRA celeiro, PULA oliva, MIRA mostarda */
+html.ui2.is-touch .tbtn{border:3px solid var(--r-ink);background:radial-gradient(circle at 40% 30%,rgba(255,226,170,.94),rgba(226,172,96,.94));color:var(--r-burn);font-family:var(--r-slab);font-weight:400;text-shadow:var(--r-burned);box-shadow:inset 0 0 0 2px rgba(255,250,232,.4),0 4px 0 rgba(122,78,38,.6)}
+html.ui2.is-touch .tbtn.on{background:radial-gradient(circle at 40% 30%,rgba(250,214,120,.97),rgba(222,160,50,.97));box-shadow:0 1px 0 rgba(122,78,38,.6)}
+html.ui2.is-touch #tb_fire{background:radial-gradient(circle at 40% 30%,rgba(214,114,90,.95),rgba(160,66,50,.95));color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2.is-touch #tb_jump{background:radial-gradient(circle at 40% 30%,rgba(166,184,98,.95),rgba(114,134,58,.95));color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2.is-touch #tb_ads{background:radial-gradient(circle at 40% 30%,rgba(250,214,120,.96),rgba(222,160,50,.96));color:var(--r-burn)}
+html.ui2.is-touch #tSide .tbtn{border-radius:calc(var(--u)*.16);background:var(--t-board-a) center/256px 100%;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2.is-touch #tTop .tbtn{background:var(--t-board-a) center/256px 100%;border-color:var(--r-ink);color:var(--r-burn);border-radius:6px;box-shadow:inset 0 0 0 1.5px rgba(255,250,232,.5)}
+html.ui2.is-touch #tjoy i{border:3px solid rgba(255,244,214,.85);background:rgba(61,36,18,.14);box-shadow:0 0 0 2px rgba(61,36,18,.45)}
+html.ui2.is-touch #tjoy b{background:radial-gradient(circle at 40% 30%,rgba(250,214,120,.96),rgba(222,160,50,.96));border-color:var(--r-ink)}
+/* aviso "gire o celular": placa de madeira clara com o logo, sobre céu */
+html.ui2.is-touch #trot:not([hidden]){background:radial-gradient(circle at 50% 36%,rgba(255,244,196,.9),rgba(255,236,170,0) 55%),linear-gradient(#9fd3ea,#fdebc2);color:var(--r-burn)}
+html.ui2.is-touch .trot-card{padding:22px 22px 24px;max-width:340px;background:var(--nails4),var(--p-sun),var(--t-honey) 0 0/512px 256px;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2.is-touch .trot-card::before{content:"";display:block;width:230px;height:175px;margin:-4px auto 12px;background:url('./assets/ui2/logo.svg') center/contain no-repeat}
+html.ui2.is-touch .trot-card h2{font:400 26px/1.1 var(--r-display);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2.is-touch .trot-card p{color:var(--r-burn);font-weight:600}
+html.ui2.is-touch .trot-phone{border-color:var(--r-ink);background:var(--plate-bg)}
+html.ui2.is-touch .trot-phone:after{background:var(--r-barn)}
+html.ui2.is-touch #menu:not([data-crate-state=inside]) .ticket-board .menu-footer::before{display:none}
+
+/* ============================================================
+   8. Lote A2 — demais telas no kit "rancho de dia"
+   Receitas: PAINEL (pinho pregado), TÁBUA (mel), PLACA (botão de madeira pintada), CORREIA (abas de couro),
+   JUTA (nota), CAMPO (entrada clara afundada). Sempre html.ui2 + o seletor antigo, para ganhar a especificidade.
+   ============================================================ */
+/* fundo dos pop-ups: véu quente, sem blur */
+html.ui2 :is(#mapModal,#onlineModal,#acctModal,#acctMailModal,#passNewsModal,#passModal,#closetModal,#promoModal,#rankModal,#eloModal){background:rgba(110,70,30,.42);backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ---- 8.1 PAINEL: comandas (.ticket-panel) e painéis (.panel) dos pop-ups ---- */
+html.ui2 .ticket-panel,
+html.ui2 :is(#mapModal,#onlineModal) .panel{
+  --ink:var(--r-burn);--red:var(--r-barn-d);--paper:#f3dcaa;
+  background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;color:var(--r-burn);
+  border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);font-family:var(--r-body)
+}
+html.ui2 .ticket-panel::before,html.ui2 .ticket-panel::after{display:none}
+html.ui2 :is(.ticket-panel,#mapModal .panel,#onlineModal .panel) h2{
+  margin:0 0 14px;padding:0 0 16px;border:0;font:400 clamp(22px,2.2vw,30px)/1.1 var(--r-display);color:var(--r-barn-d);
+  -webkit-text-stroke:0;text-shadow:var(--r-burned);text-align:center;letter-spacing:.02em;
+  background:var(--t-rope) left bottom/24px 10px repeat-x
+}
+html.ui2 :is(.ticket-panel,#mapModal .panel,#onlineModal .panel) h2::after{display:none}
+html.ui2 :is(.ticket-panel,#onlineModal .panel) label{color:var(--r-burn);font:400 11px/1.25 var(--r-slab);letter-spacing:.08em;text-transform:uppercase}
+html.ui2 :is(.ticket-panel,#onlineModal .panel) label small{color:var(--r-burn-2);font:600 11px/1.3 var(--r-body);text-transform:none;letter-spacing:0}
+/* CAMPO */
+html.ui2 :is(.ticket-panel,#onlineModal .panel) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select){
+  background:#fbecc4 linear-gradient(rgba(255,252,236,.6),rgba(255,236,190,.4));color:var(--r-burn);border:2.5px solid var(--r-ink);border-radius:6px;
+  font:600 15px var(--r-body);box-shadow:inset 0 2px 4px rgba(122,78,38,.25);min-height:40px
+}
+html.ui2 :is(.ticket-panel,#onlineModal .panel) :is(input,select):focus{outline:none;box-shadow:inset 0 2px 4px rgba(122,78,38,.25),var(--r-focus)}
+html.ui2 :is(.ticket-panel,#onlineModal .panel) select option{background:#fff4da;color:var(--r-burn)}
+html.ui2 :is(.ticket-panel,#onlineModal .panel,#pause) input[type=checkbox]{accent-color:var(--r-barn)}
+/* CORREIA de abas */
+html.ui2 :is(.ticket-panel,#onlineModal .panel) .otabs{
+  display:flex;gap:4px;padding:4px;margin:4px 0 12px;background:var(--t-leather) 0 0/256px;border:2.5px solid var(--r-ink);border-radius:8px;
+  box-shadow:inset 0 2px 4px rgba(122,78,38,.3);outline:1.5px dashed rgba(255,244,214,.75);outline-offset:-5px
+}
+html.ui2 :is(.ticket-panel,#onlineModal .panel) button.otab{
+  flex:1;margin:0;padding:9px 8px 8px;border:2px solid transparent;border-radius:5px;background:transparent;box-shadow:none;outline:0;
+  color:var(--r-burn);font:400 12.5px/1 var(--r-slab);letter-spacing:.04em;text-transform:uppercase;text-shadow:var(--r-burned)
+}
+html.ui2 :is(.ticket-panel,#onlineModal .panel) button.otab:hover{background:rgba(255,244,214,.3)}
+html.ui2 :is(.ticket-panel,#onlineModal .panel) button.otab.active{background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink);color:var(--r-burn);box-shadow:inset 0 1px 0 rgba(255,250,224,.6),0 2px 0 rgba(122,78,38,.55)}
+/* PLACA: botões principais (celeiro), alternativos (oliva), fantasma (mel) */
+html.ui2 .ticket-btn,
+html.ui2 :is(#mapModal,#onlineModal) .panel>button:not(.secondary),html.ui2 #onlineModal :is(#paneCreate,#paneJoin)>button{
+  margin:12px 0 0;padding:12px 18px 11px;border:3px solid var(--r-ink);border-radius:7px;color:var(--r-cream);
+  background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;font:400 17px/1 var(--r-slab);letter-spacing:.05em;text-transform:uppercase;
+  text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm);filter:none;transition:transform .07s,box-shadow .07s
+}
+html.ui2 .ticket-btn.alt{background:var(--nails2),var(--p-olive),var(--t-board) center/512px 100%;border-color:var(--r-ink);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 .ticket-btn.ghost,html.ui2 :is(#mapModal,#onlineModal) button.secondary{
+  margin:12px 0 0;padding:10px 18px 9px;border:3px solid var(--r-ink);border-radius:7px;background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;
+  color:var(--r-burn);font:400 14px/1 var(--r-slab);letter-spacing:.06em;text-transform:uppercase;text-shadow:var(--r-burned);box-shadow:var(--r-edge),var(--r-drop-sm)
+}
+html.ui2 :is(.ticket-btn,#mapModal .panel>button,#onlineModal .panel button:not(.otab)):hover{filter:none;transform:translateY(-1px)}
+html.ui2 :is(.ticket-btn,#mapModal .panel>button,#onlineModal .panel button:not(.otab)):active{transform:translateY(3px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 :is(.ticket-btn,#mapModal .panel button,#onlineModal .panel button):focus-visible{outline:none;box-shadow:var(--r-edge),var(--r-focus)}
+/* JUTA e textos */
+html.ui2 :is(.acct-note,.ticket-panel .closet-note){padding:9px 11px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-burlap) 0 0/96px;color:var(--r-burn);font:600 12.5px/1.4 var(--r-body);box-shadow:0 2px 0 rgba(122,78,38,.3)}
+html.ui2 :is(.acct-note,.acct-help) b{color:var(--r-barn-d)}
+html.ui2 .acct-help,html.ui2 .ticket-panel .acct-sub{color:var(--r-burn-2);font-family:var(--r-body)}
+html.ui2 .ticket-panel .acct-sub{font:400 15px/1.2 var(--r-slab);color:var(--r-barn-d)}
+html.ui2 .acct-err,html.ui2 :is(#onlineModal,#lobby) .err{color:#a5301c}
+html.ui2 .acct-link{color:var(--r-barn-d);text-decoration:underline;text-underline-offset:3px;font-weight:700;background:none;border:0;box-shadow:none}
+html.ui2 .acct-hello{font:400 24px/1.1 var(--r-display);color:var(--r-barn-d)}
+html.ui2 .acct-stats div{background:var(--p-sun),var(--t-honey) 0 0/512px 256px;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 10px/1.2 var(--r-slab);letter-spacing:.06em;box-shadow:var(--r-drop-sm)}
+html.ui2 .acct-stats b{color:var(--r-barn-d);font:400 22px/1.1 var(--r-slab)}
+html.ui2 .acct-mail-popup-txt{color:var(--r-burn);font:600 15px/1.45 var(--r-body)}
+/* promo e novidade do passe */
+html.ui2 .promo-kicker,html.ui2 #passNewsKicker{display:inline-block;margin:0 auto 10px;padding:5px 12px 4px;border:2px solid var(--r-ink);border-radius:3px;background:var(--t-burlap) 0 0/96px;color:var(--r-burn);font:400 10.5px/1 var(--r-slab);letter-spacing:.1em;box-shadow:0 2px 0 rgba(122,78,38,.3);transform:rotate(-1deg)}
+html.ui2 .promo-panel #promoBody,html.ui2 #passNewsBody{color:var(--r-burn);font:600 15.5px/1.45 var(--r-body)}
+html.ui2 .promo-panel #promoBody b,html.ui2 #passNewsBody b{color:var(--r-barn-d)}
+html.ui2 .promo-coins{color:var(--r-barn-d);font-family:var(--r-slab)}
+html.ui2 .promo-coins small{color:var(--r-burn);font-family:var(--r-slab)}
+/* ranking e Elo */
+html.ui2 :is(.rank-tabs,.rank-sort) button{margin:0;padding:7px 11px 6px;border:2px solid var(--r-ink);border-radius:5px;background:var(--p-sun),var(--t-board) center/512px 100%;color:var(--r-burn);font:400 11.5px/1 var(--r-slab);letter-spacing:.03em;text-shadow:var(--r-burned);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 :is(.rank-tabs,.rank-sort) button.active{background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:inset 0 1px 0 rgba(255,250,224,.6),0 2px 0 rgba(122,78,38,.55)}
+html.ui2 :is(.rank-tabs,.rank-sort) button:active{transform:translateY(2px);box-shadow:var(--r-press)}
+html.ui2 .rank-sort{color:var(--r-burn);font-family:var(--r-slab);font-weight:400}
+html.ui2 .rank-body{background:rgba(255,246,214,.5);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:inset 0 2px 4px rgba(122,78,38,.2)}
+html.ui2 .rank-body table{color:var(--r-burn);font-family:var(--r-body)}
+html.ui2 .rank-body th{background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:400 10.5px/1 var(--r-slab);letter-spacing:.08em;text-shadow:var(--r-burned);border-bottom:2px solid var(--r-ink)}
+html.ui2 .rank-body td{border-bottom:1.5px dashed rgba(138,90,48,.45)}
+html.ui2 .rank-body td:first-child{color:var(--r-barn-d);font-family:var(--r-slab);font-weight:400}
+html.ui2 .rank-body tr.me td{background:rgba(243,204,106,.55)}
+html.ui2 .rank-empty{color:var(--r-burn-2)}
+html.ui2 #eloModal :is(button:not(.ticket-btn)){border-color:var(--r-ink)}
+
+/* ---- 8.2 Mapa e Jogar online (.panel) ---- */
+html.ui2 #mapModal .panel.wide{padding:20px 24px 18px}
+html.ui2 #mapGrid button.mapcard{background:var(--p-sun),var(--t-honey) 0 0/512px 256px;border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);color:var(--r-burn);padding:8px;transition:transform .07s}
+html.ui2 #mapGrid button.mapcard:hover{background:var(--p-sun),var(--t-honey) 0 0/512px 256px;transform:translateY(-2px) rotate(-.3deg)}
+html.ui2 #mapGrid button.mapcard:active{transform:translateY(3px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #mapGrid button.mapcard.active{background:var(--p-must),var(--t-board) center/512px 100%;outline:0;box-shadow:var(--r-edge),0 3px 0 rgba(122,78,38,.55),0 0 0 3px #fff4da,0 0 0 6px var(--r-barn)}
+html.ui2 #mapGrid button.mapcard .thumb{border:3px solid var(--r-ink);border-radius:4px;box-shadow:0 2px 0 rgba(122,78,38,.35)}
+html.ui2 #mapGrid button.mapcard b{color:var(--r-barn-d);-webkit-text-stroke:0;font:400 15px/1.1 var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 #mapGrid button.mapcard small{color:var(--r-burn)}
+html.ui2 #mapGrid button.mapcard .thumb.rnd{background:repeating-linear-gradient(45deg,#e8c486 0 12px,#d9ae6a 12px 24px);color:var(--r-barn-d)}
+html.ui2 #onlineModal .panel{max-width:600px}
+html.ui2 #onlineModal .panel .sub{color:var(--r-burn);font-weight:700;text-transform:none;letter-spacing:0}
+html.ui2 #onlineModal .panel .diffnote,html.ui2 #onlineModal .room-limits,html.ui2 #onlineModal .elo-lock{color:var(--r-burn-2)}
+html.ui2 #onlineModal #joinCode{font:400 26px/1 var(--r-slab);letter-spacing:.3em;text-align:center}
+html.ui2 #onlineModal .room-elo{padding:8px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-burlap) 0 0/96px}
+html.ui2 #onlineModal :is(.room-limits,details) :is(button,label.checkline){color:var(--r-burn)}
+html.ui2 #onlineModal .room-limits button.small,html.ui2 #onlineModal .room-limits .chip{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:4px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.45);text-shadow:none}
+
+/* ---- 8.3 Pausa: coluna de tábuas + quadros de pinho ---- */
+html.ui2 #pause{background:linear-gradient(90deg,rgba(110,70,30,.5),rgba(110,70,30,.22));backdrop-filter:none;-webkit-backdrop-filter:none}
+html.ui2 #pause .panel.small{background:transparent;border:0;box-shadow:none;color:var(--r-burn)}
+html.ui2 #pause .pause-side{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #e8bd7c;border-right:4px solid var(--r-ink);box-shadow:4px 0 0 rgba(122,78,38,.35);color:var(--r-burn)}
+html.ui2 #pause .pause-kicker{color:var(--r-burn-2);font-family:var(--r-slab);font-weight:400;letter-spacing:.1em}
+html.ui2 #pause .pause-side h2,html.ui2 #pause h2{color:var(--r-barn-d);font:400 clamp(24px,2.4vw,34px)/1.05 var(--r-display);text-shadow:var(--r-burned);-webkit-text-stroke:0}
+html.ui2 #pause .pause-act{margin:3px 0;padding:11px 16px 10px;border:2.5px solid transparent;border-radius:6px;background:transparent;color:var(--r-burn);font:400 17px/1 var(--r-slab);letter-spacing:.03em;text-shadow:var(--r-burned);box-shadow:none}
+html.ui2 #pause .pause-act:hover,html.ui2 #pause .pause-act.is-focus{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;border-color:var(--r-ink);color:var(--r-cream);text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #pause .pause-act.is-focus::before{display:none}
+html.ui2 #pause .pause-act:active{transform:translateY(2px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #pause #quitBtn.pause-act,html.ui2 #pause .pause-act-danger{color:var(--r-barn-d)}
+html.ui2 #pause #quitBtn.pause-act:hover,html.ui2 #pause .pause-act-danger:hover,html.ui2 #pause .pause-act-danger.is-focus{color:var(--r-cream)}
+html.ui2 #pause :is(.pause-options,.pause-brief,.pause-loadout){background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 #pause :is(.pause-options,.pause-brief) h3{color:var(--r-barn-d);font:400 20px/1.1 var(--r-display);text-shadow:var(--r-burned);padding-bottom:12px;background:var(--t-rope) left bottom/24px 10px repeat-x}
+html.ui2 #pause .pause-options.is-hot{box-shadow:var(--r-edge),var(--r-drop),0 0 0 3px var(--r-mustard)}
+html.ui2 #pause :is(.pause-obj,.pause-facts dd){color:var(--r-burn)}
+html.ui2 #pause .pause-facts div{border-color:rgba(138,90,48,.35);background:transparent}
+html.ui2 #pause .pause-facts dt{color:var(--r-burn-2);font-family:var(--r-slab);font-weight:400}
+html.ui2 #pause :is(label,.checkline,.pause-note,.voicehint){color:var(--r-burn)}
+html.ui2 #pause label.checkline.nade-voice-hl{background:var(--t-burlap) 0 0/96px;border:2px solid var(--r-ink);border-radius:4px}
+html.ui2 #pause .checkline input[type=checkbox]{border-color:var(--r-ink);background:#fbecc4}
+html.ui2 #pause button.small{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);font-family:var(--r-slab);font-weight:400;text-shadow:var(--r-burned);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 #pause button.small:hover{background:var(--p-sun),var(--t-board) center/512px 100%;transform:translateY(-1px)}
+html.ui2 #pause button.small.on,html.ui2 #pause button.small.on:hover{background:var(--p-barn),var(--t-board) center/512px 100%;color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2 #pause :is(input[type=range]){accent-color:var(--r-barn)}
+html.ui2 #pause .pause-classes .pause-kicker{color:var(--r-burn-2)}
+html.ui2 #pause .pause-classes .clsrow{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 #pause .pause-classes .clsrow:hover,html.ui2 #pause .pause-classes .clsrow.is-focus{background:var(--p-sun),var(--t-honey) 0 0/512px 256px;transform:translateY(-1px)}
+html.ui2 #pause .pause-classes .clsrow.on{background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink);box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 #pause .pause-classes :is(.clsmeta b,.clsmeta small){color:var(--r-burn)}
+html.ui2 #pause .pause-classes .clsrow kbd{background:var(--plate-bg);color:var(--r-burn);border:2px solid var(--r-ink);border-radius:4px}
+html.ui2 #pause :is(.clslast){background:var(--p-barn),var(--t-board) center/512px 100%;color:var(--r-cream);border:2px solid var(--r-ink)}
+html.ui2 #pause :is(#pauseGuns,.arm-list) button.primchip{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 #pause :is(#pauseGuns,.arm-list) button.primchip.active{background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 #pause :is(#pauseGuns,.arm-list) button.primchip :is(small,.wtxt,kbd){color:var(--r-burn)}
+html.ui2 #pause .arm-tab{background:transparent;border:2px solid var(--r-ink);color:var(--r-burn);font-family:var(--r-slab);font-weight:400}
+html.ui2 #pause .arm-tab.on,html.ui2 #pause .arm-tab.on:hover{background:var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn)}
+html.ui2 #pause .pause-back{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);color:var(--r-burn);font-family:var(--r-slab)}
+html.ui2 #pause .gfx-pause select{background:#fbecc4;color:var(--r-burn);border:2px solid var(--r-ink)}
+
+/* ---- 8.4 Fichas de classe (morte/renascer, Bomba, Invasão, Trocar classe na pausa) ---- */
+html.ui2 :is(#hud #deathpick.cls-screen,#bLoad.cls-screen,#iLoad.cls-screen,#pauseClass.cls-screen){
+  background:radial-gradient(circle at 50% 0,rgba(255,244,196,.85),rgba(255,236,170,0) 45%),linear-gradient(#a9d8ec 0,#d9edee 30%,#fbe5b6 70%);color:var(--r-burn);font-family:var(--r-body)
+}
+html.ui2 #hud #deathpick.cls-screen{background:linear-gradient(rgba(251,229,182,.0),rgba(251,229,182,.92) 46%)}
+html.ui2 .cls-headline h2,html.ui2 #hud #deathpick .death-headline h2{color:var(--r-barn-d);font:400 clamp(22px,2.4vw,34px)/1.1 var(--r-display);text-shadow:var(--r-burned)}
+html.ui2 .cls-headline p,html.ui2 #hud #deathpick #deathSub{color:var(--r-burn);font-weight:700}
+html.ui2 .cls-sheet,html.ui2 #hud #deathpick .death-frame{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 .cls-arms{border-left-color:rgba(138,90,48,.45);scrollbar-color:var(--r-ink) transparent}
+html.ui2 :is(.cls-arms-title,.cls-arms .label2,#hud #deathpick .death-kicker){color:var(--r-burn);font:400 11px/1.1 var(--r-slab);letter-spacing:.08em}
+html.ui2 :is(.cls-screen) .cls-arms button.primchip,html.ui2 #hud #deathpick.cls-screen :is(.cls-arms,.death-arms) button.primchip{
+  background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4);text-shadow:none
+}
+html.ui2 :is(.cls-screen) .cls-arms button.primchip:hover,html.ui2 #hud #deathpick.cls-screen :is(.cls-arms,.death-arms) button.primchip:hover{background:var(--p-sun),var(--t-honey) 0 0/512px 256px}
+html.ui2 :is(.cls-screen) .cls-arms button.primchip.active,html.ui2 :is(.cls-screen) .cls-arms button.primchip.active:hover,
+html.ui2 #hud #deathpick.cls-screen :is(.cls-arms,.death-arms) button.primchip.active,html.ui2 #hud #deathpick.cls-screen :is(.cls-arms,.death-arms) button.primchip.active:hover{background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink);box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 :is(.cls-screen) .cls-arms button.primchip .wtxt,html.ui2 #hud #deathpick.cls-screen button.primchip :is(.wtxt,small){color:var(--r-burn)}
+html.ui2 :is(.cls-screen) :is(.cls-arms,.death-arms) .wthumb{background-color:rgba(255,246,214,.55);border-color:rgba(138,90,48,.5)}
+html.ui2 :is(.cls-screen,#pause) .clsrow,html.ui2 :is(.cls-screen) button.clsrow{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 :is(.cls-screen) .clsrow.on,html.ui2 #pauseClass.cls-screen button.clsrow.on:hover,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow.on:focus{background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink);box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 :is(.cls-screen) :is(.clsmeta b,.clsmeta small),html.ui2 #hud #deathpick .death-side :is(.clsmeta b,.clsmeta small){color:var(--r-burn)}
+html.ui2 :is(.cls-screen) .clsrow kbd,html.ui2 #pauseClass.cls-screen .clsrow kbd,html.ui2 #hud #deathpick .death-side .clsrow kbd{background:var(--plate-bg);color:var(--r-burn);border:2px solid var(--r-ink);border-radius:4px}
+html.ui2 :is(.cls-screen) .clslast,html.ui2 #hud #deathpick .death-side .clslast{background:var(--p-barn),var(--t-board) center/512px 100%;color:var(--r-cream);border:1.5px solid var(--r-ink)}
+html.ui2 :is(.cls-screen,#pause) :is(.gs-head b){color:var(--r-barn-d);font:400 22px/1.1 var(--r-slab)}
+html.ui2 :is(.cls-screen,#pause) :is(.gs-head small,.gs-hint,.gbar,.gbar b,.gbar>span){color:var(--r-burn)}
+html.ui2 :is(.cls-screen,#pause) .gs-stage,html.ui2 #hud #deathpick .death-gunpanel .gs-stage,html.ui2 #pause .pause-loadout .gs-stage{background:radial-gradient(ellipse at 50% 40%,#fff4da,#ead3a2);border:3px solid var(--r-ink);border-radius:8px;box-shadow:inset 0 2px 6px rgba(122,78,38,.3)}
+html.ui2 :is(.cls-screen,#pause) .gs-slot,html.ui2 #hud #deathpick .death-gunpanel .gs-slot,html.ui2 #pause .pause-loadout .gs-slot{background:var(--t-burlap) 0 0/96px;border:2px solid var(--r-ink);border-radius:4px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.35)}
+html.ui2 :is(.cls-screen,#pause) .gs-slot small,html.ui2 #hud #deathpick .death-gunpanel .gs-slot small,html.ui2 #pause .pause-loadout .gs-slot small{color:var(--r-barn-d)}
+html.ui2 :is(.cls-screen,#pause) .gs-side-card,html.ui2 #hud #deathpick .death-gunpanel .gs-side-card,html.ui2 #pause .pause-loadout .gs-side-card{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn)}
+html.ui2 :is(.cls-screen,#pause) .gs-side-card :is(small,span,b,em),html.ui2 #hud #deathpick .death-gunpanel .gs-side-card :is(small,em){color:var(--r-burn)}
+html.ui2 :is(.cls-screen,#pause) .gtrack,html.ui2 #hud #deathpick .death-gunpanel .gtrack,html.ui2 #pause .pause-loadout .gtrack{background:rgba(138,90,48,.25);border-radius:3px}
+html.ui2 :is(.cls-screen,#pause) .gtrack i,html.ui2 #hud #deathpick .death-gunpanel .gtrack i,html.ui2 #pause .pause-loadout .gtrack i{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
+html.ui2 .cls-clock{background:#f3e2b8;border:2.5px solid var(--r-ink);box-shadow:inset 0 2px 3px rgba(122,78,38,.3),var(--r-drop-sm)}
+html.ui2 .cls-clock i{background:linear-gradient(var(--r-mustard-l),var(--r-mustard))}
+html.ui2 .cls-clock span{color:var(--r-burn);text-shadow:var(--r-burned);font-family:var(--r-slab);font-weight:400}
+html.ui2 .cls-back,html.ui2 .death-gun-hint{background:var(--p-sun),var(--t-board) center/512px 100%;color:var(--r-burn);border:2.5px solid var(--r-ink);border-radius:6px;box-shadow:var(--r-drop-sm);font:400 13px/1 var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 .cls-back:hover{background:var(--p-sun),var(--t-honey) 0 0/512px 256px}
+html.ui2 .cls-back:active{transform:translateY(2px);box-shadow:var(--r-press)}
+html.ui2 #hud #deathpick .arm-tab,html.ui2 :is(.cls-screen) .arm-tab{background:transparent;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);font-family:var(--r-slab);font-weight:400}
+html.ui2 #hud #deathpick .arm-tab.on,html.ui2 #hud #deathpick .arm-tab.on:hover{background:var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn)}
+html.ui2 #hud #deathpick #deathArmsBtn{background:var(--p-sun),var(--t-board) center/512px 100%;border:2.5px solid var(--r-ink);color:var(--r-burn);font-family:var(--r-slab);box-shadow:var(--r-drop-sm)}
+html.ui2 #hud #deathpick.cls-screen #respawnBtn,html.ui2 #hud #deathpick.cls-screen #respawnBtn.ready{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;color:var(--r-cream);-webkit-text-fill-color:var(--r-cream);border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);text-shadow:var(--r-paintshadow)}
+html.ui2 #hud #deathpick.cls-screen #respawnBtn b{font:400 18px/1.1 var(--r-slab)}
+html.ui2 #hud #deathpick.cls-screen #respawnBtn small{color:#ffe9c4}
+html.ui2 #hud #deathpick .gs-skin{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);color:var(--r-burn)}
+html.ui2 #hud #deathpick .gs-skin.on,html.ui2 #hud #deathpick .gs-skin.on:hover{background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 #hud #deathpick :is(.gs-skins h3,.gs-skin-row p,.gs-skin-note){color:var(--r-burn)}
+
+/* compra da Bomba */
+html.ui2 #cBuy{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;color:var(--r-burn);border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 #cBuy header{font:400 18px/1.1 var(--r-display);color:var(--r-barn-d)}
+html.ui2 #cBuy :is(#cBuyList,#cBuyArmor)>b{display:block;margin:10px 0 4px;color:var(--r-burn);font:400 11px/1 var(--r-slab);letter-spacing:.08em;text-transform:uppercase}
+html.ui2 #cBuy :is(#cBuyList,#cBuyArmor) button{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4);text-shadow:none;font-weight:700}
+html.ui2 #cBuy :is(#cBuyList,#cBuyArmor) button small{color:var(--r-barn-d);font-family:var(--r-slab)}
+html.ui2 #cBuy :is(#cBuyList,#cBuyArmor) button:active{transform:translateY(2px);box-shadow:var(--r-press)}
+html.ui2 #cBuy :is(#cBuyList,#cBuyArmor) button:disabled{opacity:.6}
+html.ui2 #cBuy #cBuyClose{background:var(--p-barn),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-cream)}
+html.ui2 #cBuy #cBuyCash{color:var(--r-olive-d);font-family:var(--r-slab)}
+html.ui2 #cBuy #cBuyNote{color:var(--r-burn-2)}
+
+/* ---- 8.5 Fim de partida, pódio e placar do Tab ---- */
+html.ui2 #gameover .panel{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 #gameover .panel::before,html.ui2 #gameover .panel::after{display:none}
+html.ui2 #gameover h2{color:var(--r-barn-d);font:400 clamp(26px,2.6vw,38px)/1.05 var(--r-display);text-shadow:var(--r-burned);-webkit-text-stroke:0;padding-bottom:14px;background:var(--t-rope) left bottom/24px 10px repeat-x}
+html.ui2 #gameover h2::after{display:none}
+html.ui2 #gameover h2[data-tone=won]{color:var(--r-olive-d)}
+html.ui2 #gameover h2[data-tone=blue]{color:#245a86}
+html.ui2 :is(#gameover .board,#hud #tabboard) table{border-collapse:separate;border-spacing:0 3px;color:var(--r-burn)}
+html.ui2 :is(#gameover .board,#hud #tabboard) th{background:transparent;color:var(--r-burn-2);font:400 10.5px/1 var(--r-slab);letter-spacing:.08em;border:0}
+html.ui2 :is(#gameover .board,#hud #tabboard) td{background:rgba(255,246,214,.45);color:var(--r-burn);border:0;border-top:1.5px solid rgba(138,90,48,.35);border-bottom:1.5px solid rgba(138,90,48,.35);font-weight:700}
+html.ui2 :is(#gameover .board,#hud #tabboard) td:first-child{color:var(--r-barn-d);font-family:var(--r-slab);font-weight:400}
+html.ui2 :is(#gameover .board,#hud #tabboard) tr.me td{background:var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn)}
+html.ui2 #gameover .board tr.me td:nth-child(2){color:var(--r-barn-d)}
+html.ui2 #gameover :is(.overmap,.overnote,#finalboard .overnote,#overWait){color:var(--r-burn)}
+html.ui2 #gameover .overmap b{color:var(--r-barn-d)}
+html.ui2 #gameover #againBtn{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;color:var(--r-cream);border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);font:400 17px/1 var(--r-slab);text-shadow:var(--r-paintshadow)}
+html.ui2 #gameover #nextMapBtn{background:var(--nails2),var(--p-olive),var(--t-board) center/512px 100%;color:var(--r-cream);border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);font:400 17px/1 var(--r-slab);text-shadow:var(--r-paintshadow)}
+html.ui2 #gameover #menuBtn{background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;color:var(--r-burn);border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);font:400 15px/1 var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 #gameover :is(#againBtn,#nextMapBtn,#menuBtn):hover{filter:none;transform:translateY(-1px)}
+html.ui2 #gameover :is(#againBtn,#nextMapBtn,#menuBtn):active{transform:translateY(3px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #gameover .podium{background:radial-gradient(ellipse at 50% 30%,rgba(255,244,196,.9),rgba(255,236,170,0) 65%),linear-gradient(#a9d8ec,#fbe5b6);border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 .podium-card{background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;border:2.5px solid var(--r-ink);border-radius:7px;color:var(--r-burn);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 .podium-card.p1{background:var(--nails2),var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 .podium-card b{color:var(--r-burn);font:400 14px/1.1 var(--r-slab)}
+html.ui2 .podium-card :is(em,small){color:var(--r-burn)}
+html.ui2 #gameover .chatpanel{background:rgba(255,246,214,.45);border:2px solid var(--r-ink);color:var(--r-burn)}
+html.ui2 #hud #tabboard{background:var(--nails4),var(--p-sun),var(--t-pine-a) 0 0/512px 256px;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 #matchResult .result-card{background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 #resultTitle{color:var(--r-barn-d);font-family:var(--r-display);font-weight:400;text-shadow:var(--r-burned)}
+html.ui2 #resultDetail{color:var(--r-burn)}
+
+/* ---- 8.6 Brechó (personalizar, loja, caixotes, desafios) ---- */
+html.ui2 .closet-left canvas,html.ui2 .pass-preview canvas{background:radial-gradient(ellipse at 50% 35%,#fff4da,#ead3a2);border:3px solid var(--r-ink);border-radius:8px;box-shadow:inset 0 2px 6px rgba(122,78,38,.3)}
+html.ui2 :is(.closet-turn) button{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.45);font-family:var(--r-slab);font-weight:400;text-shadow:none}
+html.ui2 .closet-wallet{background:var(--t-burlap) 0 0/96px;border:2px dashed var(--r-ink);border-radius:4px;color:var(--r-burn)}
+html.ui2 :is(.closet-slot h4,.closet-sec h4){color:var(--r-burn);font:400 11px/1.2 var(--r-slab);letter-spacing:.08em}
+html.ui2 :is(.closet-chips button){background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4);text-shadow:none}
+html.ui2 :is(.closet-chips button.on){background:var(--p-must),var(--t-board) center/512px 100%;outline:0;box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 .closet-sw{border:2.5px solid var(--r-ink);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 .closet-sw.on{outline:3px solid var(--r-barn);outline-offset:2px}
+html.ui2 .closet-card{background:var(--p-sun),var(--t-honey) 0 0/512px 256px;border:2.5px solid var(--r-ink);border-radius:7px;color:var(--r-burn);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 .closet-card.try{box-shadow:var(--r-edge),var(--r-drop-sm),0 0 0 3px var(--r-mustard)}
+html.ui2 .closet-card b{color:var(--r-burn);font:400 13px/1.15 var(--r-slab)}
+html.ui2 .closet-card .price{color:var(--r-barn-d);font-family:var(--r-slab);font-weight:400}
+html.ui2 .closet-card .price.free{color:var(--r-olive-d)}
+html.ui2 .closet-card button{background:var(--p-olive),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-cream);font-family:var(--r-slab);font-weight:400;text-shadow:var(--r-paintshadow);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 .closet-card button:active{transform:translateY(2px);box-shadow:var(--r-press)}
+html.ui2 :is(.loot-fold summary){color:var(--r-burn);font-family:var(--r-slab);font-weight:400}
+html.ui2 :is(.loot-chip,button.loot-chip){background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);color:var(--r-burn)}
+html.ui2 :is(.loot-chip.mine,button.loot-chip.pick){background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 #closetCloseBox{background:var(--p-barn),var(--t-board) center/512px 100%;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-cream);box-shadow:var(--r-drop-sm)}
+/* caixotes */
+html.ui2 .closet-panel-crates h2{color:var(--r-barn-d)}
+html.ui2 :is(.crate-shelf,.crate-details){background:rgba(255,246,214,.35);border:2.5px solid var(--r-ink);border-radius:8px;color:var(--r-burn)}
+html.ui2 .crate-shelf h4,html.ui2 .crate-copy h4,html.ui2 .crate-prize-header h5{color:var(--r-barn-d);font-family:var(--r-slab);font-weight:400}
+html.ui2 .crate-balance{background:var(--t-leather) 0 0/256px;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn)}
+html.ui2 .crate-balance strong{color:var(--r-burn)}
+html.ui2 .crate-collection{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 .crate-collection[aria-pressed="true"]{background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 .crate-collection strong{color:var(--r-burn)}
+html.ui2 :is(.crate-copy p,.crate-progress span,.crate-prize-meta){color:var(--r-burn)}
+html.ui2 .crate-copy strong{color:var(--r-olive-d)}
+html.ui2 .crate-progress progress::-webkit-progress-bar{background:rgba(138,90,48,.25)}
+html.ui2 .crate-progress progress::-webkit-progress-value{background:var(--r-mustard)}
+html.ui2 .crate-prize{background:var(--p-sun),var(--t-honey) 0 0/512px 256px;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 .crate-prize-name{color:var(--r-burn)}
+html.ui2 .crate-prize-art{background:rgba(255,246,214,.55);border-radius:4px}
+html.ui2 :is(.crate-wheel-toggle){background:var(--p-olive),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-cream)}
+/* desafios */
+html.ui2 .chal-card{background:var(--p-sun),var(--t-honey) 0 0/512px 256px;border:2.5px solid var(--r-ink);border-radius:7px;color:var(--r-burn);box-shadow:var(--r-drop-sm)}
+html.ui2 .chal-card.done{background:var(--p-olive),var(--t-board) center/512px 100%;color:var(--r-cream)}
+html.ui2 :is(.chal-head,.chal-text,.chal-prog){color:var(--r-burn)}
+html.ui2 .chal-prize{color:var(--r-barn-d);font-family:var(--r-slab)}
+html.ui2 .chal-bar{background:rgba(138,90,48,.25);border-radius:3px}
+
+/* ---- 8.7 Passe de Batalha ---- */
+html.ui2 .pass-title-row h2{background:none;padding-bottom:0}
+html.ui2 .pass-title-row{padding-bottom:14px;background:var(--t-rope) left bottom/24px 10px repeat-x;margin-bottom:10px}
+html.ui2 .pass-season{background:var(--t-burlap) 0 0/96px;border:2px solid var(--r-ink);border-radius:3px;color:var(--r-burn);font:400 11px/1 var(--r-slab);padding:5px 10px 4px}
+html.ui2 .pass-level{background:radial-gradient(circle at 40% 35%,#fff6dc,#ead3a2);border:3px solid var(--r-ink);color:var(--r-burn);box-shadow:var(--r-drop-sm)}
+html.ui2 .pass-level b{color:var(--r-barn-d);font-family:var(--r-slab);font-weight:400}
+html.ui2 :is(.pass-xp,.pass-xp-top,.pass-xp small,.pass-detail p,.pass-how){color:var(--r-burn)}
+html.ui2 .pass-bar{background:#f3e2b8;border:2px solid var(--r-ink);border-radius:4px}
+html.ui2 .pass-bar i{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
+html.ui2 .pass-detail h3{color:var(--r-barn-d);font:400 20px/1.15 var(--r-slab)}
+html.ui2 .pass-kicker{color:var(--r-burn-2);font-family:var(--r-slab)}
+html.ui2 .pass-status{background:var(--t-burlap) 0 0/96px;border:2px solid var(--r-ink);color:var(--r-burn)}
+html.ui2 .pass-status.got{background:var(--p-olive),var(--t-board) center/512px 100%;color:var(--r-cream)}
+html.ui2 .pass-track-wrap{background:rgba(255,246,214,.35);border:2.5px solid var(--r-ink);border-radius:8px}
+html.ui2 .pass-card{background:var(--p-sun),var(--t-honey) 0 0/512px 256px;border:2.5px solid var(--r-ink);border-radius:7px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 .pass-card.sel{box-shadow:0 2px 0 rgba(122,78,38,.45),0 0 0 3px #fff4da,0 0 0 6px var(--r-barn)}
+html.ui2 .pass-card.open{background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 .pass-card.got{background:linear-gradient(rgba(150,168,84,.55),rgba(114,134,58,.6)),var(--t-board) center/512px 100%}
+html.ui2 .pass-card.locked{background:linear-gradient(rgba(214,200,170,.7),rgba(190,176,146,.7)),var(--t-pine) 0 0/512px 256px}
+html.ui2 .pass-num{background:var(--plate-bg);border:2px solid var(--r-ink);color:var(--r-burn);font-family:var(--r-slab);font-weight:400}
+html.ui2 :is(.pass-name,.pass-kind){color:var(--r-burn)}
+html.ui2 .pass-card button{background:var(--p-barn),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);color:var(--r-cream);font-family:var(--r-slab);font-weight:400}
+html.ui2 .pass-thumb{background:rgba(255,246,214,.55)}
+
+/* ---- 8.8 Desafios do dia no menu ---- */
+html.ui2 #menu .daily-panel{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 #menu .daily-head>b{color:var(--r-barn-d);font:400 15px/1.1 var(--r-slab)}
+html.ui2 #menu .daily-head span{color:var(--r-burn)}
+html.ui2 #menu button.daily-row{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4);text-shadow:none}
+html.ui2 #menu button.daily-row:hover{background:var(--p-sun),var(--t-honey) 0 0/512px 256px}
+html.ui2 #menu button.daily-row.done{background:var(--p-olive),var(--t-board) center/512px 100%;color:var(--r-cream)}
+html.ui2 #menu :is(.daily-text,.daily-prog,.daily-guest){color:inherit}
+html.ui2 #menu .daily-prize{color:var(--r-barn-d);font-family:var(--r-slab);font-weight:400}
+html.ui2 #menu button.daily-row.done .daily-prize{color:var(--r-cream)}
+html.ui2 #menu .daily-bar{background:rgba(138,90,48,.25)}
+html.ui2 #menu .daily-note{color:var(--r-burn)}
+html.ui2 #menu .daily-note button{background:var(--p-barn),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-cream);font-family:var(--r-slab);font-weight:400;box-shadow:0 2px 0 rgba(122,78,38,.45)}
+
+/* ---- 8.9 Ajustes (seção do menu) ---- */
+html.ui2 #menu #menu-settings :is(.range-ticket,.vol-ticket,.gfx-ticket){background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;box-shadow:0 2px 0 rgba(122,78,38,.4);color:var(--r-burn)}
+html.ui2 #menu #menu-settings output{color:var(--r-cream);background:var(--p-barn),var(--t-board) center/512px 100%;border:1.5px solid var(--r-ink);border-radius:3px;padding:2px 5px;font-family:var(--r-slab);font-weight:400}
+html.ui2 #menu #menu-settings .controls{color:var(--r-burn)}
+html.ui2 #menu #menu-settings .controls b{color:var(--r-barn-d)}
+html.ui2 #menu #menu-settings .controls>div{border-bottom-color:rgba(138,90,48,.4)}
+html.ui2 #menu #menu-settings label.checkline{color:var(--r-burn)}
+
+/* ---- 8.10 Arsenal e provador por dentro da caixa/mala ---- */
+html.ui2 #menu #arsenalApp{--ar-gold:var(--r-barn-d);--ar-text:var(--r-burn);--ar-muted:var(--r-burn-2);--ar-border:var(--r-ink);--ar-card:#f0d29a;--ar-dark:#e8c486}
+html.ui2 #menu[data-crate-state=inside] .ticket-board{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:4px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 #menu[data-crate-state=inside] .ticket-board::after{display:none}
+html.ui2 #menu[data-crate-state=inside][data-container=wardrobe] .ticket-board{background:var(--nails4),linear-gradient(rgba(150,168,84,.30),rgba(150,168,84,.30)),var(--t-pine) 0 0/512px 256px #ecc98e;border-color:var(--r-ink)}
+html.ui2 #menu[data-crate-state=inside] .menu-panel{color:var(--r-burn)}
+html.ui2 #menu[data-crate-state=inside] .ticket-back{background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100%;color:var(--r-burn);border:2.5px solid var(--r-ink);border-radius:6px;box-shadow:var(--r-edge),var(--r-drop-sm);font:400 12px/1 var(--r-slab);text-shadow:var(--r-burned);padding:10px 22px}
+html.ui2 #menu[data-crate-state=inside] .ticket-back:active{transform:translateY(2px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #menu[data-crate-state=inside] .section-heading::after{display:none}
+html.ui2 #menu[data-crate-state=inside] .section-heading h2{color:var(--r-barn-d);font:400 clamp(26px,3vw,40px)/1.05 var(--r-display);text-shadow:var(--r-burned)}
+html.ui2 #menu[data-crate-state=inside] .section-heading h2 .u2-lettering{color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 #menu[data-crate-state=inside] .section-heading>span{color:var(--r-burn-2);font-family:var(--r-slab)}
+html.ui2 #menu[data-crate-state=inside] .section-heading p{color:var(--r-burn)}
+html.ui2 #menu[data-crate-state=inside] .wcat{background:rgba(255,246,214,.35);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm);clip-path:none}
+html.ui2 #menu[data-crate-state=inside] .wcat>.label2,html.ui2 #menu[data-crate-state=inside] #saberRow>.label2{color:var(--r-burn);font-family:var(--r-slab);font-weight:400}
+html.ui2 #menu[data-crate-state=inside] button.primchip{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 #menu[data-crate-state=inside] button.primchip:hover{background:var(--p-sun),var(--t-honey) 0 0/512px 256px}
+html.ui2 #menu[data-crate-state=inside] button.primchip.active{background:var(--p-must),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 #menu[data-crate-state=inside] button.primchip small{color:var(--r-burn-2)}
+html.ui2 #menu[data-crate-state=inside] .wthumb{background-color:rgba(255,246,214,.55);border-color:rgba(138,90,48,.5)}
+html.ui2 #menu[data-crate-state=inside] #gameSwitch{background:var(--t-leather) 0 0/256px;border:2.5px solid var(--r-ink);border-radius:8px;padding:4px;outline:1.5px dashed rgba(255,244,214,.75);outline-offset:-5px}
+html.ui2 #menu[data-crate-state=inside] #gameSwitch button{background:transparent;border:2px solid transparent;color:var(--r-burn);font:400 12px/1 var(--r-slab);box-shadow:none;text-shadow:var(--r-burned)}
+html.ui2 #menu[data-crate-state=inside] #gameSwitch button.on{background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink)}
+html.ui2 #menu #arsenalApp :is(.ar-button){background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font-family:var(--r-slab);font-weight:400;text-shadow:var(--r-burned);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 #menu #arsenalApp .ar-button.active{background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 #menu #arsenalApp .ar-button.gold{background:var(--p-barn),var(--t-board) center/512px 100%;color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2 #menu #arsenalApp .ar-button:active{transform:translateY(2px);box-shadow:var(--r-press)}
+html.ui2 #menu #arsenalApp :is(.ar-panel,.ar-preview,.ar-options,.ar-custom){background:rgba(255,246,214,.35);border:2.5px solid var(--r-ink);border-radius:8px}
+html.ui2 #menu #arsenalApp :is(.ar-class,.ar-weapon-slot,.ar-weapon-card,.ar-option){background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 #menu #arsenalApp .selected{background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 #menu #arsenalApp :is(h1,.ar-preview h2){color:var(--r-barn-d);font-family:var(--r-display);font-weight:400;text-shadow:var(--r-burned)}
+html.ui2 #menu #arsenalApp :is(h3,label>span,.ar-class-heading label>span){color:var(--r-burn);font-family:var(--r-slab);font-weight:400}
+html.ui2 #menu #arsenalApp .ar-photo{background-color:rgba(255,246,214,.55)}
+html.ui2 #menu #arsenalApp .ar-track{background:rgba(138,90,48,.25)}
+html.ui2 #menu #arsenalApp .ar-track i{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
+html.ui2 #menu #arsenalApp canvas{background:radial-gradient(ellipse at 50% 40%,#fff4da,#ead3a2);border:3px solid var(--r-ink);border-radius:8px}
+html.ui2 #menu #arsenalApp input{background:#fbecc4;color:var(--r-burn);border:2px solid var(--r-ink)}
+/* bancada de armas */
+html.ui2 #bench{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 :is(.bench-tray,.bench-work){background:rgba(255,246,214,.35);border:2.5px solid var(--r-ink);border-radius:8px;color:var(--r-burn)}
+html.ui2 :is(.bench-gun,.bench-slot,.bench-piece,.classchip){background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 :is(.bench-gun.on,.bench-slot.on,.bench-piece.look,.classchip.on){background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 .bench-piece.stamped{box-shadow:0 2px 0 rgba(122,78,38,.4),0 0 0 3px var(--r-olive)}
+html.ui2 :is(.bench-name,.bench-omit,.bench-empty,.bench-honest,.bench-blurb,.bench-live,.bench-piece small,.bench-cmp small,.bench-cmp span,.classchip-name){color:var(--r-burn)}
+html.ui2 .bench-name input{background:#fbecc4;color:var(--r-burn);border:2px solid var(--r-ink)}
+html.ui2 :is(#benchBack){background:var(--p-sun),var(--t-board) center/512px 100%;border:2.5px solid var(--r-ink);color:var(--r-burn);font-family:var(--r-slab)}
+html.ui2 .bench-stamp{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;border:3px solid var(--r-ink);border-radius:7px;color:var(--r-cream);font-family:var(--r-slab);font-weight:400;text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 .bench-stamp:active{transform:translateY(3px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 .classchip kbd{background:var(--plate-bg);border:2px solid var(--r-ink);color:var(--r-burn)}
+
+/* ---- 8.11 Menu: modo, bots e tempo visíveis sem rolar em 1280×720 ---- */
+html.ui2:not(.is-touch) #menu .menu-logo img{height:92px}
+html.ui2:not(.is-touch) #menu .menu-header{padding-bottom:8px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) .ticket-board .menu-content{padding-top:12px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #gameSwitch{margin-bottom:10px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #gameSwitch button{padding-top:7px;padding-bottom:6px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) .section-heading{margin-bottom:10px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) .section-heading h2{padding:6px 22px 5px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) .section-heading .u2-lettering{font-size:clamp(20px,1.9vw,27px)}
+html.ui2:not(.is-touch) #menu-match .mappick{margin:8px 0 10px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match button.mapcard{padding:5px}
+html.ui2:not(.is-touch) #menu #menu-match button.mapcard .thumb{height:62px;width:30%}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) .ticket-board .menu-footer{padding:18px 20px 14px}
+html.ui2:not(.is-touch) #menu .rules{margin-bottom:8px}
+html.ui2:not(.is-touch) #menu .playrow button{min-height:72px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .section-heading{min-height:0;height:auto;padding:0}
+html.ui2:not(.is-touch) #menu-match .mappick{padding:0}
+
+/* ---- 8.12 Ficha da morte: coluna lateral clara ---- */
+html.ui2 #hud #deathpick .death-side{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #e8bd7c;border-right:4px solid var(--r-ink);box-shadow:4px 0 0 rgba(122,78,38,.35);color:var(--r-burn)}
+html.ui2 #hud #deathpick .death-kicker{color:var(--r-barn-d);font:400 13px/1 var(--r-slab);letter-spacing:1.5px}
+html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow:focus,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow:active{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow:hover,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow:focus-visible{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #f0cf8e;color:var(--r-burn)}
+html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow.on,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow.on:hover,html.ui2 #hud #deathpick.cls-screen .death-side button.clsrow.on:focus{background:var(--p-must),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);color:var(--r-burn);box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 #hud #deathpick .death-side .cls-list{scrollbar-color:var(--r-ink) transparent;gap:6px}
+
+/* ---- 8.13 Arsenal: selecionado e trilhos claros ---- */
+html.ui2 #menu #arsenalApp .selected{border-color:var(--r-barn-d)!important;background:var(--p-must),var(--t-board) center/512px 100% #e7b043!important;box-shadow:inset 0 0 0 2px #fff4da,0 3px 0 rgba(122,78,38,.5)}
+html.ui2 #menu #arsenalApp .selected :is(b,strong,span,small,p){color:var(--r-burn)}
+html.ui2 #menu #arsenalApp .previewing{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #f0cf8e}
+html.ui2 #menu #arsenalApp .ar-button.active{background:var(--p-barn),var(--t-board) center/512px 100% #b5523e;color:var(--r-cream)}
+html.ui2 #menu #arsenalApp :is(.ar-track,.ar-camo-swatch){background-color:#e2c48e}
+html.ui2 #menu #arsenalApp :is(.ar-photo,.ar-viewer-mount){background-color:#f6e6c2}
+html.ui2 #menu #arsenalApp .ar-rotate-hint{color:var(--r-burn-2)}
+html.ui2 #menu #arsenalApp :is(button,input,canvas):focus-visible{outline-color:var(--r-barn-d)}
+html.ui2 #menu[data-view=arsenal] .menu-content,html.ui2 #menu #arsenalApp .ar-owned-skins{scrollbar-color:var(--r-ink) #ecd3a0}
+
+/* ---- 8.14 Ajustes: foco programático e botão voltar ---- */
+html.ui2 #menu .menu-content section:focus,html.ui2 #menu .menu-content section:focus-visible{outline:none}
+html.ui2 #menu .ticket-board .ticket-back{width:calc(100% - 28px);box-sizing:border-box}
+html.ui2 #menu #menu-settings .section-heading{margin-top:10px}
+
+/* ---- 8.15 Pausa: "Trocar classe" e lista de classes ---- */
+html.ui2 #pause .pause-nav #pauseClassBtn{margin:3px 0;padding:11px 16px 10px;border:2.5px solid transparent;border-radius:6px;background:transparent;color:var(--r-burn);font:400 17px/1 var(--r-slab);letter-spacing:.03em;text-shadow:var(--r-burned);box-shadow:none;min-height:0}
+html.ui2 #pause .pause-nav #pauseClassBtn:hover,html.ui2 #pause .pause-nav #pauseClassBtn.is-focus{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100%;border-color:var(--r-ink);color:var(--r-cream);text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #pause .pause-classes{border-top:3px solid transparent;background:var(--t-rope) left top/24px 10px repeat-x}
+html.ui2 #pause .pause-classes .clsrow{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);box-shadow:0 2px 0 rgba(122,78,38,.4)}
+html.ui2 #pause .pause-classes .clsrow:hover,html.ui2 #pause .pause-classes .clsrow.is-focus{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #f0cf8e;color:var(--r-burn)}
+html.ui2 #pause .pause-classes .clsrow.on{background:var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn);box-shadow:inset 0 0 0 1.5px #fff4da,0 2px 0 rgba(122,78,38,.5)}
+html.ui2 #pause .pause-classes .clsmeta small{color:var(--r-burn-2)}
+html.ui2 #pause .pause-classes .clsrow kbd{background:var(--plate-bg);color:var(--r-burn);border:2px solid var(--r-ink);border-radius:4px}
+html.ui2 #pause button:focus-visible,html.ui2 #pause input:focus-visible{outline-color:var(--r-barn-d)}
+
+/* ---- 8.16 Dentro da caixa/mala: sem cabeçalho; provador claro ---- */
+html.ui2 #menu[data-crate-state=inside] .menu-header{display:none}
+html.ui2 #menu[data-crate-state=inside] #menu-operator .skinpick{background:var(--p-sun),var(--t-board) center/512px 100% #efd29b;border:2.5px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm);scrollbar-color:var(--r-ink) #ecd3a0}
+html.ui2 #menu[data-crate-state=inside] #wardrobeOwned{scrollbar-color:var(--r-ink) #ecd3a0}
+html.ui2 #menu[data-crate-state=inside] :is(#menu-operator .label2,.wardrobe-owned h4,.wardrobe-note,#skinIdx){color:var(--r-burn-2)}
+html.ui2 #menu[data-crate-state=inside] #menu-operator h4{color:var(--r-barn-d);font:400 16px/1.1 var(--r-slab)}
+html.ui2 #menu[data-crate-state=inside] #skinName{color:var(--r-barn-d);font:400 clamp(22px,2.3vw,32px)/1.1 var(--r-display);text-shadow:var(--r-burned)}
+html.ui2 #menu[data-crate-state=inside] button.skinchip{border:3px solid var(--r-ink);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 #menu[data-crate-state=inside] button.skinchip.active{outline:3px solid var(--r-barn-d)}
+html.ui2 #menu[data-crate-state=inside] button.arrow{background:var(--p-olive),var(--t-board) center/512px 100% #7f9142;color:var(--r-cream);border:2px solid var(--r-ink);box-shadow:0 3px 0 rgba(92,107,44,.6)}
+html.ui2 #menu[data-crate-state=inside] .wardrobe-preview{background:radial-gradient(ellipse at 50% 95%,rgba(122,78,38,.25) 0,transparent 45%)}
+html.ui2 #menu .wardrobe-preview>span{color:var(--r-burn-2)}
+html.ui2 #menu .wardrobe-owned .closet-chips button,html.ui2 #menu .wardrobe-owned .closet-sw{background:var(--p-sun),var(--t-board) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn)}
+html.ui2 #menu .wardrobe-owned .closet-chips button.on{background:var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn)}
+html.ui2 #menu .wardrobe-owned .closet-sw.on{outline-color:var(--r-barn-d)}
+html.ui2 #menu .wardrobe-save{background:var(--nails2),var(--p-olive),var(--t-board) center/512px 100% #7f9142;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-cream);font-family:var(--r-slab);font-weight:400;box-shadow:var(--r-edge),var(--r-drop-sm)}
+
+/* ---- 8.17 Menu 1280×720: opções da partida em grade 2×2 (modo, bots, tempo, dificuldade) ---- */
+@media (min-width:721px){
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;align-items:end}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options>label{min-width:0;margin:0;flex:none}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options>label.hidden{display:none}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options select{min-height:32px;padding-top:5px;padding-bottom:5px;width:100%}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options .field-caption{padding:3px 8px 2px;font-size:10px}
+html.ui2:not(.is-touch) #menu #menu-match button.mapcard .thumb{height:50px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .mappick{margin:6px 0 8px}
+}
+
+/* ============================================================
+   9. Lote A3 — Truco, UNO, HUD dos modos, killstreaks e sobras
+   ============================================================ */
+/* ---- 9.1 Truco e UNO: painel do menu ---- */
+html.ui2 #trucoPanel .truco-cover{border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #unoPanel .uno-cover{border:3px solid var(--r-ink);border-radius:10px;background:radial-gradient(ellipse at 50% 40%,#9fbf5e,#6f8f3a 70%),#7f9142;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #unoPanel .uno-cover i{border-color:#fff4da;box-shadow:0 3px 0 rgba(61,36,18,.35)}
+html.ui2 #unoPanel .uno-cover b{font:400 20px/1 var(--r-display);color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2 #unoPanel .uno-blurb{color:var(--r-burn);font:600 13.5px/1.4 var(--r-body)}
+html.ui2 :is(#trucoPanel .truco-actions button,#unoPanel .uno-actions button,#trucoJoin,#unoJoin){background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100% #b5523e;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-cream);font:400 14px/1 var(--r-slab);letter-spacing:.04em;text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm);padding:12px 18px 11px}
+html.ui2 :is(#trucoPanel .truco-actions button.alt,#unoPanel .uno-actions button.alt,#trucoJoin,#unoJoin){background:var(--nails2),var(--p-olive),var(--t-board) center/512px 100% #7f9142}
+html.ui2 :is(#trucoPanel .truco-actions button,#unoPanel .uno-actions button,#trucoJoin,#unoJoin):active{transform:translateY(2px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 :is(#trucoCode,#unoCode){background:#fff8e6;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 18px/1 var(--r-slab);box-shadow:inset 0 2px 4px rgba(122,78,38,.25)}
+html.ui2 :is(#trucoMenuErr,#unoMenuErr){color:var(--r-barn-d);font:700 13px/1.3 var(--r-body)}
+/* ---- 9.2 Truco e UNO: mesa ---- */
+html.ui2 :is(#trucoApp,#unoApp){background:#f0d29a}
+html.ui2 :is(#trucoScore,#unoScore){background:var(--nails4),var(--p-sun),var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.9);border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm);color:var(--r-burn);padding:9px 22px}
+html.ui2 #trucoScore b,html.ui2 #unoScore .who b{font:400 28px/1 var(--r-slab);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 #unoScore .who b{font-size:22px}
+html.ui2 :is(#trucoScore span,#unoScore .who span,#unoScore .who small){font:600 12px/1.2 var(--r-body);color:var(--r-burn-2)}
+html.ui2 :is(#trucoScore .stake,#unoScore .mid){font:400 13px/1.25 var(--r-slab);color:var(--r-burn)}
+html.ui2 #unoScore .who.on{outline:none;border-radius:6px;background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:inset 0 0 0 2px var(--r-ink)}
+html.ui2 #trucoBanner{font:400 30px/1 var(--r-display);color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #unoBanner{background:var(--p-barn),var(--t-board) center/512px 100% #b5523e;border:3px solid var(--r-ink);border-radius:8px;font:400 24px/1.2 var(--r-display);color:var(--r-cream);text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 :is(#trucoActs,#trucoTop,#trucoEmotes,#trucoOver,#trucoLobby,#unoActs,#unoTop,#unoEmotes,#unoOver,#unoLobby) button{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100% #b5523e;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-cream);font:400 15px/1 var(--r-slab);letter-spacing:.03em;text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm);padding:11px 18px 10px}
+html.ui2 :is(#trucoActs button.alt,#trucoTop button,#trucoEmotes button,#unoActs button.alt,#unoTop button,#unoEmotes button,#unoLobby button.alt){background:var(--p-sun),var(--t-board) center/512px 100% #efd29b;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 :is(#trucoActs,#trucoTop,#trucoEmotes,#trucoOver,#trucoLobby,#unoActs,#unoTop,#unoEmotes,#unoOver,#unoLobby) button:active{transform:translateY(2px);box-shadow:var(--r-edge),var(--r-press)}
+html.ui2 #unoActs button.on,html.ui2 :is(#trucoVoice,#unoVoice) button.on{outline:3px solid var(--r-mustard);outline-offset:1px}
+html.ui2 :is(#trucoVoice,#unoVoice) button{background:var(--p-sun),var(--t-board) center/512px 100% #efd29b;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 13px/1 var(--r-slab);box-shadow:var(--r-edge),var(--r-drop-sm);padding:9px 12px 8px}
+html.ui2 :is(#trucoLog,#unoLog){background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.88);border:2.5px solid var(--r-ink);color:var(--r-burn);font:600 13px/1.35 var(--r-body);border-radius:8px}
+html.ui2 :is(#trucoSay,#unoSay) input{background:#fff8e6;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:600 14px var(--r-body)}
+html.ui2 :is(#trucoEmotes,#unoEmotes){background:var(--nails4),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 :is(#trucoLobby,#trucoOver,#unoLobby,#unoOver){background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn);padding:20px}
+html.ui2 :is(#trucoLobby,#trucoOver,#unoLobby,#unoOver) h2{font:400 26px/1.1 var(--r-display);color:var(--r-barn-d);text-shadow:var(--r-burned);padding-bottom:12px;background:var(--t-rope) left bottom/24px 10px repeat-x}
+html.ui2 :is(#trucoSeats,#unoSeats) button{background:var(--p-sun),var(--t-board) center/512px 100% #f0d29a;color:var(--r-burn);text-shadow:none;text-align:left}
+html.ui2 :is(#trucoSeats,#unoSeats) button.me{outline:none;background:var(--p-must),var(--t-board) center/512px 100%}
+html.ui2 #unoSetup label{color:var(--r-burn);font:400 13px var(--r-slab)}
+html.ui2 :is(#trucoHint,#unoHint,#trucoToast,#unoToast){background:var(--t-leather) 0 0/256px #d9b27a;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:700 14px/1.3 var(--r-body);text-shadow:var(--r-burned);box-shadow:var(--r-drop-sm)}
+html.ui2 :is(#trucoClock,#unoClock){background:#f3e2b8;border:2px solid var(--r-ink);height:10px;border-radius:5px}
+html.ui2 :is(#trucoClock,#unoClock) i{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
+html.ui2 #unoColors button{border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);font:400 12px/1 var(--r-slab)}
+
+/* ---- 9.3 HUD dos modos: tabuinhas claras semitransparentes, letra marrom; letreiros soltos creme com contorno escuro ----
+   Tudo é fundo/borda estático: nada de blur, filter ou animação nova (custo por frame igual ao de antes). */
+html.ui2 #hud{--r-hud-board:var(--t-board-a) center/512px 100%;--r-hud-pine:var(--t-pine-a) 0 0/512px 256px}
+/* tabuinha padrão do HUD */
+html.ui2 #hud :is(#bCarrier:not(:empty),#papCard,#bPrompt,#sPrompt,#downHud,#graveHud,#pitCod,#survPts,#invOut){
+  background:var(--r-hud-pine);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm);color:var(--r-burn);text-shadow:var(--r-burned);-webkit-text-stroke:0}
+/* Dominação */
+html.ui2 #hud #domhud{top:86px}
+html.ui2 #hud #domScore{font:400 18px/1 var(--r-slab);padding:6px 14px 5px;gap:12px;-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#domScore,#bScore) .tr{color:#9a2f22}html.ui2 #hud :is(#domScore,#bScore) .tb{color:#245a86}html.ui2 #hud :is(#domScore,#bScore) .vs{color:var(--r-burn-2)}
+html.ui2 #hud #zoneBar{width:300px;height:22px;margin-top:6px;border:2.5px solid var(--r-ink);border-radius:5px;background:rgba(243,226,184,.88);box-shadow:var(--r-drop-sm)}
+html.ui2 #hud #zoneText,html.ui2 #hud #myTeam{color:var(--r-cream);font-weight:700;text-shadow:var(--r-halo)}
+html.ui2 #hud #zoneText{color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #hud #zoneBar.contested{border-color:var(--r-mustard-d)}
+html.ui2 #hud #zoneMark{color:var(--r-cream);text-shadow:var(--r-halo)}
+/* Bomba */
+html.ui2 #hud #bombhud{top:86px;text-shadow:none}
+html.ui2 #hud #bScore{font:400 18px/1 var(--r-slab);padding:6px 14px 5px;gap:12px;-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#bRound,#bSide){display:inline-block;margin-top:5px;padding:3px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 12px/1.2 var(--r-body);text-shadow:var(--r-burned)}
+html.ui2 #hud #bCarrier:not(:empty){display:inline-block;margin-top:5px;padding:3px 10px;font:700 13px/1.2 var(--r-body);color:var(--r-barn-d)}
+html.ui2 #hud #bProg{height:24px;border:2.5px solid var(--r-ink);border-radius:6px;background:rgba(243,226,184,.9);box-shadow:var(--r-drop-sm)}
+html.ui2 #hud #bProgFill{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
+html.ui2 #hud #bProg.defuse #bProgFill{background:linear-gradient(#7fb0d8,#3f77a6)}
+html.ui2 #hud #bProgText{color:var(--r-burn);font:400 12px/20px var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#bPrompt,#sPrompt){padding:8px 18px 9px}
+html.ui2 #hud :is(#bPrompt,#sPrompt) .bp1{font:400 20px/1.1 var(--r-slab);color:var(--r-burn);-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#bPrompt,#sPrompt) .bp2{color:var(--r-barn-d);font-weight:700;text-shadow:none}
+html.ui2 #hud :is(#bPrompt,#sPrompt) kbd{background:var(--plate-bg);color:var(--r-burn);border:2px solid var(--r-ink);border-radius:4px;-webkit-text-stroke:0;font-family:var(--r-slab);font-weight:400}
+html.ui2 #hud #bPrompt.hot{border-color:var(--r-mustard-d);background:var(--p-must),var(--r-hud-pine)}
+html.ui2 #hud #bPrompt.def.hot{border-color:#3f77a6}
+html.ui2 #hud #bombBanner .b1{font:400 46px/1 var(--r-display);color:var(--r-cream);-webkit-text-stroke:0;text-shadow:0 3px 0 var(--r-line),3px 0 0 var(--r-line),-3px 0 0 var(--r-line),0 -3px 0 var(--r-line),2px 2px 0 var(--r-line),-2px 2px 0 var(--r-line),2px -2px 0 var(--r-line),-2px -2px 0 var(--r-line),0 6px 0 rgba(61,36,18,.4)}
+html.ui2 #hud #bombBanner .b2{display:inline-block;margin-top:6px;padding:3px 12px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 16px/1.2 var(--r-body);text-shadow:var(--r-burned)}
+html.ui2 #hud .bmark{color:var(--r-cream);text-shadow:var(--r-halo)}
+/* caído / cova (reviver) e cartões de caixa/PaP */
+html.ui2 #hud :is(#downHud,#graveHud){padding:10px 16px 12px}
+html.ui2 #hud :is(#downTitle,#graveTitle){font:400 18px/1.1 var(--r-slab);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 #hud :is(#downSub,#graveSub){color:var(--r-burn);font-weight:600;text-shadow:none}
+html.ui2 #hud :is(#downBar,#graveBar){background:rgba(243,226,184,.9);border:2px solid var(--r-ink);border-radius:5px}
+html.ui2 #hud :is(#downFill,#graveFill){background:linear-gradient(#e0806c,var(--r-barn) 55%,var(--r-barn-d))}
+html.ui2 #hud #papCard b{font:400 17px/1.1 var(--r-slab);color:var(--r-barn-d)}
+html.ui2 #hud #papCard span{color:var(--r-burn)}
+html.ui2 #hud :is(#papMark,#boxMark){color:var(--r-cream);text-shadow:var(--r-halo)}
+/* Invasão / Survival */
+html.ui2 #hud #invhud{top:46px;color:var(--r-cream);text-shadow:none}
+html.ui2 #hud #invhud>b,html.ui2 #hud #invWaveN{display:inline-block;padding:7px 20px 6px;border:3px solid var(--r-ink);border-radius:8px;background:var(--nails2),var(--r-hud-board);color:var(--r-barn-d);font:400 22px/1 var(--r-slab);letter-spacing:.06em;text-shadow:var(--r-burned);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #hud #invWaveSub{display:inline-block;margin-top:5px;padding:3px 12px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 13px/1.2 var(--r-body);text-shadow:var(--r-burned)}
+html.ui2 #hud #invLives{color:var(--r-barn);text-shadow:0 1px 0 var(--r-line),1px 0 0 var(--r-line),-1px 0 0 var(--r-line),0 -1px 0 var(--r-line)}
+html.ui2 #hud #invLives .lost{color:rgba(255,244,218,.45)}
+html.ui2 #hud #invDiffTag{color:var(--r-cream);font:400 10px/1.2 var(--r-slab);letter-spacing:.14em;text-shadow:var(--r-halo);opacity:1}
+html.ui2 #hud #invDiffTag.hard{color:#ffd0c2}
+html.ui2 #hud #survPts,html.ui2 #hud #invhud #survPts{padding:4px 18px 6px;border-width:3px}
+html.ui2 #hud #survPts small,html.ui2 #hud #invhud #survPts small{color:var(--r-burn-2);font:400 10px/1.2 var(--r-slab);letter-spacing:.16em}
+html.ui2 #hud #survPts span,html.ui2 #hud #invhud #survPts span{color:var(--r-barn-d);font:400 30px/1 var(--r-slab);text-shadow:var(--r-burned)}
+/* chefão (Invasão e história): placa de ferro claro com barra de vida celeiro */
+html.ui2 #hud #invBoss{color:var(--r-cream);font:400 14px/1.2 var(--r-slab);letter-spacing:.08em;text-shadow:var(--r-halo)}
+html.ui2 #hud #invBoss .ibar{height:16px;margin-top:5px;border:2.5px solid var(--r-ink);border-radius:5px;background:rgba(243,226,184,.9);box-shadow:0 0 0 2px var(--r-iron),var(--r-drop-sm)}
+html.ui2 #hud #invBossFill{background:linear-gradient(#e0806c,var(--r-barn) 55%,var(--r-barn-d));box-shadow:inset 0 1px 0 rgba(255,230,210,.5)}
+/* letreiros grandes (wave, história) */
+html.ui2 #hud #invBanner b{font:400 46px/1 var(--r-display);letter-spacing:.03em;color:var(--r-cream);text-shadow:0 3px 0 var(--r-line),3px 0 0 var(--r-line),-3px 0 0 var(--r-line),0 -3px 0 var(--r-line),2px 2px 0 var(--r-line),-2px 2px 0 var(--r-line),2px -2px 0 var(--r-line),-2px -2px 0 var(--r-line),0 6px 0 rgba(61,36,18,.4)}
+html.ui2 #hud #invBanner.big b{font-size:60px}
+html.ui2 #hud #invBanner span{display:inline-block;margin-top:8px;padding:4px 14px;border:2px solid var(--r-ink);border-radius:5px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 16px/1.3 var(--r-body);text-shadow:var(--r-burned)}
+html.ui2 #hud #invBanner.narr b{font:400 14px/1.2 var(--r-slab);letter-spacing:.14em;color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #hud #invBanner.narr span{background:var(--r-hud-pine);border:2.5px solid var(--r-ink);border-radius:8px;padding:8px 14px;color:var(--r-burn);font:600 16px/1.4 var(--r-body)}
+html.ui2 #hud #invBanner.narr span.hint{color:var(--r-burn-2)}
+/* poderes da Invasão */
+html.ui2 #hud #invSlots .islot{border:2.5px solid var(--r-ink);border-radius:8px;background:var(--r-hud-board);box-shadow:var(--r-drop-sm)}
+html.ui2 #hud #invSlots .islot small{color:var(--r-burn);font-weight:700}
+html.ui2 #hud #invSlots .islot.on{border-color:var(--r-mustard-d)}
+html.ui2 #hud #invSlots .islot.sel{border-color:var(--r-ink);background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:var(--r-drop-sm),0 0 0 3px #fff4da;transform:translateY(-2px)}
+html.ui2 #hud #invPowers .ikeys,html.ui2 #hud #hBar .hkey{color:var(--r-cream);font-weight:700;text-shadow:var(--r-halo)}
+html.ui2 #hud :is(#invPowers,#iLoad) kbd{background:var(--plate-bg);color:var(--r-burn);border:1.5px solid var(--r-ink);border-radius:3px}
+html.ui2 #hud #invOut b{font:400 26px/1.1 var(--r-display);color:#7a3a8a;text-shadow:var(--r-burned)}
+html.ui2 #hud #invOut span{color:var(--r-burn);text-shadow:none}
+html.ui2 #hud #invFogArrow{color:var(--r-cream);text-shadow:var(--r-halo)}
+/* Modo história: barra de ultimates, ofertas e o "Help do Grok" */
+html.ui2 #hud #hPips span{background:var(--r-hud-board);color:var(--r-burn);border:2px solid var(--r-ink);border-radius:5px;font:700 11px var(--r-body)}
+html.ui2 #hud #hPips span.rank-1,html.ui2 #hOfferCards button small.rank-1{color:#9a5a1c}
+html.ui2 #hud #hPips span.rank-2,html.ui2 #hOfferCards button small.rank-2{color:#5f6670}
+html.ui2 #hud #hPips span.rank-3,html.ui2 #hOfferCards button small.rank-3{color:var(--r-barn-d)}
+html.ui2 #hud #hBar button{background:var(--r-hud-board);color:var(--r-burn);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);font-family:var(--r-body)}
+html.ui2 #hud #hBar button b{font:400 13px/1.15 var(--r-slab);color:var(--r-burn)}
+html.ui2 #hud #hBar button small{color:var(--r-barn-d);font-weight:700}
+html.ui2 #hud #hBar button.on{border-color:var(--r-ink);background:var(--p-must),var(--t-board) center/512px 100%;box-shadow:var(--r-edge),var(--r-drop-sm),0 0 0 3px #fff4da}
+html.ui2 #hud #hShield{background:var(--p-sun),var(--t-board) center/512px 100% #f6c9d6;color:var(--r-burn);border:2px solid var(--r-ink);border-radius:5px}
+html.ui2 :is(#hOffer,#hMap){background:rgba(110,70,30,.42)}
+html.ui2 :is(#hOffer,#hMap) .hcard{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 :is(#hOffer,#hMap) h3{color:var(--r-barn-d);font:400 28px/1.1 var(--r-display);text-shadow:var(--r-burned);padding-bottom:12px;background:var(--t-rope) left bottom/24px 10px repeat-x;margin-bottom:10px}
+html.ui2 :is(#hOffer,#hMap) p{color:var(--r-burn);font-weight:600}
+html.ui2 #hMap canvas{background:#e9d3a2;border:3px solid var(--r-ink);border-radius:10px;box-shadow:inset 0 2px 6px rgba(122,78,38,.3)}
+html.ui2 #hMap .hrow{color:var(--r-burn);font-weight:600}
+html.ui2 #hMap button{background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100% #b5523e;color:var(--r-cream);border:2.5px solid var(--r-ink);border-radius:6px;padding:8px 16px 7px;font:400 14px/1 var(--r-slab);text-shadow:var(--r-paintshadow);box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #hOfferCards button{background:var(--p-sun),var(--t-board) center/512px 100% #f0d29a;color:var(--r-burn);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #hOfferCards button:hover{background:var(--p-must),var(--t-board) center/512px 100%}
+/* Pistoleiro (Pocilga) */
+html.ui2 #hud #pitCod{background:var(--r-hud-pine);color:var(--r-burn)}
+html.ui2 #hud #pitCod .pit-cod-time span{color:var(--r-burn-2);font:400 10px/1.2 var(--r-slab);opacity:1}
+html.ui2 #hud #pitCod .pit-cod-time b{font:400 28px/1 var(--r-slab);color:var(--r-barn-d)}
+html.ui2 #hud #pitCod .pit-cod-stars .on{color:var(--r-mustard-d)}
+html.ui2 #hud #pitCod .pit-cod-stars .off{color:rgba(107,68,36,.35)}
+html.ui2 #hud #pitCod .pit-cod-hint{color:var(--r-burn-2);opacity:1}
+html.ui2 #hud #pitGhostHud{border-top:2px solid rgba(138,90,48,.35);color:var(--r-burn)}
+html.ui2 #hud #pitGhostHud .behind{color:var(--r-barn-d)}html.ui2 #hud #pitGhostHud .ahead{color:var(--r-olive-d)}
+html.ui2 #hud #pitBanner{font:400 40px/1.1 var(--r-display);color:var(--r-cream);-webkit-text-stroke:0;text-shadow:0 3px 0 var(--r-line),3px 0 0 var(--r-line),-3px 0 0 var(--r-line),0 -3px 0 var(--r-line),2px 2px 0 var(--r-line),-2px 2px 0 var(--r-line),2px -2px 0 var(--r-line),-2px -2px 0 var(--r-line)}
+html.ui2 #hud #pitBanner.bad{color:#ffd0c2}
+html.ui2 #hud #pitTalk{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;color:var(--r-burn);border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+/* letreiros soltos do meio da tela */
+html.ui2 #hud #centermsg{color:var(--r-cream);font-family:var(--r-body);font-weight:700;text-shadow:var(--r-halo)}
+html.ui2 #hud #stamp{font-family:var(--r-display);color:var(--r-barn);border-color:var(--r-barn);background:rgba(255,244,218,.82)}
+html.ui2 #hud #points .pop{font-family:var(--r-slab);color:var(--r-cream);-webkit-text-stroke:5px var(--r-line)}
+html.ui2 #hud #points .pop.kill{color:var(--r-mustard-l)}html.ui2 #hud #points .pop.head{color:#ffb44a}
+html.ui2 #hud #streak b{font-family:var(--r-display);-webkit-text-stroke:7px var(--r-line)}
+html.ui2 #hud #streak small{display:inline-block;margin-top:6px;padding:3px 12px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #hud #medals .medal{background:var(--r-hud-board);border:2.5px solid var(--r-ink);border-radius:6px;box-shadow:var(--r-drop-sm)}
+html.ui2 #hud #medals .medal b{color:var(--r-barn-d);font:400 14px/1.1 var(--r-slab)}
+html.ui2 #hud #medals .medal small{color:var(--r-burn);font-weight:600}
+/* escolha de time */
+html.ui2 #hud #teamPick{background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);color:var(--r-burn)}
+html.ui2 #hud #teamPick .tpt{font:400 24px/1.1 var(--r-display);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+/* GTA / noclip / treino: tabuinha */
+html.ui2 #hud #gtaHud{background:var(--r-hud-pine);border:2.5px solid var(--r-ink);border-radius:8px;color:var(--r-burn);box-shadow:var(--r-drop-sm);text-shadow:none}
+
+/* ---- 9.4 Killstreaks: contador, coluna, tablet do míssil, Fim da Chapa e HUDs dos veículos ---- */
+html.ui2 body #streakCount small{display:inline-block;margin-top:5px;padding:2px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);font:700 12px/1.2 var(--r-body);letter-spacing:.06em;text-shadow:var(--r-burned)}
+html.ui2 body #streakBar .streak-card{color:var(--r-burn);opacity:.92}
+html.ui2 body #streakBar .streak-card b{color:var(--r-burn);font:400 13px/1 var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 body #streakBar .streak-card.ready{color:var(--r-cream)}
+html.ui2 body #streakBar .streak-card.ready b{color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2 body #streakBar .streak-card.ready .streak-sq{border-color:var(--r-ink);box-shadow:var(--r-drop-sm),0 0 0 3px #fff4da;animation:none}
+html.ui2 body #streakBar .streak-glyph:is(.eye,.missiles,.radio,.heli,.heli.gunner,.plane){color:var(--r-burn)}
+html.ui2 body #streakBar .streak-card.ready .streak-glyph{color:var(--r-cream)}
+html.ui2 body #streakBar .streak-pips i{background:rgba(243,226,184,.9);box-shadow:inset 0 0 0 1px var(--r-ink)}
+html.ui2 body #streakBar .streak-pips i.on{background:var(--r-barn);box-shadow:inset 0 0 0 1px var(--r-barn-d)}
+html.ui2 body #nukeReady{background:var(--p-must),var(--t-board) center/512px 100% #e7b043;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 12px/1.2 var(--r-slab);box-shadow:var(--r-drop-sm)}
+/* tablet do míssil: prancheta de mel com o mapa */
+html.ui2 body #strikeMap .strike-tablet{background:var(--nails4),var(--p-sun),var(--t-honey) 0 0/512px 256px #e8bd7c;border:3px solid var(--r-ink);border-radius:16px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 body #strikeMap .strike-tablet::before{width:54px;height:12px;border-radius:4px;background:var(--plate-bg);box-shadow:0 0 0 2px var(--r-ink)}
+html.ui2 body #strikeMap .strike-tablet::after{display:none}
+html.ui2 body #strikeMap h2{font:400 18px/1.1 var(--r-display);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 body #strikeMap .strike-left{font:400 18px/1 var(--r-slab);color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 body #strikeMap canvas{border-radius:8px;box-shadow:0 0 0 3px var(--r-ink),inset 0 0 0 2px rgba(255,244,218,.4)}
+/* Fim da Chapa: placa grande pintada */
+html.ui2 body #nukeBanner{padding:12px 34px 18px;background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:4px solid var(--r-ink);border-radius:14px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 body #nukeBanner b{font-family:var(--r-slab);font-weight:400;color:var(--r-barn);text-shadow:0 5px 0 var(--r-barn-d),0 9px 0 rgba(96,34,22,.3)}
+html.ui2 body #nukeBanner span{font:400 40px/1 var(--r-display);letter-spacing:.04em;color:var(--r-burn);text-shadow:var(--r-burned)}
+@media (max-height:760px){html.ui2 body #nukeBanner span{font-size:28px}}
+/* barras de cima dos veículos (Olho, Gavião, Chopper, Grelha) */
+html.ui2 #uav{background:var(--nails4),var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm);color:var(--r-burn)}
+html.ui2 #uav .uav-title{font:400 12px/1.2 var(--r-slab);color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #uav .uav-title:before{background:var(--r-barn);box-shadow:none}
+html.ui2 #uav canvas{border-radius:6px;box-shadow:0 0 0 2px var(--r-ink)}
+html.ui2 #uavTime{font:400 16px/1.1 var(--r-slab);color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 #heliHud{background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm)}
+html.ui2 #heliHud b{font:400 13px/1 var(--r-slab);color:var(--r-burn)}
+html.ui2 #heliHud i{height:10px;border-radius:4px;background:#f3e2b8;box-shadow:inset 0 0 0 2px var(--r-ink)}
+html.ui2 #heliHud i span{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d));border-radius:3px}
+html.ui2 #heliHud small{font:400 15px/1 var(--r-slab);color:var(--r-barn-d)}
+html.ui2 :is(#gunnerHud .gh-top,#ac130Hud .ac-top){padding:7px 16px 8px;background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.9);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm)}
+html.ui2 :is(#gunnerHud .gh-top b,#ac130Hud .ac-top b){font:400 15px/1 var(--r-slab);letter-spacing:.06em;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 :is(#gunnerHud .gh-top small,#ac130Hud .ac-top small){color:var(--r-barn-d);text-shadow:none}
+html.ui2 :is(#gunnerHud .gh-hp,#ac130Hud .ac-hp){height:10px;background:#f3e2b8;border:2px solid var(--r-ink);border-radius:5px}
+html.ui2 #gunnerHud .gh-hp span{background:linear-gradient(var(--r-olive-l),var(--r-olive-d))}
+html.ui2 #ac130Hud .ac-hp span{background:linear-gradient(var(--r-mustard-l),var(--r-mustard-d))}
+html.ui2 #gunnerHud .gh-modes span{background:var(--t-board-a) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);opacity:.8}
+html.ui2 #gunnerHud .gh-modes span.on{opacity:1;background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink);color:var(--r-burn)}
+html.ui2 #gunnerHud .gh-heat{color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gunnerHud .gh-heat i{background:#f3e2b8;border:2px solid var(--r-ink)}
+/* mira de luneta do Chopper: véu sólido, sem blur (mais barato que o original) */
+html.ui2 #gunnerHud .gh-scope::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(40,26,14,.78)}
+html.ui2 #ac130Hud .ac-modes button{background:var(--t-board-a) center/512px 100%;border:2px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font-family:var(--r-body)}
+html.ui2 #ac130Hud .ac-modes button.on{background:var(--p-must),var(--t-board) center/512px 100%;border-color:var(--r-ink);color:var(--r-burn);box-shadow:0 0 0 2px #fff4da}
+html.ui2 #ac130Hud .ac-modes button em{background:var(--r-barn)}
+html.ui2 #ac130Hud .ac-hint{color:var(--r-cream);text-shadow:var(--r-halo);opacity:1}
+html.ui2 #ac130Hud .ac-toast{font-family:var(--r-display);color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #ac130Alert{background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:2.5px solid #3f77a6;color:var(--r-burn);text-shadow:none}
+html.ui2 #ac130Alert.foe{border-color:var(--r-barn-d);color:var(--r-barn-d)}
+html.ui2 #predatorHud b{display:inline-block;padding:5px 14px;background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-burn);font:400 15px/1 var(--r-slab);text-shadow:var(--r-burned)}
+html.ui2 #predatorHud small{color:var(--r-cream);text-shadow:var(--r-halo)}
+/* Gunfight */
+html.ui2 #gfhud{text-shadow:none}
+html.ui2 #gfScore{font-family:var(--r-slab);-webkit-text-stroke:0;color:var(--r-burn)}
+html.ui2 #gfScore .gfvs{color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gfScore .gfname{background:var(--t-board-a) center/512px 100%;border:2px solid var(--r-ink);border-radius:5px;color:var(--r-burn);font:400 14px/1.1 var(--r-slab);text-shadow:var(--r-burned);padding:4px 10px 3px}
+html.ui2 #gfScore .gfside.red .gfname{box-shadow:inset 0 -3px 0 var(--r-barn)}
+html.ui2 #gfScore .gfside.blue .gfname{box-shadow:inset 0 -3px 0 #3f77a6}
+html.ui2 #gfScore .gfside b{color:var(--r-cream);-webkit-text-stroke:0;text-shadow:var(--r-halo)}
+html.ui2 .gfpip{border-color:var(--r-ink);background:rgba(243,226,184,.9);box-shadow:0 2px 0 rgba(122,78,38,.45)}
+html.ui2 .gfside.red .gfpip.on{background:var(--r-barn)}html.ui2 .gfside.blue .gfpip.on{background:#3f77a6}
+html.ui2 .gfpip.off::after{background:var(--r-barn-d)}
+html.ui2 #gfMeta{display:inline-block;padding:3px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #gfTime{font-family:var(--r-slab);-webkit-text-stroke:0;color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gfTime.ot{color:#ffc2b4}html.ui2 #gfTime.prep{color:var(--r-mustard-l)}
+html.ui2 #gfZone{height:22px;background:rgba(243,226,184,.9);border:2.5px solid var(--r-ink);border-radius:5px}
+html.ui2 #gfZoneFill{background:var(--r-mustard)}
+html.ui2 #gfZoneFill[data-team="0"]{background:var(--r-barn)}html.ui2 #gfZoneFill[data-team="1"]{background:#3f77a6}
+html.ui2 #gfZoneText{color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 .gfhp{background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.9);border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm)}
+html.ui2 .gfhp .lab{color:var(--r-burn-2);font:400 11px/1.2 var(--r-slab);letter-spacing:.12em}
+html.ui2 .gfhp b{font-family:var(--r-slab);font-weight:400;-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+html.ui2 .gfhp.red b{color:var(--r-barn-d)}html.ui2 .gfhp.blue b{color:#245a86}
+html.ui2 .gfhp .bar{background:#f3e2b8;box-shadow:inset 0 0 0 1.5px var(--r-ink)}
+html.ui2 .gfhp.red .bar i{background:var(--r-barn)}html.ui2 .gfhp.blue .bar i{background:#3f77a6}
+html.ui2 .gfhp em{color:var(--r-barn-d);text-shadow:none}
+html.ui2 .gfhp.lead{border-color:var(--r-mustard-d);box-shadow:var(--r-drop-sm),0 0 0 3px #fff4da}
+html.ui2 #gfBanner .b1{font-family:var(--r-display);-webkit-text-stroke:0;color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gfBanner .b2{color:var(--r-cream);text-shadow:var(--r-halo)}
+html.ui2 #gfClass{color:var(--r-cream);text-shadow:var(--r-halo)}html.ui2 #gfNext{color:var(--r-mustard-l)}
+html.ui2 #gfWatch{background:var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.92);border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-drop-sm);font-family:var(--r-slab);font-size:20px;color:var(--r-burn);-webkit-text-stroke:0;text-shadow:var(--r-burned)}
+
+/* ---- 9.5 Sobras do A2: fundo das fotos das armas (arsenal e bancada) ---- */
+/* fundo de mostruário: tábua castanha média com sombra interna, pra arma escura e detalhe vermelho aparecerem (sem creme) */
+html.ui2 #menu #arsenalApp .ar-photo{background-color:#c89a5e;border:2.5px solid var(--r-ink);border-radius:8px;box-shadow:inset 0 0 0 2px rgba(255,236,196,.35),inset 0 -22px 30px rgba(110,66,28,.28),inset 0 14px 22px rgba(255,236,196,.22)}
+html.ui2 #menu #arsenalApp .ar-viewer-mount{background-color:#c89a5e;border:3px solid var(--r-ink);border-radius:10px;box-shadow:inset 0 0 0 2px rgba(255,236,196,.35),inset 0 -40px 60px rgba(110,66,28,.3),inset 0 30px 50px rgba(255,236,196,.2)}
+html.ui2 #menu #arsenalApp .selected .ar-photo,html.ui2 #menu #arsenalApp .previewing .ar-photo{background-color:#d2a566}
+
+/* ---- 9.6 Tela de morte por modo: cartão compacto (kill cam, Corrida Armada, X1, Competitivo) e Gunfight assistindo ---- */
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-top,
+html.ui2 #hud #deathpick.x1 .death-top,html.ui2 #hud #deathpick.comp .death-top{
+  padding:12px 14px 14px !important;background:var(--nails4),var(--t-pine-a) 0 0/512px 256px rgba(236,201,142,.9);border:3px solid var(--r-ink);border-radius:10px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-headline h2,
+html.ui2 #hud #deathpick.x1 .death-headline h2,html.ui2 #hud #deathpick.comp .death-headline h2{color:var(--r-barn-d);font-family:var(--r-display) !important;font-weight:400;text-shadow:var(--r-burned) !important;padding-bottom:8px;background:var(--t-rope) right bottom/24px 10px repeat-x}
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick #deathSub,
+html.ui2 #hud #deathpick.x1 #deathSub,html.ui2 #hud #deathpick.comp #deathSub{color:var(--r-burn);font-weight:600;text-shadow:none !important}
+html.ui2 #hud #deathpick #deathArmsBtn kbd{background:var(--plate-bg);color:var(--r-burn);border:1.5px solid var(--r-ink);border-radius:3px;font-family:var(--r-slab);font-weight:400}
+html.ui2 #hud #deathpick #deathArmsBtn:hover{background:var(--p-sun),var(--t-honey) 0 0/512px 256px #f0cf8e}
+html.ui2 #hud #deathpick #deathArmsBtn.is-open{background:transparent;color:var(--r-burn);border-color:transparent;box-shadow:none}
+/* enquanto conta o tempo: placa de tábua com a barra oliva enchendo; pronto: celeiro */
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled,html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled:hover{background:var(--nails2),var(--p-sun),var(--t-board) center/512px 100% #d9b27a;color:var(--r-burn);-webkit-text-fill-color:var(--r-burn);border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm)}
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled b{color:var(--r-burn);-webkit-text-fill-color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled small{color:var(--r-burn-2);-webkit-text-fill-color:var(--r-burn-2)}
+html.ui2 #hud #deathpick #respawnFill{background:linear-gradient(rgba(163,181,100,.85),rgba(127,145,66,.85))}
+html.ui2 #hud #myTeam{display:inline-block;margin-top:4px;padding:2px 10px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;font:700 12px/1.2 var(--r-body);text-shadow:var(--r-burned);filter:none}
+html.ui2 #hud #timer.gf-prep{color:#7a4c0c}
+/* Invasão: placas empilhadas abaixo do relógio (que no kit novo é maior) */
+html.ui2 #hud #invhud{top:74px}
+html.ui2 #hud #invhud>#invWaveN,html.ui2 #hud #invhud>#invWaveSub,html.ui2 #hud #invhud>#survPts{display:table;margin-left:auto;margin-right:auto}
+html.ui2 #hud #invhud>#invWaveSub{margin-top:4px}
+html.ui2 #hud #invBoss{top:196px}
+html.ui2 body.survmode #hud #invBoss{top:250px}
+html.ui2 #hud #invBanner:not(.narr){top:40%}
+html.ui2 #hud :is(#papMark,#boxMark,#zoneMark,.bmark) :is(.zlbl,span,b,small){text-shadow:none}
+html.ui2 #menu #arsenalApp canvas{background:radial-gradient(ellipse at 50% 38%,#d8ae72,#b8864e 75%);border:0;border-radius:7px}

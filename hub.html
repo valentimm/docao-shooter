@@ -8,7 +8,12 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<script>
+// Docão Shooter 2.0: mesma chave do jogo. ?v2=0 ou localStorage docao.v2 = '0' volta para a quermesse antiga.
+(function () { var u2 = true; try { var v = new URLSearchParams(location.search).get('v2'); if (v === '0' || v === 'off') u2 = false; else if (v !== '1' && localStorage.getItem('docao.v2') === '0') u2 = false; } catch (e) {} if (u2) document.documentElement.classList.add('ui2'); })();
+</script>
 <link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="ui2-hub.css?v=a3">
 </head>
 <body>
   <div class="yard" aria-hidden="true"></div>

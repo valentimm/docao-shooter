@@ -1,0 +1,53 @@
+/* ============================================================
+   Quermesse (hub.html) · UI 2.0 "rancho de dia" (lote A3)
+   Só vale com <html class="ui2"> (mesma chave do jogo: ?v2=0 ou localStorage docao.v2 = '0' volta para a antiga).
+   Sem blur e sem filter: madeira clara, pregos, corda e placas pintadas.
+   ============================================================ */
+@font-face{font-family:'Fredoka';src:url('assets/fonts/Fredoka.woff2') format('woff2');font-weight:300 700;font-style:normal;font-display:swap}
+@font-face{font-family:'Rye';src:url('assets/fonts/Rye-Regular.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Alfa Slab One';src:url('assets/fonts/AlfaSlabOne-Regular.woff2') format('woff2');font-display:swap}
+html.ui2{
+  --r-ink:#8a5a30;--r-line:#3d2412;--r-burn:#4a2a14;--r-burn-2:#6b4424;--r-cream:#fff4da;
+  --r-barn:#b5523e;--r-barn-d:#8f3a2b;--r-barn-l:#cf6e57;--r-mustard:#e7b043;--r-olive:#7f9142;
+  --r-display:'Rye','Alfa Slab One',Georgia,serif;--r-slab:'Alfa Slab One','Rockwell',Georgia,serif;--r-body:'Fredoka',"Trebuchet MS",Arial,sans-serif;
+  --t-honey:url('assets/ui2/tex/wood-honey.webp');--t-pine:url('assets/ui2/tex/wood-pine.webp');--t-board:url('assets/ui2/tex/wood-board.webp');
+  --t-rope:url('assets/ui2/tex/rope.svg');--t-nail:url('assets/ui2/tex/nail.svg');
+  --p-barn:linear-gradient(rgba(196,98,76,.84),rgba(160,66,50,.9));--p-sun:linear-gradient(rgba(255,246,214,.16),rgba(255,246,214,0));
+  --nails4:var(--t-nail) 9px 9px/11px no-repeat,var(--t-nail) calc(100% - 9px) 9px/11px no-repeat,var(--t-nail) 9px calc(100% - 9px)/11px no-repeat,var(--t-nail) calc(100% - 9px) calc(100% - 9px)/11px no-repeat;
+  --nails2:var(--t-nail) 9px 50%/10px no-repeat,var(--t-nail) calc(100% - 9px) 50%/10px no-repeat;
+  --r-edge:inset 0 0 0 2px rgba(255,246,222,.28),inset 0 2px 0 rgba(255,250,232,.55),inset 0 -3px 0 rgba(120,76,36,.22);
+  --r-drop:0 4px 0 rgba(122,78,38,.55),0 8px 12px rgba(96,60,26,.22);
+  --r-drop-sm:0 3px 0 rgba(122,78,38,.5),0 5px 7px rgba(96,60,26,.16);
+  --r-burned:0 1px 0 rgba(255,246,222,.6);--r-paintshadow:0 2px 0 rgba(96,34,22,.55);
+}
+html.ui2 body{font-family:var(--r-body);color:var(--r-burn);background:#f6dcaa}
+/* céu de fim de tarde mais claro: só um véu quente, sem escurecer */
+html.ui2 .yard{background:linear-gradient(100deg,rgba(255,236,190,.55) 0%,rgba(255,236,190,.22) 40%,rgba(255,236,190,0) 70%),url("./assets/menu/fazendinha-entardecer.webp?v=natal") center/cover no-repeat}
+/* placa do título: tábua de mel pregada com corda */
+html.ui2 .fair-head{padding:16px 28px 18px;color:var(--r-burn);background:var(--nails4),var(--p-sun),var(--t-honey) 0 0/512px 256px #e8bd7c;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);transform:rotate(-1.2deg)}
+html.ui2 .eyebrow{font:400 12px/1 var(--r-slab);letter-spacing:.16em;color:var(--r-burn-2)}
+html.ui2 h1{margin:10px 0 0;padding-bottom:14px;font:400 clamp(42px,5.6vw,68px)/.95 var(--r-display);letter-spacing:.01em;color:var(--r-barn-d);text-shadow:var(--r-burned);background:var(--t-rope) left bottom/24px 10px repeat-x}
+html.ui2 .lead{margin-top:10px;font:600 15px/1.35 var(--r-body);color:var(--r-burn)}
+/* barracas: quadros de pinho com pregos */
+html.ui2 .stall{color:var(--r-burn);background:var(--nails4),var(--p-sun),var(--t-pine) 0 0/512px 256px #ecc98e;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 .stall.open:hover{background:var(--nails4),var(--p-sun),var(--t-honey) 0 0/512px 256px #f0cf8e}
+html.ui2 .stall.open:active{box-shadow:var(--r-edge),0 1px 0 rgba(122,78,38,.5)}
+html.ui2 .stall.open:focus-visible,html.ui2 .stall.poster-link:focus-visible{outline:none;box-shadow:var(--r-edge),var(--r-drop),0 0 0 3px #fff4da,0 0 0 6px var(--r-barn)}
+html.ui2 .stall-logo{content:url('./assets/ui2/logo.svg');width:min(100%,300px);margin:0 0 6px}
+html.ui2 .stall-kicker{padding:4px 10px 3px;font:400 11px/1.2 var(--r-slab);letter-spacing:.1em;color:var(--r-burn);background:var(--p-sun),var(--t-board) center/512px 100% #f0d29a;border:2px solid var(--r-ink);border-radius:4px;transform:rotate(-1.5deg)}
+html.ui2 .stall-name{font:400 clamp(26px,2.8vw,36px)/1.05 var(--r-display);letter-spacing:.01em;color:var(--r-barn-d);text-shadow:var(--r-burned)}
+html.ui2 .stall-copy{font:600 15px/1.4 var(--r-body);color:var(--r-burn)}
+/* botão JOGAR: placa vermelho-celeiro pintada sobre tábua */
+html.ui2 .stall-go{padding:11px 16px 10px;background:var(--nails2),var(--p-barn),var(--t-board) center/512px 100% #b5523e;border:3px solid var(--r-ink);border-radius:8px;box-shadow:var(--r-edge),var(--r-drop-sm);color:var(--r-cream)}
+html.ui2 .stall-go img{display:none}
+html.ui2 .stall-go::after{content:"JOGAR";display:block;font:400 24px/1 var(--r-slab);letter-spacing:.08em;color:var(--r-cream);text-shadow:var(--r-paintshadow)}
+html.ui2 .stall.open:hover .stall-go{background:var(--nails2),linear-gradient(rgba(212,118,94,.86),rgba(176,76,58,.9)),var(--t-board) center/512px 100% #c45d47}
+/* cartazes dos outros jogos: moldura de madeira */
+html.ui2 .stall.poster{padding:0;background:#ecc98e;border:4px solid var(--r-ink);box-shadow:var(--r-edge),var(--r-drop)}
+html.ui2 .stall.poster img{border-radius:8px}
+html.ui2 .poster-go{left:auto;right:14px;bottom:14px;padding:8px 16px 7px}
+html.ui2 .poster-go::after{font-size:18px}
+html.ui2 .stamp{font:400 13px/1.1 var(--r-slab);color:var(--r-barn-d);background:#fff4da;border:2px solid var(--r-barn-d)}
+/* xadrez em tábua clara */
+html.ui2 .xadrez-mini{border:3px solid var(--r-ink);border-radius:8px;background:repeating-conic-gradient(#fbe7bd 0% 25%,#c07a4a 0% 50%) 0 0/25% 25%;box-shadow:inset 0 0 0 7px #e2b46e,var(--r-drop-sm)}
+@media(max-width:800px){html.ui2 .fair-head{transform:none}}

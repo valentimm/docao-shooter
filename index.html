@@ -15,14 +15,22 @@
   if (/[?&]touch=1/.test(q)) on = true; else if (/[?&]touch=0/.test(q)) on = false;
   window.__touchMode = on;
   if (on) document.documentElement.classList.add('is-touch');
+  // Docão Shooter 2.0: interface nova (logo, UI kit, HUD). Mesma chave das skins 2.0: ?v2=0 ou localStorage docao.v2 = '0' volta para a antiga.
+  var u2 = true;
+  try { var v = new URLSearchParams(q).get('v2'); if (v === '0' || v === 'off') u2 = false; else if (v !== '1' && localStorage.getItem('docao.v2') === '0') u2 = false; } catch (e) {}
+  window.__ui2 = u2;
+  if (u2) document.documentElement.classList.add('ui2'); else document.title = 'Docão Shooter';
 })();
 </script>
-<title>Docão Shooter</title>
+<title>Docão Shooter 2.0</title>
+<link rel="icon" type="image/svg+xml" href="/assets/ui2/favicon.svg">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="assets/fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/AlfaSlabOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Rye-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/audio/reverencia.mp3?v=gongo-cc0" as="audio">
 <link rel="stylesheet" href="style.css?v=sons-visual">
 <link rel="stylesheet" href="hud-death.css">
@@ -34,9 +42,11 @@
 <link rel="stylesheet" href="battlepass.css?v=passe-armas-nitidas2">
 <link rel="stylesheet" href="crate-catalog.css?v=skins-3d">
 <link rel="stylesheet" href="mobile.css?v=quadro-caixote">
+<link rel="stylesheet" href="ui2.css?v=a3">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
+<div id="u2Boot" aria-hidden="true"><div class="u2-boot-sign"><img src="./assets/ui2/logo.svg" alt="" width="400" height="304" fetchpriority="high"></div><div class="u2-boot-bar"><i></i></div><p>Carregando a fazendinha…</p></div>
 <canvas id="game"></canvas>
 
 <div id="hud" class="hidden">
@@ -1042,6 +1052,7 @@
 </div>
 <script type="module" src="main.js?v=sons-armas"></script>
 <script type="module" src="mobile.js"></script>
+<script type="module" src="ui2.js?v=a1"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>
 </body>
