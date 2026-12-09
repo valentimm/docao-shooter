@@ -979,3 +979,14 @@ html.ui2 #menu .wardrobe-owned .closet-chips button,html.ui2 #menu .wardrobe-own
 html.ui2 #menu .wardrobe-owned .closet-chips button.on{background:var(--p-must),var(--t-board) center/512px 100%;color:var(--r-burn)}
 html.ui2 #menu .wardrobe-owned .closet-sw.on{outline-color:var(--r-barn-d)}
 html.ui2 #menu .wardrobe-save{background:var(--nails2),var(--p-olive),var(--t-board) center/512px 100% #7f9142;border:2.5px solid var(--r-ink);border-radius:6px;color:var(--r-cream);font-family:var(--r-slab);font-weight:400;box-shadow:var(--r-edge),var(--r-drop-sm)}
+
+/* ---- 8.17 Menu 1280×720: opções da partida em grade 2×2 (modo, bots, tempo, dificuldade) ---- */
+@media (min-width:721px){
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;align-items:end}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options>label{min-width:0;margin:0;flex:none}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options>label.hidden{display:none}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options select{min-height:32px;padding-top:5px;padding-bottom:5px;width:100%}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .match-options .field-caption{padding:3px 8px 2px;font-size:10px}
+html.ui2:not(.is-touch) #menu #menu-match button.mapcard .thumb{height:50px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state=inside]) #menu-match .mappick{margin:6px 0 8px}
+}
