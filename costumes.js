@@ -847,8 +847,8 @@ Object.assign(PARTS, {
       const n = 16, pts = curve.getPoints(n);
       for (let i = 0; i < n; i++) {
         const a = pts[i], b = pts[i + 1], r = 0.1 * (1 - i / n) + 0.02;
-        const seg = M(new THREE.CylinderGeometry(r * 0.92, r, a.distanceTo(b) * 1.15, seg(12)), i > n - 4 ? tipM : hornM, g, 0.006);
-        seg.position.copy(a).lerp(b, 0.5); seg.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
+        const piece = M(new THREE.CylinderGeometry(r * 0.92, r, a.distanceTo(b) * 1.15, seg(12)), i > n - 4 ? tipM : hornM, g, 0.006);
+        piece.position.copy(a).lerp(b, 0.5); piece.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
       }
       // orelha de boi: de lado, abaixo do chifre
       const ear = new THREE.Group(); ear.position.set(s * 0.6, 0.18, 0.0); ear.rotation.set(0, s * 0.3, -s * 1.25); g.add(ear);
