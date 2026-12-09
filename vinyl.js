@@ -92,10 +92,12 @@ const FX = `
     float albL = dot(alb, vec3(0.299, 0.587, 0.114));
     float darkK = smoothstep(0.015, 0.12, albL);
     float metK = vKind.z, fabK = vKind.w;
-    vec3 Nw = inverseTransformDirection(Nn, viewMatrix);
     // metal: o difuso cai (a cor vem do reflexo); tecido: sem verniz, com brilho aveludado na borda
-    outgoingLight *= mix(1.0, 0.32, metK);
-    vec3 hiC = mix(vec3(1.0, 0.97, 0.92), min(alb * 1.7 + 0.08, vec3(1.0)), metK * 0.85);
+    // (vKind é uniforme por material: os ramos abaixo não custam nada para o vinil comum)
+    vec3 hiC = vec3(1.0, 0.97, 0.92);
+    #ifdef V_METAL
+    outgoingLight *= mix(1.0, 0.32, metK); hiC = mix(hiC, min(alb * 1.7 + 0.08, vec3(1.0)), metK * 0.85);
+    #endif
     #if NUM_DIR_LIGHTS > 0
       vec3 Ld = normalize(directionalLights[0].direction);
       float nl = dot(Nn, Ld);
@@ -114,9 +116,12 @@ const FX = `
       float lit = smoothstep(-0.1, 0.4, nl);
       float glossAmt = vKind.x * mix(0.75, 1.0, darkK); // vinil preto (Venom) também é brilhante
       float sp = soft * uVSpec * glossAmt * lit;
-      float ct = smoothstep(0.25, 0.8, coatL) * uVCoat * glossAmt * lit * mix(0.3, 1.0, uVFull) * (1.0 - fabK);
+      float ct = smoothstep(0.25, 0.8, coatL) * uVCoat * glossAmt * lit * mix(0.3, 1.0, uVFull);
+      #ifdef V_FABRIC
+      ct *= 1.0 - fabK;
+      #endif
       // soma de luz branca-quente (reflexo especular de verdade): preserva o matiz da peça
-      outgoingLight += hiC * ct + hiC * vec3(1.0, 0.93, 0.86) * sp * (0.5 + 0.9 * metK);
+      outgoingLight += hiC * (ct + sp * (0.5 + 0.9 * metK));
       // lóbulo largo (brilho acetinado da testa/bochechas do brinquedo)
       outgoingLight += alb * vec3(1.0, 0.95, 0.85) * n16 * 0.10 * glossAmt * lit;
     #endif
@@ -126,12 +131,16 @@ const FX = `
       float fres = 0.015 + 0.985 * pow(1.0 - ndv, 5.0);
       outgoingLight += vStudio(Rw) * (0.012 + 0.30 * fres) * (1.0 - metK) * uVStudio * vKind.y * mix(1.6, 1.0, darkK); // no preto o reflexo é o que mostra a forma
     }
-    if (metK > 0.0) {
+    #ifdef V_METAL
+    {
       // metal (todas as qualidades): reflexo tingido pela cor da peça, com horizonte marcado
       vec3 Rm = normalize(inverseTransformDirection(reflect(-Vv, Nn), viewMatrix));
       outgoingLight += vMetalEnv(Rm) * min(alb * 1.25 + 0.04, vec3(1.0)) * metK * mix(0.75, 0.95, uVFull);
     }
-    outgoingLight += alb * pow(1.0 - ndv, 2.0) * 0.22 * fabK;
+    #endif
+    #ifdef V_FABRIC
+    { float e1 = 1.0 - ndv; outgoingLight += alb * e1 * e1 * 0.22 * fabK; }
+    #endif
     // rim fresnel suave (luz de borda quente)
     float rimF = pow(1.0 - ndv, 3.2);
     outgoingLight += (alb * 0.6 + vec3(0.25, 0.2, 0.15)) * rimF * uVRim;
@@ -150,9 +159,10 @@ export function vinylMaterial(m, kind = null) {
     if (prev) prev(s, r);
     Object.assign(s.uniforms, VU);
     s.uniforms.vKind = { value: new THREE.Vector4(k[0], k[1], k[2] || 0, k[3] || 0) };
-    s.fragmentShader = s.fragmentShader.replace('void main() {', DECL + 'uniform vec4 vKind;\nvoid main() {').replace('#include <opaque_fragment>', FX);
+    const defs = ((k[2] || 0) > 0 ? '#define V_METAL\n' : '') + ((k[3] || 0) > 0 ? '#define V_FABRIC\n' : '');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', defs + DECL + 'uniform vec4 vKind;\nvoid main() {').replace('#include <opaque_fragment>', FX);
   };
-  m.customProgramCacheKey = () => prevKey + '|vinyl2';
+  m.customProgramCacheKey = () => prevKey + '|vinyl2' + ((k[2] || 0) > 0 ? 'm' : '') + ((k[3] || 0) > 0 ? 'f' : '');
   m.needsUpdate = true;
   return m;
 }
