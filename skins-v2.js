@@ -110,9 +110,9 @@ export const V2_RECIPES = {
     return s;
   },
   // ---------------- Matheus ----------------
-  c15(s) {
+  c15(s, cid = 'c15') {
     s.shirt = { ...s.shirt, details: [{ type: 'v2hoodie', zip: '#a8acb2' }] };
-    drop(s, 'c15', ['longPants', 'shoes']);
+    drop(s, cid, ['longPants', 'shoes']);
     add(s,
       { type: 'kitHoodie', color: '#1a1a1d', rib: '#0e0e10' },
       { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.13, cuff: '#0e0e10', legs: true, legColor: '#18181c', ankle: '#0e0e10', legEnd: -0.25 },
@@ -123,8 +123,8 @@ export const V2_RECIPES = {
     return s;
   },
   // ---------------- Felipe ----------------
-  c16(s) {
-    drop(s, 'c16', ['sleeveStripes', 'shortsStripes', 'shoes']);
+  c16(s, cid = 'c16') {
+    drop(s, cid, ['sleeveStripes', 'shortsStripes', 'shoes']);
     add(s,
       { type: 'kitTee', color: '#2c2c30', shorts: '#131315', stripe: PAL.teal.base },
       { type: 'kitSuit', pelvis: false, sleeves: 'short', sleeveTex: `stripe:#2c2c30:${PAL.teal.base}`, cuff: '#1a1a1d' },
@@ -789,10 +789,136 @@ export const V2_RECIPES = {
     s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: mat('suit'), parts: { kitTee: mat('suit'), kitSneakers: mat('sneaker') } });
     return s;
   },
+
+  // ======================= LOTE 8 · skins padrão =======================
+  'docao-matheus'(s) { return V2_RECIPES.c15(s, 'docao-matheus'); },
+  'docao-felipe'(s) { return V2_RECIPES.c16(s, 'docao-felipe'); },
+  // ---------------- Rei do Pop ----------------
+  'rei-do-pop'(s) {
+    s.shirt = { ...s.shirt, sleeveColor: '#c0121e', details: [{ type: 'v2military', gold: '#e8b830' }] };
+    drop(s, 'rei-do-pop', ['fedora', 'glove', 'epaulettes', 'shoes']);
+    add(s,
+      { type: 'kitFedora', color: '#15151a', band: '#f4f4f4', cock: -0.16 },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.06, sleeveColor: '#c0121e', cuff: '#e8b830', legs: true, legColor: '#15151a', legEnd: -0.2, collar: false },
+      { type: 'kitPauldrons', color: '#e8b830', rim: '#b8891c', size: 0.82 },
+      { type: 'kitFringe', colors: ['#e8b830', '#f4d36a'], n: 16, len: 0.12, r: 0.19, y: -0.06 },
+      { type: 'kitGloves', hands: [0], tex: 'sequin:#e8e8f0:-', color: '#f4f4f4', cuffColor: '#f4f4f4' },
+      { type: 'kitBelt', color: '#15151a', buckle: '#e8b830', kind: 'plate', y: 0.46 },
+      { type: 'kitBoots', color: '#111114', sole: '#2a2a2e', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: mat('suit'), parts: { kitSuit: 'satin', kitFedora: mat('suit'), kitPauldrons: 'metal', kitFringe: 'metal', kitGloves: 'chrome', kitBelt: 'leather', kitBoots: 'enamel' } });
+    return s;
+  },
+  // ---------------- Rapper da Hora ----------------
+  rapper(s) {
+    s.shirt = { ...s.shirt, details: [{ type: 'v2tee' }, ...(s.shirt.details || [])] };
+    drop(s, 'rapper', ['chain', 'shoes']);
+    add(s,
+      { type: 'kitBallCap', color: '#d8261c', brim: '#15151a', back: true, seam: '#8a1010' },
+      { type: 'kitChain', color: '#f2c230' },
+      { type: 'kitSuit', pelvis: false, legs: true, legColor: '#5a5f6a', legEnd: -0.25, collar: false },
+      { type: 'kitSneakers', color: '#f4f4f4', sole: '#e6e2da', accent: '#d8261c', collar: '#2b2f38' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: 'satin', pants: mat('suit'), parts: { puffer: 'satin', kitBallCap: mat('suit'), kitChain: 'chrome', kitSuit: mat('suit'), kitSneakers: mat('sneaker') } });
+    return s;
+  },
+  // ---------------- Bruxinho ----------------
+  bruxinho(s) {
+    s.face = { paint: 'v2scar' };
+    drop(s, 'bruxinho', ['scarf']);
+    add(s,
+      { type: 'kitScarf', colors: ['#8b1a1a', '#d4a537'] },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.32, sleeveColor: '#1b1b22', cuff: '#8b1a1a', legs: true, legColor: '#2a2a30', legEnd: -0.3, collar: false },
+      { type: 'kitBoots', color: '#1a1a1e', sole: '#0e0e10', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: 'fabric', pants: mat('suit'), parts: { robe: 'fabric', kitSuit: 'fabric', kitScarf: 'knit', kitBoots: 'leather', wand: 'enamel' } });
+    return s;
+  },
+  // ---------------- Pescador ----------------
+  pescador(s) {
+    s.face = { paint: 'v2hatShade' };
+    drop(s, 'pescador', ['bucketHat', 'vest']);
+    add(s,
+      { type: 'kitBucketHat', color: '#8a8a5c', band: '#5a5a38' },
+      { type: 'kitFishVest', color: '#c2ae7e', pocket: '#a8925e' },
+      { type: 'kitSuit', sleeves: 'short', pelvis: false, sleeveColor: '#6f9cc4', cuff: '#4a6f90', legs: true, legColor: '#5a4a32', legEnd: -0.3, collar: false },
+      { type: 'kitStaffBack', color: '#2a2a30', tip: '#e8322a', wrap: '#c2ae7e' },
+      { type: 'kitBoots', color: '#f2c230', sole: '#2a2a2e', cuff: '#d9a81a' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'fabric', sleeve: 'fabric', pants: 'fabric', parts: { kitBucketHat: 'fabric', kitFishVest: 'fabric', kitSuit: 'fabric', kitStaffBack: 'enamel', kitBoots: 'rubber', fish: 'wet' } });
+    return s;
+  },
+  // ---------------- Choquinho ----------------
+  choquinho(s) {
+    const fur = 'fur:#ffd23a:#e0a800';
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.1, sleeveTex: fur, legs: true, legTex: fur, legEnd: -0.3, pelvisColor: '#ffd23a', collar: false },
+      { type: 'kitGloves', tex: fur, color: '#ffd23a', cuff: false, scale: 1.1 },
+      { type: 'kitBoots', tex: fur, color: '#ffd23a', sole: '#7a4a1c', shaft: false },
+      { type: 'kitPawPads', color: '#e0a800', toes: '#7a4a1c' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'knit', sleeve: 'knit', pants: 'knit', parts: { hood: 'knit', kitSuit: 'knit', kitGloves: 'knit', kitBoots: 'knit', boltTail: 'enamel', kitPawPads: 'rubber' } });
+    return s;
+  },
+  // ---------------- Fantasminha ----------------
+  fantasminha(s) {
+    add(s,
+      { type: 'kitGloves', color: '#f6fbff', cuff: false, scale: 1.08 },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: 'satin', parts: { ghostSheet: 'satin', kitGloves: 'satin' } });
+    return s;
+  },
+  // ---------------- Esqueletão ----------------
+  esqueletao(s) {
+    s.face = { paint: 'v2skull' };
+    drop(s, 'esqueletao', ['boneLimbs', 'shoes']);
+    const bone = 'bone:#16161a:#8dff6a';
+    add(s,
+      { type: 'skinTone', color: '#efede2' },
+      { type: 'kitSuit', sleeves: 'long', sleeveTex: bone, legs: true, legTex: bone, legEnd: -0.3, pelvisColor: '#16161a', collar: false },
+      { type: 'kitGloves', color: '#f7f7f2', cuff: false, claws: '#f7f7f2' },
+      { type: 'kitBoots', color: '#16161a', sole: '#8dff6a', toe: '#f7f7f2', shaft: false },
+      { type: 'kitHeadTint', snout: '#dcdacd', earIn: '#3a3a40', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'spandex', sleeve: 'spandex', pants: 'spandex', skin: 'enamel', face: 'enamel', parts: { kitSuit: 'spandex', kitGloves: 'enamel', kitBoots: mat('boot') } });
+    return s;
+  },
+  // ---------------- Cavaleiro Galáctico ----------------
+  'cavaleiro-galactico'(s) {
+    drop(s, 'cavaleiro-galactico', ['sash', 'shoes']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.3, sleeveColor: '#cdb88e', cuff: '#6b4a2b', legs: true, legColor: '#7a5a38', legEnd: -0.34, collar: false },
+      { type: 'kitPouchBelt', color: '#3e2a18', pouch: '#5a3b22', buckle: '#c9c2b0' },
+      { type: 'kitBoots', color: '#3e2a18', sole: '#1e140c', cuff: '#2a1c10' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'fabric', sleeve: 'fabric', pants: 'fabric', parts: { robe: 'fabric', hoodDown: 'fabric', kitSuit: 'fabric', kitPouchBelt: 'leather', kitBoots: 'leather', armWraps: 'fabric' } });
+    return s;
+  },
+  // ---------------- Nômade do Deserto ----------------
+  'nomade-do-deserto'(s) {
+    drop(s, 'nomade-do-deserto', ['shoes']);
+    const still = 'ribbed:#2c2f33:#8a8f96';
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveTex: still, legs: true, legTex: still, legEnd: -0.34, pelvisColor: '#2c2f33', collar: false },
+      { type: 'kitPouchBelt', color: '#1b1d20', pouch: '#3a3e44', y: 0.58 },
+      { type: 'kitGloves', color: '#1b1d20', cuffColor: '#3a3e44' },
+      { type: 'kitBoots', color: '#3a3026', sole: '#1e1812', cuff: '#1b1d20' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'rubber', sleeve: 'rubber', pants: 'rubber', parts: { kitSuit: 'rubber', kitGloves: 'rubber', kitPouchBelt: 'leather', kitBoots: 'leather', robe: 'fabric', hoodDown: 'fabric', desertScarf: 'fabric', noseTube: 'rubber' } });
+    return s;
+  },
 };
 
 // skins padrão com receita 2.0 (id da skin em skins.js)
-const V2_DEFAULT = new Set(['kung-fu', 'boi-caprichoso', 'faixa-presidencial', 'clube', 'bone', 'cabeludo', 'classico']);
+const V2_DEFAULT = new Set(['kung-fu', 'boi-caprichoso', 'faixa-presidencial', 'clube', 'bone', 'cabeludo', 'classico', 'docao-matheus', 'docao-felipe', 'rei-do-pop', 'rapper', 'bruxinho', 'pescador', 'choquinho', 'fantasminha', 'esqueletao', 'cavaleiro-galactico', 'nomade-do-deserto']);
 const cache = new Map();
 export function applyV2(skin) {
   if (!v2On() || !skin || skin.v2) return skin;

@@ -79,7 +79,7 @@ Object.assign(PARTS, {
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
     M(bg, bm, g, 0.01).name = 'aba'; const under = M(bg, bm, g, 0); under.position.y = -0.022;
     if (o.logo) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: capLogoTex(o), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); const ly = 0.12; const lr = R0 - 0.02; p.position.set(0, ly, lr * 0.95 + 0.012); p.rotation.x = -0.3; g.add(p); }
-    g.position.set(0, y0 + (o.lift || 0), -0.01); g.rotation.x = o.tilt == null ? -0.1 : o.tilt; if (o.scale) g.scale.setScalar(o.scale); return onHead(g);
+    g.position.set(0, y0 + (o.lift || 0), -0.01); g.rotation.x = o.tilt == null ? -0.1 : o.tilt; if (o.back) { g.rotation.set(-(o.tilt == null ? -0.1 : o.tilt), Math.PI, 0); } if (o.scale) g.scale.setScalar(o.scale); return onHead(g);
   },
   // ---- gola polo: aro na gola + duas abas dobradas deitadas no peito ----
   kitPoloCollar(o, rig) {
