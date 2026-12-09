@@ -130,7 +130,7 @@ Object.assign(PARTS, {
     }
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const out = kmat(o.color || '#d8261c'); out.side = THREE.FrontSide;
+    const out = o.tex ? kmat('#ffffff', { map: KIT.resolveTex(o.tex, rig), glossAlpha: true }) : kmat(o.color || '#d8261c'); out.side = THREE.FrontSide;
     const lin = kmat(o.lining || o.color || '#f2c94c', { k: 0.08 }); lin.side = THREE.BackSide;
     // garante que a "frente" do material de fora olha para fora (atrás do boneco)
     const n = geo.attributes.normal; const mid = (Math.floor(rows / 2) * (cols + 1) + Math.floor(cols / 2)) * 3;

@@ -574,10 +574,124 @@ export const V2_RECIPES = {
     s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: mat('suit'), parts: { kitSuit: 'satin', kitBoots: mat('suit'), kitBelt: mat('suit'), kitKatanaBack: 'enamel', mandarinCollar: 'satin', roundCap: 'satin' } });
     return s;
   },
+
+  // ======================= LOTE 6 · Brasil, festas e profissões =======================
+  // ---------------- Peão de Rodeio ----------------
+  c3(s) {
+    s.shirt = { color: '#c8102e', trim: '#7d1f19', sleeves: 'long', sleeveColor: '#c8102e', pattern: { type: 'stripes', colors: ['#c8102e', '#f4f4f4'], count: 14 }, details: [{ type: 'v2western', yoke: '#7d1f19', pipe: '#f4efe2' }] };
+    s.face = { paint: 'v2hatShade' };
+    drop(s, 'c3', ['bucketHat', 'bandana', 'sash', 'shoes']);
+    add(s,
+      { type: 'kitCowboyHat', color: '#7a4a24', band: '#3a2412', buckle: '#d4a82a' },
+      { type: 'kitNeckerchief', color: '#1446b8', dots: '#f4f4f4' },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.05, sleeveTex: 'stripe:#c8102e:#f4f4f4', cuff: '#7d1f19', legs: true, legTex: 'denim:#2e3a55:-', legEnd: -0.3, pelvisColor: '#2e3a55', collar: false },
+      { type: 'kitBelt', color: '#3a2412', buckle: '#d4a82a', kind: 'round', bs: 1.5, w: 0.05 },
+      { type: 'kitGloves', color: '#a8743a', cuffColor: '#7a4a24' },
+      { type: 'kitBoots', color: '#5a3a1c', sole: '#2a1a0c', toe: '#3a2412', cuff: '#d4a82a' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: mat('suit'), sleeve: mat('suit'), pants: 'fabric', parts: { kitSuit: 'fabric', kitCowboyHat: 'leather', kitNeckerchief: 'satin', kitBelt: 'leather', kitGloves: 'leather', kitBoots: 'leather' } });
+    return s;
+  },
+  // ---------------- Chef Supremo do Rodízio ----------------
+  c4(s) {
+    s.shirt = { color: '#f7f6f2', trim: '#d8d8d8', sleeves: 'long', sleeveColor: '#f7f6f2', details: [{ type: 'v2chefJacket' }] };
+    drop(s, 'c4', ['roundCap', 'scarf', 'vest', 'shoes']);
+    add(s,
+      { type: 'kitChefHat' },
+      { type: 'kitNeckerchief', color: '#d8261c', w: 0.42, len: 0.2 },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.12, sleeveColor: '#f7f6f2', cuff: '#d8261c', legs: true, legTex: 'stripe:#2c2c30:#45454c', legEnd: -0.25, pelvisColor: '#2c2c30', collar: false },
+      { type: 'kitApron', color: '#2c2c30', tie: '#d8261c', pocket: '#3a3a40', towel: '#f4f1e8', top: 0.7, bottom: 0.18, w: 0.9 },
+      { type: 'kitSkewerBack' },
+      { type: 'kitBoots', color: '#15151a', sole: '#f4f4f4', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'fabric', sleeve: 'fabric', pants: 'fabric', parts: { kitSuit: 'fabric', kitChefHat: 'fabric', kitNeckerchief: 'satin', kitApron: 'fabric', kitSkewerBack: 'metal', kitBoots: mat('boot') } });
+    return s;
+  },
+  // ---------------- Estrela do Rock ----------------
+  c5(s) {
+    s.shirt = { color: '#17171c', trim: '#7a3fb5', sleeves: 'long', sleeveColor: '#17171c', details: [{ type: 'v2rockJacket' }] };
+    drop(s, 'c5', ['longHair', 'chain', 'glove', 'shoes']);
+    add(s,
+      { type: 'kitRockHair', color: '#e66fa8', shade: '#c2487f' },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.1, sleeveTex: 'leather:#17171c:#c9ced6', cuff: '#c9ced6', legs: true, legTex: 'stripe:#7a3fb5:#e66fa8', legEnd: -0.3, pelvisColor: '#17171c', collar: false },
+      { type: 'kitGuitarBack', color: '#e66fa8' },
+      { type: 'kitChain', color: '#d4a82a' },
+      { type: 'kitGloves', color: '#15151a', hands: [0], cuffColor: '#c9ced6' },
+      { type: 'kitBoots', color: '#15151a', sole: '#e66fa8', toe: '#c9ced6' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'leather', sleeve: 'leather', pants: 'spandex', parts: { kitSuit: 'leather', kitRockHair: 'hair', kitGuitarBack: 'enamel', kitChain: 'metal', kitGloves: 'leather', kitBoots: 'leather' } });
+    return s;
+  },
+  // ---------------- Caipira de Festa Junina ----------------
+  c7(s) {
+    s.shirt = { color: '#c8102e', trim: '#f2c94c', sleeves: 'long', sleeveColor: '#c8102e', details: [{ type: 'v2western', plaid: ['#c8102e', '#17203a', '#f2c94c'], yoke: '#17203a', pipe: '#f2c94c', patches: [[0.7, 0.62, '#2b5c8a'], [-2.4, 0.85, '#f2c94c']] }] };
+    s.face = { paint: 'v2caipira' };
+    drop(s, 'c7', ['bucketHat', 'bandana', 'shoes']);
+    add(s,
+      { type: 'kitStrawHat', band: '#b3261e', patch: '#2b5c8a' },
+      { type: 'kitNeckerchief', color: '#f2c94c', dots: '#b3261e', w: 0.5 },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.05, cuff: '#17203a', legs: true, legTex: 'denim:#2b5c8a:#c8102e', legEnd: -0.22, ankle: '#f4f4f4', pelvisColor: '#2b5c8a', collar: false },
+      { type: 'kitBelt', color: '#7a4a24', buckle: '#c9a23a', kind: 'plate' },
+      { type: 'kitBoots', color: '#5a3a1c', sole: '#2a1a0c', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'fabric', sleeve: 'fabric', pants: 'fabric', parts: { kitSuit: 'fabric', kitStrawHat: 'fabric', kitNeckerchief: 'satin', kitBelt: 'leather', kitBoots: 'leather' } });
+    return s;
+  },
+  // ---------------- Papai Noel ----------------
+  c23(s) {
+    s.shirt = { color: '#c41e3a', trim: '#f4f4f4', sleeves: 'long', sleeveColor: '#c41e3a', details: [{ type: 'v2santaCoat' }] };
+    drop(s, 'c23', ['furTrim', 'santaBelt', 'longPants', 'glove', 'shoes']);
+    const fur = 'fur:#f4f2ec:#d8d4cc';
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.2, legs: true, legColor: '#c41e3a', legEnd: -0.3, collar: false },
+      { type: 'kitCoat', color: '#c41e3a', trim: '#f4f2ec', open: 0.0, top: 0.6, bottom: 0.3, flare: 0.6, buttons: false, lining: '#8a1426' },
+      { type: 'kitFurRings', color: '#f4f2ec', dark: '#d8d4cc' },
+      { type: 'kitBelt', color: '#15151a', buckle: '#d4a82a', kind: 'plate', w: 0.06, y: 0.6 },
+      { type: 'kitGloves', color: '#f4f4f4', tex: fur, cuff: false },
+      { type: 'kitBoots', color: '#15151a', sole: '#2a2a2e', cuff: '#f4f2ec' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: 'satin', parts: { kitSuit: 'satin', kitCoat: 'satin', kitFurRings: 'knit', kitBelt: 'leather', kitGloves: 'knit', kitBoots: mat('boot'), santaBeard: 'knit', santaHat: 'satin' } });
+    return s;
+  },
+  // ---------------- Boizão ----------------
+  c19(s) {
+    s.shirt = { color: '#8a5a2b', trim: '#3a2414', sleeves: 'long', sleeveColor: '#8a5a2b', details: [{ type: 'v2western', plaid: ['#8a5a2b', '#3a2414', '#efe2c4'], yoke: '#3a2414', pipe: '#efe2c4' }] };
+    drop(s, 'c19', ['shoes']);
+    add(s,
+      { type: 'kitNeckerchief', color: '#b3261e', dots: '#efe2c4' },
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.08, cuff: '#3a2414', legs: true, legTex: 'denim:#3b4a63:-', legEnd: -0.3, pelvisColor: '#3b4a63', collar: false },
+      { type: 'kitBelt', color: '#3a2414', buckle: '#d4a82a', kind: 'round', bs: 1.25, w: 0.05 },
+      { type: 'kitNoseRing', color: '#d4a82a', y: 1.3, z: 0.74 },
+      { type: 'kitGloves', color: '#2b1a10', cuff: false },
+      { type: 'kitBoots', color: '#5a3518', sole: '#2a1a10', toe: '#2b1a10' },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'fabric', sleeve: 'fabric', pants: 'fabric', parts: { kitSuit: 'fabric', kitNeckerchief: 'satin', kitBelt: 'leather', kitNoseRing: 'metal', kitGloves: 'rubber', kitBoots: 'leather', bullHead: 'knit' } });
+    return s;
+  },
+  // ---------------- Boi Caprichoso (skin padrão) ----------------
+  'boi-caprichoso'(s) {
+    s.shirt = { color: '#1446b8', trim: '#ffffff', sleeves: 'long', sleeveColor: '#1446b8', details: [{ type: 'v2caprichoso' }] };
+    drop(s, 'boi-caprichoso', ['epaulettes', 'shoes']);
+    add(s,
+      { type: 'kitSuit', sleeves: 'long', sleeveScale: 1.08, sleeveTex: 'sequin:#0f3a9e:-', cuff: '#ffffff', legs: true, legColor: '#0b2a78', legEnd: -0.25, ankle: '#ffffff', collar: false },
+      { type: 'kitFringe', colors: ['#ffffff', '#4f9bff', '#1446b8'], n: 15 },
+      { type: 'kitCape', color: '#0b2a78', tex: 'sequin:#0b2a78:#ffffff', bottom: 0.3, span: 0.85 },
+      { type: 'kitBoots', color: '#0b2a78', sole: '#ffffff', cuff: '#ffffff', shaft: false },
+      { type: 'kitHeadTint', shirtGloss: true },
+    );
+    s.finish = F({ shirt: 'satin', sleeve: 'satin', pants: 'satin', parts: { kitSuit: 'satin', kitFringe: 'satin', kitCape: 'satin', kitBoots: mat('boot'), boiHorns: 'enamel', ribbonSkirt: 'satin' } });
+    return s;
+  },
 };
 
 // skins padrão com receita 2.0 (id da skin em skins.js)
-const V2_DEFAULT = new Set(['kung-fu']);
+const V2_DEFAULT = new Set(['kung-fu', 'boi-caprichoso']);
 const cache = new Map();
 export function applyV2(skin) {
   if (!v2On() || !skin || skin.v2) return skin;
