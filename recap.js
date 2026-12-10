@@ -206,7 +206,8 @@ function paint() {
 
 function tick(now) {
   if (!isOpen) return;
-  const dt = Math.min(1000, Math.max(0, now - last)); // sem prender em 100 ms: em aparelho lento o tempo do quadro segue o relógio last = now;
+  const dt = Math.min(1000, Math.max(0, now - last)); // sem prender em 100 ms: em aparelho lento o tempo do quadro segue o relógio
+  last = now;
   if (!held) {
     t += dt;
     if (t >= SLIDES[idx].ms) { if (idx < SLIDES.length - 1) go(idx + 1); else { t = SLIDES[idx].ms; paint(); } }
