@@ -77,10 +77,10 @@ const SLIDES = [
   { ms: 9000, cls: 'rc-cream', html: `
     <h2 class="rc-h2 rc-a">👕 Quem virou skin</h2>
     <p class="rc-note rc-a">Obrigado também a quem emprestou a cara pro Docão:</p>
-    <div class="rc-team rc-a"><span class="rc-tag">Time Tech</span><div class="rc-grid g3">${SKIN('s-hiro', 'DocHiro')}${SKIN('s-yuri', 'DocYuri')}${SKIN('s-ony', 'DocOny')}</div></div>
-    <div class="rc-grid g4">
-      ${SKIN('s-janor', 'JanorDoc')}${SKIN('s-felipe', 'Docão Felipe')}${SKIN('s-matheus', 'Docão Matheus')}${SKIN('s-bigzao', 'Bigzão')}
-      ${SKIN('s-sarkao', 'SARKAO')}${SKIN('s-boizao', 'Boizão')}${SKIN('s-elbig', 'Él Big')}${SKIN('s-thalao', 'Thalao')}
+    <div class="rc-grid g4 rc-skins-all">
+      ${SKIN('s-hiro', 'DocHiro')}${SKIN('s-ony', 'DocOny')}${SKIN('s-janor', 'JanorDoc')}${SKIN('s-felipe', 'Docão Felipe')}
+      ${SKIN('s-matheus', 'Docão Matheus')}${SKIN('s-bigzao', 'Bigzão')}${SKIN('s-sarkao', 'SARKAO')}${SKIN('s-boizao', 'Boizão')}
+      ${SKIN('s-elbig', 'Él Big')}${SKIN('s-thalao', 'Thalao')}${SKIN('s-yuri', 'DocYuri')}
     </div>` },
   { ms: 7000, cls: 'rc-night rc-awards', html: `
     <h2 class="rc-h2 rc-a">🏆 Prêmios do chiqueiro</h2>
