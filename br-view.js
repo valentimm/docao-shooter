@@ -39,7 +39,7 @@ export function createBRView(scene) {
 #brHud.hidden{display:none}#brHud .br-top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#0008;padding:6px 12px;border-radius:10px}
 #brHud .br-alive{color:#ffd27a}#brHud .br-zone.warn{color:#ff8a5a}#brHud .br-tip{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);background:#0009;padding:6px 14px;border-radius:10px;white-space:nowrap}#brHud .br-tip:empty{display:none}
 body.br-on #timer,body.br-on #leader{display:none!important}
-#brHud .br-map{position:absolute;left:12px;top:min(178px,24vh);width:min(150px,22vh);height:min(150px,22vh);background:#0a1a10cc;border:2px solid #fff4;border-radius:10px}`;
+#brHud .br-map{position:absolute;left:12px;top:178px;width:min(150px,22vh);height:min(150px,22vh);background:#0a1a10cc;border:2px solid #fff4;border-radius:10px}`;
   document.head.appendChild(css);
   const $ = (s) => hud.querySelector(s), mapC = $('.br-map'), mx = mapC.getContext('2d');
 
