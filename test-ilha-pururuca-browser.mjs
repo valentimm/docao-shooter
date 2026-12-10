@@ -59,7 +59,7 @@ await ev(() => {
   const [vx, vz] = D.map.layout.vulcao.at, pts = [[vx + 1, vz - 22], [vx + 1, vz - 11.5]];
   const W = window.__walk = { pi: 0, t0: D.time, done: false };
   let top = 0; for (const s of D.solids) if (vx + 1 >= s.min.x && vx + 1 <= s.max.x && vz - 30 >= s.min.z && vz - 30 <= s.max.z && s.max.y < 10) top = Math.max(top, s.ramp && s.ramp.hf ? Math.max(...s.ramp.hf) : s.max.y);
-  p.pos.set(vx + 1, top + 0.3, vz - 30); // em cima do relevo do sopé (cair de alto com FPS baixo atravessava a célula) p.vel.set(0, 0, 0); p.pitch = 0; D.holdMove(true);
+  p.pos.set(vx + 1, top + 0.3, vz - 30); p.vel.set(0, 0, 0); p.pitch = 0; D.holdMove(true); // em cima do relevo do sopé (cair de alto com FPS baixo atravessava a célula)
   const tick = () => {
     if (Math.hypot(pts[W.pi][0] - p.pos.x, pts[W.pi][1] - p.pos.z) < 0.45) { if (W.pi === pts.length - 1) { D.holdMove(false); W.done = true; W.ok = true; } else W.pi++; }
     if (!W.done && D.time - W.t0 > 60) { D.holdMove(false); W.done = true; W.ok = false; }
