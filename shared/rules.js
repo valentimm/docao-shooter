@@ -222,7 +222,7 @@ export const POKE = { fuse: 1.4, radius: 5.5, max: 3 };
 export const isPokeCode = (text) => /pok[eé]\s*bola/i.test(String(text || ''));
 // Minigun (código "minigun" no chat): troca a primária pela minigun até morrer
 export const isMiniCode = (text) => /\bmini\s*-?\s*gun\b/i.test(String(text || ''));
-export const WEAPON_SHORT = (i) => (i === W_NADE ? 'Copo Bomba' : i === W_FALL ? 'Penhasco' : i === -6 ? 'Canhão' : WEAPONS[i] ? WEAPONS[i].short : '?');
+export const WEAPON_SHORT = (i) => (i === W_NADE ? 'Copo Bomba' : i === W_FALL ? 'Penhasco' : i === -6 ? 'Canhão' : i === -7 ? 'Gás' : WEAPONS[i] ? WEAPONS[i].short : '?');
 export const BOT_DEFS = [
   { name: 'Farofa' }, { name: 'Pipoca' }, { name: 'Trufa' }, { name: 'Bolota' }, { name: 'Torresmo' }, { name: 'Paçoca' }, { name: 'Linguiça' }, { name: 'Quindim' }, { name: 'Coxinha' }, { name: 'Pururuca' },
 ];

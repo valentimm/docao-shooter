@@ -1,5 +1,6 @@
 import { addHotmilkNoite } from './maps-hotmilk-noite.js';
 import { addIlhaPururuca } from './maps-ilha-pururuca.js';
+import { addBattleRoyaleMap } from './maps-br.js';
 import { PIT, pitPieces } from './shared/pocilga.js';
 import { GRANJA, granjaPieces } from './shared/granja.js';
 import { morroLeitao } from './favela-map.js';
@@ -1672,17 +1673,18 @@ MAPS.push(dust2());
 
 // ---------- 12) Ilha Pururuca: mapa grande de teste do battle royale (maps-ilha-pururuca.js; heavy = fora do rodízio) ----------
 addIlhaPururuca(MAPS, { B, R, building, fin, DAY });
+addBattleRoyaleMap(MAPS, { B }); // DOC-17: Ilha Pururuca + Gulag no céu, só pro modo Battle Royale
 
 export const getMap = (id) => MAPS.find((m) => m.id === id) || MAPS[0];
 // mapas jogáveis nas listas/rodízio (o Estande só abre no modo Treino; os currais do X1 só abrem no X1)
 // Modo Invasão: o Rodízio do Docão e a Fazenda Mal-Assombrada só abrem na Invasão (os outros modos continuam com os mapas de sempre)
 // Survival: HOTMILK à Noite é survivalOnly — não entra no rodízio de nenhum outro modo (shared/survival.js)
 const INV_ONLY = new Set(['rodizio', 'fazenda-assombrada']);
-export const PLAY_MAPS = MAPS.filter((m) => !m.training && !m.course && !m.invasionOnly && !m.survivalOnly && !m.x1 && !INV_ONLY.has(m.id));
+export const PLAY_MAPS = MAPS.filter((m) => !m.training && !m.course && !m.invasionOnly && !m.survivalOnly && !m.x1 && !m.brOnly && !INV_ONLY.has(m.id));
 export const X1_MAPS = MAPS.filter((m) => m.x1);
 // mapas da Invasão: os dois feitos pra ela primeiro, depois os de sempre (com decoração de Halloween só nesse modo)
 // mapas do Modo Bomba: só os com sites/spawns feitos à mão (o Rodízio, que na Invasão é exclusivo, vale aqui: foi feito pra Bomba); Pátio Ferrugem é pequeno demais e o Estande é do Treino
-export const BOMB_MAPS = MAPS.filter((m) => m.bomb && !m.training && !m.invasionOnly && !m.survivalOnly);
+export const BOMB_MAPS = MAPS.filter((m) => m.bomb && !m.brOnly && !m.training && !m.invasionOnly && !m.survivalOnly);
 export const INV_MAPS = [...MAPS.filter((m) => INV_ONLY.has(m.id)), ...PLAY_MAPS];
 export const SURVIVAL_MAPS = MAPS.filter((m) => m.survivalOnly);
 // Survival joga nos mapas da Invasão e também na HOTMILK à Noite. A Papada existe em todos.
