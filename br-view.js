@@ -38,14 +38,15 @@ export function createBRView(scene) {
   css.textContent = `#brHud{position:fixed;inset:0;pointer-events:none;z-index:6;font:600 14px/1.25 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000a}
 #brHud.hidden{display:none}#brHud .br-top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#0008;padding:6px 12px;border-radius:10px}
 #brHud .br-alive{color:#ffd27a}#brHud .br-zone.warn{color:#ff8a5a}#brHud .br-tip{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);background:#0009;padding:6px 14px;border-radius:10px;white-space:nowrap}#brHud .br-tip:empty{display:none}
-#brHud .br-map{position:absolute;right:12px;bottom:12px;width:150px;height:150px;background:#0a1a10cc;border:2px solid #fff4;border-radius:10px}`;
+body.br-on #timer,body.br-on #leader{display:none!important}
+#brHud .br-map{position:absolute;left:12px;top:min(178px,24vh);width:min(150px,22vh);height:min(150px,22vh);background:#0a1a10cc;border:2px solid #fff4;border-radius:10px}`;
   document.head.appendChild(css);
   const $ = (s) => hud.querySelector(s), mapC = $('.br-map'), mx = mapC.getContext('2d');
 
   const V = {
     active: false, pack: null, players: new Map(), myId: 0, size: [60, 60], jumpSent: false, chuteSent: false,
-    start(pack, myId, size) { V.active = true; V.myId = myId; V.size = size || V.size; V.jumpSent = V.chuteSent = false; root.visible = true; hud.classList.remove('hidden'); V.apply(pack); },
-    stop() { V.active = false; V.pack = null; V.players.clear(); root.visible = false; hud.classList.add('hidden'); for (const m of [...chutes.values(), ...rocks.values(), ...seats.values()]) root.remove(m.mesh || m); chutes.clear(); rocks.clear(); seats.clear(); },
+    start(pack, myId, size) { V.active = true; V.myId = myId; V.size = size || V.size; V.jumpSent = V.chuteSent = false; root.visible = true; hud.classList.remove('hidden'); document.body.classList.add('br-on'); V.apply(pack); },
+    stop() { V.active = false; V.pack = null; V.players.clear(); root.visible = false; hud.classList.add('hidden'); document.body.classList.remove('br-on'); for (const m of [...chutes.values(), ...rocks.values(), ...seats.values()]) root.remove(m.mesh || m); chutes.clear(); rocks.clear(); seats.clear(); },
     apply(pack) { if (!pack) return; V.pack = pack; V.players = unpackPlayers(pack.p); const me = V.players.get(V.myId); if (me && me.st !== 'plane') V.jumpSent = false; if (me && me.st !== 'air') V.chuteSent = false; },
     st(id) { const p = V.players.get(id); return p ? p.st : ''; },
     me() { return V.players.get(V.myId) || null; },
