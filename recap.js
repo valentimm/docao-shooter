@@ -239,4 +239,12 @@ function close() {
 document.addEventListener('keydown', onKey, true);
 openBtn = document.getElementById('recapBtn');
 if (openBtn) openBtn.addEventListener('click', (e) => { e.preventDefault(); openRecap(); });
+// Só aparece se a chave 'recap' estiver ligada no banco (GET /api/recap). Falha ou desligado: botão continua escondido.
+if (openBtn) {
+  openBtn.hidden = true;
+  import('./config.js').then(({ HTTP_URL }) => fetch(HTTP_URL + '/api/recap', { cache: 'no-store' }))
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => { if (d && d.enabled === true) openBtn.hidden = false; })
+    .catch(() => {});
+}
 window.__recap = { open: openRecap, close, go: (n) => go(n), get index() { return idx; }, get open_() { return isOpen; } };

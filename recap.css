@@ -25,6 +25,7 @@ html.is-touch #menu .recap-btn .recap-ico{font-size:11px}
   html.ui2.is-touch #menu .menu-header{gap:8px}
 }
 /* no menu de pausa da partida o botão some (o recap é só da tela inicial) */
+#menu .recap-btn[hidden]{display:none}
 #menu:has(#menuBack:not([hidden])) .recap-btn{display:none}
 
 /* ---------- overlay ---------- */
