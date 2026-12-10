@@ -1,4 +1,5 @@
-// Ilha Pururuca: as cunhas que faziam papel de escada viraram degraus de verdade (rampsToStairs, shared/structures.js).
+// Ilha Pururuca (v4): as cunhas R() que fazem papel de escada (prédios, Pico Geada) viram degraus de verdade (rampsToStairs, shared/structures.js).
+// O relevo (células com ramp.hf: vulcão e cânion) e as escadas feitas direto com stairs() não mudam.
 // Compara com a mesma ilha em rampas (addIlhaPururuca com rampas: true): mesma pegada e altura, degraus ≤ 0,3 m de espelho
 // e ≥ 0,4 m de piso, e os bots chegam em tudo que chegavam antes. Uso: node test-ilha-escadas.mjs
 import { getMap, B, R, building, fin } from './maps.js';
@@ -11,14 +12,16 @@ const fails = []; const ok = (c, s) => { console.log((c ? 'OK   ' : 'FALHA') + '
 const NOVA = getMap('ilha-pururuca');
 const tmp = []; addIlhaPururuca(tmp, { B, R, building, fin, DAY: (o) => o, rampas: true });
 const ANTES = tmp[0];
-const rampsOf = (m) => m.boxes.filter((o) => o.ramp);
-const rampasAntes = rampsOf(ANTES), degraus = NOVA.boxes.filter((o) => o.stair);
+const rampsOf = (m) => m.boxes.filter((o) => o.ramp && !o.ramp.hf); // só cunhas (o relevo também usa `ramp`, com hf)
+const rampasAntes = rampsOf(ANTES), nR = rampasAntes.length;
+const dentroDeCunha = (o) => rampasAntes.some((r) => o.b[0] >= r.b[0] - 0.01 && o.b[3] <= r.b[3] + 0.01 && o.b[2] >= r.b[2] - 0.01 && o.b[5] <= r.b[5] + 0.01 && o.b[1] >= r.b[1] - 0.01 && o.b[4] <= r.b[4] + 0.01);
+const degraus = NOVA.boxes.filter((o) => o.stair && dentroDeCunha(o)); // degraus que nasceram das cunhas
 
 // 1) o que mudou nas caixas
-ok(rampasAntes.length === 14, `antes: 14 cunhas (4 do vulcão, 3 da Serra, mesa, container e 5 lances de prédio): ${rampasAntes.length}`);
+ok(nR >= 15, `antes: ${nR} cunhas (lances dos prédios e as 3 subidas do Pico Geada)`);
 ok(rampsOf(NOVA).length === 0, `agora: nenhuma cunha sobrando (${rampsOf(NOVA).length})`);
-ok(NOVA.boxes.length === ANTES.boxes.length - 14 + degraus.length, `o resto do mapa é o mesmo: ${NOVA.boxes.length} caixas = ${ANTES.boxes.length} − 14 + ${degraus.length} degraus`);
-ok(JSON.stringify(NOVA.boxes.filter((o) => !o.stair)) === JSON.stringify(ANTES.boxes.filter((o) => !o.ramp)), 'todas as outras caixas idênticas (vulcão, prédios, modelos)');
+ok(NOVA.boxes.length === ANTES.boxes.length - nR + degraus.length, `o resto do mapa é o mesmo: ${NOVA.boxes.length} caixas = ${ANTES.boxes.length} − ${nR} + ${degraus.length} degraus`);
+ok(JSON.stringify(NOVA.boxes.filter((o) => !(o.stair && dentroDeCunha(o)))) === JSON.stringify(ANTES.boxes.filter((o) => !(o.ramp && !o.ramp.hf))), 'todas as outras caixas idênticas (relevo, prédios, modelos)');
 ok(JSON.stringify(NOVA.spawns) === JSON.stringify(ANTES.spawns) && JSON.stringify(NOVA.pickups) === JSON.stringify(ANTES.pickups), 'spawns e itens iguais');
 
 // 2) cada cunha antiga virou uma escada com a mesma pegada, mesma altura e degraus andáveis
@@ -33,7 +36,7 @@ for (const r of rampasAntes) {
   else if (Math.max(...rises) > 0.3 + 1e-3) bad.push(`${r.b} espelho ${Math.max(...rises).toFixed(3)}`);
   else if (tread < 0.4 - 1e-3) bad.push(`${r.b} piso ${tread.toFixed(3)}`);
 }
-ok(!bad.length, `14 escadas: topo na altura da cunha, espelho ≤ 0,3 m e piso ≥ 0,4 m ${bad.join(' | ')}`);
+ok(!bad.length, `${nR} escadas: topo na altura da cunha, espelho ≤ 0,3 m e piso ≥ 0,4 m ${bad.join(' | ')}`);
 
 // 3) grafo dos bots: tudo que era alcançável continua
 const mk = (m) => {
@@ -47,7 +50,8 @@ const A = mk(ANTES), N = mk(NOVA);
 console.log(`nav antes: ${A.nav.good.length} nós bons, ${A.ms.toFixed(0)} ms · agora: ${N.nav.good.length} nós bons, ${N.ms.toFixed(0)} ms`);
 ok(N.ms < 4000, `grafo gera em ${N.ms.toFixed(0)} ms`);
 // nó bom de antes (fora das rampas, onde o piso é igual) precisa ter par bom agora, no mesmo andar
-const naoRampa = (n) => !rampasAntes.some((r) => n.x > r.b[0] - 0.5 && n.x < r.b[3] + 0.5 && n.z > r.b[2] - 0.5 && n.z < r.b[5] + 0.5);
+// (folga de 1,2 m: a faixa estreita entre o vão da escada e a parede/mureta é piso de cunha antes e borda de vão agora)
+const naoRampa = (n) => !rampasAntes.some((r) => n.x > r.b[0] - 1.2 && n.x < r.b[3] + 1.2 && n.z > r.b[2] - 1.2 && n.z < r.b[5] + 1.2);
 const falta = A.nav.good.filter(naoRampa).filter((n) => !N.nav.good.some((m) => Math.hypot(m.x - n.x, m.z - n.z) < 1.6 && Math.abs(m.y - n.y) < 0.5));
 ok(falta.length === 0, `todo nó alcançável de antes (fora das escadas) segue alcançável: ${falta.length} faltando ${falta.slice(0, 4).map((n) => `${n.x.toFixed(1)},${n.y.toFixed(1)},${n.z.toFixed(1)}`).join(' ')}`);
 // nós sobre as escadas: todo lance que os bots alcançavam antes tem nós bons no pé e no topo agora.
@@ -87,9 +91,11 @@ ok(pares > 100 && semCaminho === 0, `${pares} pares de nós com caminho antes: $
 ok(andou >= andouAntes && andou >= tentou * 0.9, `o bot anda ${tentou} desses caminhos com a física: ${andou} chegam nas escadas, ${andouAntes} chegavam nas rampas ${travou.slice(0, 3).join(' | ')}`);
 
 // 4) destinos nas escadas, a pé (físico, velocidade de bot), do spawn mais próximo
+const L = NOVA.layout, at = (k) => L[k].at, [cx, cz] = at('cadeia'), [wx, wz] = at('vila'), [fx, fz] = at('fazenda'), [px, pz] = at('pico'), [ax, az] = at('acampamento'), [ux, uz] = at('usina');
 const destinos = {
-  'cratera (4 → 8 m) pelo oeste': { x: -7.5, y: 8, z: 2 }, '2º andar da Estação Bacon': { x: 0, y: 11.2, z: 5 }, 'topo da Serra (9 m)': { x: -40, y: 9, z: 28 },
-  'planalto da Mesa (3 m)': { x: -10, y: 3, z: -30 }, 'container (2,4 m)': { x: -6, y: 2.4, z: -36 }, '2º andar do Relógio (3,2 m)': { x: 33, y: 3.2, z: -11 }, 'jirau do Celeiro': { x: 40, y: 3.5, z: 28 },
+  'Cadeia: 2º andar (3,5 m)': { x: cx, y: 3.5, z: cz + 5.5 }, 'Cadeia: telhado (7 m)': { x: cx, y: 7, z: cz + 3 }, 'Vila: telhado do sobrado (9,6 m)': { x: wx - 14, y: 9.6, z: wz + 12 },
+  'Fazendinha: mezanino (4 m)': { x: fx - 3, y: 4, z: fz + 4.5 }, 'Pico Geada: patamar 2 (8 m)': { x: px + 0, y: 8, z: pz + 10 }, 'Pico Geada: cabana 2º andar (11,2 m)': { x: px - 5, y: 11.2, z: pz + 5 },
+  'Acampamento: telhado do quartel (3,4 m)': { x: ax + 3, y: 3.4, z: az - 2 }, 'Usina: mezanino (3,6 m)': { x: ux + 4.5, y: 3.6, z: uz - 2 },
 };
 for (const [nome, g] of Object.entries(destinos)) {
   const best = N.spawns.map((s) => N.nav.path(s, g)).filter(Boolean).sort((a, b) => a.length - b.length)[0];
