@@ -1,0 +1,81 @@
+// Mede travadas do cliente (frame a frame): tempo de frame, frames longos, compilação de shader, upload de textura,
+// mensagens do servidor por frame e coletas de lixo (queda do heap). Mesmo roteiro para comparar antes/depois.
+// Uso (raiz do repo): node tools/perf-frames.mjs <rótulo> [query] [desktop|mobile] [segundos] [server ws]
+//   ex.: node tools/perf-frames.mjs v2 "" desktop 25      ·   node tools/perf-frames.mjs antigo "v2=0&sculpt=0&cara=0"
+import { spawn } from 'node:child_process';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [label = 'run', query = '', device = 'desktop', secsArg = '25', server = ''] = process.argv.slice(2);
+const SECS = +secsArg; const OUT = process.env.OUT || '/workspace/perf-shooter/results';
+mkdirSync(OUT, { recursive: true });
+const PORT = Number(process.env.PORT || 8193), SITE = `http://127.0.0.1:${PORT}/`;
+const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: process.cwd(), stdio: 'ignore' });
+await sleep(700);
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
+const mobile = device === 'mobile';
+const ctx = await browser.newContext(mobile ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
+const page = await ctx.newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+await page.addInitScript(() => {
+  localStorage.setItem('docao.name', 'Perf'); localStorage.setItem('docao.mode', 'dm'); localStorage.setItem('docao.tutorialSeen', '1');
+  const P = window.__perf = { cur: { gl: 0, compile: 0, tex: 0, buf: 0, ws: 0, wsBytes: 0, wsMs: 0 }, programs: 0, links: [] };
+  const wrap = (proto, name, key) => { const f = proto[name]; if (!f) return; proto[name] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { const d = performance.now() - t; P.cur[key] += d; P.cur.gl += d; } }; };
+  for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const p = C.prototype;
+    for (const n of ['compileShader', 'linkProgram', 'getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getShaderInfoLog']) wrap(p, n, 'compile');
+    for (const n of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'generateMipmap']) wrap(p, n, 'tex');
+    for (const n of ['bufferData', 'bufferSubData']) wrap(p, n, 'buf');
+    const lp = p.linkProgram; p.linkProgram = function (...a) { P.programs++; P.links.push(performance.now()); return lp.apply(this, a); };
+  }
+  // mensagens do servidor: conta e cronometra o handler (onmessage)
+  const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage');
+  Object.defineProperty(WebSocket.prototype, 'onmessage', { set(fn) { d.set.call(this, fn && function (ev) { const t = performance.now(); try { return fn.call(this, ev); } finally { P.cur.ws++; P.cur.wsBytes += (ev.data && ev.data.length) || 0; P.cur.wsMs += performance.now() - t; } }); }, get() { return d.get.call(this); } });
+});
+const q = new URLSearchParams(query); if (mobile) q.set('touch', '1'); if (server) q.set('server', server);
+const t0 = Date.now();
+await page.goto(SITE + '?' + q.toString(), { waitUntil: 'load', timeout: 60000 });
+await page.waitForFunction(() => window.__docao && document.getElementById('playBtn'), null, { timeout: 60000 });
+const loadMs = Date.now() - t0;
+await sleep(1500);
+const progMenu = await page.evaluate(() => window.__perf.programs);
+// mesmo roteiro: mata-mata, 6 bots, mapa padrão, jogador imortal girando a câmera
+const startMs = await page.evaluate(async () => {
+  const s = document.getElementById('botCount'); s.value = '6'; s.dispatchEvent(new Event('change'));
+  const P = window.__perf; P.frames = []; P.long = [];
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) P.long.push({ t: e.startTime, d: e.duration }); }).observe({ type: 'longtask', buffered: false }); } catch (e) { /* */ }
+  let last = performance.now();
+  const loop = () => { const now = performance.now(); const c = P.cur; P.frames.push({ t: now, dt: now - last, gl: c.gl, compile: c.compile, tex: c.tex, buf: c.buf, ws: c.ws, wsBytes: c.wsBytes, wsMs: c.wsMs, heap: performance.memory ? performance.memory.usedJSHeapSize : 0, prog: P.programs, st: window.__docao.state });
+    last = now; P.cur = { gl: 0, compile: 0, tex: 0, buf: 0, ws: 0, wsBytes: 0, wsMs: 0 }; P.raf = requestAnimationFrame(loop); };
+  P.raf = requestAnimationFrame(loop);
+  const t = performance.now(); P.clickAt = t;
+  document.getElementById('playBtn').click();
+  await new Promise((r) => { const w = () => (window.__docao.state === 'playing' ? r() : setTimeout(w, 20)); w(); });
+  return performance.now() - t;
+});
+await page.evaluate((secs) => { const D = window.__docao; const t0 = performance.now(); const spin = () => { const p = D.player; if (p) { p.invulnUntil = 1e12; p.hp = 100; p.yaw = ((performance.now() - t0) / 1000) * 0.9; } if (performance.now() - t0 < secs * 1000 + 500) setTimeout(spin, 16); }; spin(); }, SECS);
+await sleep(SECS * 1000);
+await page.screenshot({ path: `${OUT}/${label}-${device}.png` });
+const raw = await page.evaluate(() => { cancelAnimationFrame(window.__perf.raf); const D = window.__docao; const R = D.renderer;
+  return { frames: window.__perf.frames, long: window.__perf.long, clickAt: window.__perf.clickAt, programsEnd: window.__perf.programs, info: { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, texs: R.info.memory.textures, programs: R.info.programs.length }, gfx: D.gfx, ents: D.entities.length }; });
+await browser.close(); srv.kill();
+// ---- análise ----
+const play = raw.frames.filter((f) => f.st === 'playing');
+const warm = play.slice(0, 1); const wt = warm.length ? warm[0].t : 0;
+const steady = play.filter((f) => f.t > wt + 3000); // após 3 s de jogo
+const sorted = (a) => a.slice().sort((x, y) => x - y); const pct = (a, p) => { const s = sorted(a); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * p))] : 0; };
+const sum = (a, k) => a.reduce((s, f) => s + f[k], 0);
+const summarize = (arr) => { const dts = arr.map((f) => f.dt); const med = pct(dts, 0.5);
+  const hitch = arr.filter((f) => f.dt > Math.max(50, med * 2));
+  let gcs = 0, gcBytes = 0; for (let i = 1; i < arr.length; i++) { const dd = arr[i - 1].heap - arr[i].heap; if (dd > 1.5e6) { gcs++; gcBytes += dd; } }
+  const dur = arr.length ? (arr[arr.length - 1].t - arr[0].t) / 1000 : 1;
+  return { frames: arr.length, fps: +(arr.length / dur).toFixed(1), medMs: +med.toFixed(1), p95Ms: +pct(dts, 0.95).toFixed(1), p99Ms: +pct(dts, 0.99).toFixed(1), maxMs: +Math.max(0, ...dts).toFixed(1),
+    hitches: hitch.length, hitchesWithCompile: hitch.filter((f) => f.compile > 5).length, hitchesWithTex: hitch.filter((f) => f.tex > 5).length, hitchesWithWs: hitch.filter((f) => f.ws > 0).length,
+    compileMs: +sum(arr, 'compile').toFixed(1), texMs: +sum(arr, 'tex').toFixed(1), bufMs: +sum(arr, 'buf').toFixed(1), newPrograms: arr.length ? arr[arr.length - 1].prog - arr[0].prog : 0,
+    wsMsgs: sum(arr, 'ws'), wsKBps: +(sum(arr, 'wsBytes') / 1024 / dur).toFixed(1), wsHandlerMs: +sum(arr, 'wsMs').toFixed(1), gcDrops: gcs, gcMBps: +(gcBytes / 1e6 / dur).toFixed(2) }; };
+const pre = raw.frames.filter((f) => f.t >= raw.clickAt && f.st !== 'playing');
+const firstSec = play.filter((f) => f.t <= wt + 3000);
+const res = { label, device, query, loadMs, startMs: Math.round(startMs), programsAtMenu: progMenu, programsEnd: raw.programsEnd, startFreezeMaxMs: +Math.max(0, ...pre.map((f) => f.dt), 0).toFixed(1),
+  first3s: summarize(firstSec), steady: summarize(steady), longtasks: raw.long.length, longtaskMs: Math.round(raw.long.reduce((s, l) => s + l.d, 0)), info: raw.info, gfx: raw.gfx, ents: raw.ents, errors: errs.slice(0, 5),
+  topHitches: steady.concat(firstSec).sort((a, b) => b.dt - a.dt).slice(0, 8).map((f) => ({ atS: +((f.t - wt) / 1000).toFixed(2), dt: +f.dt.toFixed(1), compile: +f.compile.toFixed(1), tex: +f.tex.toFixed(1), buf: +f.buf.toFixed(1), ws: f.ws })) };
+writeFileSync(`${OUT}/${label}-${device}.json`, JSON.stringify(res, null, 1));
+console.log(JSON.stringify(res));
