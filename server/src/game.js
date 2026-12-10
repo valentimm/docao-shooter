@@ -2232,6 +2232,7 @@ startMsg() {
   testBr(e, m) { // só testes (ALLOW_TEST=1)
     const S = this.br; if (!S) return;
     if (m.op === 'zone') S.zone.start -= clamp(+m.s || 0, 0, 2000); // adianta o gás
+    else if (m.op === 'info') this.toMe(e, ['brt', [...S.players.values()].map((p) => [p.id, p.st, r2(p.airAt || 0)])]); // teste: estado do servidor (quem saltou quando)
     else if (m.op === 'replane') { for (const p of S.players.values()) { const x = this.ents.get(p.id); if (x && x.alive && (p.st === 'air' || p.st === 'ground')) p.st = 'plane'; } S.route.delay = this.T + clamp(+m.s || 3, 0, 30); S.zone.start = Math.max(S.zone.start, planeEndT(S.route)); this.brDirty = true; } // teste lento: segura o avião até os clientes carregarem
     else if (m.op === 'jumpNow') { const p = S.players.get(e.id); if (p && p.st === 'plane') { S.route.delay -= Math.max(0, S.route.inFrom / S.route.speed - (this.T - S.route.delay)); this.brJump(e, p); } }
     else if (m.op === 'kill') { const t = this.ents.get(m.id | 0) || e; const a = m.by ? this.ents.get(m.by | 0) : null; if (t.alive) this.kill(t, a && a !== t ? a : null, a ? a.weapon : W_ZONE, false); }

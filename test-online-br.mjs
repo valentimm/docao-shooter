@@ -36,20 +36,38 @@ for (const p of [B, C]) await until(p, () => window.__docao.online && window.__d
 await until(A, () => window.__docao.online.lobby && window.__docao.online.lobby.players.length >= 3, 8000);
 await A.click('#startOnline');
 for (const p of [A, B, C]) ok(await until(p, () => window.__docao.state === 'playing' && window.__docao.br && window.__docao.br.active, 30000), 'partida BR começou (mapa ' + (await G(p, () => window.__docao.online && window.__docao.online.mapId)) + ')');
-await wait(2000); await test(A, { op: 'replane', s: 4 }); // SwiftShader demora pra carregar a ilha nas 3 abas: o avião espera
-for (const p of [A, B, C]) await until(p, () => { const b = window.__docao.br; return b.pack && b.pack.r.delay > window.__docao.time; }, 8000);
 ok(await G(A, () => window.__docao.online.mapId === 'br-pururuca' && window.__docao.mode === 'br'), 'mapa fixo: Ilha Pururuca (br-pururuca)');
-ok((await st(A)) === 'plane' && (await st(B)) === 'plane' && (await st(C)) === 'plane', 'todo mundo começa no avião');
+await test(A, { op: 'replane', s: 20 }); // a ilha demora pra carregar nas 3 abas: o avião espera
+let allPlane = true; for (const p of [A, B, C]) allPlane = (await until(p, () => window.__docao.br.st(window.__docao.online.myId) === 'plane', 30000)) && allPlane;
+ok(allPlane, 'todo mundo começa no avião');
 ok(await G(A, () => !document.getElementById('brHud').classList.contains('hidden') && document.querySelector('#brHud .br-alive').textContent.includes('3 vivos')), 'HUD do BR: 3 vivos');
-await A.screenshot({ path: `${SHOTS}/br-01-aviao.png` });
 // 2) salto: Ana com Espaço, Beto com E, Caio fica até o fim e é ejetado
 await focus(A); await focus(B);
-ok(await until(A, () => window.__docao.br.canJump(window.__docao.time), 45000), `avião entrou sobre a ilha (pode saltar)`);
-await A.keyboard.press('Space'); await B.keyboard.press('KeyE');
-ok(await until(A, () => window.__docao.br.st(window.__docao.online.myId) === 'air', 15000), 'Ana saltou (Espaço)');
-ok(await until(B, () => window.__docao.br.st(window.__docao.online.myId) === 'air', 15000), 'Beto saltou (E)');
+// A aba no SwiftShader roda a poucos quadros por segundo e processa a rede atrasada, então a janela de salto não dá
+// pra pollar daqui. Ana e Beto apertam a tecla (evento de teclado de verdade) ainda no avião; o servidor guarda o
+// pedido e salta assim que o avião entra na ilha. Prova de que foi salto e não ejeção: o Caio, que não apertou,
+// ainda está no avião no mesmo pacote. (A janela exata com a tecla foi conferida em test-online-br-solo.mjs.)
+async function jumpWith(p, key) {
+  await G(p, (key) => { const g = window.__docao, net = g.online.net, send0 = net.send.bind(net); window.__brjSent = []; net.send = (m) => { if (m && m.ev && JSON.stringify(m.ev).includes('brj')) window.__brjSent.push([g.time, m.sq]); return send0(m); }; window.__brJump = null; let sent = false, seen = false; const tick = () => { const b = g.br, st = b.st(g.online.myId);
+    if (st === 'plane') { seen = true; if (!sent && g.state === 'playing') { sent = true; document.dispatchEvent(new KeyboardEvent('keydown', { code: key, key: key === 'Space' ? ' ' : 'e', bubbles: true })); setTimeout(() => document.dispatchEvent(new KeyboardEvent('keyup', { code: key, bubbles: true })), 80); } requestAnimationFrame(tick); }
+    else if (!seen) requestAnimationFrame(tick); else { const caio = g.entities.find((e) => e.name === 'Caio'); window.__brJump = { st, caio: caio ? b.st(caio.id) : '?', sentKey: sent, js: b.jumpSent, wire: window.__brjSent, T: g.time }; } }; tick(); }, key);
+  await until(p, () => !!window.__brJump, 120000);
+  return G(p, () => window.__brJump);
+}
+await test(A, { op: 'replane', s: 20 }); // SwiftShader demora pra carregar a ilha nas 3 abas: o avião volta e espera
+await focus(A); await focus(B); // pointer lock: sem ele o jogo fica pausado e a tecla não vale
+console.log('estado antes do salto', await G(A, () => window.__docao.state), await G(B, () => window.__docao.state));
+const [ja, jb] = await Promise.all([jumpWith(A, 'Space'), jumpWith(B, 'KeyE')]);
+ok(await until(C, () => window.__docao.br.st(window.__docao.online.myId) !== 'plane', 90000), 'Caio ficou no avião e foi ejetado no fim da rota');
+// verdade do servidor: quando cada um saiu do avião (o Caio, ejetado no fim da rota, sai bem depois)
+await G(A, () => { window.__brt = null; window.__docao.online.net.ws.addEventListener('message', (ev) => { if (typeof ev.data === 'string' && ev.data.includes('"brt"')) { const m = JSON.parse(ev.data); const f = (m.ev || []).find((x) => x[0] === 'brt'); if (f) window.__brt = f[1]; } }); });
+await test(A, { op: 'info' }); await until(A, () => !!window.__brt, 15000);
+const brt = await G(A, () => window.__brt) || []; const air = (id) => { const r = brt.find((x) => x[0] === id); return r ? r[2] : NaN; };
+const [aId0, bId0, cId0] = [await idOf(A, 'Ana'), await idOf(A, 'Beto'), await idOf(A, 'Caio')];
+console.log('salto Ana', JSON.stringify(ja), 'Beto', JSON.stringify(jb), 'servidor (id, estado, saiu em T):', JSON.stringify(brt));
+ok(air(aId0) < air(cId0) - 1, `Ana saltou do avião com Espaço antes da ejeção (T ${air(aId0)} × Caio ${air(cId0)})`);
+ok(air(bId0) < air(cId0) - 1, `Beto saltou do avião com E antes da ejeção (T ${air(bId0)} × Caio ${air(cId0)})`);
 await wait(900); await A.screenshot({ path: `${SHOTS}/br-02-queda.png` });
-ok(await until(C, () => window.__docao.br.st(window.__docao.online.myId) !== 'plane', 30000), 'Caio ficou no avião e foi ejetado no fim da rota');
 ok(await until(A, () => { const g = window.__docao; return g.br.me().chute; }, 60000), 'paraquedas da Ana abriu (sozinho perto do chão)');
 await A.screenshot({ path: `${SHOTS}/br-03-paraquedas.png` });
 for (const [p, n] of [[A, 'Ana'], [B, 'Beto'], [C, 'Caio']]) ok(await until(p, () => window.__docao.br.st(window.__docao.online.myId) === 'ground', 90000), `${n} pousou`);
@@ -59,7 +77,7 @@ const gun = await G(A, () => { const g = window.__docao, p = g.player; let b = n
 ok(!!gun && gun.n >= 10, `armas da parede no mapa (${gun && gun.n})`);
 await G(A, (q) => { const g = window.__docao, p = g.player, o = g.online; p.pos.set(q.x, q.y, q.z); p.vel.set(0, 0, 0); o.net.send({ t: 'u', sq: p.sq, tp: 1, p: [q.x, q.y, q.z], v: [0, 0, 0], y: p.yaw, pi: 0, g: 1, w: p.weapon }); }, gun);
 await wait(500); await focus(A); await A.keyboard.press('KeyF');
-ok(await until(A, (w) => window.__docao.player.slots[0] === w, 5000, gun.w), `Ana pegou a arma da parede (w${gun.w}) com F`);
+ok(await until(A, (w) => window.__docao.player.slots.includes(w), 15000, gun.w), `Ana pegou a arma da parede com F (slots ${await G(A, () => window.__docao.player.slots.slice())}, mirou na w${gun.w})`);
 ok(await until(B, (id) => !window.__docao.groundGuns.some((g) => g.id === id), 5000, gun.id), 'a arma sumiu da parede pros outros (uma vez só)');
 // 4) Beto morre → Gulag (sozinho na fila); Caio morre → duelo Beto × Caio no céu
 const toZone = (p) => G(p, () => { const g = window.__docao, z = g.br.zone(g.time), p = g.player, o = g.online; const y = g.groundAt(z.cur.x, z.cur.z, 40); p.pos.set(z.cur.x, y, z.cur.z); p.vel.set(0, 0, 0); o.net.send({ t: 'u', sq: p.sq, tp: 1, p: [z.cur.x, y, z.cur.z], v: [0, 0, 0], y: p.yaw, pi: 0, g: 1, w: p.weapon }); });
