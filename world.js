@@ -384,12 +384,13 @@ export function buildWorld(map) {
     // d: ajuste só visual (anti z-fighting, ver world-offsets.js); a caixa de colisão continua exata
     if (styled) {
       const b = d ? [x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5]] : [x0, y0, z0, x1, y1, z1], L = boxLook(look, color, lk);
-      pushGeo(decorateGeo(ramp ? boxGeo(...b, ramp) : roundedBoxGeo(...b), L, b), color, false, L);
+      pushGeo(decorateGeo(ramp || flatBox ? boxGeo(...b, ramp) : roundedBoxGeo(...b), L, b), color, false, L); // flatBox: degrau sem chanfro (12 triângulos em vez de 108)
       proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp)); // tiro/linha de visão batem na caixa exata, não no chanfro
     } else
     pushGeo(d ? boxGeo(x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5], ramp) : boxGeo(x0, y0, z0, x1, y1, z1, ramp), color, !(ramp && ramp.hf)); // relevo: sem contorno em cada célula
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, collideTop ?? y1, z1), ramp });
   };
+  let flatBox = false; // map.flatSteps: degraus (o.stair) saem como caixa reta — mapa grande com centenas de degraus
   const solid = (x0, y0, z0, x1, y1, z1) => { solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: null }); proxies.push(boxGeo(x0, y0, z0, x1, y1, z1)); };
 
   // chão. Com map.fall, a faixa do abismo vira um plano escuro lá embaixo (o corpo morre antes de chegar).
@@ -570,7 +571,7 @@ export function buildWorld(map) {
     proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp });
   };
-  shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null); });
+  shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; flatBox = !!(map.flatSteps && o.stair); add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null); flatBox = false; });
   for (const p of map.props || []) {
     const n0 = group.children.length; buildProp(p, { group, solid, add });
     if (styled) for (const o of group.children.slice(n0)) softenObject(o); // props em código: chanfro + contorno

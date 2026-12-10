@@ -165,7 +165,7 @@ for (const [name, [[sx, sz], g]] of Object.entries(goals)) {
 }
 
 // ---------- 5) mapas antigos: escadas de sempre continuam iguais ----------
-for (const id of ['morro-leitao', 'ilha-pururuca']) {
+for (const id of ['morro-leitao']) { // a Ilha Pururuca v4 passou a usar relevo (vulcão e cânion): coberta por test-ilha-pururuca.mjs
   const mm = getMap(id); if (!mm || mm.id !== id) continue;
   const PP = createPhysics(mapSolids(mm), mm.size, mm.fall || null);
   ok(mapSolids(mm).every((s) => !(s.ramp && s.ramp.hf)), `${id}: nenhum sólido de relevo (nada muda pra ele)`);

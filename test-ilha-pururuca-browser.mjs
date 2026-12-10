@@ -1,6 +1,6 @@
 // Teste no navegador da Ilha Pururuca (precisa do servidor: npm run dev; SITE=http://localhost:8123/ por padrão).
 // Confere: card no seletor de mapas, mapa carrega sem erro, sólidos do cliente = mapSolids do servidor (shared/physics.js),
-// modelos GLB instanciados, grafo dos bots monta (tempo), FPS aproximado (headless/swiftshader: só referência) e o jogador anda do spawn até a cratera.
+// modelos GLB instanciados, grafo dos bots monta (tempo), FPS aproximado (headless/swiftshader: só referência) e o jogador sobe a escada sul do vulcão até a borda (12 m).
 // Uso: node test-ilha-pururuca-browser.mjs   (SHOTS=pasta salva screenshots opcionais pra conferência; por padrão não salva)
 import { chromium } from 'playwright';
 import { mapSolids } from './shared/physics.js';
@@ -53,23 +53,24 @@ const fps = await ev(() => new Promise((res) => { let n = 0; const t0 = performa
 console.log(`info  FPS aproximado (headless, swiftshader, ${VW}×${VH}, gráfico ${process.env.GFX || 'low'}): ${fps.toFixed(1)}`);
 await shot('ilha-jogo');
 
-// ---- jogador anda do spawn (-20,-30) até a cratera pelo lado sul/oeste ----
+// ---- jogador anda do pé do vulcão (sul) e sobe a escada reta até a borda (12 m) ----
 await ev(() => {
   const D = window.__docao, p = D.player; D.entities.forEach((e) => { if (!e.isPlayer) e.frozen = true; });
-  const pts = [[0, -20], [0, -8.5], [-11, -8.5], [-11, -1.6], [-11, 5.6], [-7.5, 5.6], [-7.5, 2]];
+  const [vx, vz] = D.map.layout.vulcao.at, pts = [[vx + 1, vz - 22], [vx + 1, vz - 11.5]];
   const W = window.__walk = { pi: 0, t0: D.time, done: false };
-  p.pos.set(-14, 0.1, -15); p.vel.set(0, 0, 0); p.pitch = 0; D.holdMove(true);
+  let top = 0; for (const s of D.solids) if (vx + 1 >= s.min.x && vx + 1 <= s.max.x && vz - 30 >= s.min.z && vz - 30 <= s.max.z && s.max.y < 10) top = Math.max(top, s.ramp && s.ramp.hf ? Math.max(...s.ramp.hf) : s.max.y);
+  p.pos.set(vx + 1, top + 0.3, vz - 30); p.vel.set(0, 0, 0); p.pitch = 0; D.holdMove(true); // em cima do relevo do sopé (cair de alto com FPS baixo atravessava a célula)
   const tick = () => {
     if (Math.hypot(pts[W.pi][0] - p.pos.x, pts[W.pi][1] - p.pos.z) < 0.45) { if (W.pi === pts.length - 1) { D.holdMove(false); W.done = true; W.ok = true; } else W.pi++; }
     if (!W.done && D.time - W.t0 > 60) { D.holdMove(false); W.done = true; W.ok = false; }
     if (!W.done) { p.yaw = Math.atan2(-(pts[W.pi][0] - p.pos.x), -(pts[W.pi][1] - p.pos.z)); requestAnimationFrame(tick); }
-    W.t = D.time - W.t0; W.x = p.pos.x; W.y = p.pos.y; W.z = p.pos.z;
+    W.t = D.time - W.t0; W.x = p.pos.x; W.y = p.pos.y; W.z = p.pos.z; W.st = [D.state, !!p.dead, !!p.onGround, +p.vel.x.toFixed(2), +p.vel.z.toFixed(2), !!p.demoForward, +p.yaw.toFixed(2)].join(',');
   }; tick();
 });
 await page.waitForFunction(() => window.__walk.done, null, { timeout: 900000, polling: 500 });
-const walk = await ev(() => { const W = window.__walk; return { ok: W.ok, t: W.t, ponto: W.pi + 1, x: W.x, y: W.y, z: W.z }; });
-ok(walk.ok && Math.abs(walk.y - 8) < 0.3, `jogador andou do spawn até a cratera: ${JSON.stringify(Object.fromEntries(Object.entries(walk).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(1) : v])))}`);
-await shot('ilha-cratera');
+const walk = await ev(() => { const W = window.__walk; return { ok: W.ok, t: W.t, ponto: W.pi + 1, x: W.x, y: W.y, z: W.z, st: W.st }; });
+ok(walk.ok && Math.abs(walk.y - 12) < 0.3, `jogador subiu a escada sul até a borda do vulcão: ${JSON.stringify(Object.fromEntries(Object.entries(walk).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(1) : v])))}`);
+await shot('ilha-borda');
 ok(errors.length === 0, `sem erros no console${errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''}`);
 await browser.close();
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK');
