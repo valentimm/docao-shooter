@@ -721,7 +721,7 @@ startMsg() {
         const inXZ = Math.abs(p.x) <= hx && Math.abs(p.z) <= hz;
         const hBody = e.bodyH > 0 ? e.bodyH : stanceHeight(e), rBody = e.bodyR > 0 ? e.bodyR : undefined;
         const yCap = (e.jet || e.jetGlide) ? 16 : (e.hHopUntil > this.T ? 16 : (knocked ? 12 : 3.2 * (isHistoria(this.cfg.mode) ? molaMul(e) : 1)));
-        const inside = inXZ && p.y >= acceptFloorY(this.fall, this.map) && p.y < (e.jet || e.jetGlide || e.hHopUntil > this.T ? 80 : brSt === 'air' ? BR.PLANE.y + 10 : brSt === 'gf' ? BR.GULAG.y + 12 : 45);
+        const inside = inXZ && p.y >= acceptFloorY(this.fall, this.map) && p.y < (e.jet || e.jetGlide || e.hHopUntil > this.T ? 80 : brSt === 'air' ? (this.br.route.y || BR.PLANE.y) + 10 : brSt === 'gf' ? BR.GULAG.y + 12 : 45);
         const falling = e.alive && inXZ && fellOff(this.fall, p.y, this.map);
         const phasing = e.hPhaseUntil > this.T;
         if (this.test && m.tp) { e.pos = p; e.lastKnock = this.T; }
@@ -2020,7 +2020,8 @@ startMsg() {
   }
   makeBR() {
     const ids = [...this.ents.values()].filter((e) => e.bot || e.connected).map((e) => e.id);
-    const S = createBR({ size: this.map.size, spots: this.map.spawns || [], ids, T: this.T });
+    const top = (this.map.boxes || []).reduce((m, o) => { const y = o.b ? o.b[4] : 0; return y < BR.GULAG.y - 20 && y > m ? y : m; }, 0); // teto da ilha (sem o Gulag): o avião passa acima
+    const S = createBR({ size: this.map.size, spots: this.map.spawns || [], ids, T: this.T, top });
     // armas na parede = armas no chão do sistema que já existe ('gg'/'wd'/'wx', tecla F): o servidor tira da lista, então cada uma sai uma vez só
     const spots = wallGunSpots(this.map, (x, y, z) => !!this.P.overlapping(x, y - 0.3, z, 0, 0.6, 0.12));
     for (const g of stockWallGuns(spots, Math.random, (x, z, y) => this.P.groundAt(x, z, y))) {

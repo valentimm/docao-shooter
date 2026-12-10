@@ -87,7 +87,7 @@ export function stockWallGuns(spots, rng = Math.random, groundAt = null) {
 }
 
 // ---------- avião ----------
-export function makeRoute(size, rng = Math.random) {
+export function makeRoute(size, rng = Math.random, top = 0) {
   const [hx, hz] = size;
   const ang = rng() * Math.PI * 2, dx = Math.cos(ang), dz = Math.sin(ang);
   const ox = (rng() - 0.5) * hx * 0.5, oz = (rng() - 0.5) * hz * 0.5; // passa perto do meio, não sempre pelo centro
@@ -97,7 +97,7 @@ export function makeRoute(size, rng = Math.random) {
   const speed = clamp(inside / BR.PLANE.cross, BR.PLANE.minSpeed, BR.PLANE.maxSpeed);
   const t0 = tIn[0] - BR.PLANE.lead, t1 = tIn[1] + BR.PLANE.lead * 0.25;
   return {
-    x0: r2(ox + dx * t0), z0: r2(oz + dz * t0), dx: +dx.toFixed(4), dz: +dz.toFixed(4), y: BR.PLANE.y,
+    x0: r2(ox + dx * t0), z0: r2(oz + dz * t0), dx: +dx.toFixed(4), dz: +dz.toFixed(4), y: Math.max(BR.PLANE.y, Math.min(BR.GULAG.y - 25, (top || 0) + 18)), // acima do ponto mais alto do mapa
     speed: r2(speed), len: r2(t1 - t0), inFrom: r2(tIn[0] - t0), inTo: r2(tIn[1] - t0), delay: BR.PLANE.startDelay,
   };
 }
@@ -178,8 +178,8 @@ export const zoneDamage = (z, x, zz, dt) => (outsideZone(z, x, zz) ? Math.max(z.
 // st por jogador: 'plane' (no avião) · 'air' (caindo) · 'ground' (na ilha) · 'gq' (fila/arquibancada do Gulag)
 //                 'gf' (duelando no Gulag) · 'out' (eliminado, assiste)
 export const ISLAND = new Set(['plane', 'air', 'ground']);
-export function createBR({ size, rng = Math.random, spots = [], ids = [], T = 0 }) {
-  const route = makeRoute(size, rng);
+export function createBR({ size, rng = Math.random, spots = [], ids = [], T = 0, top = 0 }) {
+  const route = makeRoute(size, rng, top);
   const zone = makeZone(size, rng, spots);
   zone.start = planeEndT(route) + 2;
   const S = { route, zone, players: new Map(), gulag: { queue: [], fight: null, closed: false }, over: false, winner: 0, outOrder: [], t0: T, rng };

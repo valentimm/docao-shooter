@@ -10,6 +10,7 @@ import { mapSolids, createPhysics } from './shared/physics.js';
 const fails = [];
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails.push(m); };
 let seed = 7; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+{ let s2 = 12345; Math.random = () => ((s2 = (s2 * 48271) % 2147483647) / 2147483647); } // sala do servidor determinística (bots, rota, armas)
 
 // ---------- mapa composto ----------
 const ilha = getMap(BR.BASE_MAP), brMap = getMap(BR.MAP);
