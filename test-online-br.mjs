@@ -15,6 +15,7 @@ async function client(name, query = '') {
   await page.evaluate(() => { const m = document.getElementById('passNewsModal'); if (m && !m.classList.contains('hidden')) document.getElementById('passNewsSkip')?.click(); }); // aviso do passe
   await page.waitForTimeout(300); return page;
 }
+const snap = (p, o) => p.screenshot({ ...o, timeout: 60000 }).catch(() => {}); // prints só pra conferir: aba lenta não derruba o teste
 const G = (p, fn, a) => p.evaluate(fn, a); const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(p, fn, ms = 8000, a) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await p.evaluate(fn, a)) return true; await wait(150); } return false; }
 const st = (p) => G(p, () => { const g = window.__docao; return g.br && g.br.active ? g.br.st(g.online.myId) : ''; });
@@ -67,9 +68,9 @@ const [aId0, bId0, cId0] = [await idOf(A, 'Ana'), await idOf(A, 'Beto'), await i
 console.log('salto Ana', JSON.stringify(ja), 'Beto', JSON.stringify(jb), 'servidor (id, estado, saiu em T):', JSON.stringify(brt));
 ok(air(aId0) < air(cId0) - 1, `Ana saltou do avião com Espaço antes da ejeção (T ${air(aId0)} × Caio ${air(cId0)})`);
 ok(air(bId0) < air(cId0) - 1, `Beto saltou do avião com E antes da ejeção (T ${air(bId0)} × Caio ${air(cId0)})`);
-await wait(900); await A.screenshot({ path: `${SHOTS}/br-02-queda.png` });
+await wait(900); await snap(A, { path: `${SHOTS}/br-02-queda.png` });
 ok(await until(A, () => { const g = window.__docao; return g.br.me().chute; }, 60000), 'paraquedas da Ana abriu (sozinho perto do chão)');
-await A.screenshot({ path: `${SHOTS}/br-03-paraquedas.png` });
+await snap(A, { path: `${SHOTS}/br-03-paraquedas.png` });
 for (const [p, n] of [[A, 'Ana'], [B, 'Beto'], [C, 'Caio']]) ok(await until(p, () => window.__docao.br.st(window.__docao.online.myId) === 'ground', 90000), `${n} pousou`);
 const kit = await G(A, () => window.__docao.player.slots.slice()); ok(kit[0] === kit[1], `começa só com a Pistolinha (slots ${kit})`);
 // 3) arma da parede: teleporta pra mais próxima e aperta F
@@ -87,12 +88,12 @@ await test(A, { op: 'soloWait', s: 60 });
 await test(A, { op: 'kill', id: bId, by: aId });
 ok(await until(B, () => window.__docao.br.st(window.__docao.online.myId) === 'gq', 5000), 'Beto caiu: vai pra arquibancada do Gulag');
 ok(await G(B, () => !document.body.classList.contains('dead') && document.getElementById('deathpick').classList.contains('hidden')), 'sem tela de renascer no BR');
-await wait(2600); await B.screenshot({ path: `${SHOTS}/br-04-arquibancada.png` });
+await wait(2600); await snap(B, { path: `${SHOTS}/br-04-arquibancada.png` });
 await test(A, { op: 'kill', id: cId, by: aId });
 ok(await until(B, () => { const g = window.__docao; return g.br.st(g.online.myId) === 'gf' && g.player.alive && g.player.pos.y > 80; }, 8000), 'Gulag: Beto nasce na arena no céu');
 ok(await until(C, () => { const g = window.__docao; return g.br.st(g.online.myId) === 'gf' && g.player.alive; }, 8000), 'Gulag: Caio é o adversário');
 const gw = await G(B, () => window.__docao.player.slots[0]), cw = await G(C, () => window.__docao.player.slots[0]); ok(gw === cw, `mesma arma pros dois no Gulag (w${gw})`);
-await wait(1200); await B.screenshot({ path: `${SHOTS}/br-05-gulag.png` });
+await wait(1200); await snap(B, { path: `${SHOTS}/br-05-gulag.png` });
 // 5) Beto vence (Caio com 1 de vida e o tempo acaba) → volta de paraquedas; Caio eliminado
 await test(A, { op: 'hp', id: cId, hp: 1 }); await test(A, { op: 'fightEnd' });
 ok(await until(B, () => { const g = window.__docao; const s = g.br.st(g.online.myId); return (s === 'air' || s === 'ground') && g.player.alive && g.player.pos.y < 60; }, 8000), 'Beto venceu o Gulag e voltou pra ilha de paraquedas');
@@ -110,7 +111,7 @@ const win = await G(B, () => document.getElementById('winner').textContent); ok(
 ok(await G(A, () => document.getElementById('winner').textContent.includes('Você é o Último Porco de Pé')), 'Ana vê que venceu');
 const board = await G(C, () => [...document.querySelectorAll('.brboard tbody tr')].map((r) => r.textContent));
 ok(board.length === 3 && board[0].startsWith('1º') && board[0].includes('Ana') && board[1].includes('Beto') && board[2].includes('Caio'), `colocação: ${board.join(' | ')}`);
-await wait(800); await C.screenshot({ path: `${SHOTS}/br-06-fim.png` });
+await wait(800); await snap(C, { path: `${SHOTS}/br-06-fim.png` });
 const errs = errors.filter((e) => !/favicon|WebSocket|ERR_|Failed to load resource|net::|AudioContext/.test(e));
 ok(errs.length === 0, `sem erros no console (${errs.length})`); for (const e of errs.slice(0, 10)) console.log('  ', e.slice(0, 300));
 await browser.close();
