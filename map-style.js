@@ -204,6 +204,32 @@ export function roundedBoxGeo(x0, y0, z0, x1, y1, z1) {
   geo.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   return geo;
 }
+// caixa chanfrada barata (44 triângulos em vez de 108): faces + 1 chanfro de 45° por aresta + 1 triângulo por canto.
+// Normais de cada vértice = da face dele, então o chanfro sai sombreado em degradê (parece arredondado de perto).
+export function chamferBoxGeo(x0, y0, z0, x1, y1, z1) {
+  const h = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], m = Math.min(h[0], h[1], h[2]) * 2, r = Math.min(0.075, m * 0.22);
+  if (r < 0.012) { const g = new THREE.BoxGeometry(h[0] * 2, h[1] * 2, h[2] * 2); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return g; }
+  const ih = h.map((v) => v - r), P = [], N = [];
+  const vtx = (k, sk, a) => { const p = [0, 0, 0]; for (let i = 0; i < 3; i++) p[i] = i === k ? sk * h[k] : a[i] * ih[i]; const n = [0, 0, 0]; n[k] = sk; return [p, n]; }; // vértice na face (k, sk); a = sinais nos outros eixos
+  const tri = (A, B, C) => { // acerta o sentido: a face aponta pra fora (média das normais)
+    const e1 = [B[0][0] - A[0][0], B[0][1] - A[0][1], B[0][2] - A[0][2]], e2 = [C[0][0] - A[0][0], C[0][1] - A[0][1], C[0][2] - A[0][2]];
+    const cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], nm = [0, 1, 2].map((i) => A[1][i] + B[1][i] + C[1][i]);
+    const L = cr[0] * nm[0] + cr[1] * nm[1] + cr[2] * nm[2] >= 0 ? [A, B, C] : [A, C, B]; for (const v of L) { P.push(...v[0]); N.push(...v[1]); }
+  };
+  const quad = (A, B, C, D) => { tri(A, B, C); tri(A, C, D); };
+  for (let k = 0; k < 3; k++) for (const sk of [-1, 1]) { // faces
+    const u = (k + 1) % 3, v = (k + 2) % 3, s = (su, sv) => { const a = [0, 0, 0]; a[u] = su; a[v] = sv; return vtx(k, sk, a); };
+    quad(s(-1, -1), s(1, -1), s(1, 1), s(-1, 1));
+  }
+  for (let k = 0; k < 3; k++) { const u = (k + 1) % 3, w = (k + 2) % 3; for (const sk of [-1, 1]) for (const su of [-1, 1]) { // aresta entre a face (k, sk) e a (u, su), ao longo de w
+    const fa = (sw) => { const a = [0, 0, 0]; a[u] = su; a[w] = sw; return vtx(k, sk, a); }, fb = (sw) => { const a = [0, 0, 0]; a[k] = sk; a[w] = sw; return vtx(u, su, a); };
+    quad(fa(-1), fa(1), fb(1), fb(-1));
+  } }
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) tri(vtx(0, sx, [0, sy, sz]), vtx(1, sy, [sx, 0, sz]), vtx(2, sz, [sx, sy, 0])); // cantos
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
+  g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return g;
+}
 // UV + cor por vértice (tom da caixa, sombra de contato na base, topo um pouco mais claro)
 export function decorateGeo(geo, look, box) {
   if (geo.index) { const ni = geo.toNonIndexed(); geo.dispose(); geo = ni; } // RoundedBox e cunha mesclam juntos

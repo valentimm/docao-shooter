@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from './vendor/BufferGeometryUtils.js';
 import { toon, outline, makeCup, canvasTex, drawLogo } from './docao.js';
 import { visualOffsets } from './world-offsets.js';
-import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, decorateGeo, hullOutline, outlineSurface, groundMat, groundRepeat, buildDecor, tileTex, softenObject } from './map-style.js';
+import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, chamferBoxGeo, decorateGeo, hullOutline, outlineSurface, groundMat, groundRepeat, buildDecor, tileTex, softenObject } from './map-style.js';
 import { mountNevasca } from './nevasca-show.js';
 import { elevatorPose, gondolaPose } from './shared/nevasca.js';
 import { mountBlockModels } from './block-models.js';
@@ -420,7 +420,7 @@ export function buildWorld(map) {
     // d: ajuste só visual (anti z-fighting, ver world-offsets.js); a caixa de colisão continua exata
     if (styled) {
       const b = d ? [x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5]] : [x0, y0, z0, x1, y1, z1], L = boxLook(look, color, lk);
-      pushGeo(decorateGeo(ramp || flatBox ? boxGeo(...b, ramp) : roundedBoxGeo(...b), L, b), color, false, L); // flatBox: degrau sem chanfro (12 triângulos em vez de 108)
+      pushGeo(decorateGeo(ramp || flatBox ? boxGeo(...b, ramp) : map.cheapBevel ? chamferBoxGeo(...b) : roundedBoxGeo(...b), L, b), color, false, L); // cheapBevel: chanfro de 44 triângulos // flatBox: degrau sem chanfro (12 triângulos em vez de 108)
       proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp)); // tiro/linha de visão batem na caixa exata, não no chanfro
       if (shadowGeos) shadowGeos.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
     } else

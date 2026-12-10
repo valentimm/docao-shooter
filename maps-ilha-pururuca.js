@@ -483,8 +483,8 @@ export function addIlhaPururuca(MAPS, kit) {
     size: SIZE.slice(), wallH: 4, wallColor: ['#7d7368', '#6e655b'],
     palette: DAY({ ground: '#8fb86a', tiles: ['#93bd6e', '#8ab364', 64, 10], fog: ['#8fd3ff', 90, 230] }),
     // desempenho (só visual): sombra das caixas de 1 malha reta (shadowProxy), props parados mesclados (mergeProps),
-    // peça com ≤ 25 cm sem chanfro (flatThin) e degraus retos (flatSteps)
-    shadowProxy: true, mergeProps: true, flatThin: 0.25,
+    // peça com ≤ 25 cm sem chanfro (flatThin), chanfro de 44 triângulos em vez de 108 (cheapBevel) e degraus retos (flatSteps)
+    shadowProxy: true, mergeProps: true, flatThin: 0.25, cheapBevel: true,
     flatSteps: true, // ~770 degraus: caixa reta em vez de chanfrada (corta ~75 mil triângulos por passada)
     style: { ground: 'grass', outside: '#4a90c8', wall: 'stone', gray: 'stone', boxes: {
       [C.rock.slice(1)]: 'stone', [C.rock2.slice(1)]: 'stone', [C.stair.slice(1)]: 'cobble', [C.wood.slice(1)]: 'plank', [C.wood2.slice(1)]: 'wood', [C.iron.slice(1)]: 'metal', [C.rail.slice(1)]: 'metal',
