@@ -7,6 +7,8 @@ import { startMenuSnow } from './menu-neve.js?v=natal';
 import { setPolishQuality } from './polish.js';
 import { setVinylQuality } from './vinyl.js';
 import { createFxLights } from './fx-lights.js';
+import { createDynRes } from './dynres.js';
+import { bindShadowProxies, setShadowProxyQuality } from './docao.js';
 import { makeDocao, rottenCast, makeFPArms, makeFPForearm, poseFPForearm, setPose, setCrouchPose, setDownPose, poseDig, clearDigPose, poseHistoria, clearHistoriaPose, fpHistoriaPose, toon, outline, makeCup, makeRocket, drawLogo, makeKnife, applyKnifeSkin, poseButterfly, setExpression, updateExpression, blinkTick, makeNukeRider, gloveMat, gloveSparkles, KARAMBIT_RING_Z, SKELETON_HOLE } from './docao.js';
 import { DANCES, PAID_DANCE_LIST, isPaidDance, normDance, poseVictory, makeShadowDancer, hideVictoryGuns, resetVictoryPose } from './victory-dance.js';
 import { DANCE_TIME, danceId } from './shared/emote.js';
@@ -157,7 +159,7 @@ function loadGfxQuality() {
   return TOUCH_MODE ? 'low' : 'high'; // celular: começa na Baixa (pixel ratio 1, sem antialias); dá pra subir nos Ajustes
 }
 let gfxQuality = loadGfxQuality();
-setPolishQuality(gfxQuality); setVinylQuality(gfxQuality);
+setPolishQuality(gfxQuality); setVinylQuality(gfxQuality); setShadowProxyQuality(gfxQuality);
 let gfxDynPr = null, gfxSlow = 0, gfxFast = 0, gfxAAHint = false;
 const gfxCfg = () => GFX[gfxQuality] || GFX.high;
 function gfxPrCap() { return gfxCfg().pr; }
@@ -174,7 +176,7 @@ function applyDecorLights(on) {
 }
 function applyGfxQuality(q) {
   if (!GFX[q]) q = 'high';
-  const prev = gfxQuality; gfxQuality = q; setPolishQuality(q); setVinylQuality(q); gfxDynPr = null; gfxSlow = 0; gfxFast = 0; setMapDetail(q);
+  const prev = gfxQuality; gfxQuality = q; setPolishQuality(q); setVinylQuality(q); setShadowProxyQuality(q); gfxDynPr = null; gfxSlow = 0; gfxFast = 0; if (typeof dynRes !== 'undefined') dynRes.reset(); setMapDetail(q);
   try { localStorage.setItem('docao.gfx', q); } catch (e) { /* sem storage */ }
   document.querySelectorAll('[data-gfx-quality]').forEach((el) => { if (el.value !== q) el.value = q; });
   const c = gfxCfg();
@@ -195,14 +197,12 @@ function applyGfxQuality(q) {
   }
   return prev !== q;
 }
+const dynRes = createDynRes();
 function stepGfxResolution(realDt) {
   if (state !== 'playing') return;
-  const ms = realDt * 1000, cap = gfxPrCap(), cur = gfxDynPr != null ? gfxDynPr : cap;
-  if (ms > 22) { gfxSlow++; gfxFast = 0; } else if (ms < 16) { gfxFast++; gfxSlow = 0; } else { gfxSlow = Math.max(0, gfxSlow - 1); gfxFast = Math.max(0, gfxFast - 1); }
-  let next = cur;
-  if (gfxSlow > 40 && cur > 1) { next = Math.max(1, Math.round((cur - 0.25) * 4) / 4); gfxSlow = 0; }
-  else if (gfxFast > 90 && cur < cap) { next = Math.min(cap, Math.round((cur + 0.25) * 4) / 4); gfxFast = 0; }
-  if (next !== cur) { gfxDynPr = next === cap ? null : next; if (renderer) renderer.setPixelRatio(gfxPixelRatio()); }
+  const dpr = window.devicePixelRatio || 1, cap = Math.max(1, Math.min(gfxPrCap(), dpr)), cur = Math.min(cap, gfxDynPr != null ? gfxDynPr : cap); // teto = o que a tela usa de verdade
+  const next = dynRes.step(realDt * 1000, performance.now(), cur, cap);
+  if (next !== cur) { const before = gfxPixelRatio(); gfxDynPr = next >= cap ? null : next; const after = gfxPixelRatio(); if (renderer && after !== before) renderer.setPixelRatio(after); }
 }
 
 // ---------------- Renderer / cenas ----------------
@@ -213,6 +213,7 @@ renderer.setPixelRatio(gfxPixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+bindShadowProxies(renderer); // sombra leve dos Docões (docao.js)
 renderer.autoClear = false;
 setMapDetail(gfxQuality); // chanfro das caixas do mapa (Baixa = mais simples)
 let postFx = null;
@@ -4997,6 +4998,8 @@ function warmLootThumbs() {
   let i = 0;
   const next = () => {
     if (i >= list.length) { window.__lootThumbs = lootThumbs.size; return; }
+    // só no menu: cada miniatura lê os pixels da GPU (getImageData) e trava o pipeline; na partida isso derrubava o FPS
+    if (state !== 'menu') { setTimeout(next, 700); return; }
     try { lootItemThumb(list[i]); } catch (e) { /* a carta cai no emoji */ }
     i++;
     requestAnimationFrame(next);

@@ -421,6 +421,57 @@ export const PARTS = {
   },
 };
 
+// ---------- sombra leve (só cliente, só visual) ----------
+// Cada Docão projeta sombra com ~35 peças de alta resolução (~25 mil triângulos, ~35 draw calls): na passada de
+// sombra os bots custam mais draw calls que o próprio desenho deles. A "sombra leve" troca cada peça por um elipsoide
+// encaixado na caixa dela, com as peças de um mesmo grupo (corpo, cabeça, cada perna) numa malha só: ~5 draw calls
+// e ~3 mil triângulos por Docão. Liga só nas gráficas Média/Baixa (o celular começa na Baixa); a Alta fica igual.
+// As duas versões existem em todo Docão; a troca acontece só durante a passada de sombra (bindShadowProxies).
+// ?sombra=real força a sombra original, ?sombra=leve força a leve.
+export const SHADOW_PROXY = { on: true, active: false, force: null };
+try { const q = new URLSearchParams(location.search).get('sombra'); if (q === 'real') SHADOW_PROXY.force = false; else if (q === 'leve') SHADOW_PROXY.force = true; } catch (e) { /* sem location */ }
+export function setShadowProxyQuality(q) { SHADOW_PROXY.active = q === 'medium' || q === 'low'; }
+const proxyRefs = new Set();
+const proxyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); proxyMat.userData.shared = true;
+const unitBlob = (() => { const g = new THREE.SphereGeometry(1, 8, 6); g.deleteAttribute('normal'); g.deleteAttribute('uv'); return g; })();
+const _pm = new THREE.Matrix4(), _pc = new THREE.Vector3(), _ps = new THREE.Vector3();
+function addShadowProxy(root) {
+  const byParent = new Map();
+  root.traverse((o) => { if (o.isMesh && o.castShadow && !o.userData.isOutline && !o.userData.shadowProxy) { if (!byParent.has(o.parent)) byParent.set(o.parent, []); byParent.get(o.parent).push(o); } });
+  for (const [parent, list] of byParent) {
+    const geos = [], casters = []; let ref = null, refVol = -1;
+    for (const o of list) {
+      const geo = o.geometry; if (!geo.boundingBox) geo.computeBoundingBox(); const bb = geo.boundingBox; if (!bb || bb.isEmpty()) continue;
+      bb.getCenter(_pc); bb.getSize(_ps).multiplyScalar(0.5).max(new THREE.Vector3(0.01, 0.01, 0.01));
+      o.updateMatrix(); _pm.makeScale(_ps.x, _ps.y, _ps.z).setPosition(_pc).premultiply(o.matrix);
+      geos.push(unitBlob.clone().applyMatrix4(_pm));
+      const vol = _ps.x * _ps.y * _ps.z * o.scale.x * o.scale.y * o.scale.z; if (vol > refVol) { refVol = vol; ref = o; }
+      casters.push(o); o.userData.proxyCast = true;
+    }
+    if (!geos.length) continue;
+    const merged = mergeGeometries(geos, false); geos.forEach((g) => g.dispose()); if (!merged) continue;
+    const px = new THREE.Mesh(merged, proxyMat); px.castShadow = true; px.visible = false; px.raycast = () => {}; px.name = 'sombra-leve';
+    px.userData.shadowProxy = true; px.userData.ref = ref; px.userData.casters = casters; parent.add(px); proxyRefs.add(new WeakRef(px));
+  }
+}
+// modo leve, só durante a passada de sombra: elipsoides ligados e peças originais sem projetar; depois tudo volta
+// (peças originais projetando conforme o LOD de distância, que liga/desliga p.castShadow junto). Fora dessa
+// passada as malhas-sombra ficam invisíveis, então o desenho normal e as prévias não mudam.
+export function bindShadowProxies(renderer) {
+  const sm = renderer.shadowMap, orig = sm.render.bind(sm); const on = [];
+  sm.render = function (...args) {
+    const leve = SHADOW_PROXY.force != null ? SHADOW_PROXY.force : SHADOW_PROXY.active;
+    if (!leve) return orig(...args); // Alta: as peças originais projetam como sempre
+    for (const w of proxyRefs) {
+      const p = w.deref(); if (!p) { proxyRefs.delete(w); continue; }
+      const cs = p.userData.casters; for (let i = 0; i < cs.length; i++) cs[i].castShadow = false;
+      if (p.userData.ref && p.userData.ref.visible) p.visible = true;
+      on.push(p);
+    }
+    try { return orig(...args); } finally { for (const p of on) { p.visible = false; const cs = p.userData.casters; for (let i = 0; i < cs.length; i++) cs[i].castShadow = p.castShadow; } on.length = 0; }
+  };
+}
+
 // ---------- montagem do Docão ----------
 export function makeDocao(skinOrId, opts = {}) {
   const skin = typeof skinOrId === 'string' ? getSkin(skinOrId) : (skinOrId || getSkin());
@@ -778,6 +829,7 @@ export function makeDocao(skinOrId, opts = {}) {
   if (!shirtM.userData.vinylKind) shirtM.userData.vinylKind = [0.1, 0.3, 0, 0]; // camisa padrão: tecido moldado (acetinado), menos verniz que a pele
   polishModel(g);
   vinylModel(g, { skin, skinM, faceM, snoutM, shirtM, earInM, keepEyeOutlines: true });
+  if (SHADOW_PROXY.on) addShadowProxy(g);
   return { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
 }
 
