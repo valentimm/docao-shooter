@@ -430,7 +430,7 @@ export function buildWorld(map) {
   // map.shadowProxy: as caixas não lançam sombra pela malha chanfrada (108 triângulos cada, uma malha por cor);
   // uma malha só de caixas retas (12 triângulos) desenha só no passe de sombra (drawRange 0 no passe normal: nem conta draw call)
   const shadowGeos = styled && map.shadowProxy ? [] : null;
-  let flatBox = false; // map.flatSteps: degraus (o.stair) saem como caixa reta — mapa grande com centenas de degraus
+  let flatBox = false; // map.flatSteps: degraus (o.stair) saem como caixa reta — mapa grande com centenas de degraus; map.flatThin (m): peça fina (corrimão, poste, ripa) também
   const solid = (x0, y0, z0, x1, y1, z1) => { solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: null }); proxies.push(boxGeo(x0, y0, z0, x1, y1, z1)); };
 
   // chão. Com map.fall, a faixa do abismo vira um plano escuro lá embaixo (o corpo morre antes de chegar).
@@ -611,7 +611,7 @@ export function buildWorld(map) {
     proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp });
   };
-  shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; flatBox = !!(map.flatSteps && o.stair); add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null); flatBox = false; });
+  shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; flatBox = !!(map.flatSteps && o.stair) || (map.flatThin > 0 && Math.min(x1 - x0, y1 - y0, z1 - z0) <= map.flatThin); add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null); flatBox = false; });
   const staticProps = []; // map.mergeProps: props parados (decal, tanque, silo) viram 1 malha por material (menos draw calls)
   for (const p of map.props || []) {
     const n0 = group.children.length; buildProp(p, { group, solid, add });

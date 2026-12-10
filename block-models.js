@@ -56,7 +56,7 @@ export function mountBlockModels(map, group) {
   group.add(holder);
   const sets = new Map();
   for (const m of list) {
-    const k = m.src + '|' + JSON.stringify(m.tint || {}) + '|' + (m.edges === false ? 0 : 1);
+    const k = m.src + '|' + JSON.stringify(m.tint || {}) + '|' + (m.edges === false ? 0 : 1) + (m.shadow === false ? '|ns' : '');
     if (!sets.has(k)) sets.set(k, []);
     sets.get(k).push(m);
   }
@@ -72,7 +72,7 @@ export function mountBlockModels(map, group) {
       im.computeBoundingSphere();
       if (!part.geo.boundingBox) part.geo.computeBoundingBox();
       const bb = part.geo.boundingBox, sc = Math.max(...items.map((m) => (Array.isArray(m.scale) ? m.scale[1] : m.scale) || 1)) * part.matrix.getMaxScaleOnAxis();
-      im.castShadow = (bb.max.y - bb.min.y) * sc > 0.5; // peça baixa (pneu, cone, pedrinha) não entra no passe de sombra: menos draw calls
+      im.castShadow = items[0].shadow !== false && (bb.max.y - bb.min.y) * sc > 0.5; // shadow:false no modelo = nunca lança sombra // peça baixa (pneu, cone, pedrinha) não entra no passe de sombra: menos draw calls
       im.receiveShadow = true;
       im.raycast = () => {}; // tiro e mira batem nas caixas de colisão, não na malha
       im.name = 'modelo:' + items[0].src.split('/').pop(); // só pra perfil/depuração
