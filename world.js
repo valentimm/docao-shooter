@@ -4,10 +4,10 @@
 //  props têm visual próprio e colisão AABB (proxy invisível mesclado para os raycasts).
 // ============================================================
 import * as THREE from 'three';
-import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from './vendor/BufferGeometryUtils.js';
 import { toon, outline, makeCup, canvasTex, drawLogo } from './docao.js';
 import { visualOffsets } from './world-offsets.js';
-import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, decorateGeo, hullOutline, groundMat, groundRepeat, buildDecor, tileTex, softenObject } from './map-style.js';
+import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, decorateGeo, hullOutline, outlineSurface, groundMat, groundRepeat, buildDecor, tileTex, softenObject } from './map-style.js';
 import { mountNevasca } from './nevasca-show.js';
 import { elevatorPose, gondolaPose } from './shared/nevasca.js';
 import { mountBlockModels } from './block-models.js';
@@ -519,11 +519,11 @@ export function buildWorld(map) {
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: o.ramp || null });
   }
   // relevo (heightmap, shared/structures.js terrain()): normal suave no topo (vizinhas somadas) e tom sem sorteio por célula
-  const tH = new Map(), tk = (x, z) => Math.round(x * 100) + ',' + Math.round(z * 100);
-  for (const o of shown) if (o.ramp && o.ramp.hf) { const [x0, , z0, x1, , z1] = o.b, h = o.ramp.hf; tH.set(tk(x0, z0), h[0]); tH.set(tk(x1, z0), h[1]); tH.set(tk(x0, z1), h[2]); tH.set(tk(x1, z1), h[3]); }
+  const tH = new Map(), tCells = new Set(), tk = (x, z) => Math.round(x * 100) + ',' + Math.round(z * 100);
+  for (const o of shown) if (o.ramp && o.ramp.hf) { const [x0, y0, z0, x1, , z1] = o.b, h = o.ramp.hf; tCells.add(tk(x0, z0) + ',' + Math.round(y0 * 100)); tH.set(tk(x0, z0), h[0]); tH.set(tk(x1, z0), h[1]); tH.set(tk(x0, z1), h[2]); tH.set(tk(x1, z1), h[3]); }
   // map.terrainColors = { stops: [[altura, '#cor'], ...], steep: '#cor', look }: degradê suave por vértice no relevo
   const tPal = map.terrainColors ? { stops: map.terrainColors.stops.map(([h, c]) => [h, new THREE.Color(c)]), steep: new THREE.Color(map.terrainColors.steep || '#555555') } : null;
-  const _tc = new THREE.Color();
+  const _tc = new THREE.Color(), terrainGeos = [], terrainTops = []; let terrainLook = null;
   const terrainRGB = (y, ny) => {
     const st = tPal.stops; let c = st[st.length - 1][1];
     if (y <= st[0][0]) c = st[0][1];
@@ -552,7 +552,21 @@ export function buildWorld(map) {
       }
       if (tPal) mc = '#ffffff'; // a cor vem do vértice (degradê por altura e inclinação): todo o relevo vira 1 malha só
     }
-    pushGeo(g, mc, false, lk);
+    if (styled && tPal) { // vértices na mesma grade de 1 mm: células vizinhas dividem as mesmas coordenadas exatas (sem frestas de arredondamento)
+      const pp = g.attributes.position; for (let i = 0; i < pp.count; i++) pp.setXYZ(i, Math.round(pp.getX(i) * 1000) / 1000, Math.round(pp.getY(i) * 1000) / 1000, Math.round(pp.getZ(i) * 1000) / 1000);
+    }
+    if (styled && tPal) { // malha própria do relevo: o contorno sai só da superfície (sem as paredes entre células)
+      { // paredes de cima das células vizinhas de mesma base ficam escondidas dentro do relevo: só entram as expostas (o resto riscava as emendas)
+        const keep = [2]; if (y0 > 0.01) keep.push(3);
+        const nb = (dx, dz) => tCells.has(tk(x0 + dx, z0 + dz) + ',' + Math.round(y0 * 100));
+        if (!nb(c, 0)) keep.push(0); if (!nb(-c, 0)) keep.push(1); if (!nb(0, d)) keep.push(4); if (!nb(0, -d)) keep.push(5);
+        const tg = new THREE.BufferGeometry();
+        for (const k of Object.keys(g.attributes)) { const A = g.attributes[k], n = A.itemSize * 6, arr = new Float32Array(n * keep.length); keep.forEach((f, j) => arr.set(A.array.subarray(f * n, f * n + n), j * n)); tg.setAttribute(k, new THREE.BufferAttribute(arr, A.itemSize)); }
+        terrainGeos.push(tg);
+      }
+      const tp = g.attributes.position, tn = g.attributes.normal; // face de cima do BoxGeometry sem índice = vértices 12..17
+      const top = new THREE.BufferGeometry(); top.setAttribute('position', new THREE.BufferAttribute(tp.array.slice(12 * 3, 18 * 3), 3)); top.setAttribute('normal', new THREE.BufferAttribute(tn.array.slice(12 * 3, 18 * 3), 3)); terrainTops.push(top); terrainLook = lk;
+    } else pushGeo(g, mc, false, lk);
     proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp });
   };
@@ -566,6 +580,11 @@ export function buildWorld(map) {
   // modelos GLB decorativos (opcional, map.models). A colisão deles já entrou acima como caixas hide.
   if (map.models && map.models.length) group.userData.modelsReady = mountBlockModels(map, group).catch((e) => { console.warn('modelos do mapa', e); return 0; });
   if (map.weather) { const w = makeWeather(map); group.userData.weather = w; group.add(w.pts); }
+  if (terrainGeos.length) { // relevo: 1 malha, e o contorno cartoon vem só do topo (o contorno da malha inteira marcava as bordas das células)
+    const geo = mergeVertices(mergeGeometries(terrainGeos, false), 1e-3); terrainGeos.forEach((g) => g.dispose()); // soldada: as células dividem vértice, sem frestas nas emendas
+    const m = new THREE.Mesh(geo, lookMat('#ffffff', terrainLook)); m.castShadow = m.receiveShadow = true; m.raycast = () => {};
+    group.add(m); outlineSurface(m, terrainTops, 0.028);
+  }
   // mescla: uma malha por cor
   for (const [k, list] of byColor) {
     const geo = mergeGeometries(list, false); list.forEach((g) => g.dispose());
