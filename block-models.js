@@ -75,6 +75,7 @@ export function mountBlockModels(map, group) {
       im.castShadow = (bb.max.y - bb.min.y) * sc > 0.5; // peça baixa (pneu, cone, pedrinha) não entra no passe de sombra: menos draw calls
       im.receiveShadow = true;
       im.raycast = () => {}; // tiro e mira batem nas caixas de colisão, não na malha
+      im.name = 'modelo:' + items[0].src.split('/').pop(); // só pra perfil/depuração
       im.userData.sharedRes = true; // geometria e material ficam no cache entre mapas
       holder.add(im);
       if (items[0].edges !== false) {

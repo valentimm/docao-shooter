@@ -386,10 +386,14 @@ export function buildWorld(map) {
       const b = d ? [x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5]] : [x0, y0, z0, x1, y1, z1], L = boxLook(look, color, lk);
       pushGeo(decorateGeo(ramp || flatBox ? boxGeo(...b, ramp) : roundedBoxGeo(...b), L, b), color, false, L); // flatBox: degrau sem chanfro (12 triângulos em vez de 108)
       proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp)); // tiro/linha de visão batem na caixa exata, não no chanfro
+      if (shadowGeos) shadowGeos.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
     } else
     pushGeo(d ? boxGeo(x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5], ramp) : boxGeo(x0, y0, z0, x1, y1, z1, ramp), color, !(ramp && ramp.hf)); // relevo: sem contorno em cada célula
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, collideTop ?? y1, z1), ramp });
   };
+  // map.shadowProxy: as caixas não lançam sombra pela malha chanfrada (108 triângulos cada, uma malha por cor);
+  // uma malha só de caixas retas (12 triângulos) desenha só no passe de sombra (drawRange 0 no passe normal: nem conta draw call)
+  const shadowGeos = styled && map.shadowProxy ? [] : null;
   let flatBox = false; // map.flatSteps: degraus (o.stair) saem como caixa reta — mapa grande com centenas de degraus
   const solid = (x0, y0, z0, x1, y1, z1) => { solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: null }); proxies.push(boxGeo(x0, y0, z0, x1, y1, z1)); };
 
@@ -583,7 +587,7 @@ export function buildWorld(map) {
   if (map.weather) { const w = makeWeather(map); group.userData.weather = w; group.add(w.pts); }
   if (terrainGeos.length) { // relevo: 1 malha, e o contorno cartoon vem só do topo (o contorno da malha inteira marcava as bordas das células)
     const geo = mergeVertices(mergeGeometries(terrainGeos, false), 1e-3); terrainGeos.forEach((g) => g.dispose()); // soldada: as células dividem vértice, sem frestas nas emendas
-    const m = new THREE.Mesh(geo, lookMat('#ffffff', terrainLook)); m.castShadow = m.receiveShadow = true; m.raycast = () => {};
+    const m = new THREE.Mesh(geo, lookMat('#ffffff', terrainLook)); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; m.name = 'relevo';
     group.add(m); outlineSurface(m, terrainTops, 0.028);
   }
   // mescla: uma malha por cor
@@ -591,10 +595,17 @@ export function buildWorld(map) {
     const geo = mergeGeometries(list, false); list.forEach((g) => g.dispose());
     const [hex, lk] = k.split('|');
     if (lk) { // caprichado: malha só visual (o raycast usa o proxy exato) + contorno cartoon
-      const m = new THREE.Mesh(geo, lookMat('#' + hex, lk)); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; hullOutline(m, 0.028); group.add(m);
+      const m = new THREE.Mesh(geo, lookMat('#' + hex, lk)); m.castShadow = !shadowGeos; m.receiveShadow = true; m.raycast = () => {}; m.name = 'caixas:' + k; hullOutline(m, 0.028); group.add(m);
       continue;
     }
     const m = new THREE.Mesh(geo, toon('#' + hex)); m.castShadow = m.receiveShadow = true; group.add(m); meshes.push(m);
+  }
+  if (shadowGeos && shadowGeos.length) {
+    for (const g of shadowGeos) for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+    const sg = mergeGeometries(shadowGeos, false); shadowGeos.forEach((g) => g.dispose()); sg.setDrawRange(0, 0);
+    const sm = new THREE.Mesh(sg, new THREE.MeshBasicMaterial()); sm.name = 'sombra-caixas'; sm.castShadow = true; sm.receiveShadow = false; sm.raycast = () => {};
+    sm.onBeforeShadow = () => sg.setDrawRange(0, Infinity); sm.onAfterShadow = () => sg.setDrawRange(0, 0);
+    group.add(sm);
   }
   if (edges.length) {
     let n = 0; for (const a of edges) n += a.length; const arr = new Float32Array(n); let o = 0; for (const a of edges) { arr.set(a, o); o += a.length; }
