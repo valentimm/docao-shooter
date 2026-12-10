@@ -45,6 +45,23 @@ export function resolveFall(map) {
   return fall ? { ...fall, y } : { y };
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Célula de relevo (heightmap): ramp = { hf: [h00, h10, h01, h11] } = altura do topo nos cantos
+// (x0,z0), (x1,z0), (x0,z1), (x1,z1). O topo é bilinear; max.y = o canto mais alto. Ver shared/structures.js (terrain).
+export function hfTop(s, x, z) {
+  const [a, b, c, d] = s.ramp.hf;
+  const u = clamp((x - s.min.x) / (s.max.x - s.min.x), 0, 1), v = clamp((z - s.min.z) / (s.max.z - s.min.z), 0, 1);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+// Encosta de relevo íngreme demais pra subir andando (paredão). Sem isto, um paredão na diagonal da grade
+// vira degrauzinhos de ≤ 0,45 m por sub-passo e dá pra subir. 1,3 ≈ 52°: a trilha andável fica bem abaixo.
+export const HF_MAX_SLOPE = 1.3;
+export const HF_SLIDE = 7; // m/s escorregando no paredão
+export function hfSteep(s, x, z) {
+  const [a, b, c, d] = s.ramp.hf, w = s.max.x - s.min.x, l = s.max.z - s.min.z;
+  const u = clamp((x - s.min.x) / w, 0, 1), v = clamp((z - s.min.z) / l, 0, 1);
+  const gx = ((b - a) * (1 - v) + (d - c) * v) / w, gz = ((c - a) * (1 - u) + (d - b) * u) / l;
+  return gx * gx + gz * gz > HF_MAX_SLOPE * HF_MAX_SLOPE;
+}
 const box = (x0, y0, z0, x1, y1, z1, ramp = null) => ({ min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 }, ramp });
 
 export function mapSolids(map) {
@@ -101,6 +118,7 @@ export function createPhysics(solids, size, fall = null) {
     for (let iz = Math.floor((s.min.z - 1) / GRID); iz <= Math.floor((s.max.z + 1) / GRID); iz++) { const k = key(ix, iz); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s); }
   // Sólidos móveis (bondinho e elevador). Poucos, testados direto, fora da grade.
   let movers = [];
+  const hfCells = solids.some((s) => s.ramp && s.ramp.hf); // mapa sem relevo: nada muda
   const setMovers = (list) => { movers = list || []; };
   const solidsAt = (x, z) => {
     const base = grid.get(key(Math.floor(x / GRID), Math.floor(z / GRID))) || NONE;
@@ -111,6 +129,7 @@ export function createPhysics(solids, size, fall = null) {
   };
   function topAt(s, x, z) {
     if (!s.ramp) return s.max.y;
+    if (s.ramp.hf) return hfTop(s, x, z);
     let t = s.ramp.axis === 'x' ? (x - s.min.x) / (s.max.x - s.min.x) : (z - s.min.z) / (s.max.z - s.min.z);
     t = clamp(t, 0, 1); if (s.ramp.dir < 0) t = 1 - t;
     return s.min.y + t * (s.max.y - s.min.y);
@@ -121,7 +140,14 @@ export function createPhysics(solids, size, fall = null) {
   // tol: folga (m) no raio, nos pés e na cabeça — o servidor usa uma folguinha pra validar a posição que o cliente manda
   function overlapping(x, y, z, tol = 0, height = HEIGHT, radius = RADIUS) {
     for (const s of solidsAt(x, z)) if (over(s, x, z, radius - tol)) {
-      const top = topAt(s, clamp(x, s.min.x, s.max.x), clamp(z, s.min.z, s.max.z)); if (y + tol < top - STEP && y + height - tol > s.min.y) return s;
+      const px = clamp(x, s.min.x, s.max.x), pz = clamp(z, s.min.z, s.max.z), top = topAt(s, px, pz);
+      if (s.ramp && s.ramp.hf) { // relevo: a borda da célula vizinha morro acima pode estar até 0,42 m do centro; vale a inclinação, não o degrau
+        if (y + height - tol <= s.min.y) continue;
+        if (y + tol < top - STEP - Math.hypot(px - x, pz - z) * HF_MAX_SLOPE) return s;
+        if (y + tol < top - 0.06 && hfSteep(s, px, pz)) return s; // paredão de relevo: não sobe andando
+        continue;
+      }
+      if (y + tol < top - STEP && y + height - tol > s.min.y) return s;
     }
     return null;
   }
@@ -129,7 +155,11 @@ export function createPhysics(solids, size, fall = null) {
   function groundAt(x, z, y, r = RADIUS * 0.6) {
     let g = baselineY(fall, x, z, hx, hz);
     for (const s of solidsAt(x, z)) if (over(s, x, z, r)) {
-      const top = topAt(s, clamp(x, s.min.x, s.max.x), clamp(z, s.min.z, s.max.z)); if (top <= y + STEP && top > g) g = top;
+      const px = clamp(x, s.min.x, s.max.x), pz = clamp(z, s.min.z, s.max.z);
+      // relevo: a borda da célula vizinha conta descontando a inclinação até o centro (não flutua na encosta; na
+      // beira de um corte o pé ainda apoia), igual à regra do overlapping()
+      const top = s.ramp && s.ramp.hf ? topAt(s, px, pz) - Math.hypot(px - x, pz - z) * HF_MAX_SLOPE : topAt(s, px, pz);
+      if (top <= y + STEP && top > g) g = top;
     }
     return g;
   }
@@ -137,6 +167,14 @@ export function createPhysics(solids, size, fall = null) {
   function collides(x, y, z, height = HEIGHT, radius = RADIUS) {
     if (overlapping(x, y, z, 0, height, radius)) return true;
     const g = groundAt(x, z, y, radius); return g > y + 1e-4 && !!overlapping(x, g, z, 0, height, radius);
+  }
+  // em pé numa encosta de relevo íngreme (paredão)? devolve a direção morro abaixo { x, z } ou null.
+  function steepUnder(x, z, y) {
+    for (const s of solidsAt(x, z)) if (s.ramp && s.ramp.hf && x >= s.min.x && x <= s.max.x && z >= s.min.z && z <= s.max.z && Math.abs(topAt(s, x, z) - y) < 0.03 && hfSteep(s, x, z)) {
+      const e = 0.05, gx = topAt(s, Math.min(s.max.x, x + e), z) - topAt(s, Math.max(s.min.x, x - e), z), gz = topAt(s, x, Math.min(s.max.z, z + e)) - topAt(s, x, Math.max(s.min.z, z - e)), L = Math.hypot(gx, gz) || 1;
+      return { x: -gx / L, z: -gz / L };
+    }
+    return null;
   }
   function ceilingAt(x, z, headY, r = RADIUS * 0.9) {
     let c = Infinity;
@@ -205,6 +243,13 @@ export function createPhysics(solids, size, fall = null) {
     if (ny <= g) { e.pos.y = g; e.vel.y = 0; e.onGround = true; }
     else if (e.onGround && e.vel.y <= 0 && ny - g < STEP) { e.pos.y = g; e.vel.y = 0; }
     else { e.pos.y = ny; e.onGround = false; }
+    // paredão de relevo: não firma o pé (sem pulo) e escorrega morro abaixo — assim não dá pra subir pulando
+    if (e.onGround && hfCells) { const d = steepUnder(e.pos.x, e.pos.z, e.pos.y); if (d) {
+      e.onGround = false; e.sliding = true; const k = HF_SLIDE * dt;
+      if (!collides(e.pos.x + d.x * k, e.pos.y, e.pos.z, height, radius)) e.pos.x += d.x * k;
+      if (!collides(e.pos.x, e.pos.y, e.pos.z + d.z * k, height, radius)) e.pos.z += d.z * k;
+      const g2 = groundAt(e.pos.x, e.pos.z, e.pos.y, radius); if (g2 < e.pos.y && e.pos.y - g2 < STEP) e.pos.y = g2;
+    } else e.sliding = false; }
     e.pos.x = clamp(e.pos.x, -hx + radius, hx - radius); e.pos.z = clamp(e.pos.z, -hz + radius, hz - radius);
     return blocked;
   }
@@ -236,8 +281,13 @@ export function createPhysics(solids, size, fall = null) {
     }
     if (!s.ramp) return t0;
     const f = (t) => (o.y + d.y * t) - topAt(s, o.x + d.x * t, o.z + d.z * t); // >0 acima da cunha
-    const f0 = f(t0), f1 = f(t1);
-    if (f0 <= 1e-4) return t0; if (f1 > 0) return null;
+    let f0 = f(t0), f1 = f(t1);
+    if (f0 <= 1e-4) return t0;
+    if (s.ramp.hf) { // relevo: o topo é bilinear (curva ao longo do raio), acha a 1ª troca de sinal em 4 trechos
+      const n = 4; let a = t0, fa = f0;
+      for (let i = 1; i <= n; i++) { const b = t0 + (t1 - t0) * i / n, fb = f(b); if (fb <= 0) { t0 = a; f0 = fa; t1 = b; f1 = fb; break; } a = b; fa = fb; }
+    }
+    if (f1 > 0) return null;
     return t0 + (f0 / (f0 - f1)) * (t1 - t0);
   }
   // igual ao rayWorld, mas devolve a caixa atingida (penetração de parede). { t, s } ou null; s = null é o chão
@@ -306,7 +356,7 @@ export function createPhysics(solids, size, fall = null) {
       n.physicsLeft = Math.max(0, n.physicsLeft - NADE.step);
     }
   }
-  return { solids, solidsAt, topAt, collides, overlapping, depenetrate, groundAt, ceilingAt, moveEntity, rayWorld, rayWorldN, rayWorldS, losClear, nadeBlocked, stepNade, advanceNade, setMovers };
+  return { solids, solidsAt, topAt, collides, overlapping, depenetrate, groundAt, ceilingAt, steepUnder, moveEntity, rayWorld, rayWorldN, rayWorldS, losClear, nadeBlocked, stepNade, advanceNade, setMovers };
 }
 
 export function raySphere(o, d, c, r) {

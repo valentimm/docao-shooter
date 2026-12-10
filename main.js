@@ -6345,9 +6345,18 @@ function updatePlayer(dt) {
   if (!p.fly && !vamp && !bebado && !p.down && !p.tank && !guiding && jumpPressed && p.onGround && !bombLock(p) && !gfLock(p) && !p.graveHold && !(hideS && p.propLock) && !(p.hRootUntil > gameTime) && !(p.eggHideUntil > gameTime)) { p.vel.y = JUMP * (isHistoria(mode) ? molaMul(p) : 1); p.onGround = false; sfx.jump(); }
   saberPreMove(p, dt);
   p.hPhase = !!(isHistoria(mode) && p.hPhaseUntil > gameTime);
+  const stepY0 = p.pos.y, stepX0 = p.pos.x, stepZ0 = p.pos.z, stepG0 = p.onGround;
   moveEntity(p, dt);
   checkFall(p); if (!p.alive) return;
-  const bob = p.onGround ? Math.abs(Math.sin(fp.bob)) * 0.05 * stanceScale(p.crouch) : 0;
+  // degrau (step-up/down da física, até STEP): a câmera não pula seco, alcança o corpo em ~0,1 s. Só visual.
+  // degrau = o chão mudou de altura e o piso novo é plano (rampa e relevo inclinados seguem colados, sem suavizar)
+  { const sdy = p.pos.y - stepY0, sx = p.pos.x - stepX0, sz = p.pos.z - stepZ0, sh = Math.hypot(sx, sz);
+    if (stepG0 && p.onGround && sh > 1e-4 && Math.abs(sdy) > 0.06 && Math.abs(sdy) <= STEP + 0.01) {
+      const back = groundAt(p.pos.x - sx / sh * 0.05, p.pos.z - sz / sh * 0.05, p.pos.y + 0.01);
+      if (Math.abs(back - p.pos.y) < 0.01) p.stepEase = (p.stepEase || 0) - sdy;
+    } }
+  if (p.stepEase) { p.stepEase = Math.max(-0.6, Math.min(0.6, p.stepEase)) * Math.exp(-16 * dt); if (Math.abs(p.stepEase) < 0.005) p.stepEase = 0; }
+  const bob = (p.onGround ? Math.abs(Math.sin(fp.bob)) * 0.05 * stanceScale(p.crouch) : 0) + (p.stepEase || 0);
   stepRecoil(p, dt, gameTime);
   stepFlinch(dt);
   if (p.hAimUntil > gameTime) steerHistoriaAim(p, dt);

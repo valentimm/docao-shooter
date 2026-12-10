@@ -24,7 +24,11 @@ export const WALL_COLLIDE_H = 40; // limite do mapa é bem alto na colisão (nin
 function boxGeo(x0, y0, z0, x1, y1, z1, ramp) {
   const w = x1 - x0, h = y1 - y0, d = z1 - z0;
   const geo = new THREE.BoxGeometry(w, h, d);
-  if (ramp) { // cunha: abaixa os vértices de cima do lado baixo
+  if (ramp && ramp.hf) { // célula de relevo (heightmap): cada vértice de cima vai pra altura do seu canto
+    const pos = geo.attributes.position, [a, b, c, e] = ramp.hf, cy = (y0 + y1) / 2;
+    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0) { const hi = pos.getX(i) > 0, hz = pos.getZ(i) > 0; pos.setY(i, (hi ? (hz ? e : b) : (hz ? c : a)) - cy); }
+    geo.computeVertexNormals();
+  } else if (ramp) { // cunha: abaixa os vértices de cima do lado baixo
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const c = ramp.axis === 'x' ? pos.getX(i) : pos.getZ(i);
@@ -383,7 +387,7 @@ export function buildWorld(map) {
       pushGeo(decorateGeo(ramp ? boxGeo(...b, ramp) : roundedBoxGeo(...b), L, b), color, false, L);
       proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp)); // tiro/linha de visão batem na caixa exata, não no chanfro
     } else
-    pushGeo(d ? boxGeo(x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5], ramp) : boxGeo(x0, y0, z0, x1, y1, z1, ramp), color);
+    pushGeo(d ? boxGeo(x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5], ramp) : boxGeo(x0, y0, z0, x1, y1, z1, ramp), color, !(ramp && ramp.hf)); // relevo: sem contorno em cada célula
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, collideTop ?? y1, z1), ramp });
   };
   const solid = (x0, y0, z0, x1, y1, z1) => { solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: null }); proxies.push(boxGeo(x0, y0, z0, x1, y1, z1)); };
@@ -514,7 +518,45 @@ export function buildWorld(map) {
     m.castShadow = m.receiveShadow = true; group.add(m);
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: o.ramp || null });
   }
-  shown.forEach((o, i) => { const [x0, y0, z0, x1, y1, z1] = o.b; add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null); });
+  // relevo (heightmap, shared/structures.js terrain()): normal suave no topo (vizinhas somadas) e tom sem sorteio por célula
+  const tH = new Map(), tk = (x, z) => Math.round(x * 100) + ',' + Math.round(z * 100);
+  for (const o of shown) if (o.ramp && o.ramp.hf) { const [x0, , z0, x1, , z1] = o.b, h = o.ramp.hf; tH.set(tk(x0, z0), h[0]); tH.set(tk(x1, z0), h[1]); tH.set(tk(x0, z1), h[2]); tH.set(tk(x1, z1), h[3]); }
+  // map.terrainColors = { stops: [[altura, '#cor'], ...], steep: '#cor', look }: degradê suave por vértice no relevo
+  const tPal = map.terrainColors ? { stops: map.terrainColors.stops.map(([h, c]) => [h, new THREE.Color(c)]), steep: new THREE.Color(map.terrainColors.steep || '#555555') } : null;
+  const _tc = new THREE.Color();
+  const terrainRGB = (y, ny) => {
+    const st = tPal.stops; let c = st[st.length - 1][1];
+    if (y <= st[0][0]) c = st[0][1];
+    else for (let i = 1; i < st.length; i++) if (y <= st[i][0]) { const t = (y - st[i - 1][0]) / (st[i][0] - st[i - 1][0]); _tc.copy(st[i - 1][1]).lerp(st[i][1], t); c = _tc; break; }
+    const steep = ny > 0.2 ? Math.max(0, Math.min(1, (0.86 - ny) / 0.2)) : 1; // encosta íngreme e paredes laterais puxam pra rocha
+    return steep > 0 ? (c === _tc ? _tc : _tc.copy(c)).lerp(tPal.steep, steep) : c;
+  };
+  const terrainCell = (o) => {
+    const [x0, y0, z0, x1, y1, z1] = o.b, ramp = o.ramp, c = x1 - x0, d = z1 - z0;
+    const geo = boxGeo(x0, y0, z0, x1, y1, z1, ramp), pos = geo.attributes.position, nor = geo.attributes.normal;
+    for (let i = 8; i < 12; i++) { // face de cima do BoxGeometry
+      const x = pos.getX(i), z = pos.getZ(i), h0 = tH.get(tk(x, z)) ?? pos.getY(i);
+      const hx0 = tH.get(tk(x - c, z)), hx1 = tH.get(tk(x + c, z)), hz0 = tH.get(tk(x, z - d)), hz1 = tH.get(tk(x, z + d));
+      const gx = hx0 != null && hx1 != null ? (hx1 - hx0) / (2 * c) : hx1 != null ? (hx1 - h0) / c : hx0 != null ? (h0 - hx0) / c : 0;
+      const gz = hz0 != null && hz1 != null ? (hz1 - hz0) / (2 * d) : hz1 != null ? (hz1 - h0) / d : hz0 != null ? (h0 - hz0) / d : 0;
+      const L = Math.hypot(gx, 1, gz); nor.setXYZ(i, -gx / L, 1 / L, -gz / L);
+    }
+    const lk = styled ? boxLook(look, o.c, o.look || (map.terrainColors && map.terrainColors.look) || null) : null;
+    let g = geo;
+    let mc = o.c;
+    if (styled) {
+      g = decorateGeo(geo, lk, o.b); const col = g.attributes.color, n2 = g.attributes.normal, p2 = g.attributes.position;
+      for (let i = 0; i < col.count; i++) {
+        const ny = n2.getY(i), k = ny > 0.2 ? 0.8 + 0.24 * ny : 0.74;
+        if (tPal) { const c = terrainRGB(p2.getY(i), ny); col.setXYZ(i, c.r * k, c.g * k, c.b * k); } else col.setXYZ(i, k, k, k);
+      }
+      if (tPal) mc = '#ffffff'; // a cor vem do vértice (degradê por altura e inclinação): todo o relevo vira 1 malha só
+    }
+    pushGeo(g, mc, false, lk);
+    proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
+    solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp });
+  };
+  shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null); });
   for (const p of map.props || []) {
     const n0 = group.children.length; buildProp(p, { group, solid, add });
     if (styled) for (const o of group.children.slice(n0)) softenObject(o); // props em código: chanfro + contorno

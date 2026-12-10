@@ -33,7 +33,7 @@ export function buildNav(o) {
   }
   // linha central das rampas (garante que rampas estreitas tenham nós)
   for (const s of solids) {
-    if (!s.ramp) continue; const ax = s.ramp.axis;
+    if (!s.ramp || s.ramp.hf) continue; const ax = s.ramp.axis; // relevo (hf) já tem nó em toda célula pela grade
     const a0 = ax === 'x' ? s.min.x : s.min.z, a1 = ax === 'x' ? s.max.x : s.max.z, c = ax === 'x' ? (s.min.z + s.max.z) / 2 : (s.min.x + s.max.x) / 2;
     const n = Math.max(2, Math.ceil((a1 - a0) / 1.3));
     const at = [a0 - 0.6, a0 + 0.3, a1 - 0.3, a1 + 0.6]; for (let i = 1; i < n; i++) at.push(a0 + (a1 - a0) * i / n);
