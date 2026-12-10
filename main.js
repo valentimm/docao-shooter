@@ -8570,6 +8570,7 @@ document.addEventListener('keydown', (e) => {
   if (state === 'playing' && player) {
     if (gfLive() && !player.alive && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); gfNudge(e.code === 'KeyE' ? 1 : -1); return; }
     if (compOn() && !player.alive && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); compNudge(e.code === 'KeyE' ? 1 : -1); return; }
+    if (brOn() && e.code === 'Space' && !e.repeat && brView) { const bs = brView.st(online.myId); if (bs === 'plane') { e.preventDefault(); brJumpReq(); return; } if (bs === 'air') brView.chuteWant = true; } // tecla vale no ato (quadro lento não perde o toque)
     if (brOn() && e.code === 'KeyE' && !e.repeat) { e.preventDefault(); if (brView && brView.st(online.myId) === 'plane') brJumpReq(); else if (player.alive && nearestGround(player)) requestGrabGun(); return; }
     if (!emote.on && e.code === 'KeyR' && !(player && player.down) && !player.utilSel) startReload(player);
     if (!player.alive && (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && requestRespawn()) keys[e.code] = false; // Espaço não vira pulo ao renascer
@@ -9702,7 +9703,8 @@ function brControl(p, dt, jumpPressed) {
   if (st === 'air' && p.alive && !p.onGround) {
     const me = brView.me(), alt = p.pos.y - PHYS.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.2);
     let chute = !!(me && me.chute) || brView.chuteSent;
-    if (!chute && (jumpPressed || autoChute(alt))) { brView.chuteSent = chute = true; netEv(['brc']); sfx.toss(0.5); }
+    const want = jumpPressed || brView.chuteWant; brView.chuteWant = false;
+    if (!chute && (want || autoChute(alt))) { brView.chuteSent = chute = true; netEv(['brc']); sfx.toss(0.5); }
     const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
     const hs = (chute ? BR.FALL.horizChute : BR.FALL.horizFree) * SPEED, len = Math.hypot(fwd, side) || 1;
     const sx = -Math.sin(p.yaw), sz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
