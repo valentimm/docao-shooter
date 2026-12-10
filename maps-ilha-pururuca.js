@@ -55,10 +55,11 @@ const GLB = {
 };
 const r3 = (v) => Math.round(v * 1000) / 1000;
 // modelo com colisão calculada da caixa local (girada em yaw). trunk: [largura, altura] = só o tronco colide (árvore).
-function M(models, name, x, z, { s = 1, rot = 0, y = 0, tint, trunk, edges, collide = true } = {}) {
+function M(models, name, x, z, { s = 1, rot = 0, y = 0, tint, trunk, edges, collide = true, shadow } = {}) {
   const g = GLB[name], src = `./assets/models/${g[0]}/${name}.glb`, m = { src, x: r3(x), y: r3(y), z: r3(z), rot: r3(rot), scale: s };
   if (tint) m.tint = tint;
   if (edges === false) m.edges = false;
+  if (shadow === false) m.shadow = false; // só visual: não lança sombra
   if (trunk) { const [w, h] = trunk; m.collide = [[r3(x - w / 2), r3(y), r3(z - w / 2), r3(x + w / 2), r3(y + h), r3(z + w / 2)]]; }
   else if (collide) {
     const c = Math.cos(rot), sn = Math.sin(rot); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -284,7 +285,7 @@ export function addIlhaPururuca(MAPS, kit) {
     for (const [x, z] of [[-4, 10], [-2, 10], [4, -8], [-16, 2], [-16, -1]]) props.push({ t: 'hay', x: ax + x, z: az + z });
     boxes.push(...mv(f, ax, az));
     props.push({ t: 'silo', x: ax + 14, z: az + 10, r: 3.6, h: 15, c: '#b8c4c9' });
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) M(models, 'crops_cornStageD', ax - 21 + i * 2, az + 11 + j * 2, { s: 1.8, collide: false, edges: false });
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) M(models, 'crops_cornStageD', ax - 21 + i * 2, az + 11 + j * 2, { s: 1.8, collide: false, edges: false, shadow: false });
     for (const x of [-21, -18, -15]) M(models, 'fence_planks', ax + x + 0.5, az + 10.6, { s: 3 });
     M(models, 'tractor', ax + 6, az + 7, { s: 2.2, rot: 0.4 }); M(models, 'log_stackLarge', ax - 15, az - 9, { s: 3 });
     D(ax - 26, az - 26, ax + 26, az + 26, '#c89a5c', 0.026, 1, 'dirt');
@@ -481,6 +482,10 @@ export function addIlhaPururuca(MAPS, kit) {
     heavy: true, // fora do sorteio e do rodízio: só abre quando alguém escolhe
     size: SIZE.slice(), wallH: 4, wallColor: ['#7d7368', '#6e655b'],
     palette: DAY({ ground: '#8fb86a', tiles: ['#93bd6e', '#8ab364', 64, 10], fog: ['#8fd3ff', 90, 230] }),
+    // desempenho (só visual): sombra das caixas de 1 malha reta (shadowProxy), props parados mesclados (mergeProps),
+    // peça com ≤ 25 cm sem chanfro (flatThin), chanfro de 44 triângulos em vez de 108 (cheapBevel),
+    // partes de cada GLB numa malha com cor por vértice (mergeModelParts) e degraus retos (flatSteps)
+    shadowProxy: true, mergeProps: true, flatThin: 0.25, cheapBevel: true, mergeModelParts: true,
     flatSteps: true, // ~770 degraus: caixa reta em vez de chanfrada (corta ~75 mil triângulos por passada)
     style: { ground: 'grass', outside: '#4a90c8', wall: 'stone', gray: 'stone', boxes: {
       [C.rock.slice(1)]: 'stone', [C.rock2.slice(1)]: 'stone', [C.stair.slice(1)]: 'cobble', [C.wood.slice(1)]: 'plank', [C.wood2.slice(1)]: 'wood', [C.iron.slice(1)]: 'metal', [C.rail.slice(1)]: 'metal',

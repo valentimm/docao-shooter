@@ -7,6 +7,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { toon } from './docao.js';
+import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 
 const partsBySrc = new Map();
 const matByColor = new Map();
@@ -32,6 +33,26 @@ function loadParts(src) {
   return partsBySrc.get(src);
 }
 
+const mergedBySrc = new Map();
+let vcMatP = null;
+const vcMat = () => (vcMatP ||= toon('#ffffff', { vertexColors: true }));
+// partes do GLB numa geometria só (matriz de cada parte aplicada, cor da parte/tint em cada vértice)
+function mergedParts(src, parts, tint) {
+  const k = src + '|' + JSON.stringify(tint);
+  if (mergedBySrc.has(k)) return mergedBySrc.get(k);
+  const geos = parts.map((part) => {
+    let g = part.geo.index ? part.geo.toNonIndexed() : part.geo.clone();
+    for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    g.applyMatrix4(part.matrix);
+    const c = new THREE.Color(tint[part.name] || part.color), n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
+  });
+  const geo = mergeGeometries(geos, false); geos.forEach((g) => g.dispose());
+  geo.computeBoundingBox(); const out = { geo, h: geo.boundingBox.max.y - geo.boundingBox.min.y };
+  mergedBySrc.set(k, out); return out;
+}
 function flatMat(color) {
   const k = new THREE.Color(color).getHexString();
   if (!matByColor.has(k)) matByColor.set(k, toon('#' + k));
@@ -56,7 +77,7 @@ export function mountBlockModels(map, group) {
   group.add(holder);
   const sets = new Map();
   for (const m of list) {
-    const k = m.src + '|' + JSON.stringify(m.tint || {}) + '|' + (m.edges === false ? 0 : 1);
+    const k = m.src + '|' + JSON.stringify(m.tint || {}) + '|' + (m.edges === false ? 0 : 1) + (m.shadow === false ? '|ns' : '');
     if (!sets.has(k)) sets.set(k, []);
     sets.get(k).push(m);
   }
@@ -65,26 +86,40 @@ export function mountBlockModels(map, group) {
     const parts = await loadParts(items[0].src);
     const place = items.map(placeMatrix);
     const tint = items[0].tint || {};
+    const pushEdges = (part) => {
+      if (items[0].edges === false) return;
+      const v = new THREE.Vector3();
+      for (const pm of place) {
+        const mat = pm.clone().multiply(part.matrix), src = part.edges, out = new Float32Array(src.length);
+        for (let i = 0; i < src.length; i += 3) { v.set(src[i], src[i + 1], src[i + 2]).applyMatrix4(mat); out[i] = v.x; out[i + 1] = v.y; out[i + 2] = v.z; }
+        edgeChunks.push(out);
+      }
+    };
+    // map.mergeModelParts: as partes do GLB viram 1 geometria com cor por vértice → 1 InstancedMesh (1 draw call) por modelo em vez de 1 por parte
+    const merged = map.mergeModelParts && parts.length > 1 ? mergedParts(items[0].src, parts, tint) : null;
+    if (merged) {
+      const im = new THREE.InstancedMesh(merged.geo, vcMat(), items.length);
+      place.forEach((pm, i) => im.setMatrixAt(i, pm));
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+      const sc = Math.max(...items.map((m) => (Array.isArray(m.scale) ? m.scale[1] : m.scale) || 1));
+      im.castShadow = items[0].shadow !== false && merged.h * sc > 0.5; im.receiveShadow = true; im.raycast = () => {};
+      im.name = 'modelo:' + items[0].src.split('/').pop(); im.userData.sharedRes = true; holder.add(im);
+    }
     for (const part of parts) {
+      if (merged) { pushEdges(part); continue; }
       const im = new THREE.InstancedMesh(part.geo, flatMat(tint[part.name] || part.color), items.length);
       place.forEach((pm, i) => im.setMatrixAt(i, pm.clone().multiply(part.matrix)));
       im.instanceMatrix.needsUpdate = true;
       im.computeBoundingSphere();
       if (!part.geo.boundingBox) part.geo.computeBoundingBox();
       const bb = part.geo.boundingBox, sc = Math.max(...items.map((m) => (Array.isArray(m.scale) ? m.scale[1] : m.scale) || 1)) * part.matrix.getMaxScaleOnAxis();
-      im.castShadow = (bb.max.y - bb.min.y) * sc > 0.5; // peça baixa (pneu, cone, pedrinha) não entra no passe de sombra: menos draw calls
+      im.castShadow = items[0].shadow !== false && (bb.max.y - bb.min.y) * sc > 0.5; // peça baixa (pneu, cone, pedrinha) não entra no passe de sombra; shadow:false no modelo = nunca
       im.receiveShadow = true;
       im.raycast = () => {}; // tiro e mira batem nas caixas de colisão, não na malha
+      im.name = 'modelo:' + items[0].src.split('/').pop(); // só pra perfil/depuração
       im.userData.sharedRes = true; // geometria e material ficam no cache entre mapas
       holder.add(im);
-      if (items[0].edges !== false) {
-        const v = new THREE.Vector3();
-        for (const pm of place) {
-          const mat = pm.clone().multiply(part.matrix), src = part.edges, out = new Float32Array(src.length);
-          for (let i = 0; i < src.length; i += 3) { v.set(src[i], src[i + 1], src[i + 2]).applyMatrix4(mat); out[i] = v.x; out[i + 1] = v.y; out[i + 2] = v.z; }
-          edgeChunks.push(out);
-        }
-      }
+      pushEdges(part);
     }
     return items.length;
   })).then((counts) => {
