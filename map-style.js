@@ -236,6 +236,13 @@ export function hullOutline(mesh, th = 0.03) {
   const o = new THREE.Mesh(gg, outlineMat(th)); o.raycast = () => {}; o.userData.isOutline = true; o.userData.skipOutline = true; mesh.add(o); return o;
 }
 
+// contorno cartoon só da superfície (relevo): casca invertida das faces de cima, com vértices soldados (normais suaves entre células)
+export function outlineSurface(mesh, tops, th = 0.03) {
+  for (const t of tops) for (const k of Object.keys(t.attributes)) if (k !== 'position') t.deleteAttribute(k);
+  let gg = mergeVertices(mergeGeometries(tops, false), 1e-3); tops.forEach((t) => t.dispose()); gg.computeVertexNormals();
+  const o = new THREE.Mesh(gg, outlineMat(th)); o.raycast = () => {}; o.userData.isOutline = true; o.userData.skipOutline = true; mesh.add(o); return o;
+}
+
 // ---------- decoração só visual (sem colisão, nunca vira raycast) ----------
 const noRay = (o) => { o.traverse((c) => { c.raycast = () => {}; }); return o; };
 function blobGeo(parts, detail = 1) { // várias esferas mescladas (copa, arbusto)

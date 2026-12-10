@@ -11,11 +11,12 @@
 //    via map.models (shared/block-models.js): visual instanciado, colisão = caixas `collide`.
 // ============================================================
 import { modelBoxes } from './shared/block-models.js';
+import { rampsToStairs } from './shared/structures.js';
 
 export const ILHA_ID = 'ilha-pururuca';
 
 export function addIlhaPururuca(MAPS, kit) {
-  const { B, R, building, fin, DAY } = kit;
+  const { B, R, building, fin, DAY, rampas = false } = kit; // rampas: true = deixa as cunhas como estavam (só o teste de comparação usa)
   const boxes = [];
   // [vulc-1] caixa — rota: base do vulcão, terraço de 4-5 m em volta
   boxes.push(B(-14, -9, 14, 13, 4, '#6b5148'));
@@ -382,7 +383,7 @@ export function addIlhaPururuca(MAPS, kit) {
     size: [50, 38], wallH: 4, wallColor: ['#7d7368', '#6e655b'],
     palette: DAY({ ground: '#8fb86a', tiles: ['#93bd6e', '#8ab364', 64, 10], fog: ['#8fd3ff', 70, 170] }),
     navSpacing: 2, openMax: 8, // auditoria: o ponto mais longe de cobertura (~7,6 m) fica em cima de um carro; padrão é 7 m
-    ...fin([...boxes, ...modelBoxes(models)]), models,
+    ...fin([...(rampas ? boxes : rampsToStairs(boxes)), ...modelBoxes(models)]), models, // escadas de verdade (degraus de 0,3 m) no lugar das cunhas que faziam papel de escada: sobrevive a reexportar da planta
     props: [...signs, { t: 'decal', x0: -50, z0: 14, x1: -18, z1: 38, c: '#eef3f6', look: 'snow', layer: 1, y: 0.026 },
       { t: 'decal', x0: 18, z0: 12, x1: 50, z1: 38, c: '#c89a5c', look: 'dirt', layer: 1, y: 0.026 },
       { t: 'decal', x0: 18, z0: -38, x1: 50, z1: -6, c: '#b9ad9c', look: 'cobble', layer: 1, y: 0.026 },
