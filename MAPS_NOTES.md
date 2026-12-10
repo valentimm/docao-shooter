@@ -139,11 +139,10 @@ Campo opcional. Cada item: `{ src, x, y, z, rot, scale, tint, edges, collide: [[
 
 ## Ilha Pururuca (`ilha-pururuca`, maps-ilha-pururuca.js)
 
-- Mapa de teste do battle royale, v3: 100 × 76 m (`size [50,38]`, ~30% da v2). Exportado da planta `br-compacto/v3/planta.json` do kit de mapas (gerada por `gerar_planta.py`). Mudou o desenho? Mude a planta, regenere e reexporte.
-- `heavy: true`: fica fora do rodízio online e do sorteio, mas aparece no seletor de mapas.
-- Vulcão no centro com 2 patamares (4/8 m), 4 rampas e cratera jogável (borda com 2 entradas); Estação Bacon na cratera (2 andares). Pico Geada (NO, 3/6/9 m), Fazendinha (NE), Vila Rodízio (SE), Praia do Leitão (SO) e uma faixa de deserto ao sul (o antigo Cânion virou essa faixa).
-- Lava e mar são decals sem colisão e sem dano. As 36 "ARMA" são placas de marcação (placeholder).
-- 153 modelos GLB (32 arquivos, ~530 KB) de 5 packs CC0 do Kenney (Nature, Car, Survival, Pirate, Retro Urban; `License.txt` em cada pasta). Os GLB de atlas foram "assados" pra cor chapada (sem textura). Colisão: 1–3 caixas `collide` por modelo, via `modelBoxes`.
-- Trilhas de waypoints (`wp`) nos terraços estreitos do vulcão: o grid de 2 m sozinho não chegava na cratera.
-- `openMax: 8`: o ponto mais longe de cobertura (~7,6 m) é em cima de um carro.
+- Mapa do battle royale, v4: 200 × 152 m (`size [100,76]`). A fonte de verdade é `ILHA_LAYOUT` + o código (âncoras dos 14 POIs); a planta `planta-ilha-v4-do-mapa.png` do kit é gerada a partir do mapa.
+- `heavy: true`: fica fora do rodízio online e do sorteio, mas aparece no seletor de mapas. O BR (`maps-br.js`) monta `br-pururuca` em cima dela.
+- POIs: Monte Torresmo (relevo, túnel de lava L–O, escadas reais O/S/L, borda, torre caracol na cratera, Estação Bacon), Cadeia Velha (2 andares + 4 torres), Vila Rodízio (6 sobrados de 3 andares, passarelas nos telhados, torre do relógio), Fazendinha (celeiro com mezanino, silo + torre de grãos, casa), Praia do Leitão (quiosque, farol), Naufrágio (casco, convés, porão, píer), Acampamento (quartel, contêineres, torre de rádio), Pico Geada (patamares de neve, cabana), Usina, Posto Bacon, Torre Vigia, Cânion Farofa (ponte), Ferro-Velho e Pinhal.
+- Lava e mar são decals sem colisão e sem dano. Armas: 54 pontos `wallGuns` ([id, x, z, y, yaw]); `finalSpots` (6) é onde o gás do BR termina.
+- Modelos GLB de 5 packs CC0 do Kenney (Nature, Car, Survival, Pirate, Retro Urban; `License.txt` em cada pasta), cor chapada. Colisão: 1–3 caixas `collide` por modelo.
+- Desempenho (só visual, flags do mapa em `world.js`/`block-models.js`): `flatSteps`, `flatThin`, `cheapBevel`, `shadowProxy`, `mergeProps`, `mergeModelParts`.
 - Testes: `node test-ilha-pururuca.mjs` (node) e `node test-ilha-pururuca-browser.mjs` (com `npm run dev` rodando).
