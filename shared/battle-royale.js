@@ -131,17 +131,24 @@ export function airVertical(vy, alt, chute, dt) {
 export const autoChute = (alt) => alt <= BR.FALL.chuteAt;
 
 // ---------- zona ----------
-export function makeZone(size, rng = Math.random, spots = []) {
+// finals: pontos bons pra fim de partida (map.finalSpots, [x, z, y]): sorteia um e cada fase anda até ele (o gás termina lá)
+export function makeZone(size, rng = Math.random, spots = [], finals = []) {
   const [hx, hz] = size;
   const R0 = Math.hypot(hx, hz) * 1.02;
   const circles = [{ x: 0, z: 0, r: r2(R0) }];
+  const fin = finals.filter((f) => Math.abs(f[0]) <= hx && Math.abs(f[1]) <= hz);
+  const target = fin.length ? fin[Math.floor(rng() * fin.length) % fin.length] : null; // mapa com finalSpots: o gás termina num deles
   for (const ph of BR.ZONE.plan) {
     const prev = circles[circles.length - 1], r = Math.max(0, ph.frac * R0);
     const room = Math.max(0, prev.r - r);
     // prefere um ponto jogável (spawn do mapa) que caiba; senão sorteia dentro do anterior
-    const ok = spots.filter((s) => Math.hypot(s[0] - prev.x, s[1] - prev.z) <= room * 0.95 && Math.abs(s[0]) <= hx - r * 0.3 && Math.abs(s[1]) <= hz - r * 0.3);
+    const fits = (s) => Math.hypot(s[0] - prev.x, s[1] - prev.z) <= room * 0.95 && Math.abs(s[0]) <= hx - r * 0.3 && Math.abs(s[1]) <= hz - r * 0.3;
+    const ok = spots.filter(fits);
     let c;
-    if (ok.length) { const s = ok[Math.floor(rng() * ok.length) % ok.length]; c = { x: s[0], z: s[1] }; }
+    if (target) { // anda em linha reta até o ponto final sorteado (o que couber nesta fase)
+      const dx = target[0] - prev.x, dz = target[1] - prev.z, d = Math.hypot(dx, dz), k = d > 0 ? Math.min(1, (room * 0.95) / d) : 0;
+      c = { x: prev.x + dx * k, z: prev.z + dz * k };
+    } else if (ok.length) { const s = ok[Math.floor(rng() * ok.length) % ok.length]; c = { x: s[0], z: s[1] }; }
     else {
       const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * room * 0.9;
       c = { x: clamp(prev.x + Math.cos(a) * d, -hx * 0.8, hx * 0.8), z: clamp(prev.z + Math.sin(a) * d, -hz * 0.8, hz * 0.8) };
@@ -178,9 +185,9 @@ export const zoneDamage = (z, x, zz, dt) => (outsideZone(z, x, zz) ? Math.max(z.
 // st por jogador: 'plane' (no avião) · 'air' (caindo) · 'ground' (na ilha) · 'gq' (fila/arquibancada do Gulag)
 //                 'gf' (duelando no Gulag) · 'out' (eliminado, assiste)
 export const ISLAND = new Set(['plane', 'air', 'ground']);
-export function createBR({ size, rng = Math.random, spots = [], ids = [], T = 0, top = 0 }) {
+export function createBR({ size, rng = Math.random, spots = [], finals = [], ids = [], T = 0, top = 0 }) {
   const route = makeRoute(size, rng, top);
-  const zone = makeZone(size, rng, spots);
+  const zone = makeZone(size, rng, spots, finals);
   zone.start = planeEndT(route) + 2;
   const S = { route, zone, players: new Map(), gulag: { queue: [], fight: null, closed: false }, over: false, winner: 0, outOrder: [], t0: T, rng };
   for (const id of ids) addPlayer(S, id);

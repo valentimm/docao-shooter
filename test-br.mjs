@@ -46,6 +46,15 @@ ok(nested, 'cada círculo cabe dentro do anterior');
 ok(C[0].r >= Math.hypot(...ilha.size), 'primeiro círculo cobre o mapa inteiro');
 const total = zoneTotal() + S0.zone.start;
 ok(total / 60 >= 8 && total / 60 <= 12, `gás fecha tudo em ${(total / 60).toFixed(1)} min (8–12)`);
+{ // fases finais preferem os pontos finais do mapa (map.finalSpots)
+  const fs = ilha.finalSpots || []; let hits = 0, tries = 0, nest = true;
+  for (let k = 0; k < 40; k++) {
+    const Z = createBR({ size: ilha.size, rng, spots: ilha.spawns, finals: fs, ids: [1] }).zone.circles;
+    for (let i = 1; i < Z.length; i++) if (Math.hypot(Z[i].x - Z[i - 1].x, Z[i].z - Z[i - 1].z) + Z[i].r > Z[i - 1].r + 0.01) nest = false;
+    const last = Z[Z.length - 1]; tries++; if (fs.some((f) => Math.hypot(f[0] - last.x, f[1] - last.z) < 0.01)) hits++;
+  }
+  ok(fs.length >= 4 && nest && hits >= tries * 0.8, `fim do gás cai num ponto final do mapa em ${hits}/${tries} partidas (${fs.length} pontos; círculos encaixados)`);
+}
 const z0 = zoneAt(S0.zone, 1);
 ok(z0.stage === 'wait' && zoneDamage(z0, 999, 999, 1) === 0, 'voo e 1ª espera: sem dano');
 let t = S0.zone.start + BR.ZONE.plan[0].wait + 1; const zs = zoneAt(S0.zone, t);
@@ -162,7 +171,8 @@ step(0.6);
 ok(g.brSt(ana) === 'ground', 'tocou o chão: em terra');
 ana.invulnUntil = 1e9;
 step(20);
-const landed = ids.filter((e) => e.bot && g.brSt(e) !== 'plane' && g.brSt(e) !== 'air').length;
+const redeploy = (e) => { const r = g.br.players.get(e.id); return !!(r && r.gulagUsed); }; // voltou do Gulag: salta de novo (fica 'air' de novo, de propósito)
+const landed = ids.filter((e) => e.bot && g.brSt(e) !== 'plane' && (g.brSt(e) !== 'air' || redeploy(e))).length;
 ok(landed === 5, `bots pousam sozinhos e já brigam (${landed}/5 fora do ar: ${ids.filter((e) => e.bot).map((e) => g.brSt(e)).join(',')})`);
 // daqui pra frente os bots ficam parados (o teste controla quem morre); revive quem já caiu entre eles
 g.updateBot = () => {}; g.brBotRocks = () => {}; ana.invulnUntil = 0;

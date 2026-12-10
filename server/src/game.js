@@ -2021,7 +2021,7 @@ startMsg() {
   makeBR() {
     const ids = [...this.ents.values()].filter((e) => e.bot || e.connected).map((e) => e.id);
     const top = (this.map.boxes || []).reduce((m, o) => { const y = o.b ? o.b[4] : 0; return y < BR.GULAG.y - 20 && y > m ? y : m; }, 0); // teto da ilha (sem o Gulag): o avião passa acima
-    const S = createBR({ size: this.map.size, spots: this.map.spawns || [], ids, T: this.T, top });
+    const S = createBR({ size: this.map.size, spots: this.map.spawns || [], finals: this.map.finalSpots || [], ids, T: this.T, top });
     // armas na parede = armas no chão do sistema que já existe ('gg'/'wd'/'wx', tecla F): o servidor tira da lista, então cada uma sai uma vez só
     const spots = wallGunSpots(this.map, (x, y, z) => !!this.P.overlapping(x, y - 0.3, z, 0, 0.6, 0.12));
     for (const g of stockWallGuns(spots, Math.random, (x, z, y) => this.P.groundAt(x, z, y))) {
