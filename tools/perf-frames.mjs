@@ -52,11 +52,15 @@ const startMs = await page.evaluate(async () => {
   await new Promise((r) => { const w = () => (window.__docao.state === 'playing' ? r() : setTimeout(w, 20)); w(); });
   return performance.now() - t;
 });
-await page.evaluate((secs) => { const D = window.__docao; const t0 = performance.now(); const spin = () => { const p = D.player; if (p) { p.invulnUntil = 1e12; p.hp = 100; p.yaw = ((performance.now() - t0) / 1000) * 0.9; } if (performance.now() - t0 < secs * 1000 + 500) setTimeout(spin, 16); }; spin(); }, SECS);
+await page.evaluate(([secs, burstEvery]) => { const D = window.__docao; const t0 = performance.now(); let nextB = burstEvery ? 2000 : Infinity, nb = 0; window.__perf.bursts = [];
+  const spin = () => { const p = D.player; const el = performance.now() - t0; if (p) { p.invulnUntil = 1e12; p.hp = 100; p.yaw = (el / 1000) * 0.9; }
+    // granada explodindo na frente da câmera a cada N s (1, depois 2 juntas, depois 3): o evento que trocava o número de luzes
+    if (el > nextB && D.fxBurst && D.state === 'playing') { const c = D.camera.position, d = new c.constructor(); D.camera.getWorldDirection(d); const k = 1 + (nb++ % 3); for (let i = 0; i < k; i++) D.fxBurst(c.x + d.x * 6 + i, c.y - 1, c.z + d.z * 6); window.__perf.bursts.push(performance.now()); nextB += burstEvery * 1000; }
+    if (el < secs * 1000 + 500) setTimeout(spin, 16); }; spin(); }, [SECS, +(process.env.BURST || 0)]);
 await sleep(SECS * 1000);
 await page.screenshot({ path: `${OUT}/${label}-${device}.png` });
 const raw = await page.evaluate(() => { cancelAnimationFrame(window.__perf.raf); const D = window.__docao; const R = D.renderer;
-  return { frames: window.__perf.frames, long: window.__perf.long, clickAt: window.__perf.clickAt, programsEnd: window.__perf.programs, info: { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, texs: R.info.memory.textures, programs: R.info.programs.length }, gfx: D.gfx, ents: D.entities.length }; });
+  return { bursts: window.__perf.bursts, frames: window.__perf.frames, long: window.__perf.long, clickAt: window.__perf.clickAt, programsEnd: window.__perf.programs, info: { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, texs: R.info.memory.textures, programs: R.info.programs.length }, gfx: D.gfx, ents: D.entities.length }; });
 await browser.close(); srv.kill();
 // ---- análise ----
 const play = raw.frames.filter((f) => f.st === 'playing');
@@ -74,7 +78,9 @@ const summarize = (arr) => { const dts = arr.map((f) => f.dt); const med = pct(d
     wsMsgs: sum(arr, 'ws'), wsKBps: +(sum(arr, 'wsBytes') / 1024 / dur).toFixed(1), wsHandlerMs: +sum(arr, 'wsMs').toFixed(1), gcDrops: gcs, gcMBps: +(gcBytes / 1e6 / dur).toFixed(2) }; };
 const pre = raw.frames.filter((f) => f.t >= raw.clickAt && f.st !== 'playing');
 const firstSec = play.filter((f) => f.t <= wt + 3000);
-const res = { label, device, query, loadMs, startMs: Math.round(startMs), programsAtMenu: progMenu, programsEnd: raw.programsEnd, startFreezeMaxMs: +Math.max(0, ...pre.map((f) => f.dt), 0).toFixed(1),
+const nearBurst = (raw.bursts || []).map((b) => play.filter((f) => f.t >= b && f.t < b + 1000)).filter((a) => a.length);
+const burstStats = nearBurst.length ? { n: nearBurst.length, maxMsAfterBurst: +Math.max(...nearBurst.map((a) => Math.max(...a.map((f) => f.dt)))).toFixed(1), medMaxMsAfterBurst: +pct(nearBurst.map((a) => Math.max(...a.map((f) => f.dt))), 0.5).toFixed(1), compileMsAfterBursts: +nearBurst.reduce((s, a) => s + sum(a, 'compile'), 0).toFixed(1) } : null;
+const res = { label, device, query, bursts: burstStats, loadMs, startMs: Math.round(startMs), programsAtMenu: progMenu, programsEnd: raw.programsEnd, startFreezeMaxMs: +Math.max(0, ...pre.map((f) => f.dt), 0).toFixed(1),
   first3s: summarize(firstSec), steady: summarize(steady), longtasks: raw.long.length, longtaskMs: Math.round(raw.long.reduce((s, l) => s + l.d, 0)), info: raw.info, gfx: raw.gfx, ents: raw.ents, errors: errs.slice(0, 5),
   topHitches: steady.concat(firstSec).sort((a, b) => b.dt - a.dt).slice(0, 8).map((f) => ({ atS: +((f.t - wt) / 1000).toFixed(2), dt: +f.dt.toFixed(1), compile: +f.compile.toFixed(1), tex: +f.tex.toFixed(1), buf: +f.buf.toFixed(1), ws: f.ws })) };
 writeFileSync(`${OUT}/${label}-${device}.json`, JSON.stringify(res, null, 1));

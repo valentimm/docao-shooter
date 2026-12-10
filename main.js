@@ -6,6 +6,7 @@ import { makeMenuBackdrop } from './menu-backdrop.js?v=quadro-cenario';
 import { startMenuSnow } from './menu-neve.js?v=natal';
 import { setPolishQuality } from './polish.js';
 import { setVinylQuality } from './vinyl.js';
+import { createFxLights } from './fx-lights.js';
 import { makeDocao, rottenCast, makeFPArms, makeFPForearm, poseFPForearm, setPose, setCrouchPose, setDownPose, poseDig, clearDigPose, poseHistoria, clearHistoriaPose, fpHistoriaPose, toon, outline, makeCup, makeRocket, drawLogo, makeKnife, applyKnifeSkin, poseButterfly, setExpression, updateExpression, blinkTick, makeNukeRider, gloveMat, gloveSparkles, KARAMBIT_RING_Z, SKELETON_HOLE } from './docao.js';
 import { DANCES, PAID_DANCE_LIST, isPaidDance, normDance, poseVictory, makeShadowDancer, hideVictoryGuns, resetVictoryPose } from './victory-dance.js';
 import { DANCE_TIME, danceId } from './shared/emote.js';
@@ -221,6 +222,7 @@ const fxaaOn = () => !gfxCfg().aa && !postFxOn() && fxaaAllowed();
 function renderAA(sc, cam) { if (fxaaOn()) { if (!fxaa) fxaa = createFxaa(renderer); fxaa.render(sc, cam); } else renderer.render(sc, cam); }
 
 const scene = new THREE.Scene();
+const fxLights = createFxLights(scene, 2); // luzes de efeito fixas: luz nova no meio da partida recompilava todos os shaders (fx-lights.js)
 scene.background = new THREE.Color(0x8fd3ff);
 scene.fog = new THREE.Fog(0x8fd3ff, 50, 120);
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 300); // near 0,1 (era 0,05): 2× mais precisão de profundidade, menos piscar de piso ao longe; o corpo (raio 0,42) nunca deixa a câmera tão perto de uma parede
@@ -2262,9 +2264,10 @@ function burst(c, radius = NADE.radius) {
   add(flash, new V3(), 0.22, 'flash');
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 8, 40), new THREE.MeshBasicMaterial({ color: COLORS.cyan, transparent: true }));
   ring.rotation.x = Math.PI / 2; add(ring, new V3(), 0.45, 'ring');
-  const light = new THREE.PointLight(0xffd27a, 30, 14); light.position.copy(c).y += 0.6; scene.add(light); particles.push({ mesh: light, vel: new V3(), life: 0.25, t: 0, kind: 'light' });
+  fxLights.flash(new V3(c.x, c.y + 0.6, c.z), 0xffd27a, 30, 14, 0.25);
 }
 function updateParticles(dt) {
+  fxLights.update(dt);
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i]; p.t += dt; const k = p.t / p.life; const m = p.mesh;
     if (p.kind === 'conf') { p.vel.y -= 9 * dt; p.vel.multiplyScalar(1 - 1.6 * dt); m.position.addScaledVector(p.vel, dt); if (m.position.y < 0.03) { m.position.y = 0.03; p.vel.set(0, 0, 0); } m.rotation.x += p.spin.x * dt; m.rotation.y += p.spin.y * dt; m.material.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; }
@@ -2404,8 +2407,7 @@ function makeRayBolt() {
   body.scale.set(0.85, 0.85, 2.5); g.add(body);
   const core = new THREE.Mesh(rayCoreGeo, new THREE.MeshBasicMaterial({ color: 0xf4fff0, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(core);
-  const lamp = new THREE.PointLight(0x39ff6a, 2.2, 6);
-  g.add(lamp); g.userData.lamp = lamp; g.userData.body = body;
+  g.userData.lamp = fxLights.attach(g, 0x39ff6a, 2.2, 6); g.userData.body = body;
   return g;
 }
 function dropRayMesh(mesh) {
@@ -2441,8 +2443,7 @@ function rayBurst(c) {
   const ring = new THREE.Mesh(rayRingGeo, rayMat(0x39ff6a, 1));
   ring.lookAt(camera.position); add(ring, new V3(), 0.22, { s0: 1, ring: true });
   raySpark(c, 0x7dff6a, 8);
-  const light = new THREE.PointLight(0x39ff6a, 8, 4.5); light.position.copy(c); scene.add(light);
-  particles.push({ mesh: light, vel: new V3(), life: 0.14, t: 0, kind: 'raylight' });
+  fxLights.flash(c, 0x39ff6a, 12, 4.5, 0.14);
 }
 function rayNick(at, owner) {
   if (!owner || !owner.alive || state === 'over') return;
@@ -3227,10 +3228,8 @@ function spawnSkyMissile(spot, owner) {
   const flame = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
   flame.position.z = 0.46; // rastro de fogo na cauda
   mesh.add(flame);
-  const glow = new THREE.PointLight(0xffb15a, 14, 26);
-  glow.position.z = 0.4;
-  mesh.add(glow);
   scene.add(mesh);
+  fxLights.attach(mesh, 0xffb15a, 14, 26, new V3(0, 0, 0.4));
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xff4d3a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
   const ring = new THREE.Group();
   const rim = new THREE.Mesh(new THREE.RingGeometry(STRIKE.radius * 0.88, STRIKE.radius, 64), ringMat);
@@ -3587,9 +3586,7 @@ function ac130Boom(c, mode, local) {
     m.position.copy(c); scene.add(m);
     particles.push({ mesh: m, vel: new V3(rand(-1, 1), rand(0.4, 1.6), rand(-1, 1)).normalize().multiplyScalar(rand(4, big ? 12 : 7)), life: rand(0.4, 0.8), t: 0, kind: 'drop' });
   }
-  const light = new THREE.PointLight(0xffb15a, big ? 36 : 18, big ? 26 : 14);
-  light.position.copy(c); light.position.y += 0.8; scene.add(light);
-  ac130Jobs.push({ kind: 'light', light, power: big ? 36 : 18, t: 0, life: 0.22 });
+  fxLights.flash(new V3(c.x, c.y + 0.8, c.z), 0xffb15a, big ? 36 : 18, big ? 26 : 14, 0.22);
   at3(local ? null : c, () => sfx.boom(local ? (big ? 1 : 0.72) : skyVol(c) * (big ? 1 : 0.8)));
   if (player && !local) shake = Math.max(shake, clamp(1 - c.distanceTo(player.pos) / (big ? 32 : 18), 0, 1) * (big ? 0.62 : 0.32));
   ac130Danger(c, mode);
@@ -4156,10 +4153,8 @@ function grantPredator() {
   const flame = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
   flame.position.z = 0.55;
   mesh.add(flame);
-  const glow = new THREE.PointLight(0xffb15a, 18, 30);
-  glow.position.z = 0.4;
-  mesh.add(glow);
   scene.add(mesh);
+  fxLights.attach(mesh, 0xffb15a, 18, 30, new V3(0, 0, 0.4));
   predator = {
     mesh, flame, phase: 'laptop', until: gameTime + 0.7, born: gameTime,
     pos: new V3(x, ground + PREDATOR.height, z), yaw, pitch: -1.05, nextSmoke: 0,
@@ -8028,7 +8023,7 @@ function selectMap(id) {
 let invThumbsBusy = false;
 function invThumbs() { // Rodízio/Fazenda: renderiza a miniatura só quando o menu da Invasão aparece (não pesa nos outros modos)
   if (invThumbsBusy) return; const todo = INV_MAPS.filter((m) => !thumbs[m.id] && !PLAY_MAPS.includes(m)); if (!todo.length) return; invThumbsBusy = true;
-  const next = () => { const m = todo.shift(); if (!m) { invThumbsBusy = false; buildMapGrid(); return; } try { thumbs[m.id] = renderThumb(m); } catch (e) { console.warn('miniatura', m.id, e); } refreshMapUI(); requestAnimationFrame(next); };
+  const next = () => { if (state !== 'menu' && todo.length) { setTimeout(next, 500); return; } const m = todo.shift(); if (!m) { invThumbsBusy = false; buildMapGrid(); return; } try { thumbs[m.id] = renderThumb(m); } catch (e) { console.warn('miniatura', m.id, e); } refreshMapUI(); requestAnimationFrame(next); };
   requestAnimationFrame(next);
 }
 function buildMapGrid() { if (invMenu()) invThumbs(); const g = $('mapGrid'); g.innerHTML = ''; for (const m of mapPool()) g.appendChild(mapCard(m.id)); if (!historiaMenu()) g.appendChild(mapCard('random')); refreshMapUI(); }
@@ -8036,6 +8031,7 @@ function makeThumbs() { // miniaturas renderizadas da vista aérea, uma por quad
   const L = MAPS.filter((m) => !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))); // mapa GLB usa a foto (thumbUrl). HOTMILK à Noite e os mapas só da Invasão: miniatura sob demanda
   let i = 0; const next = () => {
     if (i >= L.length) { buildMapGrid(); window.__thumbsReady = true; return; }
+    if (state !== 'menu') { setTimeout(next, 500); return; } // miniatura só no menu: no meio da partida ela montava o mapa inteiro num 2º WebGL e travava o quadro
     const m = L[i++]; try { thumbs[m.id] = renderThumb(m); } catch (e) { console.warn('miniatura', m.id, e); }
     refreshMapUI(); requestAnimationFrame(next);
   }; requestAnimationFrame(next);
@@ -8087,6 +8083,23 @@ function commitMenuSkin() {
   if (!wardrobeDraft) return;
   setPreview(selectedSkin);
   document.dispatchEvent(new CustomEvent('docao-skin-catalog'));
+}
+// ---------------- Aquecimento de shaders (só cliente) ----------------
+// Cada combinação nova de material vira um shader compilado na hora em que aparece pela 1ª vez: trocar para uma arma,
+// um bot sacar outra arma, o primeiro tiro (traçante). No visual 2.0 (vinil) esses shaders são maiores e a compilação
+// travava o quadro no meio da troca de tiro. Aqui compila tudo no começo da partida, em paralelo quando o navegador
+// deixa (compileAsync + KHR_parallel_shader_compile), e mantém vivos os shaders dos efeitos que nascem e morrem.
+const fxKeepScene = new THREE.Scene(); let prewarmRT = null;
+{ const g = new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]); fxKeepScene.add(new THREE.Line(g, tracerMat)); }
+function prewarmShaders() {
+  try { // compile() do three.js percorre a cena inteira, inclusive o que está escondido (armas guardadas na mão e no 1ª pessoa)
+    const go = (sc, cam, target) => (renderer.compileAsync ? renderer.compileAsync(sc, cam, target) : (renderer.compile(sc, cam, target), null));
+    const prev = renderer.getRenderTarget(), jobs = [go(fpScene, fpCam)]; // 1ª pessoa: desenhada direto na tela
+    // o mundo vai para um alvo intermediário quando há pós-efeito/FXAA (muda a variante do shader): compila igual
+    if (postFxOn() || fxaaOn()) { if (!prewarmRT) prewarmRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); renderer.setRenderTarget(prewarmRT); }
+    try { jobs.push(go(scene, camera), go(fxKeepScene, camera, scene)); } finally { renderer.setRenderTarget(prev); }
+    for (const j of jobs) if (j && j.catch) j.catch(() => {});
+  } catch (e) { console.warn('aquecimento de shaders', e); }
 }
 function startGame(mapId) {
   const pickedRaw = $('modeSel').value;
@@ -8176,6 +8189,7 @@ function startGame(mapId) {
   applyHeldSniper(getAccount() && getAccount().sniper);
   applyHeldGuns(getAccount() && getAccount().guns);
   camera.clearViewOffset(); state = 'playing'; lockPointer();
+  prewarmShaders();
 }
 let podiumStage = null;
 function podiumRows() {
@@ -10125,7 +10139,7 @@ function startOnlineMatch(m) {
   showcase.visible = false; $('killfeed').innerHTML = ''; flashMsg(survOn() ? `Survival · ${currentMap.name} · ${SURV.useLabel} usa a loja · E abre porta` : invMode() ? `Invasão 🎃 · ${currentMap.name} · ${KEYS.useLabel} usa poder · ${KEYS.cycleLabel} troca` : x1Mode() ? `X1 · ${currentMap.name} · primeiro a ${X1.KILLS} · ${WEAPONS[x1Gun] ? WEAPONS[x1Gun].short : ''}` : gfLive() ? `Gunfight ${gfS ? gfS.format : ''} · ${currentMap.name} · primeiro a ${GF_TO_WIN}` : `Mapa: ${currentMap.name}`);
   ['menu', 'gameover', 'pause', 'lobby', 'onlineModal'].forEach((id) => $(id).classList.add('hidden')); $('hud').classList.remove('hidden'); $('socialHud').classList.remove('hidden'); $('voiceHud').classList.remove('hidden'); $('overChat').classList.add('hidden');
   $('netbar').classList.remove('hidden'); $('netRoom').textContent = 'Sala ' + o.code;
-  camera.clearViewOffset(); state = 'playing'; if (o.net) o.net.send({ t: 'prof', dance: myDance() }); if ($('teamPick').classList.contains('hidden')) lockPointer(); // escolhendo time: mouse livre pros botões
+  camera.clearViewOffset(); state = 'playing'; prewarmShaders(); if (o.net) o.net.send({ t: 'prof', dance: myDance() }); if ($('teamPick').classList.contains('hidden')) lockPointer(); // escolhendo time: mouse livre pros botões
 }
 function netTick(dt) {
   const o = online; if (!o || !o.inMatch || !player) return;
@@ -12524,7 +12538,7 @@ function invEndText() {
 }
 
 // ganchos para testes automatizados
-window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), get br() { return brView; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
+window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), get fpView() { return fp; }, get br() { return brView; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
   set time(v) { gameTime = v; }, get time() { return gameTime; }, get grenades() { return grenades; }, get grenadeAim() { return { origin: throwOrigin().toArray(), velocity: throwVelocity(throwPower()).toArray(), points: Array.from(arcGeo.attributes.position.array.slice(0, arcGeo.drawRange.count * 3)), marker: arcMark.position.toArray(), visible: arcLine.visible, cupVisible: fp.cup.visible, handVisible: fp.cupHand.visible, cupX: heldUtilMesh().position.x, smokeVisible: !!(fp.smokeCan && fp.smokeCan.visible), flashVisible: !!(fp.flashCan && fp.flashCan.visible) }; }, get tacticals() { return tacticals; }, get explosions() { return explosions; }, get pickups() { return pickups; }, get ads() { return ads; }, get noclip() { return noclipLive(); }, get noclipSpeed() { return noclipSpeed; }, get fov() { return camera.fov; }, get rockets() { return rockets; }, get lastKnock() { return lastKnock; }, WEAPONS, setPrimary, tuneClass, armClass, get classes() { return classes; }, get classIndex() { return classIndex; }, get held() { return player ? gunOf(player, player.weapon) : null; }, get scoped() { return scoped(); }, get fpVisible() { return !!(fp.root && fp.root.visible); },
   MAPS, loadMap, selectMap, get map() { return currentMap; }, get gas() { return gasSim ? gasSim.list.map((c) => ({ id: c.id, x: c.x, y: c.y, z: c.z, r: c.r, h: c.h, hp: +c.hp.toFixed(1), phase: c.phase, explodeAt: +c.explodeAt.toFixed(2), respawnAt: +c.respawnAt.toFixed(2) })) : []; }, get nav() { return nav; }, get navMs() { return navMs; }, get spawns() { return SPAWNS; }, groundAt, collides, get solids() { return solids; },
   get online() { return online; }, joinRoom, leaveOnline, netEv,

@@ -42,15 +42,31 @@ export function outlineMat(th = 0.012) {
   const m = new THREE.MeshBasicMaterial({ color: PALETTE.outline, side: THREE.BackSide });
   m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${th.toFixed(4)};`); };
   m.customProgramCacheKey = () => 'outline' + th;
+  m.userData.shared = true; // cache global: quem limpa um mapa/miniatura (disposeWorld) não pode descartar, senão todo Docão recompila o contorno
   outlineCache.set(th, m); return m;
 }
 // geometria com normais suavizadas para o contorno não "abrir" nas quinas
-const smoothCache = new WeakMap();
+// Cache por conteúdo: cada Docão monta geometrias novas (mesmas formas), então o cache por objeto nunca acertava e o
+// mergeVertices do contorno era ~70% do tempo de montar um Docão (~35 ms por boneco no PC, várias vezes isso no celular),
+// travando quando alguém entra na sala ou um bot nasce. A chave é uma impressão digital das posições + índices.
+const smoothCache = new WeakMap(), smoothByPrint = new Map();
+function geoPrint(geo) {
+  const pos = geo.attributes.position; if (!pos || !pos.array) return null;
+  const a = pos.array, f = new Uint32Array(a.buffer, a.byteOffset, a.byteLength >> 2);
+  let h1 = 0x811c9dc5 ^ f.length, h2 = 0x9e3779b9 ^ pos.itemSize;
+  for (let i = 0; i < f.length; i++) { const v = f[i]; h1 = Math.imul(h1 ^ v, 16777619); h2 = Math.imul(h2 ^ (v >>> 7 | v << 25), 2246822519); }
+  const ix = geo.index && geo.index.array;
+  if (ix) for (let i = 0; i < ix.length; i++) { h1 = Math.imul(h1 ^ ix[i], 16777619); h2 = Math.imul(h2 + ix[i], 3266489917); }
+  return (h1 >>> 0).toString(36) + '.' + (h2 >>> 0).toString(36) + '.' + f.length + '.' + (ix ? ix.length : 0);
+}
 function smoothGeo(geo) {
   if (smoothCache.has(geo)) return smoothCache.get(geo);
+  const key = pos32(geo) ? geoPrint(geo) : null;
+  if (key && smoothByPrint.has(key)) { const c = smoothByPrint.get(key); smoothCache.set(geo, c); return c; }
   let g = geo.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
-  g = mergeVertices(g, 1e-3); g.computeVertexNormals(); smoothCache.set(geo, g); return g;
+  g = mergeVertices(g, 1e-3); g.computeVertexNormals(); smoothCache.set(geo, g); if (key) smoothByPrint.set(key, g); return g;
 }
+const pos32 = (geo) => { const p = geo.attributes.position; return !!(p && !p.isInterleavedBufferAttribute && p.array instanceof Float32Array && (p.array.byteOffset & 3) === 0); };
 export function outline(mesh, th = 0.012) {
   const o = new THREE.Mesh(smoothGeo(mesh.geometry), outlineMat(th)); o.raycast = () => {}; o.userData.isOutline = true; o.userData.olTh = th; mesh.add(o); return mesh;
 }

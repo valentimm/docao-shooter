@@ -57,8 +57,10 @@ function makeMesh(c) {
     m.position.y = hgts[i] * 0.5; flames.add(m);
   }
   flames.visible = false;
-  const light = new THREE.PointLight(0xff7a2a, 0, 7, 2); light.position.y = h * 1.15; g.add(light);
-  g.position.set(c.x, c.y + 0.02, c.z);
+  // a luz fica fora do grupo (no root) e nunca some: esconder o botijão escondia a luz, mudava o número de luzes da cena
+  // e recompilava todos os shaders no meio da partida. Apagada = intensidade 0.
+  const light = new THREE.PointLight(0xff7a2a, 0, 7, 2);
+  g.position.set(c.x, c.y + 0.02, c.z); light.position.set(c.x, c.y + 0.02 + h * 1.15, c.z);
   g.userData.gasId = c.id;
   return { id: c.id, group: g, body, flames, light, burning: false, wasGone: false, pop: 0, smokeT: 0, smokes: [] };
 }
@@ -76,11 +78,11 @@ export function createGasView(scene, hooks = {}) {
       view.clear();
       view.mapId = mapId || '';
       gasLayout(mapId).forEach((c, i) => {
-        const v = makeMesh({ ...c, id: i }); items.push(v); byId.set(i, v); root.add(v.group);
+        const v = makeMesh({ ...c, id: i }); items.push(v); byId.set(i, v); root.add(v.group); root.add(v.light);
       });
     },
     clear() {
-      for (const v of items) { for (const s of v.smokes) root.remove(s.mesh); root.remove(v.group); }
+      for (const v of items) { for (const s of v.smokes) root.remove(s.mesh); root.remove(v.group); root.remove(v.light); }
       items.length = 0; byId.clear();
     },
     sync(c) {

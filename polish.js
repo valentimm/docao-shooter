@@ -105,6 +105,7 @@ export function polishOutlineMat(th, baseColor) {
       transformed += normalize(normal) * ${T} * olK;`);
   };
   m.customProgramCacheKey = () => 'olpolish' + T;
+  m.userData.shared = true; // cache global: disposeWorld não descarta
   olCache.set(key, m); return m;
 }
 

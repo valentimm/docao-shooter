@@ -49,6 +49,12 @@ const res = { label, device, query };
   res.burst2 = await page.evaluate(`(async () => { (${burstAt})(1); return (${FRAMES})(12); })()`); await sleep(1500);
   res.burstDouble = await page.evaluate(`(async () => { (${burstAt})(2); return (${FRAMES})(12); })()`); await sleep(1500);
   res.burstTriple = await page.evaluate(`(async () => { (${burstAt})(3); return (${FRAMES})(12); })()`); await sleep(1500);
+  // 1ª troca para cada arma (1ª pessoa): o que compila na hora
+  res.weaponSwitch = await page.evaluate(`(async () => { const D = window.__docao, fp = D.fpView, p = D.player; if (!fp || !p) return null; const P = window.__perf; const w0 = p.weapon;
+    const c0 = P.compile, l0 = P.links; let max = 0, worst = -1;
+    for (let i = 0; i < fp.guns.length; i++) { p.weapon = i; const f = await (${FRAMES})(2); if (f.maxFrameMs > max) { max = f.maxFrameMs; worst = i; } }
+    p.weapon = w0; await (${FRAMES})(2); return { guns: fp.guns.length, compileMs: +(P.compile - c0).toFixed(1), newPrograms: P.links - l0, maxFrameMs: max, worstGun: worst }; })()`);
+  await sleep(1000);
   // Docão novo entrando (jogador online chegando / bot novo): montagem do modelo + primeiro quadro
   res.joins = await page.evaluate(`(async () => { const { makeDocao } = await import('/docao.js'); const { SKINS } = await import('/skins.js'); const D = window.__docao, scene = D.camera.parent;
     const ids = SKINS.slice(1, 7).map((s) => s.id); const out = [];
