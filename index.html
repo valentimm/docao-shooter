@@ -256,6 +256,9 @@
       <label id="gfSideLabel" class="hidden"><span class="field-caption">Formato</span>
         <select aria-label="Formato do Gunfight" id="gfSide"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select>
       </label>
+      <label id="brSquadLabel" class="hidden"><span class="field-caption">Equipe</span>
+        <select aria-label="Solo ou Duo no Battle Royale" id="brSquadSel"><option value="1" selected>Solo</option><option value="2">Duo · em dupla</option></select>
+      </label>
       <label id="survLabel" class="hidden"><span class="field-caption">Variante</span>
         <select aria-label="Variante da Invasão" id="survSel">
           <option value="padrao" selected>Clássica</option>
@@ -503,6 +506,7 @@
       <p id="roomEloNote" class="elo-lock hidden">Competitivo: o Elo sempre conta. Sem bots, sem killstreak e sem código do chat.</p>
       <label id="roomSideLabel" class="hidden">Por time<select id="roomSide" aria-label="Jogadores por time na sala"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></label>
       <label id="roomGfLabel" class="hidden">Formato<select id="roomGf" aria-label="Formato do Gunfight na sala"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select></label>
+      <label id="roomSquadLabel" class="hidden">Equipe<select id="roomSquad" aria-label="Solo ou Duo no Battle Royale"><option value="1" selected>Solo</option><option value="2">Duo · em dupla</option></select></label>
       <label id="roomSurvLabel" class="hidden">Variante<select id="roomSurv" aria-label="Variante da Invasão"><option value="padrao" selected>Clássica</option><option value="survival">Survival</option></select></label>
       <label id="roomInvDiffLabel" class="hidden" title="Normal: quem fica sem vidas vira uma cruz e um aliado revive segurando E por 5 s. Hardcore: sem cruz e sem Ressurreição.">Dificuldade<select id="roomInvDiff" aria-label="Dificuldade da Invasão"><option value="normal" selected>Normal</option><option value="hard">Hardcore</option></select></label>
       <div class="row">
@@ -827,6 +831,7 @@
         <label>Modo<select id="lobbyMode"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação</option><option value="treino">Treino (Estande)</option><option value="inv">Invasão 🎃</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale</option><option value="bomb">Bomba (protótipo)</option><option value="comp">Competitivo</option></select></label>
         <label id="lobbySideLabel" class="hidden">Por time<select id="lobbySide" aria-label="Jogadores por time"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></label>
         <label id="lobbyGfLabel" class="hidden">Formato<select id="lobbyGf" aria-label="Formato do Gunfight"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select></label>
+        <label id="lobbySquadLabel" class="hidden">Equipe<select id="lobbySquad" aria-label="Solo ou Duo no Battle Royale na sala"><option value="1">Solo</option><option value="2">Duo · em dupla</option></select></label>
         <label id="lobbySurvLabel" class="hidden">Variante<select id="lobbySurv" aria-label="Variante da Invasão na sala"><option value="padrao">Clássica</option><option value="survival">Survival</option></select></label>
         <label id="lobbyInvDiffLabel" class="hidden" title="Normal: quem fica sem vidas vira uma cruz e um aliado revive segurando E por 5 s. Hardcore: sem cruz e sem Ressurreição.">Dificuldade<select id="lobbyInvDiff" aria-label="Dificuldade da Invasão na sala"><option value="normal">Normal</option><option value="hard">Hardcore</option></select></label>
         <label>Tempo<select id="lobbyTime"><option value="0">Padrão</option><option value="3">3 min</option><option value="5">5 min</option><option value="7">7 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label>

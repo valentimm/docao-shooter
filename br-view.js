@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { BR, planeAt, planeCanJump, zoneAt, unpackPlayers, seatOf, stepRock } from './shared/battle-royale.js';
 
+const N0 = BR.NAMES;
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export function createBRView(scene) {
@@ -28,27 +29,37 @@ export function createBRView(scene) {
   const chuteGeo = new THREE.SphereGeometry(1.6, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), chuteMat = new THREE.MeshLambertMaterial({ color: 0xffd27a, side: THREE.DoubleSide });
   const chutes = new Map(), rocks = new Map(), seats = new Map();
   const rockGeo = new THREE.SphereGeometry(0.22, 8, 6), rockMat = new THREE.MeshLambertMaterial({ color: 0x8a8178 });
+  // duo: losango verde em cima do parceiro (aparece através da parede)
+  const mateMark = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    x.fillStyle = '#7dff7a'; x.strokeStyle = '#0a2a12'; x.lineWidth = 5; x.beginPath(); x.moveTo(32, 4); x.lineTo(56, 30); x.lineTo(32, 60); x.lineTo(8, 30); x.closePath(); x.stroke(); x.fill();
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, depthWrite: false, transparent: true }));
+    sp.scale.set(0.55, 0.55, 1); sp.renderOrder = 20; sp.visible = false; root.add(sp); return sp;
+  })();
   const seatGeo = new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.35, 0.7, 4, 8) : new THREE.CylinderGeometry(0.35, 0.35, 1.4, 8), seatMat = new THREE.MeshLambertMaterial({ color: 0xf2a0b5 });
 
   // HUD (DOM próprio; some com o modo)
   const hud = document.createElement('div'); hud.id = 'brHud'; hud.className = 'hidden';
-  hud.innerHTML = '<div class="br-top"><b class="br-alive"></b><span class="br-zone"></span></div><div class="br-tip"></div><canvas class="br-map" width="150" height="150"></canvas>';
+  hud.innerHTML = '<div class="br-top"><b class="br-alive"></b><span class="br-zone"></span></div><div class="br-mate hidden"></div><div class="br-tip"></div><canvas class="br-map" width="150" height="150"></canvas>';
   document.body.appendChild(hud);
   const css = document.createElement('style');
   css.textContent = `#brHud{position:fixed;inset:0;pointer-events:none;z-index:6;font:600 14px/1.25 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000a}
 #brHud.hidden{display:none}#brHud .br-top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#0008;padding:6px 12px;border-radius:10px}
 #brHud .br-alive{color:#ffd27a}#brHud .br-zone.warn{color:#ff8a5a}#brHud .br-tip{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);background:#0009;padding:6px 14px;border-radius:10px;white-space:nowrap}#brHud .br-tip:empty{display:none}
 body.br-on #timer,body.br-on #leader{display:none!important}
+#brHud .br-mate{position:absolute;left:12px;top:calc(178px + min(150px,22vh) + 8px);background:#0a2a12d9;border:2px solid #7dff7a;border-radius:10px;padding:5px 10px;color:#d8ffd6;font-size:13px;max-width:220px}#brHud .br-mate.hidden{display:none}#brHud .br-mate.down{border-color:#ff8a5a;color:#ffd2c0;animation:brMatePulse 0.8s ease-in-out infinite alternate}@keyframes brMatePulse{to{background:#5a1a0ad9}}
 #brHud .br-map{position:absolute;left:12px;top:178px;width:min(150px,22vh);height:min(150px,22vh);background:#0a1a10cc;border:2px solid #fff4;border-radius:10px}`;
   document.head.appendChild(css);
   const $ = (s) => hud.querySelector(s), mapC = $('.br-map'), mx = mapC.getContext('2d');
 
   const V = {
-    active: false, pack: null, players: new Map(), myId: 0, size: [60, 60], jumpSent: false, chuteSent: false,
+    active: false, pack: null, players: new Map(), myId: 0, size: [60, 60], jumpSent: false, chuteSent: false, duo: false, squadKey: '',
     start(pack, myId, size) { V.active = true; V.myId = myId; V.size = size || V.size; V.jumpSent = V.chuteSent = false; root.visible = true; hud.classList.remove('hidden'); document.body.classList.add('br-on'); V.apply(pack); },
-    stop() { V.active = false; V.pack = null; V.players.clear(); root.visible = false; hud.classList.add('hidden'); document.body.classList.remove('br-on'); for (const m of [...chutes.values(), ...rocks.values(), ...seats.values()]) root.remove(m.mesh || m); chutes.clear(); rocks.clear(); seats.clear(); },
-    apply(pack) { if (!pack) return; V.pack = pack; V.players = unpackPlayers(pack.p); const me = V.players.get(V.myId); if (me && me.st !== 'plane') V.jumpSent = false; if (me && me.st !== 'air') V.chuteSent = false; },
+    stop() { V.active = false; V.pack = null; V.players.clear(); V.duo = false; V.squadKey = ''; mateMark.visible = false; hud.querySelector('.br-mate').classList.add('hidden'); root.visible = false; hud.classList.add('hidden'); document.body.classList.remove('br-on'); for (const m of [...chutes.values(), ...rocks.values(), ...seats.values()]) root.remove(m.mesh || m); chutes.clear(); rocks.clear(); seats.clear(); },
+    apply(pack) { if (!pack) return; V.pack = pack; V.players = unpackPlayers(pack.p); V.duo = !!pack.d; V.squadKey = V.duo ? `${V.myId}:${V.mateOf(V.myId)}` : ''; const me = V.players.get(V.myId); if (me && me.st !== 'plane') V.jumpSent = false; if (me && me.st !== 'air') V.chuteSent = false; },
     st(id) { const p = V.players.get(id); return p ? p.st : ''; },
+    sameSquad(a, b) { if (!V.duo || !a || !b) return false; const pa = V.players.get(a), pb = V.players.get(b); return !!(pa && pb && pa.sq === pb.sq); },
+    mateOf(id) { if (!V.duo) return 0; for (const [k] of V.players) if (k !== id && V.sameSquad(k, id)) return k; return 0; },
     me() { return V.players.get(V.myId) || null; },
     planePos(T) { return V.pack ? planeAt(V.pack.r, T) : null; },
     canJump(T) { return !!V.pack && planeCanJump(V.pack.r, T); },
@@ -82,18 +93,28 @@ body.br-on #timer,body.br-on #leader{display:none!important}
       for (const [, k] of rocks) { stepRock(k.r, dt); k.mesh.position.set(k.r.x, k.r.y, k.r.z); }
       // HUD
       const me = V.me(), st = me ? me.st : 'out';
-      const al = `🐷 ${P.n} vivos${me && me.kills ? ` · ${me.kills} abates` : ''}`, alEl = $('.br-alive'); if (alEl.textContent !== al) alEl.textContent = al; // só mexe no DOM quando muda
+      const al = `🐷 ${P.n} vivos${V.duo && P.ns ? ` · ${P.ns} duplas` : ''}${me && me.kills ? ` · ${me.kills} abates` : ''}`, alEl = $('.br-alive'); if (alEl.textContent !== al) alEl.textContent = al; // só mexe no DOM quando muda
       const zEl = $('.br-zone');
       const zt = z.stage === 'done' ? 'Zona fechada' : z.stage === 'wait' ? `Zona ${z.phase + 1}/${BR.ZONE.plan.length} fecha em ${fmt(z.left)}` : `Zona fechando · ${fmt(z.left)}`;
       if (zEl.textContent !== zt) zEl.textContent = zt; zEl.classList.toggle('warn', z.stage === 'shrink');
+      // duo: quadro do parceiro (nome, vida, caído, Gulag) e o losango em cima dele
+      const mid = V.mateOf(V.myId), mEl = $('.br-mate'), mate = mid ? ctx.entOf(mid) : null, ms = mid ? V.st(mid) : '';
+      if (mid) {
+        const state = ms === 'out' ? 'eliminado' : ms === 'gq' || ms === 'gf' ? `no ${N0.gulag}` : ms === 'plane' ? 'no avião' : ms === 'air' ? 'caindo' : mate && mate.down ? `CAÍDO · segure L perto dele${mate.revP ? ` ${Math.round(mate.revP * 100)}%` : ''}` : mate && mate.alive ? `❤ ${Math.max(0, Math.round(mate.hp || 0))}` : '…';
+        const line = `🤝 Dupla: ${ctx.nameOf(mid) || '?'} · ${state}`;
+        if (mEl.textContent !== line) mEl.textContent = line;
+        mEl.classList.remove('hidden'); mEl.classList.toggle('down', !!(mate && mate.down));
+        const show = !!(mate && mate.alive && mate.pos && (ms === 'ground' || ms === 'air') && mate.model && mate.model.group.visible !== false);
+        mateMark.visible = show; if (show) mateMark.position.set(mate.pos.x, mate.pos.y + (mate.down ? 1.4 : 3.0), mate.pos.z);
+      } else { mEl.classList.add('hidden'); mateMark.visible = false; }
       let tip = '';
       const N = BR.NAMES;
-      if (P.o) tip = P.w === V.myId ? `🏆 ${N.victory}!` : `${N.victory}: ${ctx.nameOf(P.w) || '—'}`;
+      if (P.o) tip = P.w === V.myId || V.sameSquad(P.w, V.myId) ? `🏆 ${N.victory}${V.duo ? ' (a dupla!)' : ''}!` : `${N.victory}: ${ctx.nameOf(P.w) || '—'}${V.duo && V.mateOf(P.w) ? ` + ${ctx.nameOf(V.mateOf(P.w)) || '?'}` : ''}`;
       else if (st === 'plane') tip = V.canJump(T) ? (V.jumpSent ? 'Saltando…' : 'ESPAÇO ou E salta do avião') : (T < R.delay ? 'Decolando…' : 'Ainda fora da ilha… ESPAÇO salta assim que der');
       else if (st === 'air') tip = me.chute ? 'Paraquedas aberto · WASD guia' : 'Queda livre · ESPAÇO abre o paraquedas (abre sozinho perto do chão)';
       else if (st === 'gq') tip = `${N.gulag}: espera o seu duelo · clique taca pedra (não mata)${P.f ? ` · ${ctx.nameOf(P.f[0])} × ${ctx.nameOf(P.f[1])}` : ''}`;
       else if (st === 'gf') tip = P.f && T < P.f[2] ? `${N.gulag}: prepara… vence e volta pra ilha` : `${N.gulag}: ${fmt(P.f ? P.f[3] - T : 0)}`;
-      else if (st === 'out') tip = me && me.place ? `${N.out} · ${me.place}º lugar` : N.out;
+      else if (st === 'out') tip = me && me.place ? `${N.out} · ${me.place}º lugar` : V.duo && mid ? `${N.out} · sua dupla segue viva` : N.out;
       else if (st === 'ground' && ctx.me && ctx.me.alive && z.stage !== 'done' && Math.hypot(ctx.me.pos.x - z.cur.x, ctx.me.pos.z - z.cur.z) > z.cur.r) tip = '⚠️ Fora da zona: volta pro círculo';
       if (st === 'ground' && !tip && ctx.offer) tip = ctx.offer;
       const tipEl = $('.br-tip'); if (tipEl.textContent !== tip) tipEl.textContent = tip;
@@ -110,6 +131,10 @@ body.br-on #timer,body.br-on #leader{display:none!important}
     if (V.st(V.myId) === 'plane') { mx.strokeStyle = '#fff8'; mx.setLineDash([4, 4]); mx.beginPath(); mx.moveTo(X(R.x0), Y(R.z0)); mx.lineTo(X(R.x0 + R.dx * R.len), Y(R.z0 + R.dz * R.len)); mx.stroke(); mx.setLineDash([]); const q = planeAt(R, T); mx.fillStyle = '#f2a0b5'; mx.beginPath(); mx.arc(X(q.x), Y(q.z), 4, 0, 7); mx.fill(); }
     if (z.next && z.stage !== 'done') { mx.strokeStyle = '#ffffffaa'; mx.lineWidth = 1.5; mx.beginPath(); mx.arc(X(z.next.x), Y(z.next.z), z.next.r * k, 0, 7); mx.stroke(); }
     mx.strokeStyle = '#ff7a3a'; mx.lineWidth = 2; mx.beginPath(); mx.arc(X(z.cur.x), Y(z.cur.z), Math.max(1, z.cur.r * k), 0, 7); mx.stroke();
+    // duo: parceiro (bolinha verde) · espectador: quem você assiste (branco)
+    const mid = V.mateOf(V.myId), mate = mid ? ctx.entOf(mid) : null;
+    if (mate && mate.alive && mate.pos && mate.pos.y < BR.GULAG.y - 20 && (V.st(mid) === 'ground' || V.st(mid) === 'air')) { mx.fillStyle = mate.down ? '#ff8a5a' : '#7dff7a'; mx.strokeStyle = '#0a2a12'; mx.lineWidth = 2; mx.beginPath(); mx.arc(X(mate.pos.x), Y(mate.pos.z), 4.5, 0, 7); mx.fill(); mx.stroke(); }
+    const w = ctx.watch; if (w && w.alive && w.pos && w !== mate) { mx.save(); mx.translate(X(w.pos.x), Y(w.pos.z)); mx.rotate(-(w.yaw || 0)); mx.fillStyle = '#ffffff'; mx.beginPath(); mx.moveTo(0, -6); mx.lineTo(4, 4); mx.lineTo(-4, 4); mx.closePath(); mx.fill(); mx.restore(); }
     const p = ctx.me; if (p && p.alive && p.pos.y < BR.GULAG.y - 20) { mx.save(); mx.translate(X(p.pos.x), Y(p.pos.z)); mx.rotate(-p.yaw); mx.fillStyle = '#ffd27a'; mx.beginPath(); mx.moveTo(0, -6); mx.lineTo(4, 4); mx.lineTo(-4, 4); mx.closePath(); mx.fill(); mx.restore(); }
   }
   return V;

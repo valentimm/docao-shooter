@@ -25,13 +25,14 @@ export const BR = {
   REDEPLOY_Y: 40, // volta do Gulag: salta de novo desta altura, num ponto da zona atual
   ZONE: {
     // espera → encolhe, 5 fases. frac = raio final em fração do raio inicial (que cobre o mapa todo).
-    // Soma: 305 s esperando + 210 s fechando = 8,6 min até fechar tudo, mais o voo (~15 s).
+    // Soma: 145 s esperando + 125 s fechando = 4,5 min até fechar tudo, mais o voo (~15 s).
+    // (antes: 90/75/60/45/35 de espera e 60/45/40/35/30 fechando = 305 + 210 s = 8,6 min; o Matheus pediu a safe mais rápida)
     plan: [
-      { wait: 90, shrink: 60, frac: 0.6, dps: 1 },
-      { wait: 75, shrink: 45, frac: 0.36, dps: 2 },
-      { wait: 60, shrink: 40, frac: 0.2, dps: 4 },
-      { wait: 45, shrink: 35, frac: 0.08, dps: 7 },
-      { wait: 35, shrink: 30, frac: 0, dps: 12 },
+      { wait: 45, shrink: 35, frac: 0.6, dps: 1 },
+      { wait: 35, shrink: 30, frac: 0.36, dps: 2 },
+      { wait: 30, shrink: 25, frac: 0.2, dps: 4 },
+      { wait: 20, shrink: 20, frac: 0.08, dps: 7 },
+      { wait: 15, shrink: 15, frac: 0, dps: 12 },
     ],
     afterDps: 20, // depois de fechar tudo
   },
@@ -42,7 +43,10 @@ export const BR = {
     rockCd: 1.6, rockDmg: 5, rockKnock: 5, rockSpeed: 17, rockR: 0.55,
   },
   BEST_SPOT: /ilhota|estacao|est-/, // pontos de arma "nobres": nunca sorteiam arma comum
+  // Duo: duplas. Caído (down) com o parceiro de pé: ele levanta segurando a tecla; sem parceiro de pé, sangra.
+  DUO: { downHp: 50, bleed: 30, alone: 1.2 },
 };
+export const normSquad = (v) => (v === 2 || v === '2' || v === 'duo' ? 2 : 1);
 
 export const isBR = (m) => m === BR.mode;
 export const W_ZONE = -7; // código de "arma" do gás da zona (feed: "ficou no gás")
@@ -185,24 +189,39 @@ export const zoneDamage = (z, x, zz, dt) => (outsideZone(z, x, zz) ? Math.max(z.
 // st por jogador: 'plane' (no avião) · 'air' (caindo) · 'ground' (na ilha) · 'gq' (fila/arquibancada do Gulag)
 //                 'gf' (duelando no Gulag) · 'out' (eliminado, assiste)
 export const ISLAND = new Set(['plane', 'air', 'ground']);
-export function createBR({ size, rng = Math.random, spots = [], finals = [], ids = [], T = 0, top = 0 }) {
+// squads (duo): Map id → número da dupla. Sem squads (solo) cada um é a própria "dupla" (sq = id).
+export function createBR({ size, rng = Math.random, spots = [], finals = [], ids = [], T = 0, top = 0, squads = null }) {
   const route = makeRoute(size, rng, top);
   const zone = makeZone(size, rng, spots, finals);
   zone.start = planeEndT(route) + 2;
-  const S = { route, zone, players: new Map(), gulag: { queue: [], fight: null, closed: false }, over: false, winner: 0, outOrder: [], t0: T, rng };
-  for (const id of ids) addPlayer(S, id);
+  const S = { route, zone, players: new Map(), gulag: { queue: [], fight: null, closed: false }, over: false, winner: 0, winSq: 0, outOrder: [], t0: T, rng, duo: !!(squads && squads.size) };
+  for (const id of ids) addPlayer(S, id, 'plane', squads && squads.has(id) ? squads.get(id) : 0);
   return S;
 }
-export function addPlayer(S, id, st = 'plane') {
-  if (!S.players.has(id)) S.players.set(id, { id, st, gulagUsed: false, place: 0, kills: 0, qAt: 0, chute: false, airAt: 0, lastRock: -99 });
+export function addPlayer(S, id, st = 'plane', sq = 0) {
+  if (!S.players.has(id)) S.players.set(id, { id, st, sq: sq || 1000 + id, gulagUsed: false, place: 0, kills: 0, qAt: 0, chute: false, airAt: 0, lastRock: -99 });
   return S.players.get(id);
 }
+// duplas: pares na ordem da lista (humanos primeiro, depois os bots). Sobrou um: fica sozinho.
+export function pairSquads(ids) { const m = new Map(); ids.forEach((id, i) => m.set(id, 1 + Math.floor(i / 2))); return m; }
+export const squadOf = (S, id) => { const p = S.players.get(id); return p ? p.sq : 0; };
+// parceiro de dupla (0 = solo ou sozinho)
+export function mateOf(S, id) {
+  if (!S.duo) return 0; const p = S.players.get(id); if (!p) return 0;
+  for (const q of S.players.values()) if (q.id !== id && q.sq === p.sq) return q.id;
+  return 0;
+}
+const liveSquads = (S) => new Set([...S.players.values()].filter((p) => p.st !== 'out').map((p) => p.sq)).size;
 export const islandIds = (S) => [...S.players.values()].filter((p) => ISLAND.has(p.st)).map((p) => p.id);
 export const aliveCount = (S) => [...S.players.values()].filter((p) => p.st !== 'out').length;
 function eliminate(S, p, ev) {
   if (p.st === 'out') return;
   p.st = 'out';
-  p.place = aliveCount(S) + 1; // quem sobrou + ele
+  if (S.duo) { // dupla: a colocação é da dupla e só sai quando os dois caem de vez
+    const m = S.players.get(mateOf(S, p.id));
+    if (m && m.st !== 'out') p.place = 0;
+    else { p.place = liveSquads(S) + 1; if (m) m.place = p.place; }
+  } else p.place = aliveCount(S) + 1; // quem sobrou + ele
   S.outOrder.push(p.id);
   ev.push(['out', p.id, p.place]);
 }
@@ -239,24 +258,27 @@ export function stepBR(S, T, zoneNow, hpOf = () => 0) {
     const win = hb > ha ? b : a, lose = win === a ? b : a;
     G.fight = null; eliminate(S, S.players.get(lose), ev); winGulag(S, win, T); ev.push(['gwin', win, lose]);
   }
-  if (!G.fight && G.queue.length >= 2 && !G.closed) {
-    const a = G.queue.shift(), b = G.queue.shift();
+  // par do Gulag: o 1º da fila contra o próximo de outra dupla (no solo, qualquer um)
+  const foe = G.queue.length >= 2 ? G.queue.findIndex((x, i) => i > 0 && squadOf(S, x) !== squadOf(S, G.queue[0])) : -1;
+  if (!G.fight && foe > 0 && !G.closed) {
+    const a = G.queue[0], b = G.queue[foe]; G.queue = G.queue.filter((x) => x !== a && x !== b);
     for (const id of [a, b]) S.players.get(id).st = 'gf';
     G.fight = { a, b, startAt: T + Gc.intro, endsAt: T + Gc.intro + Gc.fight };
     ev.push(['fight', a, b, G.fight.startAt, G.fight.endsAt]);
   }
-  if (!G.fight && G.queue.length === 1 && T - S.players.get(G.queue[0]).qAt >= Gc.soloWait) {
-    // sozinho na fila tempo demais: volta pra ilha sem duelar (sala pequena não fica travada esperando par)
+  if (!G.fight && G.queue.length >= 1 && foe <= 0 && T - S.players.get(G.queue[0]).qAt >= Gc.soloWait) {
+    // sozinho na fila tempo demais (ou só a própria dupla): volta pra ilha sem duelar (sala pequena não fica travada esperando par)
     const id = G.queue.shift(); winGulag(S, id, T); ev.push(['return', id]);
   }
-  const isl = islandIds(S);
-  const solo = S.players.size <= 1; // sala de um jogador só (teste): só acaba quando ele cai de vez
-  if (solo ? (isl.length === 0 && !G.fight && !G.queue.length) : (isl.length <= 1 && !G.fight)) {
-    // acabou: fila restante é eliminada; vence quem sobrou na ilha (ou o último a cair)
-    for (const id of G.queue.splice(0)) { const p = S.players.get(id); if (p && !isl.includes(id)) eliminate(S, p, ev); }
-    const winner = isl[0] || S.outOrder[S.outOrder.length - 1] || 0;
-    const wp = S.players.get(winner); if (wp) { wp.place = 1; if (wp.st !== 'out') wp.st = 'ground'; }
-    S.over = true; S.winner = winner; ev.push(['over', winner]);
+  const isl = islandIds(S), islSq = new Set(isl.map((id) => squadOf(S, id)));
+  const solo = new Set([...S.players.values()].map((p) => p.sq)).size <= 1; // sala de um jogador (ou uma dupla) só (teste): só acaba quando cai de vez
+  if (solo ? (isl.length === 0 && !G.fight && !G.queue.length) : (islSq.size <= 1 && !G.fight)) {
+    // acabou: fila restante é eliminada; vence quem sobrou na ilha (ou o último a cair) e, no duo, a dupla dele
+    const winner = isl[0] || S.outOrder[S.outOrder.length - 1] || 0, wsq = squadOf(S, winner);
+    for (const id of G.queue.splice(0)) { const p = S.players.get(id); if (p && !isl.includes(id) && !(S.duo && p.sq === wsq)) eliminate(S, p, ev); }
+    for (const p of S.players.values()) if (p.id === winner || (S.duo && p.sq === wsq)) p.place = 1;
+    const wp = S.players.get(winner); if (wp && wp.st !== 'out') wp.st = 'ground';
+    S.over = true; S.winner = winner; S.winSq = wsq; ev.push(['over', winner]);
   }
   return ev;
 }
@@ -275,6 +297,7 @@ export function canHurt(S, a, b) {
   const area = (p) => (p.st === 'air' || p.st === 'ground' ? 1 : p.st === 'gf' ? 2 : 0);
   const aa = area(pa), ab = area(pb);
   if (!aa || !ab || aa !== ab) return false;
+  if (S.duo && pa.sq === pb.sq) return false; // duo: sem fogo amigo na dupla
   if (aa === 2) { const f = S.gulag.fight; return !!(f && ((f.a === a && f.b === b) || (f.a === b && f.b === a))); }
   return true;
 }
@@ -305,14 +328,15 @@ export const rockDamage = (hp) => Math.max(0, Math.min(BR.GULAG.rockDmg, hp - 1)
 const ST = ['plane', 'air', 'ground', 'gq', 'gf', 'out'];
 export function packBR(S, T) {
   const z = zoneAt(S.zone, T), f = S.gulag.fight;
-  const pl = [...S.players.values()].map((p) => [p.id, ST.indexOf(p.st), p.place | 0, p.kills | 0, p.chute ? 1 : 0]);
+  const pl = [...S.players.values()].map((p) => [p.id, ST.indexOf(p.st), p.place | 0, p.kills | 0, p.chute ? 1 : 0, p.sq | 0]);
   return {
     r: S.route, c: S.zone.circles, zs: S.zone.start,
     p: pl, q: S.gulag.queue.slice(), f: f ? [f.a, f.b, r2(f.startAt), r2(f.endsAt)] : null, gc: S.gulag.closed ? 1 : 0,
     n: aliveCount(S), o: S.over ? 1 : 0, w: S.winner | 0, ph: z.phase,
+    d: S.duo ? 1 : 0, ns: liveSquads(S), // duo: duplas vivas
   };
 }
-export function unpackPlayers(rows) { const m = new Map(); for (const [id, s, place, kills, chute] of rows || []) m.set(id, { st: ST[s] || 'ground', place, kills, chute: !!chute }); return m; }
+export function unpackPlayers(rows) { const m = new Map(); for (const [id, s, place, kills, chute, sq] of rows || []) m.set(id, { st: ST[s] || 'ground', place, kills, chute: !!chute, sq: sq || 1000 + id }); return m; }
 
 function r2(v) { return Math.round(v * 100) / 100; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }

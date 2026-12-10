@@ -45,7 +45,7 @@ let nested = true; for (let i = 1; i < C.length; i++) if (Math.hypot(C[i].x - C[
 ok(nested, 'cada círculo cabe dentro do anterior');
 ok(C[0].r >= Math.hypot(...ilha.size), 'primeiro círculo cobre o mapa inteiro');
 const total = zoneTotal() + S0.zone.start;
-ok(total / 60 >= 8 && total / 60 <= 12, `gás fecha tudo em ${(total / 60).toFixed(1)} min (8–12)`);
+ok(total / 60 >= 3.5 && total / 60 <= 6, `gás fecha tudo em ${(total / 60).toFixed(1)} min (3,5–6: safe mais rápida)`);
 { // fases finais preferem os pontos finais do mapa (map.finalSpots)
   const fs = ilha.finalSpots || []; let hits = 0, tries = 0, nest = true;
   for (let k = 0; k < 40; k++) {

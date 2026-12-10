@@ -24,7 +24,7 @@ import { TRAIN, isTraining, dummyX } from '../../shared/training.js';
 import { ARMS_RACE, ARMS_STAGES, ARMS_LAST, isArmsRace, armsStage, armsScore, resetArmsRace, equipArmsRace, armsRaceKill } from '../../shared/arms-race.js';
 import { isKnife } from '../../shared/rules.js';
 import { X1, isX1, rollX1Weapon, x1SpawnSide } from '../../shared/x1.js';
-import { BR, isBR, createBR, addPlayer as brAddPlayer, onDeath as brOnDeath, onLeave as brOnLeave, stepBR, canHurt as brCanHurt, packBR, zoneAt, zoneDamage, planeAt, planeCanJump, routeDist, jumpPoint, airVertical, autoChute, wallGunSpots, stockWallGuns, gulagSpawn, standSeat, stepRock, rockHits, rockDamage, outsideZone, W_ZONE, planeEndT } from '../../shared/battle-royale.js';
+import { BR, isBR, createBR, addPlayer as brAddPlayer, onDeath as brOnDeath, onLeave as brOnLeave, stepBR, canHurt as brCanHurt, packBR, zoneAt, zoneDamage, planeAt, planeCanJump, routeDist, jumpPoint, airVertical, autoChute, wallGunSpots, stockWallGuns, gulagSpawn, standSeat, stepRock, rockHits, rockDamage, outsideZone, W_ZONE, planeEndT, normSquad, pairSquads, mateOf as brMateOf } from '../../shared/battle-royale.js';
 import { GF_MODE, GF_LIVE, normFormat } from '../../gunfight-hud.js';
 import { buildNav } from '../../nav.js';
 import { SKINS, skinOk } from '../../skins.js';
@@ -101,7 +101,7 @@ export class Game {
   constructor(cfg, io) {
     this.test = !!cfg.test; // só no `wrangler dev` com ALLOW_TEST=1: aceita teleporte (testes automatizados)
     const variant = cfg.variant === 'survival' || cfg.mode === 'survival' || cfg.survival === true || cfg.survival === 1 || isSurvival(cfg.surv) ? 'survival' : '';
-    this.cfg = { code: cfg.code, map: cfg.map || 'arena', max: clamp(cfg.max | 0 || 6, 2, MAX_PLAYERS), fillBots: cfg.fillBots !== false, botDiff: normBotDiff(cfg.botDiff), mode: MODE_OK(cfg.mode), side: normSide(cfg.side), variant, surv: variant === 'survival' ? 'survival' : normSurv(cfg.surv), time: normTime(cfg.time), chat: cfg.chat !== false, weapons: normWeapons(cfg.weapons), powers: normPowers(cfg.powers), elo: cfg.elo === true, invDiff: normInvDiff(cfg.invDiff) };
+    this.cfg = { code: cfg.code, map: cfg.map || 'arena', max: clamp(cfg.max | 0 || 6, 2, MAX_PLAYERS), fillBots: cfg.fillBots !== false, botDiff: normBotDiff(cfg.botDiff), mode: MODE_OK(cfg.mode), side: normSide(cfg.side), variant, surv: variant === 'survival' ? 'survival' : normSurv(cfg.surv), time: normTime(cfg.time), chat: cfg.chat !== false, weapons: normWeapons(cfg.weapons), powers: normPowers(cfg.powers), elo: cfg.elo === true, invDiff: normInvDiff(cfg.invDiff), squad: normSquad(cfg.squad) };
     applyHistoriaLock(this.cfg);
     if (this.cfg.mode === COMP.mode) { this.cfg.side = normSide(cfg.side); this.cfg.max = this.cfg.side * 2; this.cfg.fillBots = false; if (!BOMB_MAPS.some((x) => x.id === this.cfg.map)) this.cfg.map = 'rodizio'; }
     this.lockElo();
@@ -123,6 +123,7 @@ export class Game {
   get compMode() { return this.cfg.mode === COMP.mode; }
   get armsMode() { return isArmsRace(this.cfg.mode); }
   get bombMode() { return this.cfg.mode === 'bomb' || this.compMode; }
+  get brDuo() { return !!(this.br && this.br.duo); } // Battle Royale em duplas (cfg.squad = 2)
   get brMode() { return isBR(this.cfg.mode); } // Battle Royale (DOC-17): avião, gás, armas na parede e Gulag
   get x1Mode() { return isX1(this.cfg.mode); } // X1: duelo, mapa pequeno, mesma arma
   // Competitivo sempre vale Elo. Mata-mata, Corrida, Duelo (Gunfight) e X1 só se a sala foi criada com a opção.
@@ -537,7 +538,7 @@ startMsg() {
     return { t: 'end', mode: this.cfg.mode, ts, winTeam, board: boardRows.map((e) => [e.id, e.name, e.kills, e.deaths, e.bot, e.team, e.caps]), winner, map: this.mapId, next: this.nextMapId(), hostId: this.hostId, podium,
       mapBoxes: this._mapBoxIds || [],
       inv: this.inv ? { wave: this.inv.wave, won: this.inv.won ? 1 : 0, kills: this.inv.kills } : undefined,
-      br: this.br ? { winner: this.br.winner | 0, places: rows.map((e) => [e.id, brP(e) === 999 ? 0 : brP(e)]), title: BR.NAMES.victory } : undefined };
+      br: this.br ? { winner: this.br.winner | 0, winners: [...this.br.players.values()].filter((p) => p.id === this.br.winner || (this.br.duo && p.sq === this.br.winSq)).map((p) => p.id), duo: this.br.duo ? 1 : 0, places: rows.map((e) => [e.id, brP(e) === 999 ? 0 : brP(e)]), title: BR.NAMES.victory } : undefined };
   }
   score(e) { return this.armsMode ? armsScore(e) : this.teamMode ? e.kills + 2 * e.caps : e.kills; }
   bumpPodium(a, t, w, head) {
@@ -569,6 +570,7 @@ startMsg() {
         if (m.surv !== undefined && this.state !== 'playing') this.cfg.surv = normSurv(m.surv);
         if (m.invDiff !== undefined && this.state !== 'playing') this.cfg.invDiff = normInvDiff(m.invDiff); // Invasão: Normal (cruz) ou Hardcore (sem Ressurreição)
         if (m.time !== undefined) this.cfg.time = normTime(m.time);
+        if (m.squad !== undefined && this.state !== 'playing') this.cfg.squad = normSquad(m.squad); // Battle Royale: solo (1) ou duo (2)
           if ((m.mode === 'dm' || m.mode === 'dom' || isArmsRace(m.mode) || m.mode === 'bomb' || isComp(m.mode) || isTraining(m.mode) || isInvasion(m.mode) || isHistoria(m.mode) || m.mode === 'survival' || isX1(m.mode) || m.mode === GF_MODE || isBR(m.mode)) && this.state !== 'playing') { const leaving = this.x1Mode && !isX1(m.mode); const wasGf = this.cfg.mode === GF_MODE; this.cfg.mode = m.mode; if (m.mode === GF_MODE) { this.cfg.gfFormat = normFormat(m.format ?? m.gfFormat ?? this.cfg.gfFormat); this.cfg.gfStub = !GF_LIVE; if (!GF_LIVE && !wasGf) this.io.send(id, { t: 'hostMsg', msg: 'Gunfight em breve — quando a partida começar, esta sala cai no Mata-mata.' }); } else this.cfg.gfStub = false; if (isX1(m.mode)) { this.cfg.max = X1.MAX; this.cfg.map = 'random'; } if (isBR(m.mode)) { this.cfg.map = BR.MAP; this.cfg.max = clamp(this.cfg.max, 2, BR.MAX); } if (isHistoria(m.mode)) { this.cfg.map = HISTORIA.map; this.cfg.invDiff = HISTORIA.diff; } if (leaving) { const back = this.x1Hold >= 2 ? this.x1Hold : 6; this.x1Hold = 0; this.cfg.max = clamp(back, Math.max(2, this.humans().length), MAX_PLAYERS); } for (const h of this.humans()) { if (m.mode === 'dom' || isArmsRace(m.mode) || m.mode === 'bomb' || isComp(m.mode)) this.chooseTeam(h, h.teamPref); else { h.team = -1; if (h.voice === 'team') h.voice = 'all'; } } }
         if (this.cfg.mode === COMP.mode && this.state !== 'playing') {
           const side = normSide(m.side != null ? m.side : this.cfg.side);
@@ -1515,7 +1517,7 @@ startMsg() {
     if (t.zt && t.phaseUntil > this.T) return false; // Docão Fantasma faseado: imune
     if (t.zt) amount = zombieTaken(t, amount, w === W_FALL); // Chorona chorando apanha menos; aos 25% entra no frenesi extremo
     if (this.compMode) amount = mitigate(t, amount, head);
-    if (t.down && !t.zt) return false; // já está caído: o sangramento finaliza, dano extra não cria outra morte
+    if (t.down && !t.zt && !this.brDuo) return false; // já está caído: o sangramento finaliza, dano extra não cria outra morte (BR duo: dá pra finalizar)
     if (this.invasion && !t.zt && a && !a.zt && !a.fog && !(w === RAY && t === a) && !(isHistoria(this.cfg.mode) && (t.soul || a.soul))) return false; // Invasão: jogador não machuca jogador. A Ray Gun é a exceção leve: o splash pega em quem atirou. Na história, quem está com a alma sugada toma o tiro dos outros.
     if (!t.zt && t.hImmuneUntil > this.T) return false; // Modo história: Cachaçado
     if (a && a.hDmgUntil > this.T && t.zt) amount *= 1.25; // Benção do Docão
@@ -1546,15 +1548,17 @@ startMsg() {
     return false;
   }
   // ks: abate de killstreak ('p' míssil, 'h' Gavião, 'x' nuke) → ev[8]; Gavião e nuke não contam pra sequência
-  wantDown(t) { return !!(this.survival && goesDown(t)); }
+  wantDown(t) { if (this.brDuo) return this.brWantDown(t); return !!(this.survival && goesDown(t)); }
   enterDown(t) {
     if (!beginDown(t, this.T)) return;
     t.reload = null; t.emote = '';
+    if (this.brDuo) this.brDowned(t);
     this.events.push(['dnw', t.id, t.lives | 0, r2(t.downUntil)]);
   }
   completeRevive(t) {
     if (!t || !t.down) return;
     finishRevive(t);
+    if (this.brDuo) { t.hp = 40; t.downBy = 0; t.brDownMem = null; } // BR duo: levanta com 40 de vida
     t.invulnUntil = this.T + INVULN;
     this.events.push(['ldk', t.id, ...packKeep(t), 1]);
   }
@@ -1573,6 +1577,7 @@ startMsg() {
   kill(t, a, w, head, back = false, ks = null, fx = 0) {
     if (this.state !== 'playing' || !t.alive || (this.armsMode && this.pendingEnd)) return;
     if (t.tank || t.jet || t.big || t.jetGlide || t.subido) clearCheats(t); // morreu: sai do tanque, do jetpack, do tamanho e do SUBIDO
+    if (this.brDuo && t.down) { t.down = false; t.downFinal = true; t.revP = 0; t.revBy = 0; t.revHold = false; } // BR duo: finalizado (ou sangrou) no chão
     if (this.survival && !t.bot && !t.zt && !t.downFinal) t.loadSnap = snapshotLoadout(t);
     if (this.inv && t.zt) return this.killZombie(t, a, w, head, back, ks);
     t.alive = false; t.hp = 0; t.deaths++; if (t.acct) t.sd++; t.respawnAt = (this.compMode || this.gfMode) ? Infinity : this.T + (t.dummy ? TRAIN.respawn : this.armsMode ? ARMS_RACE.respawnTime : RESPAWN_TIME); if (!t.bot) { t.needRs = !this.compMode && !this.gfMode && !this.brMode; t.rsReq = false; } if (this.brMode) t.respawnAt = Infinity; // humano: só renasce clicando em Renascer. Competitivo e Gunfight esperam a próxima rodada.
@@ -2020,8 +2025,10 @@ startMsg() {
   }
   makeBR() {
     const ids = [...this.ents.values()].filter((e) => e.bot || e.connected).map((e) => e.id);
+    // duo: humanos primeiro (quem entrou junto fica junto), depois os bots, de dois em dois
+    const squads = this.cfg.squad === 2 ? pairSquads([...ids.filter((id) => !this.ents.get(id).bot), ...ids.filter((id) => this.ents.get(id).bot)]) : null;
     const top = (this.map.boxes || []).reduce((m, o) => { const y = o.b ? o.b[4] : 0; return y < BR.GULAG.y - 20 && y > m ? y : m; }, 0); // teto da ilha (sem o Gulag): o avião passa acima
-    const S = createBR({ size: this.map.size, spots: this.map.spawns || [], finals: this.map.finalSpots || [], ids, T: this.T, top });
+    const S = createBR({ size: this.map.size, spots: this.map.spawns || [], finals: this.map.finalSpots || [], ids, T: this.T, top, squads });
     // armas na parede = armas no chão do sistema que já existe ('gg'/'wd'/'wx', tecla F): o servidor tira da lista, então cada uma sai uma vez só
     const spots = wallGunSpots(this.map, (x, y, z) => !!this.P.overlapping(x, y - 0.3, z, 0, 0.6, 0.12));
     for (const g of stockWallGuns(spots, Math.random, (x, z, y) => this.P.groundAt(x, z, y))) {
@@ -2030,6 +2037,10 @@ startMsg() {
     }
     const R = S.route;
     for (const e of this.ents.values()) if (e.bot) e.brJumpAt = R.inFrom + Math.random() * (R.inTo - R.inFrom) * 0.85;
+    if (squads) for (const e of this.ents.values()) { // duo: bot salta junto com o parceiro (humano: quando ele saltar; bot: o mesmo ponto)
+      const m = this.ents.get(brMateOf(S, e.id)); if (!e.bot || !m) continue;
+      if (!m.bot) e.brJumpAt = Infinity; else if (m.id < e.id) e.brJumpAt = m.brJumpAt;
+    }
     this.brGun = rollX1Weapon(-1, (i) => weaponOn(i, this.cfg.weapons));
     this.brRocks = []; this.brSentT = -9; this.brDirty = true; this.brOverAt = 0; this.lastBrT = this.T;
     return S;
@@ -2069,14 +2080,46 @@ startMsg() {
     e.slots = [gun, PISTOL, KNIFE]; e.weapon = gun; e.knifeMode = false; e.mg = null; e.kit = {};
     e.mag = WEAPONS.map((x) => x.mag); e.reserve = WEAPONS.map((x) => x.reserve); resetDrums(e); e.reload = null; e.reloadEnd = 0;
     e.nades = 0; e.shocks = 0; e.stunUntil = 0; e.flashUntil = 0; e.lastShockT = -99; resetShield(e); if (gun === EGG_W) e.eggAt = this.T;
+    clearDownFlags(e); e.downBy = 0;
     this.toMe(e, ['skn', 0]);
+  }
+  // ---------- BR duo: caído, levantar e sangrar ----------
+  brMate(e) { return this.br && e ? this.ents.get(brMateOf(this.br, e.id)) || null : null; }
+  brStanding(e) { return !!(e && e.alive && !e.down && this.brIsland(e)); }
+  brWantDown(t) { return !t.down && !t.zt && this.brSt(t) === 'ground' && this.brStanding(this.brMate(t)); } // só cai (em vez de morrer) com o parceiro de pé na ilha
+  brDowned(t) {
+    t.hp = BR.DUO.downHp; t.downUntil = this.T + BR.DUO.bleed; t.downBy = t.lastAttacker || 0; t.brAloneAt = 0;
+    if (t.bot) { t.target = null; t.wp = null; t.path = null; t.vel.x = t.vel.z = 0; }
+    const m = this.brMate(t); if (m) this.toMe(m, ['gtam', `${t.name} caiu! Chega perto e segure L pra levantar`]);
+    this.brDirty = true;
+  }
+  stepBRDown(dt) {
+    if (!this.brDuo || this.br.over) return;
+    for (const t of this.ents.values()) {
+      if (!t.down || !t.alive) continue;
+      const m = this.brMate(t);
+      if (!this.brStanding(m)) { // parceiro caiu, morreu ou foi pro Gulag: ninguém pra levantar
+        t.brAloneAt = t.brAloneAt || this.T;
+        if (this.T - t.brAloneAt >= BR.DUO.alone) { this.brBleed(t); continue; }
+      } else t.brAloneAt = 0;
+      if (m && m.bot) m.revHold = this.brStanding(m) && Math.hypot(m.pos.x - t.pos.x, m.pos.z - t.pos.z) <= DOWN.range && Math.abs(m.pos.y - t.pos.y) <= DOWN.reachY;
+      const mem = t.brDownMem || (t.brDownMem = { allDownAt: 0 });
+      const res = stepDowned(m ? [t, m] : [t], dt, this.T, (a, b) => this.P.losClear(a, b), mem);
+      for (const x of res.up) { this.completeRevive(x); this.brDirty = true; if (m) m.revHold = m.bot ? false : m.revHold; }
+      for (const x of res.bleed) this.brBleed(x);
+    }
+  }
+  brBleed(t) {
+    if (!t || !t.alive || !t.down) return;
+    const a = this.ents.get(t.downBy) || null;
+    t.hp = 0; this.kill(t, a && a !== t ? a : null, a ? a.weapon : W_ZONE, false);
   }
   brJump(e, p) {
     const S = this.br, q = jumpPoint(S.route, this.T);
     p.st = 'air'; p.airAt = this.T; p.chute = false; e.brWant = false;
     e.pos = { x: q.x, y: q.y, z: q.z }; e.vel = { x: 0, y: 0, z: 0 }; e.onGround = false; e.lastUpd = this.now(); e.lastKnock = this.T;
     this.toMe(e, ['pos', arr3(e.pos)]); this.pushHist(e);
-    if (e.bot) e.brLand = this.brLandingSpot();
+    if (e.bot) { const m = this.brMate(e); const mp = m && (m.brLand || (this.brIsland(m) ? m.pos : null)); e.brLand = mp ? { x: mp.x + rand(-3, 3), y: 0, z: mp.z + rand(-3, 3) } : this.brLandingSpot(); } // duo: cai perto do parceiro
     this.brDirty = true;
   }
   brLandingSpot() {
@@ -2167,6 +2210,8 @@ startMsg() {
     const st = this.brSt(b);
     if (st === 'gf') { const G = BR.GULAG; return { x: G.x + rand(-6, 6), y: G.y, z: G.z + rand(-6, 6) }; }
     if (st !== 'ground') return null;
+    const m = this.brDuo && !b.down ? this.brMate(b) : null;
+    if (m && m.alive && this.brSt(m) === 'ground' && (m.down || Math.hypot(m.pos.x - b.pos.x, m.pos.z - b.pos.z) > 28)) return { x: m.pos.x, y: m.pos.y, z: m.pos.z }; // duo: vai levantar o parceiro / não se afasta demais
     if (b.slots && b.slots[0] === PISTOL) { // só com a Pistolinha: vai na arma mais perto
       let best = null, bd = 45;
       for (const g of this.ground) { const d = Math.hypot(g.x - b.pos.x, g.z - b.pos.z) + Math.abs(g.y - b.pos.y) * 2; if (d < bd) { bd = d; best = g; } }
@@ -2194,7 +2239,7 @@ startMsg() {
       if (e) {
         e.respawnAt = Infinity; e.needRs = false;
         if (e.alive) this.kill(e, null, W_ZONE, false); // perdeu no tempo do Gulag (ou a fila fechou): sai de cena
-        this.toMe(e, ['gtam', `${N.out} · ${ev[2]}º lugar`]);
+        this.toMe(e, ['gtam', ev[2] ? `${N.out} · ${ev[2]}º lugar` : `${N.out} · sua dupla segue viva`]);
       }
     } else if (k === 'close') this.events.push(['brm', `O ${N.gulag} fechou: agora cair é eliminação`]);
     else if (k === 'over') { this.brOverAt = this.T || 0.001; const w = ent(ev[1]); this.events.push(['brm', `${N.victory}: ${w ? w.name : '—'}`]); }
@@ -2208,7 +2253,8 @@ startMsg() {
       if (p.st === 'plane') {
         if (!e.alive) continue;
         e.pos = { x: q.x, y: q.y, z: q.z }; e.vel = { x: 0, y: 0, z: 0 }; e.onGround = false; e.lastUpd = this.now();
-        const want = e.brWant || (e.bot && routeDist(R, T) >= (e.brJumpAt ?? R.inFrom));
+        const mate = e.bot && S.duo ? this.brMate(e) : null;
+        const want = e.brWant || (e.bot && routeDist(R, T) >= (e.brJumpAt ?? R.inFrom)) || (mate && !mate.bot && this.brSt(mate) !== 'plane');
         if ((want && canJump) || last) this.brJump(e, p); // fim da rota: ejeta quem ficou
       } else if (p.st === 'air' && e.alive) {
         if (e.bot) this.brBotAir(e, p, dt);
@@ -2225,7 +2271,7 @@ startMsg() {
       e.brGasAcc = (e.brGasAcc || 0) + d;
       if (e.brGasAcc >= 1) { const n = Math.floor(e.brGasAcc); e.brGasAcc -= n; this.damage(e, n, null, W_ZONE, false); }
     }
-    this.stepBRRocks(dt); this.brBotRocks();
+    this.stepBRRocks(dt); this.brBotRocks(); this.stepBRDown(dt);
     for (const ev of stepBR(S, T, z, (id) => { const x = this.ents.get(id); return x && x.alive ? x.hp : 0; })) this.brApply(ev);
     if (this.brDirty || T - this.brSentT >= 1) { this.events.push(['br', packBR(S, T)]); this.brSentT = T; this.brDirty = false; }
     if (S.over && this.brOverAt && T - this.brOverAt >= 4) this.pendingEnd = true; // 4 s de festa antes do placar
@@ -2240,6 +2286,8 @@ startMsg() {
     else if (m.op === 'fightEnd') { if (S.gulag.fight) S.gulag.fight.endsAt = this.T; }
     else if (m.op === 'soloWait') { BR.GULAG.soloWait = clamp(+m.s || 30, 0.5, 120); }
     else if (m.op === 'hp') { const t = this.ents.get(m.id | 0) || e; if (t.alive) t.hp = clamp(+m.hp || 1, 1, 100); }
+    else if (m.op === 'down') { const t = this.ents.get(m.id | 0) || e; if (t.alive && this.brDuo && this.brWantDown(t)) { t.hp = 1; this.enterDown(t); } } // duo: derruba (teste)
+    else if (m.op === 'mateHere') { const b = this.brMate(e); if (b && b.alive) { b.pos = { x: e.pos.x + 1.6, y: e.pos.y, z: e.pos.z + 1.2 }; b.vel = { x: 0, y: 0, z: 0 }; const p = S.players.get(b.id); if (p && p.st !== 'ground' && p.st !== 'out') this.brLanded(b, p); b.wp = null; b.path = null; } } // duo: parceiro do lado (teste)
     this.brDirty = true;
   }
   toMe(e, ev) { if (e.bot) return; if (!this.personal.has(e.id)) this.personal.set(e.id, []); this.personal.get(e.id).push(ev); }
@@ -2628,6 +2676,7 @@ startMsg() {
   updateBot(b, dt) {
     if (!b.alive) return;
     if (this.br && (this.brSt(b) === 'plane' || this.brSt(b) === 'air')) return; // BR: avião e queda andam em stepBRMode
+    if (b.down) { b.vel.x = b.vel.z = 0; b.target = null; b.useHold = false; this.P.moveEntity(b, dt); return; } // BR duo: bot caído espera o parceiro
     if (bombFrozen(this.bomb) || gunfightFrozen(this.gf)) { b.vel.x = b.vel.z = 0; b.useHold = false; return; } // Bomba e Gunfight: preparação, todo mundo parado
     if (b.dummy) { this.placeDummy(b); return; } // Treino: alvo não pensa, não mira, não atira
     if (b.reloadEnd && this.T >= b.reloadEnd) { const Ww = WEAPONS[b.weapon]; b.mag[b.weapon] = Ww.mag; if (Ww.akimbo) setDrum(b, b.weapon, Ww.mag); b.reloadEnd = 0; }

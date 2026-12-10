@@ -90,7 +90,8 @@ import { traceShot } from './shared/penetration.js';
 import { GAS, W_GAS, createGasSim, clipTrace, pelletOnGas, gasCenter } from './shared/gas.js';
 import { createGasView } from './gas-view.js';
 import { createBRView } from './br-view.js';
-import { BR, isBR, W_ZONE, airVertical, autoChute } from './shared/battle-royale.js';
+import { BR, isBR, W_ZONE, airVertical, autoChute, normSquad, rarityOf } from './shared/battle-royale.js';
+import { makeBRChest } from './br-chest.js';
 import { CORN, cornDirs, cornAim, stepCorn, popChain, popOpts } from './shared/corn.js';
 import { GIFT, giftAim, stepGift, giftOpts } from './shared/gift.js';
 import { makeFPGiftSack, makeGiftBox, makeGiftSack } from './gift-view.js';
@@ -293,7 +294,8 @@ function paintNameTag(e) {
     const mat = e.tagSprite.material;
     if (mat) { if (mat.map) mat.map.dispose(); mat.dispose(); }
   }
-  e.tagSprite = nameSprite(e.name, on ? TEAM_COLORS[e.team] : (e.tag || '#ffffff'), isNemesis(e));
+  const mate = brDuoOn() && player && brView.sameSquad(e.netId, player.netId); // duo: parceiro com plaquinha verde
+  e.tagSprite = nameSprite(mate ? `🤝 ${e.name}` : e.name, mate ? '#7dff7a' : on ? TEAM_COLORS[e.team] : (e.tag || '#ffffff'), isNemesis(e));
   e.model.group.add(e.tagSprite);
 }
 // Nametag perto demais vira um cartaz em cima do timer. Esconde abaixo de uma distância
@@ -1124,6 +1126,9 @@ let gfWatching = false;
 const gfSpec = { id: null, step: 0 };
 let compWatching = false;
 const compSpec = { id: null, step: 0 };
+const brSpec = { id: null, step: 0 }; // BR: espectador depois de eliminado (mesma câmera do Competitivo/Gunfight)
+let brWatching = false;
+let brTagKey = '';
 const COMP_SPEC_AFTER = 2.2;
 let x1Gun = 0;
 let spawnHold = 'primary'; // arma na mão ao nascer: primary | secondary | melee (salva no navegador)
@@ -1158,7 +1163,8 @@ function invMusicOn(on) {
     else if (invMusic) invMusic.stop();
   } catch (e) { /* trilha falha não cala o jogo */ }
 }
-const friends = (a, b) => (invMode() ? !!(a && b && a !== b && !a.zt === !b.zt) : (teamMode() || gfLive()) && a && b && a !== b && a.team === b.team && a.team >= 0);
+const friends = (a, b) => (invMode() ? !!(a && b && a !== b && !a.zt === !b.zt) : brDuoOn() ? !!(a && b && a !== b && brView.sameSquad(a.netId, b.netId)) : (teamMode() || gfLive()) && a && b && a !== b && a.team === b.team && a.team >= 0);
+const brDuoOn = () => brOn() && !!brView && !!brView.duo; // Battle Royale em duplas: parceiro não leva tiro, aparece no HUD/minimapa e pode levantar quem caiu
 let online = null; // modo online: { net, code, myId, hostId, ents: Map(id → entidade), evq, ... } (ver seção Online)
 let ads = 0; // 0 = normal, 1 = mirando (zoom)
 const keys = {}; let mouseDown = false, firedThisPress = false, lookInputSeq = 0, utilArm = null;
@@ -1935,15 +1941,21 @@ function makeGunDropMesh(w, skinId) {
 }
 function showGroundGun(id, w, skin, mag, reserve, x, y, z) {
   let row = groundGuns.find((g) => g.id === id);
-  if (!row) {
-    const mesh = makeGunDropMesh(w, skin);
+  const chest = brOn() && !brChestOff; // BR: a arma fica em cima de um baú com a cor da raridade (feixe de luz e brilho) pra ver de longe
+  if (row && (!!row.chest !== chest || row.w !== w)) { scene.remove(row.mesh); row.mesh = null; }
+  if (!row || !row.mesh) {
+    const gun = makeGunDropMesh(w, skin);
+    let mesh = gun, spin = gun;
+    if (chest) { const floor = PHYS.groundAt(x, z, y + 0.2); const r = rarityOf(w); mesh = makeBRChest(gun, r ? r.color : '#ffd27a', Number.isFinite(floor) ? Math.max(0, y - floor) : 1.1, r ? r.id : 'comum'); spin = mesh.userData.spin || gun; }
     scene.add(mesh);
-    row = { id, mesh }; groundGuns.push(row);
+    if (!row) { row = { id }; groundGuns.push(row); }
+    row.mesh = mesh; row.spin = spin; row.chest = chest;
   }
   Object.assign(row, { w, skin: skin || '', mag: mag | 0, reserve: reserve | 0, x, y, z });
   row.mesh.position.set(x, y, z);
   return row;
 }
+let brChestOff = false; try { brChestOff = new URLSearchParams(location.search).get('bau') === '0'; } catch (e) { /* sem URL */ } // ?bau=0 mostra a arma solta (o visual antigo), pra comparar
 function removeGroundGun(id) {
   const i = groundGuns.findIndex((g) => g.id === id);
   if (i < 0) return;
@@ -2014,7 +2026,7 @@ function requestGrabGun() {
   grabGround(player, g);
 }
 function stepGroundGuns(dt) {
-  for (const g of groundGuns) if (g.mesh) g.mesh.rotation.y += dt * 1.4;
+  for (const g of groundGuns) { const m = g.spin || g.mesh; if (m) m.rotation.y += dt * 1.4; if (g.chest && g.mesh && g.mesh.userData.tick) g.mesh.userData.tick(gameTime); }
   if (online || !compOn()) return;
   for (let i = groundGuns.length - 1; i >= 0; i--) {
     const g = groundGuns[i];
@@ -4453,7 +4465,7 @@ function paintGtaHud(p) {
 function updateHud(dt) {
   const p = player, w = gunOf(p, p.weapon);
   syncSubido(p);
-  const downed = !!(p.down && survOn());
+  const downed = !!(p.down && (survOn() || brDuoOn()));
   hpBar.classList.toggle('downed', downed);
   if (downed) {
     $('hpfill').style.width = '100%';
@@ -4503,7 +4515,7 @@ function updateHud(dt) {
     const closingGuns = $('deathpick') && $('deathpick').classList.contains('is-closing');
     const gunsOpen = (watchingKiller && killcamGuns) || !!closingGuns;
     const cover = !armsMode() && !brOn() && ((pastHold && !watchingKiller) || gunsOpen);
-    document.body.classList.toggle('deadgray', !p.alive && !gfWatching && !compWatching);
+    document.body.classList.toggle('deadgray', !p.alive && !gfWatching && !compWatching && !brWatching);
     document.body.classList.toggle('killcam', watchingKiller && !gunsOpen);
     const wasDead = document.body.classList.contains('dead');
     const dp = $('deathpick');
@@ -8463,7 +8475,7 @@ canvas.addEventListener('mousedown', (e) => {
   if (!$('teamPick').classList.contains('hidden')) return; // escolhendo time
   if (gfLive() && player && !player.alive && e.button === 0) { gfNudge(1); return; } // espectador: clique esquerdo troca o alvo
   if (compOn() && player && !player.alive && e.button === 0) { compNudge(1); return; }
-  if (brOn() && player && !player.alive) { if (!document.pointerLockElement) lockPointer(); else if (e.button === 0) brThrowReq(); return; }
+  if (brOn() && player && !player.alive) { if (!document.pointerLockElement) lockPointer(); else if (e.button === 0) { if (brView && brView.st(online.myId) === 'out') brNudge(1); else brThrowReq(); } return; } // eliminado: clique troca quem assiste
   if ((player && !player.alive) || invPick) return; // morto ou com o painel de armas (B) aberto: o clique no jogo NÃO recaptura o mouse, o cursor fica livre pra clicar nas armas (volta ao renascer/fechar o B)
   if (chatTyping()) closeChat(false);
   if (e.button === 2) e.preventDefault(); // senão o navegador solta o mouse ao abrir o menu
@@ -8587,6 +8599,7 @@ document.addEventListener('keydown', (e) => {
   if (state === 'playing' && player) {
     if (gfLive() && !player.alive && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); gfNudge(e.code === 'KeyE' ? 1 : -1); return; }
     if (compOn() && !player.alive && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); compNudge(e.code === 'KeyE' ? 1 : -1); return; }
+    if (brOn() && !player.alive && !e.repeat && brView && brView.st(online.myId) === 'out' && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); brNudge(e.code === 'KeyE' ? 1 : -1); return; } // espectador do BR: Q/E troca
     if (brOn() && e.code === 'Space' && !e.repeat && brView) { const bs = brView.st(online.myId); if (bs === 'plane') { e.preventDefault(); brJumpReq(); return; } if (bs === 'air') brView.chuteWant = true; } // tecla vale no ato (quadro lento não perde o toque)
     if (brOn() && e.code === 'KeyE' && !e.repeat) { e.preventDefault(); if (brView && brView.st(online.myId) === 'plane') brJumpReq(); else if (player.alive && nearestGround(player)) requestGrabGun(); return; }
     if (!emote.on && e.code === 'KeyR' && !(player && player.down) && !player.utilSel) startReload(player);
@@ -8649,7 +8662,12 @@ function loop() {
     if (gasView) gasView.update(dt, gameTime, player ? player.pos : null);
     updatePickups(dt); updateGrenades(dt); updateTacticals(dt); updateShocks(dt); updateRockets(dt); updateDiscs(dt); updateRays(dt); updateCorn(dt); updateGifts(dt); updateEggs(dt); updatePokeFx(dt); stepLocalSabers(dt); updateStrikes(dt); updateParticles(dt); updateDeathSkinFx(dt); updateBacon(dt); updateBaconPickups(); if (training()) { trainRefill(); updateDmgPops(dt); } if (!online && !x1Mode() && !compOn() && !gfLive()) for (const e of entities) if (!e.zt) regenStep(e, gameTime, dt, isHistoria(mode) ? caldoTune(e) : null); stepHistoriaWorld(dt); stepEggLooks(dt); updateFP(dt); updateEffects(dt); updateShafts(dt); updateHud(dt); updateRewards(dt);
     updateDomOffline(dt); updateZoneGfx(dt); invTick(dt); stepDownOffline(dt); updateBombOffline(dt); updateGfOffline(dt); stepGroundGuns(dt); updateBombGfx(dt); updateHideOffline(dt); tickNight(dt); if (survivalMode()) survivalPrompt(); paintEggPrompt(); paintDownHud(); updateGraveView();
-    if (brView && brView.active) brView.update(dt, gameTime, { entOf, me: player, nameOf: (id) => { const e = entOf(id); return e ? e.name : ''; }, offer: player && player.alive ? groundOfferLine(player) : '' });
+    if (brView && brView.active && brView.squadKey !== brTagKey) { // duo: plaquinha verde no parceiro
+      brTagKey = brView.squadKey; const m = brView.duo ? entOf(brView.mateOf(online.myId)) : null;
+      // sem dispose: o aquecimento de shaders (compileAsync) do começo da partida ainda pode estar olhando o material antigo
+      if (m && m.model && !m.isPlayer) { if (m.tagSprite) m.model.group.remove(m.tagSprite); m.tagSprite = nameSprite(`🤝 ${m.name}`, '#7dff7a', isNemesis(m)); m.model.group.add(m.tagSprite); }
+    }
+    if (brView && brView.active) brView.update(dt, gameTime, { entOf, me: player, watch: brWatching && brSpec.id ? entOf(brSpec.id) : null, nameOf: (id) => { const e = entOf(id); return e ? e.name : ''; }, offer: player && player.alive ? groundOfferLine(player) : '' });
     try { flushSleigh(); } catch (e) { /* trenó espera o contexto */ }
     if (nevascaShow) updateNevasca(nevascaShow, gameTime, dt, () => { flashMsg('O Docão tá passando! 🎅'); msgTimer = 2.4; queueSleigh(); });
     if (state === 'playing' && pitMode()) tickCourse(dt);
@@ -9547,7 +9565,7 @@ function refreshMenuMode() {
   if (inv) paintSurvNote();
   const brMenu = isBR(v);
   const playTitle = brMenu ? 'BATTLE ROYALE' : story ? 'HISTÓRIA' : inv ? 'SOBREVIVER' : v === 'explore' ? 'EXPLORAR' : v === TRAIN.mode ? 'TREINAR' : v === PIT.mode ? 'PISTOLEIRO' : v === X1.mode ? 'X1' : '<img class="menu-lettering" src="./assets/menu/lettering-jogar.webp" alt="Jogar">';
-  const playHint = brMenu ? `ILHA PURURUCA · ATÉ ${BR.MAX} · COM BOTS` : story ? 'HOTMILK · NORMAL · ZUMBIS' : surv ? 'PAPADA EM TODOS OS MAPAS' : inv ? 'CLÁSSICA · 20 WAVES' : v === 'explore' ? 'SEM BOTS · SEM PRESSA' : v === TRAIN.mode ? 'ESTANDE · SEM LIMITE' : v === PIT.mode ? 'CIRCUITO · CONTRA O RELÓGIO' : v === X1.mode ? 'DUELO · PRIMEIRO A 10' : comp ? 'BOTIJÃO · ECONOMIA · PRIMEIRO A 13' : v === GF_MODE ? (GF_LIVE ? 'ROUNDS · PRIMEIRO A 6' : 'EM BREVE · CAI NO MATA-MATA') : 'SOLO · CONTRA BOTS';
+  const playHint = brMenu ? `ILHA PURURUCA · ${brSquadPick() === 2 ? 'DUO' : 'SOLO'} · ATÉ ${BR.MAX} · COM BOTS` : story ? 'HOTMILK · NORMAL · ZUMBIS' : surv ? 'PAPADA EM TODOS OS MAPAS' : inv ? 'CLÁSSICA · 20 WAVES' : v === 'explore' ? 'SEM BOTS · SEM PRESSA' : v === TRAIN.mode ? 'ESTANDE · SEM LIMITE' : v === PIT.mode ? 'CIRCUITO · CONTRA O RELÓGIO' : v === X1.mode ? 'DUELO · PRIMEIRO A 10' : comp ? 'BOTIJÃO · ECONOMIA · PRIMEIRO A 13' : v === GF_MODE ? (GF_LIVE ? 'ROUNDS · PRIMEIRO A 6' : 'EM BREVE · CAI NO MATA-MATA') : 'SOLO · CONTRA BOTS';
   $('playBtn').innerHTML = `<span class="play-title">${playTitle}</span><small>${playHint}</small>`;
   $('menuRules').textContent = story ? MENU_RULES.historia : inv ? (surv ? 'Survival · a Papada fica em todos os mapas. A loja completa e as portas continuam na HOTMILK à Noite. Com dois ou mais jogadores, a partir da wave 5, pode nascer um Shapeshifter.' : 'Invasão clássica · 20 waves, poderes e a Névoa Assombrada. Algumas waves vêm com tema. Da wave 10 em diante, 1% da horda pode ser o Docão Mutação Macabra. Com dois ou mais jogadores, a partir da wave 5, um Shapeshifter (só um) pode nascer fora da visão, copia alguém e suga a alma de quem chega perto. Nas últimas entram zumbis ferozes. Sem vidas, a cruz fica no chão: segure E para desenterrar.') : MENU_RULES[v];
   $('menuRulesPreview').textContent = $('menuRules').textContent.split('\n')[0];
@@ -9692,9 +9710,9 @@ function updateRespawnBtn(p) {
 async function startBRSolo() {
   if (startBRSolo.busy) return; startBRSolo.busy = true; commitMenuSkin(); initAudio();
   try {
-    const code = await createRoom({ map: BR.MAP, max: BR.MAX, fillBots: true, botDiff, mode: BR.mode, time: 10 });
+    const code = await createRoom({ map: BR.MAP, max: BR.MAX, fillBots: true, botDiff, mode: BR.mode, time: 10, squad: brSquadPick() });
     joinRoom(code); if (online) online.autoStart = true;
-    $('lobbyStatus').textContent = `${BR.NAMES.mode} solo: chamando os bots…`;
+    $('lobbyStatus').textContent = brSquadPick() === 2 ? `${BR.NAMES.mode} duo: você e um bot de dupla, chamando os bots…` : `${BR.NAMES.mode} solo: chamando os bots…`;
   } catch (e) { flashMsg(`Não deu pra abrir o ${BR.NAMES.mode}: ${e.message || 'servidor fora do ar'}`); $('menu').classList.remove('hidden'); }
   startBRSolo.busy = false;
 }
@@ -9733,13 +9751,41 @@ function brControl(p, dt, jumpPressed) {
   }
   if (!p.alive && (st === 'gq' || st === 'out' || st === 'gf') && gameTime - (p.deathAt || 0) > 2.2) {
     if (st === 'gq') { const s = brView.seat(online.myId); camera.position.set(s.x, s.y + 1.6, s.z); camera.rotation.set(p.pitch, p.yaw, 0); return true; }
-    // eliminado: câmera alta girando devagar sobre a zona atual
+    if (brSpectate(dt)) return true; // eliminado: 3ª pessoa num jogador vivo (parceiro primeiro no duo)
+    // ninguém vivo pra assistir: câmera alta girando devagar sobre a zona atual
     const z = brView.zone(gameTime); if (!z) return false;
     const a = gameTime * 0.08, r = Math.max(20, z.cur.r * 0.9);
     camera.position.set(z.cur.x + Math.sin(a) * r, 34, z.cur.z + Math.cos(a) * r); camera.lookAt(z.cur.x, 2, z.cur.z);
     return true;
   }
   return false;
+}
+function brNudge(dir) { brSpec.step += dir < 0 ? -1 : 1; }
+// Espectador do BR: igual ao do Gunfight/Competitivo (câmera atrás do alvo, clique/E/Q troca), só com quem está vivo na ilha
+function brSpectate(dt) {
+  brWatching = false;
+  const watch = $('gfWatch');
+  const hide = () => { if (watch && !gfLive() && !compWatching) watch.classList.add('hidden'); };
+  if (!brOn() || !brView || !player || player.alive || brView.st(online.myId) !== 'out') { brSpec.id = null; hide(); return false; }
+  const live = entities.filter((e) => e && e !== player && e.alive && e.pos && !e.zt && (brView.st(e.netId) === 'ground' || brView.st(e.netId) === 'air' || brView.st(e.netId) === 'gf'));
+  if (!live.length) { brSpec.id = null; hide(); return false; }
+  const mate = brView.duo ? live.filter((e) => brView.sameSquad(e.netId, player.netId)) : [];
+  const pool = [...mate, ...live.filter((e) => !mate.includes(e))]; // parceiro primeiro
+  let cur = pool.find((e) => e.netId === brSpec.id) || null;
+  if (brSpec.step) { const i = pool.indexOf(cur); cur = pool[((i < 0 ? 0 : i) + (brSpec.step < 0 ? -1 : 1) + pool.length * 4) % pool.length]; brSpec.step = 0; }
+  if (!cur) cur = pool[0];
+  brSpec.id = cur.netId;
+  const back = new V3(-Math.sin(cur.yaw || 0), 0, -Math.cos(cur.yaw || 0));
+  const cam = cur.pos.clone().addScaledVector(back, 4.5); cam.y += cur.down ? 2 : 3;
+  camera.position.lerp(cam, Math.min(1, (dt || 0.016) * 6));
+  camera.lookAt(cur.pos.x, cur.pos.y + (cur.down ? 0.5 : 1.4), cur.pos.z);
+  const tag = brView.duo && brView.sameSquad(cur.netId, player.netId) ? ' (sua dupla)' : '';
+  const line = `👀 Assistindo ${cur.name || 'jogador'}${tag} · ❤ ${Math.max(0, Math.round(cur.hp || 0))} · clique ou E/Q troca (${pool.indexOf(cur) + 1}/${pool.length}) · ESC → Sair pro menu`;
+  if (watch) { if (watch.textContent !== line) watch.textContent = line; watch.classList.remove('hidden'); }
+  brWatching = true; killcamGuns = false;
+  const stamp = $('stamp'); if (stamp) stamp.classList.remove('show');
+  const who = $('deathWho'); if (who) { who.textContent = ''; delete who.dataset.line; }
+  return true;
 }
 function brBoardHtml(m) {
   const place = new Map(m.br.places || []);
@@ -9948,6 +9994,7 @@ function renderLobby() {
   const lobbyMode = cfg.mode === 'survival' ? INV.mode : (cfg.mode || 'dm');
   if (isHost) { fillMapSelect($('lobbyMap'), cfg.map, lobbyMode, lobbyVariant); $('lobbyMax').value = String(cfg.max); if ($('lobbySide') && cfg.side) $('lobbySide').value = String(normSide(cfg.side)); $('lobbyBots').value = cfg.fillBots ? '1' : '0'; $('lobbyDiff').value = normBotDiff(cfg.botDiff); $('lobbyMode').value = lobbyMode; if ($('lobbyElo')) $('lobbyElo').checked = !!cfg.elo; $('lobbySurv').value = lobbyVariant ? 'survival' : 'padrao'; if ($('lobbyInvDiff')) $('lobbyInvDiff').value = normInvDiff(cfg.invDiff); $('lobbyTime').value = String(normTime(cfg.time)); $('lobbyChatOn').value = cfg.chat === false ? '0' : '1'; }
   $('lobbySurvLabel').classList.toggle('hidden', lobbyMode !== INV.mode);
+  if ($('lobbySquadLabel')) { $('lobbySquadLabel').classList.toggle('hidden', !isBR(lobbyMode)); if ($('lobbySquad')) { $('lobbySquad').value = String(normSquad(cfg.squad)); $('lobbySquad').disabled = !isHost; } }
   if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', lobbyMode !== INV.mode);
   if ($('lobbySideLabel')) $('lobbySideLabel').classList.toggle('hidden', lobbyMode !== COMP.mode);
   if ($('lobbyGfLabel')) $('lobbyGfLabel').classList.toggle('hidden', lobbyMode !== GF_MODE);
@@ -10013,9 +10060,9 @@ const sendCfg = (lim) => {
   if (mode === GF_MODE && !GF_LIVE && $('lobbyStatus')) $('lobbyStatus').textContent = GF_STUB_NOTICE;
   const elo = mode === COMP.mode || (eloOptMode(mode) && $('lobbyElo') && $('lobbyElo').checked);
   const story = isHistoria(mode);
-  online.net.send({ t: 'cfg', map: story ? HISTORIA.map : $('lobbyMap').value, max: mode === COMP.mode ? normSide(+$('lobbySide').value) * 2 : mode === GF_MODE ? normFormat(+$('lobbyGf').value) * 2 : +$('lobbyMax').value, side: mode === COMP.mode ? normSide(+$('lobbySide').value) : undefined, fillBots: elo ? false : $('lobbyBots').value === '1', elo, botDiff: normBotDiff($('lobbyDiff').value), mode, format: mode === GF_MODE ? normFormat(+$('lobbyGf').value) : undefined, time: +$('lobbyTime').value, chat: $('lobbyChatOn').value === '1', weapons: L.weapons, powers: L.powers, surv: story ? 'survival' : $('lobbySurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : undefined) });
+  online.net.send({ t: 'cfg', map: story ? HISTORIA.map : $('lobbyMap').value, max: mode === COMP.mode ? normSide(+$('lobbySide').value) * 2 : mode === GF_MODE ? normFormat(+$('lobbyGf').value) * 2 : +$('lobbyMax').value, side: mode === COMP.mode ? normSide(+$('lobbySide').value) : undefined, fillBots: elo ? false : $('lobbyBots').value === '1', elo, botDiff: normBotDiff($('lobbyDiff').value), mode, squad: isBR(mode) && $('lobbySquad') ? normSquad(+$('lobbySquad').value) : undefined, format: mode === GF_MODE ? normFormat(+$('lobbyGf').value) : undefined, time: +$('lobbyTime').value, chat: $('lobbyChatOn').value === '1', weapons: L.weapons, powers: L.powers, surv: story ? 'survival' : $('lobbySurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : undefined) });
 };
-['lobbyMap', 'lobbyMax', 'lobbyBots', 'lobbyTime', 'lobbyChatOn', 'lobbySide'].forEach((id) => { if ($(id)) $(id).onchange = sendCfg; });
+['lobbyMap', 'lobbyMax', 'lobbyBots', 'lobbyTime', 'lobbyChatOn', 'lobbySide', 'lobbySquad'].forEach((id) => { if ($(id)) $(id).onchange = sendCfg; });
 $('lobbyDiff').onchange = () => { saveBotDiff($('lobbyDiff').value); sendCfg(); };
 $('lobbySurv').onchange = () => {
   if (isSurvival($('lobbySurv').value)) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('lobbyMap').value = ex; }
@@ -10030,6 +10077,7 @@ $('lobbyMode').onchange = () => {
   $('lobbySurvLabel').classList.toggle('hidden', mode !== INV.mode); if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', mode !== INV.mode);
   if ($('lobbySideLabel')) $('lobbySideLabel').classList.toggle('hidden', mode !== COMP.mode);
   if ($('lobbyGfLabel')) $('lobbyGfLabel').classList.toggle('hidden', mode !== GF_MODE);
+  if ($('lobbySquadLabel')) $('lobbySquadLabel').classList.toggle('hidden', !isBR(mode));
   if (mode === GF_MODE && !GF_LIVE) $('lobbyStatus').textContent = GF_STUB_NOTICE;
   if ($('lobbyMax')) $('lobbyMax').closest('label').classList.toggle('hidden', mode === COMP.mode);
   if (isHistoria(mode)) $('lobbyMap').value = HISTORIA.map;
@@ -10054,7 +10102,7 @@ $('onlineClose').onclick = () => { $('onlineModal').classList.add('hidden'); $('
 $('tabCreate').onclick = () => onlineTab(true); $('tabJoin').onclick = () => { onlineTab(false); $('joinCode').focus(); };
 $('createBtn').onclick = async () => {
   const b = $('createBtn'); b.disabled = true; $('onlineErr').textContent = 'Criando sala…';
-  try { const lim = limitsFor($('roomMode').value); saveBotDiff($('roomDiff').value); const comp = $('roomMode').value === COMP.mode; const story = isHistoria($('roomMode').value); const side = comp ? normSide(+$('roomSide').value) : 0; const gfRoom = $('roomMode').value === GF_MODE; const elo = comp || (eloOptMode($('roomMode').value) && $('roomElo') && $('roomElo').checked); const code = await createRoom({ map: $('roomMode').value === X1.mode ? 'random' : story ? HISTORIA.map : $('roomMap').value, max: $('roomMode').value === X1.mode ? 2 : comp ? side * 2 : gfRoom ? normFormat(+$('roomGf').value) * 2 : +$('roomMax').value, side: comp ? side : undefined, fillBots: elo ? false : $('roomBots').value === '1', elo, botDiff, mode: $('roomMode').value, format: gfRoom ? normFormat(+$('roomGf').value) : undefined, time: +$('roomTime').value, weapons: lim.weapons, powers: lim.powers, surv: story ? 'survival' : $('roomSurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('roomInvDiff') ? normInvDiff($('roomInvDiff').value) : 'normal') }); $('onlineErr').textContent = ''; joinRoom(code); }
+  try { const lim = limitsFor($('roomMode').value); saveBotDiff($('roomDiff').value); const comp = $('roomMode').value === COMP.mode; const story = isHistoria($('roomMode').value); const side = comp ? normSide(+$('roomSide').value) : 0; const gfRoom = $('roomMode').value === GF_MODE; const elo = comp || (eloOptMode($('roomMode').value) && $('roomElo') && $('roomElo').checked); const code = await createRoom({ map: $('roomMode').value === X1.mode ? 'random' : story ? HISTORIA.map : $('roomMap').value, max: $('roomMode').value === X1.mode ? 2 : comp ? side * 2 : gfRoom ? normFormat(+$('roomGf').value) * 2 : +$('roomMax').value, side: comp ? side : undefined, fillBots: elo ? false : $('roomBots').value === '1', elo, botDiff, mode: $('roomMode').value, squad: isBR($('roomMode').value) ? normSquad(+$('roomSquad').value) : undefined, format: gfRoom ? normFormat(+$('roomGf').value) : undefined, time: +$('roomTime').value, weapons: lim.weapons, powers: lim.powers, surv: story ? 'survival' : $('roomSurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('roomInvDiff') ? normInvDiff($('roomInvDiff').value) : 'normal') }); $('onlineErr').textContent = ''; joinRoom(code); }
   catch (e) { $('onlineErr').textContent = 'Não deu pra criar a sala: ' + (e.message || 'servidor fora do ar'); }
   b.disabled = false;
 };
@@ -10149,7 +10197,7 @@ function netTick(dt) {
   o.sendAcc += dt; if (o.sendAcc < 1 / SEND_HZ) return; o.sendAcc = 0;
   const p = player, msg = { t: 'u', sq: p.sq, y: +p.yaw.toFixed(3), pi: +p.pitch.toFixed(3), c: +p.crouch.toFixed(3), g: p.onGround ? 1 : 0, w: p.weapon, pg: o.net.ping, dn: emote.on ? myDance() : '' };
   if (p.alive) { msg.p = v3a(p.pos); msg.v = v3a(p.vel); }
-  if (survOn() && keys[DOWNED.key] && p.alive && !p.down) msg.rh = 1;
+  if ((survOn() || brDuoOn()) && keys[DOWNED.key] && p.alive && !p.down) msg.rh = 1;
   if ((bombS || (invMode() && !survOn())) && p.useHold) msg.bk = 1; // Bomba: segurando E · Invasão Normal: segurando E na cruz
   if (o.evq.length) { msg.ev = o.evq; o.evq = []; }
   o.net.send(msg);
@@ -10477,13 +10525,13 @@ function onlineEnd(m) {
   invClosePick();
   if (isInvasion(m.mode) || isSurvivalMode(m.mode, m)) { $('winner').dataset.tone = m.inv && m.inv.won ? 'won' : 'lost'; $('winner').textContent = invEndText(); }
   else if (m.mode === 'dom' || isArmsRace(m.mode) || m.mode === 'bomb' || isComp(m.mode) || m.mode === GF_MODE) { teamScore = m.ts || teamScore; if (isArmsRace(m.mode)) armsWinner = entOf(m.winner); setTeamWinner(m.winTeam ?? -1); }
-  else if (isBR(m.mode) && m.br) { const wn = entOf(m.br.winner); $('winner').textContent = m.br.winner === o.myId ? `Você é o ${m.br.title}! 🐷🏆` : `${m.br.title}: ${wn ? wn.name : '—'}`; }
+  else if (isBR(m.mode) && m.br) { const ws = (m.br.winners && m.br.winners.length ? m.br.winners : [m.br.winner]), names = ws.map((id) => { const x = entOf(id); return x ? x.name : '—'; }).join(' + '); $('winner').textContent = ws.includes(o.myId) ? (m.br.duo ? `Vocês são os ${m.br.title}s! 🐷🐷🏆` : `Você é o ${m.br.title}! 🐷🏆`) : `${m.br.title}: ${names}`; }
   else $('winner').textContent = w && w[0] === o.myId ? 'Você venceu! 🏆' : `${w ? w[1] : '???'} venceu!`;
   const rows = entities.filter((e) => !e.zt).sort((a, b) => scoreOf(b) - scoreOf(a) || a.deaths - b.deaths);
   const teamGame = m.mode === 'dom' || isArmsRace(m.mode) || m.mode === 'bomb' || isComp(m.mode) || m.mode === GF_MODE, winTeam = m.winTeam ?? -1;
   const tied = !isBR(m.mode) && !isInvasion(m.mode) && !isSurvivalMode(m.mode, m) && !teamGame && m.board.length > 1 && m.board[0][2] === m.board[1][2] && m.board[0][3] === m.board[1][3];
   if (tied) $('winner').textContent = 'Empate!';
-  const outcome = isInvasion(m.mode) || isSurvivalMode(m.mode, m) ? (m.inv && m.inv.won ? 'win' : 'loss') : teamGame ? (winTeam < 0 ? 'draw' : player.team === winTeam ? 'win' : 'loss') : isBR(m.mode) && m.br ? (m.br.winner === o.myId ? 'win' : 'loss') : tied ? 'draw' : w && w[0] === o.myId ? 'win' : 'loss';
+  const outcome = isInvasion(m.mode) || isSurvivalMode(m.mode, m) ? (m.inv && m.inv.won ? 'win' : 'loss') : teamGame ? (winTeam < 0 ? 'draw' : player.team === winTeam ? 'win' : 'loss') : isBR(m.mode) && m.br ? (m.br.winner === o.myId || (m.br.winners || []).includes(o.myId) ? 'win' : 'loss') : tied ? 'draw' : w && w[0] === o.myId ? 'win' : 'loss';
   matchEnding.dance = outcome === 'win' && playerWonMatch({ mode: m.mode, rows, teamW: winTeam, invWon: m.inv && m.inv.won });
   $('finalboard').innerHTML = isBR(m.mode) && m.br ? brBoardHtml(m) : boardHtml();
   if (brView) brView.stop();
@@ -11094,7 +11142,19 @@ function syncGfPick() {
   if ($('gfSideLabel')) $('gfSideLabel').classList.toggle('hidden', !menu);
   if ($('roomGfLabel')) $('roomGfLabel').classList.toggle('hidden', !room);
   if ($('lobbyGfLabel')) $('lobbyGfLabel').classList.toggle('hidden', !lobby);
+  syncBrSquadPick();
 }
+// Battle Royale: Solo ou Duo (menu, criar sala e sala). O valor fica salvo em docao.brSquad.
+function brSquadPick() { const el = $('brSquadSel'); return normSquad(el ? +el.value : 1); }
+function syncBrSquadPick() {
+  if ($('brSquadLabel')) $('brSquadLabel').classList.toggle('hidden', !($('modeSel') && isBR($('modeSel').value)));
+  if ($('roomSquadLabel')) $('roomSquadLabel').classList.toggle('hidden', !($('roomMode') && isBR($('roomMode').value)));
+  if ($('lobbySquadLabel')) $('lobbySquadLabel').classList.toggle('hidden', !($('lobbyMode') && isBR($('lobbyMode').value)));
+}
+function saveBrSquad(v) { const n = String(normSquad(+v)); for (const id of ['brSquadSel', 'roomSquad']) { const el = $(id); if (el && el.value !== n) el.value = n; } try { localStorage.setItem('docao.brSquad', n); } catch (e) { /* sem storage */ } }
+try { const q = localStorage.getItem('docao.brSquad'); if (q) saveBrSquad(q); } catch (e) { /* sem storage */ }
+if ($('brSquadSel')) $('brSquadSel').onchange = () => { saveBrSquad($('brSquadSel').value); refreshMenuMode(); };
+if ($('roomSquad')) $('roomSquad').onchange = () => saveBrSquad($('roomSquad').value);
 function gfRosterFromWorld() {
   const red = [], blue = [];
   for (const e of entities) {
@@ -11607,7 +11667,7 @@ function paintDownHud() { try { paintDownHudBody(); } catch (e) { /* HUD do down
 function paintDownHudBody() {
   const el = $('downHud'); if (!el) return;
   if (invMode() && !survOn() && state === 'playing' && player) { paintCrossHud(el); return; }
-  const on = survOn() && state === 'playing' && player;
+  const on = (survOn() || brDuoOn()) && state === 'playing' && player;
   if (!on) { el.classList.add('hidden'); parkDownFlash(false); return; }
   const title = $('downTitle'), sub = $('downSub'), fill = $('downFill');
   if (player.down) {
@@ -11616,7 +11676,7 @@ function paintDownHudBody() {
     const left = Math.max(0, (player.downUntil || 0) - gameTime);
     title.textContent = 'Você está caído';
     const rev = (player.revP || 0) > 0;
-    sub.textContent = rev ? 'Estão te levantando' : `Pistolinha no chão · amigo segura L · ${Math.ceil(left)}s`;
+    sub.textContent = rev ? 'Estão te levantando' : `Pistolinha no chão · ${brDuoOn() ? 'sua dupla' : 'amigo'} segura L · ${Math.ceil(left)}s`;
     fill.style.width = `${Math.round((player.revP || 0) * 100)}%`;
     return;
   }
@@ -12541,7 +12601,7 @@ function invEndText() {
 }
 
 // ganchos para testes automatizados
-window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), get fpView() { return fp; }, get br() { return brView; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
+window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBrChest: (on) => { brChestOff = !on; for (const g of groundGuns.slice()) showGroundGun(g.id, g.w, g.skin, g.mag, g.reserve, g.x, g.y, g.z); }, /* teste: liga/desliga o baú do BR (comparar com o visual antigo) */ get fpView() { return fp; }, get br() { return brView; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
   set time(v) { gameTime = v; }, get time() { return gameTime; }, get grenades() { return grenades; }, get grenadeAim() { return { origin: throwOrigin().toArray(), velocity: throwVelocity(throwPower()).toArray(), points: Array.from(arcGeo.attributes.position.array.slice(0, arcGeo.drawRange.count * 3)), marker: arcMark.position.toArray(), visible: arcLine.visible, cupVisible: fp.cup.visible, handVisible: fp.cupHand.visible, cupX: heldUtilMesh().position.x, smokeVisible: !!(fp.smokeCan && fp.smokeCan.visible), flashVisible: !!(fp.flashCan && fp.flashCan.visible) }; }, get tacticals() { return tacticals; }, get explosions() { return explosions; }, get pickups() { return pickups; }, get ads() { return ads; }, get noclip() { return noclipLive(); }, get noclipSpeed() { return noclipSpeed; }, get fov() { return camera.fov; }, get rockets() { return rockets; }, get lastKnock() { return lastKnock; }, WEAPONS, setPrimary, tuneClass, armClass, get classes() { return classes; }, get classIndex() { return classIndex; }, get held() { return player ? gunOf(player, player.weapon) : null; }, get scoped() { return scoped(); }, get fpVisible() { return !!(fp.root && fp.root.visible); },
   MAPS, loadMap, selectMap, get map() { return currentMap; }, get gas() { return gasSim ? gasSim.list.map((c) => ({ id: c.id, x: c.x, y: c.y, z: c.z, r: c.r, h: c.h, hp: +c.hp.toFixed(1), phase: c.phase, explodeAt: +c.explodeAt.toFixed(2), respawnAt: +c.respawnAt.toFixed(2) })) : []; }, get nav() { return nav; }, get navMs() { return navMs; }, get spawns() { return SPAWNS; }, groundAt, collides, get solids() { return solids; },
   get online() { return online; }, joinRoom, leaveOnline, netEv,
