@@ -22,9 +22,9 @@ export function createBRView(scene) {
   root.add(plane);
   // parede do gás (zona atual) e a próxima zona (só o contorno, bem fraquinho)
   const wallMat = new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 96, 1, true), wallMat); wall.renderOrder = 5; root.add(wall);
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64, 1, true), wallMat); wall.renderOrder = 5; root.add(wall);
   const nextMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false });
-  const nextWall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 96, 1, true), nextMat); nextWall.renderOrder = 4; root.add(nextWall);
+  const nextWall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64, 1, true), nextMat); nextWall.renderOrder = 4; root.add(nextWall);
   const chuteGeo = new THREE.SphereGeometry(1.6, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), chuteMat = new THREE.MeshLambertMaterial({ color: 0xffd27a, side: THREE.DoubleSide });
   const chutes = new Map(), rocks = new Map(), seats = new Map();
   const rockGeo = new THREE.SphereGeometry(0.22, 8, 6), rockMat = new THREE.MeshLambertMaterial({ color: 0x8a8178 });
@@ -82,10 +82,10 @@ body.br-on #timer,body.br-on #leader{display:none!important}
       for (const [, k] of rocks) { stepRock(k.r, dt); k.mesh.position.set(k.r.x, k.r.y, k.r.z); }
       // HUD
       const me = V.me(), st = me ? me.st : 'out';
-      $('.br-alive').textContent = `🐷 ${P.n} vivos${me && me.kills ? ` · ${me.kills} abates` : ''}`;
+      const al = `🐷 ${P.n} vivos${me && me.kills ? ` · ${me.kills} abates` : ''}`, alEl = $('.br-alive'); if (alEl.textContent !== al) alEl.textContent = al; // só mexe no DOM quando muda
       const zEl = $('.br-zone');
       const zt = z.stage === 'done' ? 'Zona fechada' : z.stage === 'wait' ? `Zona ${z.phase + 1}/${BR.ZONE.plan.length} fecha em ${fmt(z.left)}` : `Zona fechando · ${fmt(z.left)}`;
-      zEl.textContent = zt; zEl.classList.toggle('warn', z.stage === 'shrink');
+      if (zEl.textContent !== zt) zEl.textContent = zt; zEl.classList.toggle('warn', z.stage === 'shrink');
       let tip = '';
       const N = BR.NAMES;
       if (P.o) tip = P.w === V.myId ? `🏆 ${N.victory}!` : `${N.victory}: ${ctx.nameOf(P.w) || '—'}`;
@@ -97,9 +97,10 @@ body.br-on #timer,body.br-on #leader{display:none!important}
       else if (st === 'ground' && ctx.me && ctx.me.alive && z.stage !== 'done' && Math.hypot(ctx.me.pos.x - z.cur.x, ctx.me.pos.z - z.cur.z) > z.cur.r) tip = '⚠️ Fora da zona: volta pro círculo';
       if (st === 'ground' && !tip && ctx.offer) tip = ctx.offer;
       const tipEl = $('.br-tip'); if (tipEl.textContent !== tip) tipEl.textContent = tip;
-      drawMap(T, z, ctx);
+      if (!(T - lastMapT < 0.1 && T >= lastMapT)) { lastMapT = T; drawMap(T, z, ctx); } // minimapa a ~10 Hz (canvas 2D redesenhado inteiro)
     },
   };
+  let lastMapT = -1;
   function drawMap(T, z, ctx) {
     const W = mapC.width, [hx, hz] = V.size, k = (W - 10) / (2 * Math.max(hx, hz));
     const X = (x) => W / 2 + x * k, Y = (zz) => W / 2 + zz * k;
