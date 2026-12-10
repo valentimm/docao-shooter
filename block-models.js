@@ -70,7 +70,10 @@ export function mountBlockModels(map, group) {
       place.forEach((pm, i) => im.setMatrixAt(i, pm.clone().multiply(part.matrix)));
       im.instanceMatrix.needsUpdate = true;
       im.computeBoundingSphere();
-      im.castShadow = im.receiveShadow = true;
+      if (!part.geo.boundingBox) part.geo.computeBoundingBox();
+      const bb = part.geo.boundingBox, sc = Math.max(...items.map((m) => (Array.isArray(m.scale) ? m.scale[1] : m.scale) || 1)) * part.matrix.getMaxScaleOnAxis();
+      im.castShadow = (bb.max.y - bb.min.y) * sc > 0.5; // peça baixa (pneu, cone, pedrinha) não entra no passe de sombra: menos draw calls
+      im.receiveShadow = true;
       im.raycast = () => {}; // tiro e mira batem nas caixas de colisão, não na malha
       im.userData.sharedRes = true; // geometria e material ficam no cache entre mapas
       holder.add(im);
