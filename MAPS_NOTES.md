@@ -132,17 +132,18 @@ Manhã clara: céu `#9ec4ea`, sol forte, neblina só a 210 m. Cores de tijolo `#
 ## Modelos GLB decorativos em mapa de bloco (`map.models`)
 
 Campo opcional. Cada item: `{ src, x, y, z, rot, scale, tint, edges, collide: [[x0,y0,z0,x1,y1,z1], ...] }`.
-- Visual: `block-models.js` baixa cada GLB uma vez (cache por `src`), troca o material por toon de cor chapada (`tint` por nome de material) e desenha as cópias de um mesmo `src` como `InstancedMesh`. Carrega depois do mapa; a malha não entra no raycast.
-- Colisão: `modelBoxes()` (`shared/block-models.js`) vira cada `collide` numa caixa `hide` em `map.boxes`. Por isso cliente (`world.js`), servidor (`mapSolids`), tiro e nav usam as mesmas caixas. `blockModel()` monta a peça `cliff_block` do Kenney com 1 caixa igual à malha.
+- Visual: `block-models.js` baixa cada GLB uma vez (cache por `src`), troca o material por toon de cor chapada (`tint` por nome de material) e desenha as cópias de um mesmo `src` como `InstancedMesh` (1 por parte/cor). Peça com menos de 0,5 m de altura não projeta sombra. Carrega depois do mapa; a malha não entra no raycast.
+- Colisão: `modelBoxes()` (`shared/block-models.js`) vira cada `collide` numa caixa `hide` em `map.boxes`. Por isso cliente (`world.js`), servidor (`mapSolids`), tiro e nav usam as mesmas caixas. `blockModel()` monta um cubo de 1 m com 1 caixa igual à malha (o GLB `cliff_block_stone` saiu do repositório na Ilha v3; quem usar precisa trazer o arquivo).
 - Mapa sem `models` não muda nada. `window.__noBlockModels = true` desliga só o visual (prints de antes/depois).
 - Primeiro uso: Pistoleiro da Pocilga, com 4 GLB do Kenney Nature Kit (CC0, `assets/models/kenney-nature/License.txt`). Teste: `node test-block-models.mjs`.
 
 ## Ilha Pururuca (`ilha-pururuca`, maps-ilha-pururuca.js)
 
-- Mapa grande de teste do battle royale (180 × 140 m), exportado da planta v2 do kit de mapas (`br-compacto/v2/planta.json`) com as mesmas coordenadas. Mudou o desenho? Mude a planta, regenere e reexporte.
-- `heavy: true`: fica fora do rodízio online e do sorteio, mas aparece no seletor de mapas (Mata-mata/sala).
-- Vulcão de 3 patamares (5/10/15 m) com rampas ao longo dos terraços, cratera jogável (borda + 2 entradas) e Estação Bacon no topo (2 andares, telhado fechado).
-- Lava e mar são decals sem colisão e sem dano (não existe sistema de dano por área no jogo).
-- As 36 "ARMA" são placas de marcação (`armaParede`): placeholder até existir arma de parede.
-- Penhascos e pinheiros usam `map.models` (Kenney Nature Kit, CC0); os pinheiros e o penhasco grande colidem pelo `modelBoxes`.
+- Mapa de teste do battle royale, v3: 100 × 76 m (`size [50,38]`, ~30% da v2). Exportado da planta `br-compacto/v3/planta.json` do kit de mapas (gerada por `gerar_planta.py`). Mudou o desenho? Mude a planta, regenere e reexporte.
+- `heavy: true`: fica fora do rodízio online e do sorteio, mas aparece no seletor de mapas.
+- Vulcão no centro com 2 patamares (4/8 m), 4 rampas e cratera jogável (borda com 2 entradas); Estação Bacon na cratera (2 andares). Pico Geada (NO, 3/6/9 m), Fazendinha (NE), Vila Rodízio (SE), Praia do Leitão (SO) e uma faixa de deserto ao sul (o antigo Cânion virou essa faixa).
+- Lava e mar são decals sem colisão e sem dano. As 36 "ARMA" são placas de marcação (placeholder).
+- 153 modelos GLB (32 arquivos, ~530 KB) de 5 packs CC0 do Kenney (Nature, Car, Survival, Pirate, Retro Urban; `License.txt` em cada pasta). Os GLB de atlas foram "assados" pra cor chapada (sem textura). Colisão: 1–3 caixas `collide` por modelo, via `modelBoxes`.
+- Trilhas de waypoints (`wp`) nos terraços estreitos do vulcão: o grid de 2 m sozinho não chegava na cratera.
+- `openMax: 8`: o ponto mais longe de cobertura (~7,6 m) é em cima de um carro.
 - Testes: `node test-ilha-pururuca.mjs` (node) e `node test-ilha-pururuca-browser.mjs` (com `npm run dev` rodando).
