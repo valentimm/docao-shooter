@@ -262,7 +262,7 @@ export async function recordChessElo(env, whiteAcct, blackAcct, result) {
 // devolve Response ou null (rota não é de conta). json(obj, status, extraHeaders)
 export async function handleAccountRoute(req, env, url, json, ctx) {
   const p = url.pathname, m = req.method;
-  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/email' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo' || p === '/api/pass/claim')) return null;
+  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/email' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo' || p === '/api/recap' || p === '/api/pass/claim')) return null;
   if (!env.DB) return json({ error: 'Contas indisponíveis no momento. Você pode jogar como convidado.' }, 503);
   const ip = req.headers.get('CF-Connecting-IP') || 'local';
   try {
@@ -441,6 +441,15 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
     if (p === '/api/promo' && m === 'GET') {
       const promo = publicPromo(await getPromoState(env));
       return json({ ok: true, promo });
+    }
+    // Recap (stories): liga/desliga pela tabela site_flags, linha 'recap'. Sem tabela ou erro: desligado.
+    if (p === '/api/recap' && m === 'GET') {
+      let enabled = false;
+      try {
+        const row = await env.DB.prepare("SELECT enabled FROM site_flags WHERE flag = 'recap'").first();
+        enabled = !!row && (row.enabled | 0) === 1;
+      } catch (e) { enabled = false; }
+      return json({ ok: true, enabled });
     }
     const tok = tokenFrom(req);
     if (p === '/api/auth/logout' && m === 'POST') {
