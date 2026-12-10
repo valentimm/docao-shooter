@@ -66,7 +66,7 @@ ok(walk.ease > 0.05 && walk.ease <= 0.6, `câmera suaviza o degrau (maior atraso
 await shot('forja-ponte');
 
 // mapas de sempre: sólidos do cliente = servidor (as mudanças de relevo não mexem neles)
-const others = MAPS.filter((m) => !m.heavy && !m.glb && m.id !== ID).slice(0, 6).map((m) => m.id);
+const others = [...MAPS.filter((m) => !m.heavy && !m.glb && m.id !== ID).slice(0, 6).map((m) => m.id), ...(MAPS.some((m) => m.id === 'ilha-pururuca') ? ['ilha-pururuca'] : [])]; // a Ilha entra quando a branch a tem (degraus de caixa: cliente = servidor)
 for (const id of others) {
   const c = await ev(([id, f]) => { const box6 = eval(f); const D = window.__docao; D.toMenu(); D.startGame(id); return D.solids.map(box6); }, [id, box6.toString()]);
   const s = mapSolids(getMap(id)).map(box6);

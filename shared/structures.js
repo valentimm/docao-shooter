@@ -41,9 +41,13 @@ export function stairs({ x0, z0, x1, z1, y0, y1, axis = 'z', dir = 1, rise = RIS
     const cx = (xa + xb) / 2, cz = (za + zb) / 2, lo = dir > 0 ? a0 : a1, hi = dir > 0 ? a1 : a0, sg = dir > 0 ? 1 : -1;
     const at = (a, y) => out.push({ wp: axis === 'x' ? [r3(a), r3(y), cz] : [cx, r3(y), r3(a)] });
     const L = Math.abs(hi - lo), k = Math.max(1, Math.ceil(L / 2)); // um nó a cada ≤ 2 m (aresta do grafo tem ~3,6 m)
-    at(lo - sg * 0.6, y0);
+    at(lo - sg * 0.3, y0); // 0,3 m: cabe até no vão de 1 m entre a parede e o primeiro degrau (raio do corpo 0,42)
     for (let j = 1; j < k; j++) { const a = lo + (hi - lo) * j / k, idx = Math.min(n - 1, Math.floor((a - lo) * sg / run)); at(a, y0 + (idx + 1) * h); }
-    at(hi - sg * 0.4, y1);
+    at(hi - sg * Math.min(0.45, run), y1); // em cima do último degrau (se o topo encosta na parede, o corpo ainda cabe)
+    // nós ao lado do pé e do topo: o corpo não sobe um degrau de lado (o espelho do degrau seguinte barra), então o bot
+    // precisa contornar até a linha do primeiro/último degrau antes de entrar. Nó dentro de parede é descartado pelo grafo.
+    const side = (a, y) => { for (const l of axis === 'x' ? [za - 0.6, zb + 0.6] : [xa - 0.6, xb + 0.6]) out.push({ wp: axis === 'x' ? [r3(a), r3(y), r3(l)] : [r3(l), r3(y), r3(a)] }); };
+    side(lo - sg * 0.3, y0); side(hi - sg * Math.min(0.45, run), y1);
   }
   return out;
 }
@@ -238,5 +242,24 @@ export function terrain({ x0, z0, x1, z1, cell = 2, height, carve = [], cut = []
     if (cv) { if (lo < cv[4] + 0.5) continue; base = cv[4]; }
     out.push({ b: [r3(ax), base, r3(az), r3(bx), r3(top), r3(bz)], c: color((hf[0] + hf[1] + hf[2] + hf[3]) / 4, (ax + bx) / 2, (az + bz) / 2, (top - lo) / cell), ramp: { hf }, terrain: 1, ...(look ? { look } : {}) });
   }
+  return out;
+}
+
+// Troca cunhas R() (rampa que faz papel de escada) por degraus de verdade, mantendo pegada, altura e sentido.
+// Serve pra mapa gerado/exportado: passa a lista inteira por aqui e o resto do mapa fica igual (caixas e relevo passam direto).
+//  minRise: só troca cunha que sobe pelo menos isso (rampa suave de calçada/praia fica rampa)
+//  keep: (item) => true deixa a cunha como rampa (carro, ladeira); item com keepRamp: true também fica
+//  Cunha cujo piso daria menos de MIN_TREAD fica rampa (o bot não subiria degrau mais curto que isso).
+export function rampsToStairs(list, { minRise = 0.6, keep = null } = {}) {
+  const out = [], stat = { trocadas: 0, mantidas: 0 };
+  for (const o of list) {
+    const rp = o && o.b && o.ramp;
+    if (!rp || rp.hf || !rp.axis || o.keepRamp || (keep && keep(o))) { if (rp && !rp.hf) stat.mantidas++; out.push(o); continue; }
+    const [x0, y0, z0, x1, y1, z1] = o.b, rise = y1 - y0;
+    const run = (rp.axis === 'x' ? x1 - x0 : z1 - z0) / Math.max(1, Math.ceil(rise / RISE - 1e-6));
+    if (rise < minRise || run < MIN_TREAD - 1e-6) { stat.mantidas++; out.push(o); continue; }
+    out.push(...stairs({ x0, z0, x1, z1, y0, y1, axis: rp.axis, dir: rp.dir, c: o.c })); stat.trocadas++;
+  }
+  out.stat = stat;
   return out;
 }

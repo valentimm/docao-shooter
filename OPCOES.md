@@ -43,6 +43,15 @@ Branch `cursor/estruturas-complexas` (fork rramosjoao), a partir de `cursor/ilha
 
 Mapa sem relevo não muda nada: `hfCells` é falso e todas as regras novas só valem pra `ramp.hf`.
 
+## Correção: marcações quadradas no relevo
+
+- **Causa:** cada célula do relevo era uma caixa inteira (topo + 4 paredes + fundo) e a malha toda ganhava contorno cartoon (casca invertida). As paredes entre células vizinhas ficam enterradas, mas a casca do contorno e as emendas apareciam como uma grade de linhas escuras e riscos finos pela encosta. A normal e a cor já eram suaves; não era textura nem z-fighting.
+- **Correção (`world.js`, `map-style.js`; só visual):** o relevo vira uma malha própria, soldada (`mergeVertices`), sem as paredes enterradas (só as expostas: boca de túnel/caverna e borda do relevo). O contorno sai só das faces de cima (`outlineSurface`), então só marca a silhueta. Física, servidor e nav não mudam; mapa sem relevo não passa por esse caminho.
+
+## Escadas em mapa exportado
+
+`rampsToStairs(lista)` (`shared/structures.js`) troca cunhas `R()` que fazem papel de escada por degraus de verdade (espelho ≤ 0,3 m, piso ≥ 0,4 m, mesma pegada e altura). Cunha com `keepRamp: true`, rampa baixa (< 0,6 m) ou piso < 0,4 m continua cunha. `stairs()` agora também põe nós ao lado do pé e do topo: o corpo não sobe de lado um degrau com espelho maior que o STEP, então o bot precisa contornar até a linha do primeiro degrau.
+
 ## Recomendação pra Ilha Pururuca (não aplicado)
 
 1. Trocar os 3 patamares do Monte Torresmo por `terrain()` com o perfil da Forja: sopé andável, patamar, paredão, borda e cratera.
