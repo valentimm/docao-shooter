@@ -128,3 +128,21 @@ Spawns: 6 na rua sul (z ≈ −31) e 6 no platô norte (y = 4). Distância míni
 Auditoria: ponto mais aberto a 7,9 m; linha longa de 110 m (os flancos do dossiê são longos de propósito; dá para quebrar na rodada 2); 9% dos pares a ≥ 10 m se enxergam; os 7 bots sobem. Queda na borda: y < −8.
 
 Manhã clara: céu `#9ec4ea`, sol forte, neblina só a 210 m. Cores de tijolo `#a0503a`, azulejo `#8fc4b8`, reboco `#e6d7b8`, grama do campo `#7a8a45`.
+
+## Modelos GLB decorativos em mapa de bloco (`map.models`)
+
+Campo opcional. Cada item: `{ src, x, y, z, rot, scale, tint, edges, collide: [[x0,y0,z0,x1,y1,z1], ...] }`.
+- Visual: `block-models.js` baixa cada GLB uma vez (cache por `src`), troca o material por toon de cor chapada (`tint` por nome de material) e desenha as cópias de um mesmo `src` como `InstancedMesh` (1 por parte/cor). Peça com menos de 0,5 m de altura não projeta sombra. Carrega depois do mapa; a malha não entra no raycast.
+- Colisão: `modelBoxes()` (`shared/block-models.js`) vira cada `collide` numa caixa `hide` em `map.boxes`. Por isso cliente (`world.js`), servidor (`mapSolids`), tiro e nav usam as mesmas caixas. `blockModel()` monta um cubo de 1 m com 1 caixa igual à malha (o GLB `cliff_block_stone` saiu do repositório na Ilha v3; quem usar precisa trazer o arquivo).
+- Mapa sem `models` não muda nada. `window.__noBlockModels = true` desliga só o visual (prints de antes/depois).
+- Primeiro uso: Pistoleiro da Pocilga, com 4 GLB do Kenney Nature Kit (CC0, `assets/models/kenney-nature/License.txt`). Teste: `node test-block-models.mjs`.
+
+## Ilha Pururuca (`ilha-pururuca`, maps-ilha-pururuca.js)
+
+- Mapa do battle royale, v4: 200 × 152 m (`size [100,76]`). A fonte de verdade é `ILHA_LAYOUT` + o código (âncoras dos 14 POIs); a planta `planta-ilha-v4-do-mapa.png` do kit é gerada a partir do mapa.
+- `heavy: true`: fica fora do rodízio online e do sorteio, mas aparece no seletor de mapas. O BR (`maps-br.js`) monta `br-pururuca` em cima dela.
+- POIs: Monte Torresmo (relevo, túnel de lava L–O, escadas reais O/S/L, borda, torre caracol na cratera, Estação Bacon), Cadeia Velha (2 andares + 4 torres), Vila Rodízio (6 sobrados de 3 andares, passarelas nos telhados, torre do relógio), Fazendinha (celeiro com mezanino, silo + torre de grãos, casa), Praia do Leitão (quiosque, farol), Naufrágio (casco, convés, porão, píer), Acampamento (quartel, contêineres, torre de rádio), Pico Geada (patamares de neve, cabana), Usina, Posto Bacon, Torre Vigia, Cânion Farofa (ponte), Ferro-Velho e Pinhal.
+- Lava e mar são decals sem colisão e sem dano. Armas: 54 pontos `wallGuns` ([id, x, z, y, yaw]); `finalSpots` (6) é onde o gás do BR termina.
+- Modelos GLB de 5 packs CC0 do Kenney (Nature, Car, Survival, Pirate, Retro Urban; `License.txt` em cada pasta), cor chapada. Colisão: 1–3 caixas `collide` por modelo.
+- Desempenho (só visual, flags do mapa em `world.js`/`block-models.js`): `flatSteps`, `flatThin`, `cheapBevel`, `shadowProxy`, `mergeProps`, `mergeModelParts`.
+- Testes: `node test-ilha-pururuca.mjs` (node) e `node test-ilha-pururuca-browser.mjs` (com `npm run dev` rodando).
