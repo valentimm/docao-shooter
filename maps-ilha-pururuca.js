@@ -481,7 +481,8 @@ export function addIlhaPururuca(MAPS, kit) {
     heavy: true, // fora do sorteio e do rodízio: só abre quando alguém escolhe
     size: SIZE.slice(), wallH: 4, wallColor: ['#7d7368', '#6e655b'],
     palette: DAY({ ground: '#8fb86a', tiles: ['#93bd6e', '#8ab364', 64, 10], fog: ['#8fd3ff', 90, 230] }),
-    shadowProxy: true, // sombra das caixas sai de uma malha reta só (ver world.js)
+    shadowProxy: true, mergeProps: true, // props parados (decals, tanques, silo) mesclados por material
+ // sombra das caixas sai de uma malha reta só (ver world.js)
     flatSteps: true, // ~770 degraus: caixa reta em vez de chanfrada (corta ~75 mil triângulos por passada)
     style: { ground: 'grass', outside: '#4a90c8', wall: 'stone', gray: 'stone', boxes: {
       [C.rock.slice(1)]: 'stone', [C.rock2.slice(1)]: 'stone', [C.stair.slice(1)]: 'cobble', [C.wood.slice(1)]: 'plank', [C.wood2.slice(1)]: 'wood', [C.iron.slice(1)]: 'metal', [C.rail.slice(1)]: 'metal',

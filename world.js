@@ -370,6 +370,42 @@ export function buildPropMesh(p) {
   buildProp({ x: 0, z: 0, ...p }, { group, solid: noop, add });
   return group;
 }
+// ---------- props parados mesclados por material (map.mergeProps) ----------
+// Só tipos sem animação. Malha com textura (placa, logo) ou escala ≠ 1 (o contorno engordaria) fica como está.
+const MERGE_PROPS = new Set(['decal', 'tank', 'silo']);
+const _mv = new V3(), _mq = new THREE.Quaternion(), _ms = new V3();
+function matKey(o) {
+  const m = o.material;
+  if (o.userData.isOutline || m.type === 'ShaderMaterial' || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return 'u' + m.uuid; // contorno/shader próprio: só junta com o mesmo material
+  const c = (x) => (x ? x.getHexString() : '-');
+  return [m.type, c(m.color), c(m.emissive), m.side, m.transparent, m.opacity, m.depthWrite, m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.vertexColors, m.gradientMap ? m.gradientMap.uuid : '-', o.castShadow, o.receiveShadow, o.renderOrder].join('|');
+}
+function mergeStaticProps(group, roots) {
+  group.updateMatrixWorld(true);
+  const units = []; // malha + contornos filhos: mescla tudo junto ou nada
+  for (const r of roots) r.traverse((o) => { if (o.isMesh && !o.userData.isOutline) units.push(o); });
+  const ok = (o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && !o.material.map && !o.material.alphaMap && o.visible && o.geometry.attributes.position && o.geometry.attributes.normal && !o.geometry.morphAttributes.position
+    && (o.matrixWorld.decompose(_mv, _mq, _ms), Math.abs(_ms.x - 1) < 1e-4 && Math.abs(_ms.y - 1) < 1e-4 && Math.abs(_ms.z - 1) < 1e-4);
+  const byKey = new Map(), take = [];
+  for (const m of units) {
+    const kids = m.children.filter((c) => c.isMesh); if (!ok(m) || m.children.length !== kids.length || !kids.every((c) => c.userData.isOutline && ok(c))) continue;
+    take.push(m);
+    for (const o of [m, ...kids]) {
+      const k = matKey(o); if (!byKey.has(k)) byKey.set(k, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, order: o.renderOrder, outline: !!o.userData.isOutline, geos: [] });
+      let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);
+      g.applyMatrix4(o.matrixWorld); byKey.get(k).geos.push(g);
+    }
+  }
+  for (const m of take) m.parent.remove(m);
+  for (const r of roots) if (r.isGroup && !r.children.length) group.remove(r);
+  for (const e of byKey.values()) {
+    const geo = mergeGeometries(e.geos, false); e.geos.forEach((g) => g.dispose()); if (!geo) continue;
+    const m = new THREE.Mesh(geo, e.mat); m.castShadow = e.cast; m.receiveShadow = e.recv; m.renderOrder = e.order; m.raycast = () => {}; m.name = 'props-mesclados';
+    if (e.outline) { m.userData.isOutline = true; m.userData.skipOutline = true; }
+    group.add(m);
+  }
+}
 export function buildWorld(map) {
   const group = new THREE.Group(); group.name = 'world:' + map.id;
   const solids = [], meshes = [], byColor = new Map(), edges = [], proxies = [];
@@ -576,10 +612,13 @@ export function buildWorld(map) {
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp });
   };
   shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; flatBox = !!(map.flatSteps && o.stair); add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null); flatBox = false; });
+  const staticProps = []; // map.mergeProps: props parados (decal, tanque, silo) viram 1 malha por material (menos draw calls)
   for (const p of map.props || []) {
     const n0 = group.children.length; buildProp(p, { group, solid, add });
     if (styled) for (const o of group.children.slice(n0)) softenObject(o); // props em código: chanfro + contorno
+    if (map.mergeProps && MERGE_PROPS.has(p.t)) staticProps.push(...group.children.slice(n0));
   }
+  if (staticProps.length) mergeStaticProps(group, staticProps);
   buildPines((map.props || []).filter((p) => p.t === 'pine'), group);
   if (look) buildDecor(map, group, look);
   // modelos GLB decorativos (opcional, map.models). A colisão deles já entrou acima como caixas hide.
