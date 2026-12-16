@@ -557,9 +557,12 @@ function applyDocaoGlb(model) {
   // suportes das armas: ficam no grupo do Docão (escala 1) e seguem os ossos da mão a cada quadro
   const mountR = new THREE.Group(); mountR.name = 'arma-mao-R'; g.add(mountR);
   const mountL = new THREE.Group(); mountL.name = 'arma-mao-L'; g.add(mountL);
+  // quadros com a orientação do braço procedural (onde ficavam sabre, revólver, faca...)
+  const armR = new THREE.Group(); armR.name = 'arma-braco-R'; mountR.add(armR);
+  const armL = new THREE.Group(); armL.name = 'arma-braco-L'; mountL.add(armL);
   const rest = {};
   for (const n of RIG_BONES) if (bones[n]) rest[n] = bones[n].quaternion.clone();
-  model.rig = { bones, rest, mixer, rigMats, mountR, mountL, k, last: 0, flash: false, moved: new Map(), model };
+  model.rig = { bones, rest, mixer, rigMats, mountR, mountL, armR, armL, k, last: 0, flash: false, moved: new Map(), model };
   // piscar ao levar dano: o jogo copia FLASH para flashMats[i].emissive; aqui isso vira um tom vermelho na textura
   for (const mat of rigMats) {
     const proxy = new THREE.Color(0, 0, 0);
@@ -588,7 +591,10 @@ function followBone(mount, bone, root) {
   if (!bone) return;
   bone.matrixWorld.decompose(_bp, _rq, _rs);
   root.matrixWorld.decompose(_rp, _rrq, _rs);
-  mount.quaternion.copy(_rrq).invert().multiply(_rq);
+  // orientação: o osso weapon aponta +Z no descanso, mas gira com o braço (que leva o offset de 45° e a pose de mira),
+  // então o +Z do osso vai para cima quando o braço aponta para frente. O suporte fica alinhado ao grupo do Docão,
+  // como o tronco onde o procedural prendia fuzil, pistola etc.; o que vinha preso ao braço vai para armR/armL.
+  mount.quaternion.identity();
   mount.position.copy(_bp);
   root.worldToLocal(mount.position);
   mount.scale.set(1, 1, 1);
@@ -601,6 +607,14 @@ function adoptWeapon(rig, obj, mount, zeroPos) {
   mount.add(obj);
   if (zeroPos) obj.position.set(0, 0, 0);
 }
+// arma que estava presa ao braço procedural: vai para o quadro do braço, mantendo a posição/rotação locais do braço
+function adoptArmWeapon(rig, obj, frame, fixHand) {
+  if (!obj || rig.moved.has(obj)) return;
+  rig.moved.set(obj, { parent: obj.parent, p: obj.position.clone(), q: obj.quaternion.clone() });
+  frame.add(obj);
+  // no braço procedural a mão fica em y ≈ −0,57; no rig o osso já está no centro do punho
+  if (fixHand) obj.position.y += 0.57;
+}
 
 function syncWeapons(model) {
   const rig = model.rig, g = model.group;
@@ -610,9 +624,10 @@ function syncWeapons(model) {
     // a bazuca fica no ombro (presa ao tronco, deslocada para o lado): não vai para a mão
     if (gun.parent === g && gun.name !== 'bazuca' && !(Math.abs(gun.position.x) > 0.3 && gun.position.z < 0.3)) adoptWeapon(rig, gun, rig.mountR, true); // fuzil, pistola etc.: ficavam presos no tronco, na frente da barriga
     const twin = gun.userData && gun.userData.twin;
-    if (twin && twin.parent === (model.arms && model.arms[1])) adoptWeapon(rig, twin, rig.mountL, true);
+    if (twin && twin.parent === (model.arms && model.arms[1])) adoptArmWeapon(rig, twin, rig.armL, true); // revólver/sabre esquerdo dos pares
     const extra = gun.userData && gun.userData.extra;
-    if (extra && extra.parent === (model.arms && model.arms[1])) adoptWeapon(rig, extra, rig.mountL, true);
+    if (extra && extra.parent === (model.arms && model.arms[0])) adoptArmWeapon(rig, extra, rig.armR, true);
+    if (extra && extra.parent === (model.arms && model.arms[1])) adoptArmWeapon(rig, extra, rig.armL, true);
   }
   // o que o jogo pendura nos braços (faca, sabre, pá, dedo do Mewing, faca do Brechó...) vai para a mão do rig
   for (let i = 0; i < 2; i++) {
@@ -620,9 +635,7 @@ function syncWeapons(model) {
     for (const ch of arm.children.slice()) {
       if (!ch.isGroup || rig.moved.has(ch)) continue;
       if (ch.userData && ch.userData.shadowProxy) continue;
-      adoptWeapon(rig, ch, i === 0 ? rig.mountR : rig.mountL, false);
-      // no braço procedural a mão fica em y ≈ −0,57; no rig o osso já está no centro do punho
-      ch.position.y += 0.57;
+      adoptArmWeapon(rig, ch, i === 0 ? rig.armR : rig.armL, true);
     }
   }
   void armSet;
@@ -643,6 +656,7 @@ function syncDocaoRig(model) {
   model.group.updateMatrixWorld(true);
   followBone(rig.mountR, b.weapon_R || b.hand_R, model.group);
   followBone(rig.mountL, b.weapon_L || b.hand_L, model.group); // v4 tem weapon_L, espelho do weapon_R
+  if (m.arms) { rig.armR.quaternion.copy(m.arms[0].quaternion); rig.armL.quaternion.copy(m.arms[1].quaternion); }
   syncWeapons(model);
 }
 
