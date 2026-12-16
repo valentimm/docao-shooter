@@ -1,6 +1,7 @@
 // Docão procedural: modelo 3D fiel à arte oficial + sistema de skins.
 // O loop da partida deve chamar makeNukeRider() e pôr o grupo na cena (cai no centro). Ainda não está ligado.
 import * as THREE from 'three';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { makeWorldSaber } from './saber-view.js';
 import { makeWorldShield } from './shield-view.js';
 import { getSkin } from './skins.js';
@@ -1598,9 +1599,49 @@ function fillCandyCane(group, th, finish) {
   if (th) outline(mesh, th * 0.45);
 }
 
+// Resolve o GLB antes das fábricas síncronas (inclusive as miniaturas que clonam o grupo).
+async function loadBayonet() {
+  try {
+    const url = new URL('./assets/models/bayonet.glb', import.meta.url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(2500) });
+    if (!response.ok) return null;
+    return (await new GLTFLoader().parseAsync(await response.arrayBuffer(), '')).scene;
+  } catch { return null; } // offline ou asset indisponível: usa a baioneta procedural
+}
+const bayonetTemplate = typeof window === 'undefined' ? null : await loadBayonet();
+const bayonetMaterials = {
+  'Rubi · corpo': 'steel', 'Rubi · luz': 'edge', 'Rubi · lapidação': 'steel',
+  'Rubi · sombra': 'fuller', 'Cabo · sulcos': 'dark', 'Cabo · café escuro': 'dark',
+  'Ferragens · vinho': 'metal',
+};
+// Uma skin especial pode registrar sua própria fábrica aqui antes do modelo compartilhado.
+const bayonetVariants = new Map();
+function fillBayonetSkin(g, th, finish) {
+  const pal = knifePal(finish);
+  if (bayonetVariants.has(finish)) return bayonetVariants.get(finish)(g, th, pal);
+  if (!bayonetTemplate) return fillBayonet(g, th, pal);
+  const model = bayonetTemplate.clone(true);
+  model.name = 'Bayonet';
+  model.rotation.x = -0.62;
+  model.position.set(0, 0.083, -0.059);
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    // dropKnife libera as peças de cada instância ao trocar a skin.
+    o.geometry = o.geometry.clone();
+    const slot = o.material.name;
+    if (finish === 'ruby') { o.material = o.material.clone(); return; }
+    const guard = o.parent.name.startsWith('Guarda');
+    const role = guard ? 'metal' : bayonetMaterials[slot] || 'metal';
+    o.material = pal[role]();
+    if (slot === 'Rubi · lapidação') o.material.color.lerp(new THREE.Color(KNIFE_FINISH[finish].warm), 0.45);
+    if (role !== 'dark' && role !== 'edge') pal.dress(o);
+  });
+  g.add(model);
+}
 const KNIFE_FILL = { chef: fillChef, skeleton: fillSkeleton, karambit: fillKarambit, bayonet: fillBayonet, butterfly: fillButterfly, porcelain: fillPorcelain };
 function fillKnife(g, kind, th, finish) {
   g.userData.bflyBlade = null; g.userData.bflyBite = null; g.userData.spinPivot = null;
+  if (kind === 'bayonet') { fillBayonetSkin(g, th, finish); return; }
   if (kind === 'gold') { fillChef(g, th, true); return; }
   if (kind === 'candy-cane') { fillCandyCane(g, th, finish); return; }
   if (!KNIFE_FILL[kind] || kind === 'chef') { fillChef(g, th, false); return; }

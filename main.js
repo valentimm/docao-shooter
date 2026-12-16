@@ -5770,6 +5770,14 @@ function poseKnifeInspect(ins) {
   const fancy = !reducedAnims();
   const w = ins && ins.fade != null ? ins.fade : 1;
   const local = knifeInspectLocal(fancy ? kind : (mesh && mesh.userData.bflyBlade ? 'butterfly' : 'chef'), fancy ? ((ins && ins.k) || 0) : 0);
+  // Visual first-person hold only: the old hand and normal I/attacks stay intact.
+  if (kind === "bayonet") {
+    const attackDur = KNIFE_ANIM[fp.knifeKind] || 0;
+    const attack = attackDur ? THREE.MathUtils.smoothstep(fp.knifeT, attackDur * 0.75, attackDur) : 1;
+    const draw = 1 - THREE.MathUtils.smoothstep(fp.knifeDrawT, 0, MELEE.draw + 0.1);
+    const idle = attack * draw * (fp.ins ? 1 - w : 1);
+    kp.rotation.z += 1.25 * idle;
+  }
   kp.rotation.x = local.finger ? (ins.flip || 0) : 0;
   kr.position.x += local.x * w; kr.position.y += local.y * w; kr.position.z += local.z * w;
   kr.rotation.x += local.rx * w; kr.rotation.y += local.ry * w; kr.rotation.z += local.rz * w;
