@@ -519,7 +519,7 @@ function skinnedOutline(mesh, th) {
 }
 const docaoGlbTemplate = typeof window === 'undefined' ? null : await loadDocaoGlb();
 const DOCAO_GLB_TOP = 2.395; // topo (orelhas) do Docão procedural clássico, medido no jogo
-const RIG_BONES = ['root', 'hips', 'spine', 'head', 'arm_R', 'forearm_R', 'hand_R', 'weapon_R', 'arm_L', 'forearm_L', 'hand_L', 'leg_R', 'shin_R', 'foot_R', 'leg_L', 'shin_L', 'foot_L'];
+const RIG_BONES = ['root', 'hips', 'spine', 'head', 'arm_R', 'forearm_R', 'hand_R', 'weapon_R', 'arm_L', 'forearm_L', 'hand_L', 'weapon_L', 'leg_R', 'shin_R', 'foot_R', 'leg_L', 'shin_L', 'foot_L'];
 const _bp = new THREE.Vector3(), _rrq = new THREE.Quaternion();
 const _rq = new THREE.Quaternion(), _rp = new THREE.Vector3(), _rs = new THREE.Vector3(), _rm = new THREE.Matrix4(), _re = new THREE.Euler();
 const FLASH_RED = new THREE.Color(0xcc2222);
@@ -595,19 +595,6 @@ function followBone(mount, bone, root) {
   mount.updateMatrix(); mount.matrixWorld.multiplyMatrices(root.matrixWorld, mount.matrix);
 }
 
-// o rig só tem o osso weapon_R (ponto da arma na mão direita). A mão esquerda usa o espelho desse ponto
-// em relação a hand_R, aplicado em hand_L; senão a arma esquerda fica no centro do punho, dentro da mão.
-const _lh = new THREE.Vector3();
-function followLeftHand(mount, b, root) {
-  followBone(mount, b.hand_L, root);
-  if (!b.hand_L || !b.hand_R || !b.weapon_R || b.weapon_R.parent !== b.hand_R) return;
-  _lh.copy(b.weapon_R.position); _lh.x = -_lh.x;
-  b.hand_L.localToWorld(_lh);
-  root.worldToLocal(_lh);
-  mount.position.copy(_lh);
-  mount.updateMatrix(); mount.matrixWorld.multiplyMatrices(root.matrixWorld, mount.matrix);
-}
-
 function adoptWeapon(rig, obj, mount, zeroPos) {
   if (!obj || rig.moved.has(obj)) return;
   rig.moved.set(obj, { parent: obj.parent, p: obj.position.clone(), q: obj.quaternion.clone() });
@@ -655,7 +642,7 @@ function syncDocaoRig(model) {
   if (b.head && m.head) { b.head.quaternion.copy(rig.rest.head).multiply(m.head.quaternion); }
   model.group.updateMatrixWorld(true);
   followBone(rig.mountR, b.weapon_R || b.hand_R, model.group);
-  followLeftHand(rig.mountL, b, model.group);
+  followBone(rig.mountL, b.weapon_L || b.hand_L, model.group); // v4 tem weapon_L, espelho do weapon_R
   syncWeapons(model);
 }
 
