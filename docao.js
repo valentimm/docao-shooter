@@ -2,6 +2,7 @@
 // O loop da partida deve chamar makeNukeRider() e pôr o grupo na cena (cai no centro). Ainda não está ligado.
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
 import { makeWorldSaber } from './saber-view.js';
 import { makeWorldShield } from './shield-view.js';
 import { getSkin } from './skins.js';
@@ -473,6 +474,194 @@ export function bindShadowProxies(renderer) {
   };
 }
 
+
+
+// ---------- modelo 3D novo com rig do Docão (preview de teste) ----------
+// Carrega assets/models/docao.glb antes das fábricas síncronas, com o mesmo esquema da baioneta:
+// timeout de 2,5 s e, se falhar, o Docão procedural continua como sempre.
+async function loadDocaoGlb() {
+  try {
+    const url = new URL('./assets/models/docao.glb', import.meta.url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(2500) });
+    if (!response.ok) return null;
+    const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
+    const scene = gltf.scene;
+    const glbMeshes = []; scene.traverse((o) => { if (o.isMesh) glbMeshes.push(o); }); // lista antes: o contorno adiciona filhos
+    for (const o of glbMeshes) {
+      // textura já vem com sombra pintada: material básico evita sombreado em dobro
+      const src = Array.isArray(o.material) ? o.material[0] : o.material;
+      const map = src && src.map ? src.map : null;
+      if (map) map.colorSpace = THREE.SRGBColorSpace;
+      o.material = new THREE.MeshBasicMaterial({ map, color: map ? 0xffffff : (src && src.color ? src.color.clone() : new THREE.Color(0xf2a060)) });
+      o.castShadow = true; o.receiveShadow = false;
+      o.frustumCulled = false; // a malha com skin muda de forma; a caixa original não vale
+      skinnedOutline(o, 0.007); // contorno cartoon do jogo (a malha tem 1 m; vira ~0,016 depois da escala)
+    }
+    scene.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(scene);
+    scene.userData.glbHeight = (bb.max.y - bb.min.y) || 1;
+    scene.userData.clips = gltf.animations || [];
+    return scene;
+  } catch { return null; }
+}
+// contorno invertido que acompanha o skinning: SkinnedMesh de costas, mesma skeleton, empurrado pela normal
+function skinnedOutline(mesh, th) {
+  if (!mesh.isSkinnedMesh) return outline(mesh, th);
+  const m = new THREE.MeshBasicMaterial({ color: PALETTE.outline, side: THREE.BackSide });
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(objectNormal) * ' + th.toFixed(4) + ';'); };
+  m.customProgramCacheKey = () => 'outlineSkin' + th;
+  m.userData.shared = true;
+  const o = new THREE.SkinnedMesh(mesh.geometry, m); // compartilha a geometria (tem skinIndex/skinWeight)
+  o.bind(mesh.skeleton, mesh.bindMatrix);
+  o.bindMode = mesh.bindMode;
+  o.raycast = () => {}; o.userData.isOutline = true; o.userData.olTh = th; o.frustumCulled = false;
+  mesh.add(o); return o;
+}
+const docaoGlbTemplate = typeof window === 'undefined' ? null : await loadDocaoGlb();
+const DOCAO_GLB_TOP = 2.395; // topo (orelhas) do Docão procedural clássico, medido no jogo
+const RIG_BONES = ['root', 'hips', 'spine', 'head', 'arm_R', 'forearm_R', 'hand_R', 'weapon_R', 'arm_L', 'forearm_L', 'hand_L', 'leg_R', 'shin_R', 'foot_R', 'leg_L', 'shin_L', 'foot_L'];
+const _bp = new THREE.Vector3(), _rrq = new THREE.Quaternion();
+const _rq = new THREE.Quaternion(), _rp = new THREE.Vector3(), _rs = new THREE.Vector3(), _rm = new THREE.Matrix4(), _re = new THREE.Euler();
+const FLASH_RED = new THREE.Color(0xcc2222);
+const NO_FLASH = new THREE.Color(0, 0, 0); // sem flash
+
+function applyDocaoGlb(model) {
+  const g = model.group;
+  const keep = new Set();
+  const mark = (obj) => { if (obj) obj.traverse((o) => keep.add(o)); };
+  for (const gun of model.guns || []) { mark(gun); if (gun.userData) { mark(gun.userData.twin); mark(gun.userData.extra); } }
+  mark(model.backLid);
+  g.traverse((o) => {
+    if (o.userData.shadowProxy) { o.layers.set(1); o.castShadow = false; o.userData.docaoGlbProxy = true; return; } // sem sombra fantasma do corpo antigo
+    if (!o.isMesh || keep.has(o)) return;
+    // não mexe em .visible: a passada de sombra leve religa as peças originais. layers 1 = nenhuma câmera enxerga.
+    o.layers.set(1); o.userData.docaoGlbHidden = true;
+    o.userData.docaoGlbCast = o.castShadow; o.castShadow = false; o.userData.lodCast = false;
+  });
+  const glb = cloneSkeleton(docaoGlbTemplate);
+  glb.name = 'docao-3d';
+  const k = DOCAO_GLB_TOP / (docaoGlbTemplate.userData.glbHeight || 1);
+  glb.scale.setScalar(k);
+  glb.position.y = 0; // origem já no chão entre os pés, frente +Z igual ao procedural
+  g.add(glb);
+  model.glb = glb;
+
+  const bones = {};
+  glb.traverse((o) => { if (RIG_BONES.includes(o.name) && !bones[o.name]) bones[o.name] = o; });
+  const rigMats = [];
+  glb.traverse((o) => { if (o.isMesh && !o.userData.isOutline) { o.material = o.material.clone(); rigMats.push(o.material); } });
+  const clips = docaoGlbTemplate.userData.clips || [];
+  const idleClip = clips.find((c) => c.name === 'idle');
+  const mixer = idleClip ? new THREE.AnimationMixer(glb) : null;
+  if (mixer) { const a = mixer.clipAction(idleClip); a.play(); }
+  // suportes das armas: ficam no grupo do Docão (escala 1) e seguem os ossos da mão a cada quadro
+  const mountR = new THREE.Group(); mountR.name = 'arma-mao-R'; g.add(mountR);
+  const mountL = new THREE.Group(); mountL.name = 'arma-mao-L'; g.add(mountL);
+  const rest = {};
+  for (const n of RIG_BONES) if (bones[n]) rest[n] = bones[n].quaternion.clone();
+  model.rig = { bones, rest, mixer, rigMats, mountR, mountL, k, last: 0, flash: false, moved: new Map(), model };
+  // piscar ao levar dano: o jogo copia FLASH para flashMats[i].emissive; aqui isso vira um tom vermelho na textura
+  for (const mat of rigMats) {
+    const proxy = new THREE.Color(0, 0, 0);
+    const origCopy = proxy.copy.bind(proxy);
+    proxy.copy = (c) => {
+      if (!c) c = NO_FLASH; // mat.userData.baseEmissive não existe nos materiais básicos: volta ao normal
+      origCopy(c);
+      const on = !!c && Math.abs(c.r - FLASH_RED.r) < 1e-3 && Math.abs(c.g - FLASH_RED.g) < 1e-3 && Math.abs(c.b - FLASH_RED.b) < 1e-3;
+      if (on !== model.rig.flash) { model.rig.flash = on; for (const m of rigMats) m.color.set(on ? '#ff6a6a' : '#ffffff'); }
+      return proxy;
+    };
+    model.flashMats.push({ emissive: proxy, userData: {} });
+  }
+  // o sync roda antes de desenhar qualquer malha do Docão novo
+  let driver = null; glb.traverse((o) => { if (!driver && o.isSkinnedMesh) driver = o; });
+  if (driver) driver.onBeforeRender = () => { try { syncDocaoRig(model); } catch (e) { /* nunca quebra o desenho */ } };
+}
+
+// pose de descanso: o braço procedural aponta para baixo; o do rig já nasce em A (~45° para baixo e para fora).
+// Girar o braço do rig em Z por +45° (direita) / −45° (esquerda) deixa ele pendurado como o procedural.
+const RIG_ARM_DROP = Math.PI / 4;
+const _dropR = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), RIG_ARM_DROP);
+const _dropL = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -RIG_ARM_DROP);
+
+function followBone(mount, bone, root) {
+  if (!bone) return;
+  bone.matrixWorld.decompose(_bp, _rq, _rs);
+  root.matrixWorld.decompose(_rp, _rrq, _rs);
+  mount.quaternion.copy(_rrq).invert().multiply(_rq);
+  mount.position.copy(_bp);
+  root.worldToLocal(mount.position);
+  mount.scale.set(1, 1, 1);
+  mount.updateMatrix(); mount.matrixWorld.multiplyMatrices(root.matrixWorld, mount.matrix);
+}
+
+function adoptWeapon(rig, obj, mount, zeroPos) {
+  if (!obj || rig.moved.has(obj)) return;
+  rig.moved.set(obj, { parent: obj.parent, p: obj.position.clone(), q: obj.quaternion.clone() });
+  mount.add(obj);
+  if (zeroPos) obj.position.set(0, 0, 0);
+}
+
+function syncWeapons(model) {
+  const rig = model.rig, g = model.group;
+  const armSet = new Set([model.arms && model.arms[0], model.arms && model.arms[1]]);
+  for (const gun of model.guns || []) {
+    if (!gun) continue;
+    // a bazuca fica no ombro (presa ao tronco, deslocada para o lado): não vai para a mão
+    if (gun.parent === g && gun.name !== 'bazuca' && !(Math.abs(gun.position.x) > 0.3 && gun.position.z < 0.3)) adoptWeapon(rig, gun, rig.mountR, true); // fuzil, pistola etc.: ficavam presos no tronco, na frente da barriga
+    const twin = gun.userData && gun.userData.twin;
+    if (twin && twin.parent === (model.arms && model.arms[1])) adoptWeapon(rig, twin, rig.mountL, true);
+    const extra = gun.userData && gun.userData.extra;
+    if (extra && extra.parent === (model.arms && model.arms[1])) adoptWeapon(rig, extra, rig.mountL, true);
+  }
+  // o que o jogo pendura nos braços (faca, sabre, pá, dedo do Mewing, faca do Brechó...) vai para a mão do rig
+  for (let i = 0; i < 2; i++) {
+    const arm = model.arms && model.arms[i]; if (!arm) continue;
+    for (const ch of arm.children.slice()) {
+      if (!ch.isGroup || rig.moved.has(ch)) continue;
+      if (ch.userData && ch.userData.shadowProxy) continue;
+      adoptWeapon(rig, ch, i === 0 ? rig.mountR : rig.mountL, false);
+      // no braço procedural a mão fica em y ≈ −0,57; no rig o osso já está no centro do punho
+      ch.position.y += 0.57;
+    }
+  }
+  void armSet;
+}
+
+function syncDocaoRig(model) {
+  const rig = model.rig; if (!rig || !model.glb) return;
+  const now = performance.now();
+  const dt = rig.last ? Math.min(0.1, (now - rig.last) / 1000) : 0; rig.last = now;
+  if (rig.mixer) rig.mixer.update(dt); // respiração leve do clipe idle (tronco e cabeça); braços e pernas vêm do jogo
+  const b = rig.bones, m = model;
+  const copyArm = (bone, arm, drop) => { if (bone && arm) bone.quaternion.copy(arm.quaternion).multiply(drop); };
+  copyArm(b.arm_R, m.arms && m.arms[0], _dropR);
+  copyArm(b.arm_L, m.arms && m.arms[1], _dropL);
+  if (b.leg_R && m.legs && m.legs[0]) b.leg_R.quaternion.copy(m.legs[0].quaternion);
+  if (b.leg_L && m.legs && m.legs[1]) b.leg_L.quaternion.copy(m.legs[1].quaternion);
+  if (b.head && m.head) { b.head.quaternion.copy(rig.rest.head).multiply(m.head.quaternion); }
+  model.group.updateMatrixWorld(true);
+  followBone(rig.mountR, b.weapon_R || b.hand_R, model.group);
+  followBone(rig.mountL, b.hand_L, model.group);
+  syncWeapons(model);
+}
+
+function restoreProceduralDocao(model) {
+  if (!model.glb) return;
+  const rig = model.rig;
+  if (rig) { // devolve as armas para onde estavam
+    for (const [obj, s] of rig.moved) { if (s.parent) s.parent.add(obj); obj.position.copy(s.p); obj.quaternion.copy(s.q); }
+    model.group.remove(rig.mountR); model.group.remove(rig.mountL);
+    if (rig.mixer) rig.mixer.stopAllAction();
+    model.rig = null;
+  }
+  model.group.remove(model.glb); model.glb = null;
+  model.group.traverse((o) => {
+    if (o.userData.docaoGlbHidden) { o.layers.set(0); o.userData.docaoGlbHidden = false; o.castShadow = !!o.userData.docaoGlbCast; o.userData.lodCast = o.castShadow; }
+    if (o.userData.docaoGlbProxy) { o.layers.set(0); o.castShadow = true; o.userData.docaoGlbProxy = false; }
+  });
+}
+
 // ---------- montagem do Docão ----------
 export function makeDocao(skinOrId, opts = {}) {
   const skin = typeof skinOrId === 'string' ? getSkin(skinOrId) : (skinOrId || getSkin());
@@ -831,7 +1020,10 @@ export function makeDocao(skinOrId, opts = {}) {
   polishModel(g);
   vinylModel(g, { skin, skinM, faceM, snoutM, shirtM, earInM, keepEyeOutlines: true });
   if (SHADOW_PROXY.on) addShadowProxy(g);
-  return { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
+  const made = { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
+  // só o visual Clássico troca pelo modelo novo; as outras skins continuam procedurais para manter cores, roupas e chapéus
+  if (docaoGlbTemplate && skin && skin.id === 'classico' && !opts.procedural) applyDocaoGlb(made);
+  return made;
 }
 
 // Docão corrompido: a roupa, o chapéu e a arma ficam; pele, focinho e cara viram zumbi.
@@ -844,6 +1036,7 @@ function corpseGlow(mat, color, glow) {
   }
 }
 export function rottenCast(model) {
+  if (model && model.glb) restoreProceduralDocao(model); // zumbi/corrompido: volta o procedural, que sabe virar podre
   const f = model && model.face; if (!f || !model.flashMats) return;
   const [, beard, paint] = f.tex;
   const map = headTexture('#8d9478', beard, paint, 'rotten');
