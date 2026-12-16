@@ -128,16 +128,17 @@ export function renderCrateCatalog() {
   $('crateOpenLabel').textContent = selected.upcoming ? 'Em breve' : boxes > 0 ? 'Abrir 1 caixote' : 'Sem caixotes para abrir';
   $('crateDev').classList.toggle('hidden', !isDev);
   $('crateOnlineExtras').classList.toggle('hidden', isDev);
+  const buy = $('closetBuyBox');
+  buy.classList.toggle('hidden', isDev);
   if (isDev) {
     $('crateScenario').value = scenario;
     return;
   }
   const coins = account.coins | 0;
   const bought = !!account.boxBought;
-  const buy = $('closetBuyBox');
   buy.disabled = selected.upcoming || bought || coins < BOX_PRICE;
   buy.textContent = selected.upcoming ? 'Caixote de Natal em breve' : bought ? 'Caixote de hoje já comprado'
-    : coins >= BOX_PRICE ? `Comprar 1 caixote · ${BOX_PRICE}` : `Faltam ${BOX_PRICE - coins} Docoins`;
+    : coins >= BOX_PRICE ? `Comprar 1 caixote · ${BOX_PRICE} Docoins` : `Faltam ${BOX_PRICE - coins} Docoins`;
 }
 
 export function initCrateCatalog(thumbOf, onChange, modelOf) {

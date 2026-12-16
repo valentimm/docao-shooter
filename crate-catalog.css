@@ -73,6 +73,26 @@
 }
 .crate-balance .crate-icon { width: 1.35em; height: 1.35em; }
 .crate-balance strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+.crate-shelf .crate-buy {
+  width: auto;
+  min-height: 44px;
+  margin: 8px 4px 2px;
+  padding: 7px 8px;
+  border: 2px solid #8b561c;
+  border-radius: 7px;
+  background: linear-gradient(#ffe6a3, #f2bd59);
+  color: #4e2c16;
+  box-shadow: 0 2px #102c21;
+  font: 800 clamp(14px, 1.4vw, 18px)/1.12 var(--font);
+  letter-spacing: 0;
+}
+.crate-shelf .crate-buy:disabled {
+  color: #4c4031;
+  background: #e1ccaa;
+  border-color: #9f8560;
+  opacity: 1;
+  filter: none;
+}
 
 .crate-layout {
   display: grid;
@@ -399,7 +419,6 @@
 }
 :is(#crateDev, .crate-extras) summary { padding: 7px 3px; cursor: pointer; font: 650 15px/1.2 var(--font); }
 :is(#crateDev, .crate-extras)[open] { padding-bottom: 8px; }
-.crate-extras .ticket-btn { margin: 0; padding: 6px 8px; font-size: 14px; }
 #crateDev label { align-items: flex-start; flex-direction: column; }
 #crateDev label select { width: 100%; }
 #crateDev .closet-note { margin: 5px 0 0; }
@@ -410,9 +429,10 @@
   .crate-balance { grid-row: 1; padding: 3px 6px; gap: 5px; font-size: 18px; }
   .crate-layout { grid-template-columns: minmax(0, 1fr); }
   .crate-shelf { padding-bottom: 5px; }
-  .crate-shelf h4 { grid-row: 2; padding: 5px 4px; text-align: left; font-size: 13px; }
+  .crate-shelf .crate-buy { grid-row: 2; }
+  .crate-shelf h4 { grid-row: 3; padding: 5px 4px; text-align: left; font-size: 13px; }
   .crate-shelf:has(details:not([open], .hidden)) h4 { grid-column: 1; align-self: center; }
-  .crate-shelf details:not([open]) { grid-column: 2; grid-row: 2; align-self: center; margin: 3px 0; padding: 0 6px; }
+  .crate-shelf details:not([open]) { grid-column: 2; grid-row: 3; align-self: center; margin: 3px 0; padding: 0 6px; }
   .crate-shelf details:not([open]) summary { padding: 4px 3px; font-size: 13px; }
   .crate-collections { max-height: 27dvh; padding-top: 5px; }
   .crate-collection { min-height: 44px; font-size: 14px; }

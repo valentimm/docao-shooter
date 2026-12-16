@@ -85,6 +85,7 @@ try {
   const balance = page.locator('#crateBalance');
   assert.equal(await balance.innerText(), '27 caixotes');
   assert.equal(await devOptions.isVisible(), true);
+  assert.equal(await page.locator('#closetBuyBox').isVisible(), false);
   assert.equal(await scenario.isVisible(), false, 'os cenários começam recolhidos');
   const collection = page.locator(`[data-collection="${BOX_ID}"]`);
   assert.equal(await collection.getAttribute('aria-pressed'), 'true');
@@ -293,13 +294,27 @@ try {
   await online.locator('#closetTabBox').click();
   await afterLayout(online);
   const buy = online.locator('#closetBuyBox');
+  assert.equal(await online.locator('#crateOnlineExtras').evaluate(el => el.open), false);
+  assert.equal(await buy.isVisible(), true, 'a compra aparece sem expandir Mais caixotes');
+  assert.equal(await buy.innerText(), `Comprar 1 caixote · ${BOX_PRICE} Docoins`);
+  for (const width of [1440, 390]) {
+    await online.setViewportSize({ width, height: 900 });
+    await afterLayout(online);
+    const balance = await online.locator('.crate-balance').boundingBox();
+    const button = await buy.boundingBox();
+    const shelf = await online.locator('.crate-shelf').boundingBox();
+    const heading = await online.locator('#crateShelfTitle').boundingBox();
+    assert(button.y >= balance.y + balance.height && button.y + button.height <= heading.y);
+    assert(button.x >= shelf.x && button.x + button.width <= shelf.x + shelf.width);
+  }
+  await online.setViewportSize({ width: 1440, height: 900 });
+  await afterLayout(online);
   assert.equal(await online.locator('#crateDev').isVisible(), false);
   const onlinePrizeHeight = await online.locator('#cratePrizeRegion').evaluate(el => el.clientHeight);
   assert(onlinePrizeHeight > 325, 'a grade da conta autenticada usa a altura disponível');
   await online.screenshot({ path: resolve(output, 'conta.png') });
   const ownedOnline = online.locator('#cratePrizes .crate-owned:not([hidden])');
   assert.equal(await ownedOnline.count(), 2, 'cópias repetidas contam como uma skin');
-  await online.locator('#crateOnlineExtras summary').click();
   await buy.click();
   await online.locator('#closetBuyNo').click();
   assert.equal(account.boxes, 5);
@@ -307,7 +322,7 @@ try {
   await online.locator('#closetBuyYes').click();
   await online.waitForFunction(() => document.getElementById('crateBalance').textContent === '6 caixotes');
   assert.equal(await buy.isDisabled(), true);
-  await online.locator('#crateOnlineExtras summary').click();
+  assert.equal(await buy.innerText(), 'Caixote de hoje já comprado');
   const wheelToggle = online.locator('#crateWheelToggle');
   await wheelToggle.click();
   assert.equal(await online.locator('[data-wheel-pick]').count(), 2, 'só skins possuídas da coleção entram na roleta');
