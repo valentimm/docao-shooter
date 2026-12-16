@@ -595,6 +595,19 @@ function followBone(mount, bone, root) {
   mount.updateMatrix(); mount.matrixWorld.multiplyMatrices(root.matrixWorld, mount.matrix);
 }
 
+// o rig só tem o osso weapon_R (ponto da arma na mão direita). A mão esquerda usa o espelho desse ponto
+// em relação a hand_R, aplicado em hand_L; senão a arma esquerda fica no centro do punho, dentro da mão.
+const _lh = new THREE.Vector3();
+function followLeftHand(mount, b, root) {
+  followBone(mount, b.hand_L, root);
+  if (!b.hand_L || !b.hand_R || !b.weapon_R || b.weapon_R.parent !== b.hand_R) return;
+  _lh.copy(b.weapon_R.position); _lh.x = -_lh.x;
+  b.hand_L.localToWorld(_lh);
+  root.worldToLocal(_lh);
+  mount.position.copy(_lh);
+  mount.updateMatrix(); mount.matrixWorld.multiplyMatrices(root.matrixWorld, mount.matrix);
+}
+
 function adoptWeapon(rig, obj, mount, zeroPos) {
   if (!obj || rig.moved.has(obj)) return;
   rig.moved.set(obj, { parent: obj.parent, p: obj.position.clone(), q: obj.quaternion.clone() });
@@ -642,7 +655,7 @@ function syncDocaoRig(model) {
   if (b.head && m.head) { b.head.quaternion.copy(rig.rest.head).multiply(m.head.quaternion); }
   model.group.updateMatrixWorld(true);
   followBone(rig.mountR, b.weapon_R || b.hand_R, model.group);
-  followBone(rig.mountL, b.hand_L, model.group);
+  followLeftHand(rig.mountL, b, model.group);
   syncWeapons(model);
 }
 
