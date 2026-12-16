@@ -473,6 +473,57 @@ export function bindShadowProxies(renderer) {
   };
 }
 
+
+// ---------- modelo 3D novo do Docão (preview de teste) ----------
+// Carrega assets/models/docao.glb antes das fábricas síncronas, com o mesmo esquema da baioneta:
+// timeout de 2,5 s e, se falhar, o Docão procedural continua como sempre.
+async function loadDocaoGlb() {
+  try {
+    const url = new URL('./assets/models/docao.glb', import.meta.url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(2500) });
+    if (!response.ok) return null;
+    const scene = (await new GLTFLoader().parseAsync(await response.arrayBuffer(), '')).scene;
+    const glbMeshes = []; scene.traverse((o) => { if (o.isMesh) glbMeshes.push(o); }); // lista antes: o contorno adiciona filhos
+    for (const o of glbMeshes) {
+      // textura já vem com sombra pintada: material básico evita sombreado em dobro
+      const src = Array.isArray(o.material) ? o.material[0] : o.material;
+      const map = src && src.map ? src.map : null;
+      if (map) map.colorSpace = THREE.SRGBColorSpace;
+      o.material = new THREE.MeshBasicMaterial({ map, color: map ? 0xffffff : (src && src.color ? src.color.clone() : new THREE.Color(0xf2a060)) });
+      o.castShadow = true; o.receiveShadow = false;
+      outline(o, 0.007); // contorno cartoon do jogo (a malha tem 1 m; vira ~0,016 depois da escala)
+    }
+    const bb = new THREE.Box3().setFromObject(scene);
+    scene.userData.glbHeight = (bb.max.y - bb.min.y) || 1;
+    return scene;
+  } catch { return null; }
+}
+const docaoGlbTemplate = typeof window === 'undefined' ? null : await loadDocaoGlb();
+const DOCAO_GLB_TOP = 2.395; // topo (orelhas) do Docão procedural clássico, medido no jogo
+function applyDocaoGlb(model) {
+  const g = model.group;
+  const keep = new Set();
+  const mark = (obj) => { if (obj) obj.traverse((o) => keep.add(o)); };
+  for (const gun of model.guns || []) { mark(gun); if (gun.userData) { mark(gun.userData.twin); mark(gun.userData.extra); } }
+  mark(model.backLid);
+  g.traverse((o) => {
+    if (!o.isMesh || keep.has(o) || o.userData.shadowProxy) return;
+    // não mexe em .visible: a passada de sombra leve religa as peças originais. layers 1 = só a sombra enxerga.
+    o.layers.set(1); o.userData.docaoGlbHidden = true;
+  });
+  const glb = docaoGlbTemplate.clone(true);
+  glb.name = 'docao-3d';
+  glb.scale.setScalar(DOCAO_GLB_TOP / (docaoGlbTemplate.userData.glbHeight || 1));
+  glb.position.y = 0; // origem já no chão entre os pés, frente +Z igual ao procedural
+  g.add(glb);
+  model.glb = glb;
+}
+function restoreProceduralDocao(model) {
+  if (!model.glb) return;
+  model.group.remove(model.glb); model.glb = null;
+  model.group.traverse((o) => { if (o.userData.docaoGlbHidden) { o.layers.set(0); o.userData.docaoGlbHidden = false; } });
+}
+
 // ---------- montagem do Docão ----------
 export function makeDocao(skinOrId, opts = {}) {
   const skin = typeof skinOrId === 'string' ? getSkin(skinOrId) : (skinOrId || getSkin());
@@ -831,7 +882,10 @@ export function makeDocao(skinOrId, opts = {}) {
   polishModel(g);
   vinylModel(g, { skin, skinM, faceM, snoutM, shirtM, earInM, keepEyeOutlines: true });
   if (SHADOW_PROXY.on) addShadowProxy(g);
-  return { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
+  const made = { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
+  // só o visual Clássico troca pelo modelo novo; as outras skins continuam procedurais para manter cores, roupas e chapéus
+  if (docaoGlbTemplate && skin && skin.id === 'classico' && !opts.procedural) applyDocaoGlb(made);
+  return made;
 }
 
 // Docão corrompido: a roupa, o chapéu e a arma ficam; pele, focinho e cara viram zumbi.
@@ -844,6 +898,7 @@ function corpseGlow(mat, color, glow) {
   }
 }
 export function rottenCast(model) {
+  if (model && model.glb) restoreProceduralDocao(model); // zumbi/corrompido: volta o procedural, que sabe virar podre
   const f = model && model.face; if (!f || !model.flashMats) return;
   const [, beard, paint] = f.tex;
   const map = headTexture('#8d9478', beard, paint, 'rotten');
