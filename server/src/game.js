@@ -2031,7 +2031,7 @@ startMsg() {
     const S = createBR({ size: this.map.size, spots: this.map.spawns || [], finals: this.map.finalSpots || [], ids, T: this.T, top, squads });
     // armas na parede = armas no chão do sistema que já existe ('gg'/'wd'/'wx', tecla F): o servidor tira da lista, então cada uma sai uma vez só
     const spots = wallGunSpots(this.map, (x, y, z) => !!this.P.overlapping(x, y - 0.3, z, 0, 0.6, 0.12));
-    for (const g of stockWallGuns(spots, Math.random, (x, z, y) => this.P.groundAt(x, z, y))) {
+    for (const g of stockWallGuns(spots, Math.random, (x, z, y) => this.P.groundAt(x, z, y))) { // loot fixo: mesma arma no mesmo ponto em toda partida
       const W = WEAPONS[g.w]; if (!W) continue;
       this.spawnGround({ w: g.w, skin: '', mag: W.mag, reserve: W.reserve }, { x: g.x, y: g.y, z: g.z }, 0);
     }
@@ -2152,7 +2152,14 @@ startMsg() {
     const S = this.br, p = S && S.players.get(e.id); if (!p || S.over) return;
     const k = ev[0];
     if (k === 'brj') { if (p.st === 'plane' && e.alive) { if (planeCanJump(S.route, this.T)) this.brJump(e, p); else e.brWant = true; } return; } // ainda fora do mapa: salta assim que entrar
-    if (k === 'brc') { if (p.st === 'air' && !p.chute) { p.chute = true; this.brDirty = true; } return; }
+    if (k === 'brc') { // paraquedas: sem valor = abre (cliente antigo) · 1 = abre · 0 = fecha. Perto do chão (FALL.chuteAt) não fecha
+      if (p.st !== 'air' || !e.alive) return;
+      const want = ev.length > 1 ? !!ev[1] : true;
+      const alt = e.pos.y - this.P.groundAt(e.pos.x, e.pos.z, e.pos.y + 0.2);
+      const next = want || autoChute(alt);
+      if (p.chute !== next) { p.chute = next; this.brDirty = true; }
+      return;
+    }
     if (k === 'brr') { const d = obj3(ev[1]); if (d) this.brThrow(e, p, d); }
   }
   brThrow(e, p, d) {

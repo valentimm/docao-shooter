@@ -219,6 +219,7 @@
     if (!(live && c.alive && !guided) && mv.id !== null) joyEnd();
     vis('fire', play && !c.hider);
     vis('jump', play && !guided);
+    { const jb = btns.jump && btns.jump.el.querySelector('span'), air = document.body.dataset.brAir, lab = air === 'plane' ? 'SALTA' : air === 'air' ? 'PARAQUEDAS' : 'PULA'; if (jb && jb.textContent !== lab) jb.textContent = lab; } // BR: saltar do avião / abrir e fechar o paraquedas
     vis('ads', play && !guided && !c.hider);
     vis('reload', play && !guided && !c.hider);
     vis('swap', play && !c.predator && !c.hider);

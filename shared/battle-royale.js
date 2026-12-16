@@ -82,11 +82,46 @@ export function wallGunSpots(map, blocked = null) {
   });
 }
 // A altura da placa é a altura do olho, a arma fica no peito (~1,1 m acima do chão daquele andar)
-export function stockWallGuns(spots, rng = Math.random, groundAt = null) {
+// Loot fixo: cada ponto da Ilha Pururuca tem sempre a mesma arma, em toda partida
+// (cair no mesmo lugar dá a mesma arma). Distribuição parecida com o sorteio antigo (pesos 46/32/16/6):
+// 25 comuns · 17 incomuns · 9 raras · 3 épicas. Pontos nobres (estação) só com rara ou épica.
+export const BR_FIXED_LOOT = {
+  // Estação do Avião (nobre)
+  'a-est-1': 2, 'a-est-2': 16, 'a-est-3': 15, 'a-est-cratera': 6,
+  'a-tunel-o': 9, 'a-tunel-l': 1,
+  // Academia
+  'a-cad-1': 9, 'a-cad-2': 23, 'a-cad-3': 0, 'a-cad-4': 11, 'a-cad-5': 14, 'a-cad-6': 10, 'a-cad-7': 13, 'a-cad-8': 22, 'a-cad-9': 12,
+  // Vila
+  'a-vila-1': 1, 'a-vila-2': 22, 'a-vila-3': 24, 'a-vila-4': 9, 'a-vila-5': 11, 'a-vila-6': 21,
+  'a-vila-teto-n': 16, 'a-vila-teto-s': 6, 'a-vila-relogio': 23, 'a-vila-mercado': 14,
+  // Fazenda
+  'a-faz-celeiro-o': 13, 'a-faz-celeiro-l': 0, 'a-faz-mezanino': 10, 'a-faz-casa-1': 1, 'a-faz-casa-2': 12, 'a-faz-torre': 5,
+  // Praia e navio
+  'a-praia-quiosque': 9, 'a-praia-farol': 22, 'a-navio-porao': 11, 'a-navio-cabine': 15, 'a-navio-conves': 24,
+  // Acampamento
+  'a-acamp-quartel-o': 23, 'a-acamp-quartel-s': 14, 'a-acamp-container': 0, 'a-acamp-teto': 10,
+  // Pico
+  'a-pico-cabana-1': 1, 'a-pico-cabana-2': 5, 'a-pico-patamar': 13,
+  // Usina
+  'a-usina-o': 9, 'a-usina-l': 10, 'a-usina-mezanino': 12, 'a-usina-teto': 5,
+  // Posto, torres, cânion e ferro
+  'a-posto-1': 11, 'a-posto-2': 22, 'a-torre-vigia': 14, 'a-torre-guarita': 24,
+  'a-canion-mirante': 15, 'a-ferro-galpao': 23, 'a-ferro-container': 13,
+};
+// ponto que não está na tabela (mapa novo): arma tirada do próprio id, então também não muda de partida pra partida
+export function fixedGunFor(id) {
+  if (Object.prototype.hasOwnProperty.call(BR_FIXED_LOOT, id)) return BR_FIXED_LOOT[id];
+  let h = 2166136261;
+  for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  let k = h;
+  return rollGun(() => { k = (Math.imul(k, 48271) >>> 0) % 2147483647; return k / 2147483647; }, BR.BEST_SPOT.test(String(id)));
+}
+export function stockWallGuns(spots, rng = Math.random, groundAt = null) { // o loot é fixo; o rng só é consumido como antes pra não mudar o sorteio da rota, da zona e dos bots
   return spots.map((s) => {
+    rollGun(rng, BR.BEST_SPOT.test(s.id));
     const floor = groundAt ? groundAt(s.x, s.z, s.y + 0.2) : Math.max(0, s.y - 1.4);
     const y = Number.isFinite(floor) ? Math.max(floor + 1.0, Math.min(s.y, floor + 1.4)) : s.y;
-    return { spot: s.id, x: s.x, y: r2(y), z: s.z, w: rollGun(rng, BR.BEST_SPOT.test(s.id)) };
+    return { spot: s.id, x: s.x, y: r2(y), z: s.z, w: fixedGunFor(s.id) };
   });
 }
 

@@ -8894,7 +8894,7 @@ function teamButtons(el, current, onPick, counts) { // atualiza no lugar: o lobb
 }
 let menuTeam = -1;
 const MENU_RULES = {
-  br: `${BR.NAMES.mode} · Ilha Pururuca. Todo mundo sai do avião (Espaço ou E salta, Espaço abre o paraquedas) só com a Pistolinha. As placas ARMA viram arma de verdade: F ou E pega (cada uma uma vez só). O gás fecha em 5 fases e machuca fora do círculo. Caiu a 1ª vez? Vai pro ${BR.NAMES.gulag}: 1v1 contra outro caído, quem vence volta de paraquedas. Quem espera na arquibancada taca pedra (clique, não mata). 2ª queda = eliminado. Sobrou um: ${BR.NAMES.victory}.`,
+  br: `${BR.NAMES.mode} · Ilha Pururuca. Todo mundo sai do avião (Espaço ou E salta, Espaço abre e fecha o paraquedas) só com a Pistolinha. As placas ARMA viram arma de verdade: F ou E pega (cada uma uma vez só). O gás fecha em 5 fases e machuca fora do círculo. Caiu a 1ª vez? Vai pro ${BR.NAMES.gulag}: 1v1 contra outro caído, quem vence volta de paraquedas. Quem espera na arquibancada taca pedra (clique, não mata). 2ª queda = eliminado. Sobrou um: ${BR.NAMES.victory}.`,
   arms: 'CORRIDA ARMADA · Dois times, progresso individual. Snipers → rifles → submetralhadoras → escopetas → pistolas → faca dourada. Duas eliminações de adversários por arma. 3/V: a faca padrão rouba uma etapa e rebaixa a vítima. Morrer mantém o progresso. Na última etapa só há a faca dourada, sem faca no 3/V: uma eliminação com ela vence para você e seu time. Sem limite de tempo.',
   dm: 'Todos contra todos · vence quem fizer 20 abates ou liderar em 5 minutos',
   dom: 'Times · capture a zona · o primeiro a completar as capturas vence',
@@ -9744,10 +9744,20 @@ function brControl(p, dt, jumpPressed) {
     return true;
   }
   if (st === 'air' && p.alive && !p.onGround) {
-    const me = brView.me(), alt = p.pos.y - PHYS.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.2);
-    let chute = !!(me && me.chute) || brView.chuteSent;
+    const alt = p.pos.y - PHYS.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.2);
+    // paraquedas abre e fecha com ESPAÇO (ou o botão PULA do celular): fechado = queda livre rápida, aberto = descida lenta.
+    // O estado é do cliente (a queda também é simulada aqui) e vai pro servidor só pra mostrar a lona pros outros.
+    let chute = !!brView.chuteLocal;
     const want = jumpPressed || brView.chuteWant; brView.chuteWant = false;
-    if (!chute && (want || autoChute(alt))) { brView.chuteSent = chute = true; netEv(['brc']); sfx.toss(0.5); }
+    const low = autoChute(alt);
+    let next = chute;
+    if (want && !low) next = !chute; // perto do chão não dá pra fechar
+    if (low) next = true; // abre sozinho perto do chão
+    if (next !== chute) {
+      sfx.toss(next ? 0.5 : 0.3);
+      chute = next; brView.chuteLocal = next; brView.chuteSent = next; netEv(['brc', next ? 1 : 0]);
+    }
+    brView.chuteLocal = chute;
     const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
     const hs = (chute ? BR.FALL.horizChute : BR.FALL.horizFree) * SPEED, len = Math.hypot(fwd, side) || 1;
     const sx = -Math.sin(p.yaw), sz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);

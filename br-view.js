@@ -40,12 +40,12 @@ export function createBRView(scene) {
 
   // HUD (DOM próprio; some com o modo)
   const hud = document.createElement('div'); hud.id = 'brHud'; hud.className = 'hidden';
-  hud.innerHTML = '<div class="br-top"><b class="br-alive"></b><span class="br-zone"></span></div><div class="br-mate hidden"></div><div class="br-tip"></div><canvas class="br-map" width="150" height="150"></canvas>';
+  hud.innerHTML = '<div class="br-top"><b class="br-alive"></b><span class="br-zone"></span></div><div class="br-storm"></div><div class="br-mate hidden"></div><div class="br-tip"></div><canvas class="br-map" width="150" height="150"></canvas>';
   document.body.appendChild(hud);
   const css = document.createElement('style');
   css.textContent = `#brHud{position:fixed;inset:0;pointer-events:none;z-index:6;font:600 14px/1.25 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000a}
 #brHud.hidden{display:none}#brHud .br-top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#0008;padding:6px 12px;border-radius:10px}
-#brHud .br-alive{color:#ffd27a}#brHud .br-zone.warn{color:#ff8a5a}#brHud .br-tip{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);background:#0009;padding:6px 14px;border-radius:10px;white-space:nowrap}#brHud .br-tip:empty{display:none}
+#brHud .br-alive{color:#ffd27a}#brHud .br-storm{position:absolute;top:50px;left:50%;transform:translateX(-50%);background:#0008;padding:3px 10px;border-radius:8px;white-space:nowrap;color:#ffb27a;font-size:13px}#brHud .br-storm.hot{color:#ff6a4a}#brHud .br-zone.warn{color:#ff8a5a}#brHud .br-tip{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);background:#0009;padding:6px 14px;border-radius:10px;white-space:nowrap}#brHud .br-tip:empty{display:none}
 body.br-on #timer,body.br-on #leader{display:none!important}
 #brHud .br-mate{position:absolute;left:12px;top:calc(178px + min(150px,22vh) + 8px);background:#0a2a12d9;border:2px solid #7dff7a;border-radius:10px;padding:5px 10px;color:#d8ffd6;font-size:13px;max-width:220px}#brHud .br-mate.hidden{display:none}#brHud .br-mate.down{border-color:#ff8a5a;color:#ffd2c0;animation:brMatePulse 0.8s ease-in-out infinite alternate}@keyframes brMatePulse{to{background:#5a1a0ad9}}
 #brHud .br-map{position:absolute;left:12px;top:178px;width:min(150px,22vh);height:min(150px,22vh);background:#0a1a10cc;border:2px solid #fff4;border-radius:10px}`;
@@ -53,10 +53,10 @@ body.br-on #timer,body.br-on #leader{display:none!important}
   const $ = (s) => hud.querySelector(s), mapC = $('.br-map'), mx = mapC.getContext('2d');
 
   const V = {
-    active: false, pack: null, players: new Map(), myId: 0, size: [60, 60], jumpSent: false, chuteSent: false, duo: false, squadKey: '',
-    start(pack, myId, size) { V.active = true; V.myId = myId; V.size = size || V.size; V.jumpSent = V.chuteSent = false; root.visible = true; hud.classList.remove('hidden'); document.body.classList.add('br-on'); V.apply(pack); },
-    stop() { V.active = false; V.pack = null; V.players.clear(); V.duo = false; V.squadKey = ''; mateMark.visible = false; hud.querySelector('.br-mate').classList.add('hidden'); root.visible = false; hud.classList.add('hidden'); document.body.classList.remove('br-on'); for (const m of [...chutes.values(), ...rocks.values(), ...seats.values()]) root.remove(m.mesh || m); chutes.clear(); rocks.clear(); seats.clear(); },
-    apply(pack) { if (!pack) return; V.pack = pack; V.players = unpackPlayers(pack.p); V.duo = !!pack.d; V.squadKey = V.duo ? `${V.myId}:${V.mateOf(V.myId)}` : ''; const me = V.players.get(V.myId); if (me && me.st !== 'plane') V.jumpSent = false; if (me && me.st !== 'air') V.chuteSent = false; },
+    active: false, pack: null, players: new Map(), myId: 0, size: [60, 60], jumpSent: false, chuteSent: false, chuteLocal: false, duo: false, squadKey: '',
+    start(pack, myId, size) { V.active = true; V.myId = myId; V.size = size || V.size; V.jumpSent = V.chuteSent = false; V.chuteLocal = false; root.visible = true; hud.classList.remove('hidden'); document.body.classList.add('br-on'); V.apply(pack); },
+    stop() { V.active = false; V.pack = null; V.players.clear(); V.duo = false; V.squadKey = ''; mateMark.visible = false; hud.querySelector('.br-mate').classList.add('hidden'); root.visible = false; hud.classList.add('hidden'); document.body.classList.remove('br-on'); document.body.dataset.brAir = ''; for (const m of [...chutes.values(), ...rocks.values(), ...seats.values()]) root.remove(m.mesh || m); chutes.clear(); rocks.clear(); seats.clear(); },
+    apply(pack) { if (!pack) return; V.pack = pack; V.players = unpackPlayers(pack.p); V.duo = !!pack.d; V.squadKey = V.duo ? `${V.myId}:${V.mateOf(V.myId)}` : ''; const me = V.players.get(V.myId); if (me && me.st !== 'plane') V.jumpSent = false; if (me && me.st !== 'air') { V.chuteSent = false; V.chuteLocal = false; } },
     st(id) { const p = V.players.get(id); return p ? p.st : ''; },
     sameSquad(a, b) { if (!V.duo || !a || !b) return false; const pa = V.players.get(a), pb = V.players.get(b); return !!(pa && pb && pa.sq === pb.sq); },
     mateOf(id) { if (!V.duo) return 0; for (const [k] of V.players) if (k !== id && V.sameSquad(k, id)) return k; return 0; },
@@ -81,7 +81,8 @@ body.br-on #timer,body.br-on #leader{display:none!important}
         if (p.st === 'gq') gq.add(id);
         if (!e || !e.model) continue;
         if (p.st === 'plane' || p.st === 'out' || p.st === 'gq') e.model.group.visible = false;
-        if (p.st === 'air' && p.chute && e.alive) {
+        const chuteOn = id === V.myId ? !!V.chuteLocal : p.chute; // o meu segue o estado local (o servidor de produção ainda não sabe fechar)
+        if (p.st === 'air' && chuteOn && e.alive) {
           seen.add(id); let c = chutes.get(id); if (!c) { c = new THREE.Mesh(chuteGeo, chuteMat); root.add(c); chutes.set(id, c); }
           c.position.set(e.pos.x, e.pos.y + 3.4, e.pos.z);
         }
@@ -97,6 +98,10 @@ body.br-on #timer,body.br-on #leader{display:none!important}
       const zEl = $('.br-zone');
       const zt = z.stage === 'done' ? 'Zona fechada' : z.stage === 'wait' ? `Zona ${z.phase + 1}/${BR.ZONE.plan.length} fecha em ${fmt(z.left)}` : `Zona fechando · ${fmt(z.left)}`;
       if (zEl.textContent !== zt) zEl.textContent = zt; zEl.classList.toggle('warn', z.stage === 'shrink');
+      // tempestade: nível (fase) e dano por segundo de quem está fora da zona, que sobe a cada fase
+      const sEl = $('.br-storm'), nPh = BR.ZONE.plan.length;
+      const stxt = z.stage === 'done' ? `🌪️ Tempestade final · dano ${BR.ZONE.afterDps}/s fora` : z.phase === 0 && z.dps <= 0 ? `🌪️ Tempestade nível 1/${nPh} · dano ${BR.ZONE.plan[0].dps}/s fora ao fechar` : `🌪️ Tempestade nível ${Math.min(nPh, z.phase + 1)}/${nPh} · dano ${Math.max(1, z.dps)}/s fora`;
+      if (sEl.textContent !== stxt) sEl.textContent = stxt; sEl.classList.toggle('hot', z.dps >= 7);
       // duo: quadro do parceiro (nome, vida, caído, Gulag) e o losango em cima dele
       const mid = V.mateOf(V.myId), mEl = $('.br-mate'), mate = mid ? ctx.entOf(mid) : null, ms = mid ? V.st(mid) : '';
       if (mid) {
@@ -107,11 +112,12 @@ body.br-on #timer,body.br-on #leader{display:none!important}
         const show = !!(mate && mate.alive && mate.pos && (ms === 'ground' || ms === 'air') && mate.model && mate.model.group.visible !== false);
         mateMark.visible = show; if (show) mateMark.position.set(mate.pos.x, mate.pos.y + (mate.down ? 1.4 : 3.0), mate.pos.z);
       } else { mEl.classList.add('hidden'); mateMark.visible = false; }
+      document.body.dataset.brAir = st === 'plane' || st === 'air' ? st : ''; // celular: o botão PULA vira SALTA/PARAQUEDAS na queda
       let tip = '';
       const N = BR.NAMES;
       if (P.o) tip = P.w === V.myId || V.sameSquad(P.w, V.myId) ? `🏆 ${N.victory}${V.duo ? ' (a dupla!)' : ''}!` : `${N.victory}: ${ctx.nameOf(P.w) || '—'}${V.duo && V.mateOf(P.w) ? ` + ${ctx.nameOf(V.mateOf(P.w)) || '?'}` : ''}`;
       else if (st === 'plane') tip = V.canJump(T) ? (V.jumpSent ? 'Saltando…' : 'ESPAÇO ou E salta do avião') : (T < R.delay ? 'Decolando…' : 'Ainda fora da ilha… ESPAÇO salta assim que der');
-      else if (st === 'air') tip = me.chute ? 'Paraquedas aberto · WASD guia' : 'Queda livre · ESPAÇO abre o paraquedas (abre sozinho perto do chão)';
+      else if (st === 'air') tip = V.chuteLocal ? 'Paraquedas aberto · ESPAÇO: abrir/fechar paraquedas · WASD guia' : 'Queda livre · ESPAÇO: abrir/fechar paraquedas (abre sozinho perto do chão)';
       else if (st === 'gq') tip = `${N.gulag}: espera o seu duelo · clique taca pedra (não mata)${P.f ? ` · ${ctx.nameOf(P.f[0])} × ${ctx.nameOf(P.f[1])}` : ''}`;
       else if (st === 'gf') tip = P.f && T < P.f[2] ? `${N.gulag}: prepara… vence e volta pra ilha` : `${N.gulag}: ${fmt(P.f ? P.f[3] - T : 0)}`;
       else if (st === 'out') tip = me && me.place ? `${N.out} · ${me.place}º lugar` : V.duo && mid ? `${N.out} · sua dupla segue viva` : N.out;
