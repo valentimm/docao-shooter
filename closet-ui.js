@@ -14,6 +14,7 @@ import { BOX_NAME, BOX_EMOJI, BOX_PRICE, WHEEL_SIZE, lootItems, wheelFloor } fro
 import { levelOfItem, SEASON } from './shared/battlepass.js';
 import { initCrateCatalog, renderCrateCatalog, selectedCrate } from './crate-catalog.js';
 import { LOOT_LADDER, lootLook as lookOf } from './loot-rarity.js';
+import { makeChute, chuteSwatch, CHUTE_SKINS } from './chute-skins.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,6 +88,13 @@ function loop(now) {
       if (kn) { three.bfly = (three.bfly || 0) + dt; const u = three.bfly % 2.4; poseButterfly(kn, u < 0.95 ? u / 0.95 : 1); }
     }
   }
+  { // prévia do paraquedas: experimentando uma skin de paraquedas, a lona aparece em cima do boneco e a câmera abre
+    const it = trial && itemById(trial.id), ck = it && it.chute ? it.chute : '';
+    if (three.chuteId !== ck) { if (three.chute) three.scene.remove(three.chute); three.chute = null; three.chuteId = ck;
+      if (ck) { three.chute = makeChute(CHUTE_SKINS.find((c) => c.id === ck)); three.chute.position.set(0, 1.35, 0); three.scene.add(three.chute); three.cam.position.set(0, 2.4, 8.6); three.cam.lookAt(0, 2.05, 0); }
+      else { three.cam.position.set(0, 1.25, 5.2); three.cam.lookAt(0, 1.0, 0); } }
+    if (three.chute) { three.chute.rotation.y = three.yaw + now * 0.0004; if (three.chute.userData.tick) three.chute.userData.tick(now / 1000); }
+  }
   three.renderer.render(three.scene, three.cam); raf = requestAnimationFrame(loop);
 }
 function stopThree() { if (raf) cancelAnimationFrame(raf); raf = 0; } // o renderizador fica (criado uma vez) e só o laço de desenho para; perder o contexto WebGL e recriar na mesma tela dá erro
@@ -98,6 +106,8 @@ function renderWallet() {
   $('closetWallet').innerHTML = `${COIN_ICON} <b>${a.coins | 0}</b> ${CURRENCY} · ${BOX_EMOJI} <b>${a.boxes | 0}</b> caixote${(a.boxes | 0) === 1 ? '' : 's'}<small>Partidas hoje: ${e.today | 0}/${e.cap | 0} · desafios sem teto · 1 grátis ao entrar, +1 por desafio e 1 comprado por dia</small>`;
 }
 const curDance = () => { try { return normDance(localStorage.getItem('docao.dance')); } catch (e) { return 'moonwalk'; } };
+const curChute = () => { try { const c = localStorage.getItem('docao.chute'); return CHUTE_SKINS.some((x) => x.id === c) ? c : 'classico'; } catch (e) { return 'classico'; } };
+const chuteSw = (c) => '<span class="chute-sw" style="background:' + chuteSwatch(c) + '"></span>';
 function renderLook() {
   const owned = new Set(getItems());
   const sw = (key, val) => COLORS.map((c, i) => `<button type="button" class="closet-sw${val === i ? ' on' : ''}" data-${key}="${i}" style="background:${c}" aria-label="Cor ${i + 1}"></button>`).join('');
@@ -127,6 +137,8 @@ function renderLook() {
   }
   const cur = curDance(), mineD = ALL_DANCES.filter((d) => !isPaidDance(d.id) || owned.has(d.item));
   h += `<div class="closet-slot"><h4>Dança da vitória (tecla B)</h4><div class="closet-chips">${mineD.map((d) => `<button type="button" data-dance-pick="${d.id}"${cur === d.id ? ' class="on"' : ''}>💃 ${esc(d.name)}</button>`).join('')}</div></div>`;
+  { const curC = curChute(), mineC = CHUTE_SKINS.filter((c) => c.price === 0 || owned.has(c.item));
+    h += '<div class="closet-slot"><h4>🪂 Paraquedas <small>(Battle Royale · todo mundo vê no ar)</small></h4><div class="closet-chips">' + mineC.map((c) => '<button type="button" data-chute-pick="' + c.id + '"' + (curC === c.id ? ' class="on"' : '') + '>' + chuteSw(c) + c.emoji + ' ' + esc(c.name) + '</button>').join('') + '</div></div>'; }
   h += '<button type="button" id="closetSave" class="ticket-btn">SALVAR E USAR ESTE VISUAL</button><p class="closet-note">As skins da lista continuam no menu. O visual salvo vale nas partidas online com conta.</p>';
   $('closetLook').innerHTML = h;
 }
@@ -161,6 +173,7 @@ function renderShop() {
   h += `<p class="closet-note">Skins de arma, faca e luva do caixote não se compram. O peso delas é a raridade no ${esc(BOX_NAME)}.</p>`;
   const shopKnives = ITEMS.filter((i) => i.knife && !i.loot);
   if (shopKnives.length) h += `<div class="closet-sec"><h4>Faca</h4><div class="closet-grid">${shopKnives.map((i) => shopCard(i, owned, coins)).join('')}</div></div>`;
+  h += '<div class="closet-sec chutes"><h4>🪂 Skins de paraquedas <small>(Battle Royale · aparece pra sala toda)</small></h4><div class="closet-grid">' + ITEMS.filter((i) => i.chute).map((i) => shopCard(i, owned, coins).replace('<b>', chuteSw(i.chute) + '<b>')).join('') + '</div></div>';
   h += `<div class="closet-sec"><h4>Danças da vitória <small>(tecla B)</small></h4><div class="closet-grid">${ITEMS.filter((i) => i.slot === DANCE_SLOT).map((i) => shopCard(i, owned, coins)).join('')}</div></div>`;
   $('closetShop').innerHTML = h;
 }
@@ -313,6 +326,7 @@ async function finishBuy(it) {
     if (it.sniper) { const er = await equipSniper(it.id); if (!er.error) document.dispatchEvent(new CustomEvent('docao-sniper-pick', { detail: it.id })); }
     else if (it.knife) { const er = await equipKnife(it.id); if (!er.error) document.dispatchEvent(new CustomEvent('docao-knife-pick', { detail: it.id })); }
     else if (it.dance) { try { localStorage.setItem('docao.dance', it.dance); } catch (er) { /* sem storage */ } document.dispatchEvent(new CustomEvent('docao-dance-pick', { detail: it.dance })); }
+    else if (it.chute) { try { localStorage.setItem('docao.chute', it.chute); } catch (er) { /* sem storage */ } document.dispatchEvent(new CustomEvent('docao-chute-pick', { detail: it.chute })); }
     else look.items[it.slot] = it.id;
     trial = null;
   }
@@ -399,6 +413,8 @@ async function onClick(e) {
     if (r.error) msg(r.error); else { document.dispatchEvent(new CustomEvent('docao-knife-pick', { detail: id })); msg(id ? 'Faca equipada. Ela entra na mão quando você saca.' : 'Voltou pra faca de churrasqueiro.', true); render(); }
     return;
   }
+  const cp = t.closest('[data-chute-pick]');
+  if (cp) { const id = cp.dataset.chutePick; try { localStorage.setItem('docao.chute', id); } catch (er) { /* sem storage */ } document.dispatchEvent(new CustomEvent('docao-chute-pick', { detail: id })); trial = { id: (CHUTE_SKINS.find((c) => c.id === id) || {}).item, slot: 'p' }; msg('Paraquedas escolhido! Ele abre no Battle Royale e todo mundo vê.', true); render(); return; }
   const dp = t.closest('[data-dance-pick]');
   if (dp) { const id = dp.dataset.dancePick; try { localStorage.setItem('docao.dance', id); } catch (er) { /* sem storage */ } document.dispatchEvent(new CustomEvent('docao-dance-pick', { detail: id })); playDance(id, false); msg('Dança escolhida! Ela roda no B durante a partida.', true); render(); return; }
   if (t.closest('[data-turn]')) { turn(t.closest('[data-turn]').dataset.turn === 'front' ? 0 : +t.closest('[data-turn]').dataset.turn); return; }

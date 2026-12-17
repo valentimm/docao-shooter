@@ -363,7 +363,7 @@ export const rockDamage = (hp) => Math.max(0, Math.min(BR.GULAG.rockDmg, hp - 1)
 const ST = ['plane', 'air', 'ground', 'gq', 'gf', 'out'];
 export function packBR(S, T) {
   const z = zoneAt(S.zone, T), f = S.gulag.fight;
-  const pl = [...S.players.values()].map((p) => [p.id, ST.indexOf(p.st), p.place | 0, p.kills | 0, p.chute ? 1 : 0, p.sq | 0]);
+  const pl = [...S.players.values()].map((p) => [p.id, ST.indexOf(p.st), p.place | 0, p.kills | 0, p.chute ? 1 : 0, p.sq | 0, p.ck | 0]); // [6] = skin do paraquedas (índice em CHUTE_SKINS)
   return {
     r: S.route, c: S.zone.circles, zs: S.zone.start,
     p: pl, q: S.gulag.queue.slice(), f: f ? [f.a, f.b, r2(f.startAt), r2(f.endsAt)] : null, gc: S.gulag.closed ? 1 : 0,
@@ -371,7 +371,7 @@ export function packBR(S, T) {
     d: S.duo ? 1 : 0, ns: liveSquads(S), // duo: duplas vivas
   };
 }
-export function unpackPlayers(rows) { const m = new Map(); for (const [id, s, place, kills, chute, sq] of rows || []) m.set(id, { st: ST[s] || 'ground', place, kills, chute: !!chute, sq: sq || 1000 + id }); return m; }
+export function unpackPlayers(rows) { const m = new Map(); for (const [id, s, place, kills, chute, sq, ck] of rows || []) m.set(id, { st: ST[s] || 'ground', place, kills, chute: !!chute, sq: sq || 1000 + id, ck: ck | 0 }); return m; }
 
 function r2(v) { return Math.round(v * 100) / 100; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
