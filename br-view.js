@@ -4,6 +4,7 @@
 //  Avião, paraquedas, parede do gás, próxima zona, HUD (tempo, vivos, fase) e minimapa.
 // ============================================================
 import * as THREE from 'three';
+import { makeChute } from './chute-skins.js';
 import { BR, planeAt, planeCanJump, zoneAt, unpackPlayers, seatOf, stepRock } from './shared/battle-royale.js';
 
 const N0 = BR.NAMES;
@@ -53,7 +54,7 @@ body.br-on #timer,body.br-on #leader{display:none!important}
   const $ = (s) => hud.querySelector(s), mapC = $('.br-map'), mx = mapC.getContext('2d');
 
   const V = {
-    active: false, pack: null, players: new Map(), myId: 0, size: [60, 60], jumpSent: false, chuteSent: false, chuteLocal: false, duo: false, squadKey: '',
+    active: false, pack: null, players: new Map(), myId: 0, myChute: 0, size: [60, 60], jumpSent: false, chuteSent: false, chuteLocal: false, duo: false, squadKey: '',
     start(pack, myId, size) { V.active = true; V.myId = myId; V.size = size || V.size; V.jumpSent = V.chuteSent = false; V.chuteLocal = false; root.visible = true; hud.classList.remove('hidden'); document.body.classList.add('br-on'); V.apply(pack); },
     stop() { V.active = false; V.pack = null; V.players.clear(); V.duo = false; V.squadKey = ''; mateMark.visible = false; hud.querySelector('.br-mate').classList.add('hidden'); root.visible = false; hud.classList.add('hidden'); document.body.classList.remove('br-on'); document.body.dataset.brAir = ''; for (const m of [...chutes.values(), ...rocks.values(), ...seats.values()]) root.remove(m.mesh || m); chutes.clear(); rocks.clear(); seats.clear(); },
     apply(pack) { if (!pack) return; V.pack = pack; V.players = unpackPlayers(pack.p); V.duo = !!pack.d; V.squadKey = V.duo ? `${V.myId}:${V.mateOf(V.myId)}` : ''; const me = V.players.get(V.myId); if (me && me.st !== 'plane') V.jumpSent = false; if (me && me.st !== 'air') { V.chuteSent = false; V.chuteLocal = false; } },
@@ -79,12 +80,14 @@ body.br-on #timer,body.br-on #leader{display:none!important}
       for (const [id, p] of V.players) {
         const e = ctx.entOf(id);
         if (p.st === 'gq') gq.add(id);
-        if (!e || !e.model) continue;
-        if (p.st === 'plane' || p.st === 'out' || p.st === 'gq') e.model.group.visible = false;
+        if (!e || (!e.model && id !== V.myId)) continue; // eu (1ª pessoa) não tenho boneco, mas a minha lona aparece
+        if (e.model && (p.st === 'plane' || p.st === 'out' || p.st === 'gq')) e.model.group.visible = false;
         const chuteOn = id === V.myId ? !!V.chuteLocal : p.chute; // o meu segue o estado local (o servidor de produção ainda não sabe fechar)
         if (p.st === 'air' && chuteOn && e.alive) {
-          seen.add(id); let c = chutes.get(id); if (!c) { c = new THREE.Mesh(chuteGeo, chuteMat); root.add(c); chutes.set(id, c); }
-          c.position.set(e.pos.x, e.pos.y + 3.4, e.pos.z);
+          seen.add(id); const ck = id === V.myId ? (V.myChute | 0) : (p.ck | 0); // skin do paraquedas: a minha é a escolhida aqui; a dos outros vem no pacote do servidor
+          let c = chutes.get(id); if (c && c.userData.ck !== ck) { root.remove(c); chutes.delete(id); c = null; }
+          if (!c) { c = makeChute(ck); c.userData.ck = ck; root.add(c); chutes.set(id, c); }
+          c.position.set(e.pos.x, e.pos.y + 1.3, e.pos.z); c.rotation.y = e.yaw || 0; if (c.userData.tick) c.userData.tick(T);
         }
       }
       for (const [id, c] of chutes) if (!seen.has(id)) { root.remove(c); chutes.delete(id); }

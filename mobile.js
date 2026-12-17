@@ -98,6 +98,7 @@
   addButton(side, 'hrot', '<span>↻<small>GIRAR</small></span>', 'sm', tapKey('KeyR'));
   addButton(side, 'hlock', '<span>🔒<small>TRAVAR</small></span>', 'sm', tapKey('KeyL'));
   addButton(side, 'power', '<span>⚡<small>PODER</small></span>', 'sm', tapKey('KeyG'));
+  addButton(side, 'brpow', '<span>✨<small>PODER</small></span>', 'sm brpow', tapKey('KeyQ')); // BR: poder raro do baú (Q)
   addButton(side, 'xswap', '<span>⇄<small>TROCA</small></span>', 'sm', tapKey('KeyX'));
   addButton(side, 'panel', '<span>🎒<small>ARMAS</small></span>', 'sm', tapKey('KeyB'));
   addButton(side, 'dance', '<span>💃<small>DANÇA</small></span>', 'sm', tapKey('KeyB'));
@@ -232,6 +233,8 @@
     vis('use', play && !guided && (c.surv || c.bomb || c.comp || c.inv || c.hist));
     vis('hswap', play && c.hider); vis('hrot', play && c.hider); vis('hlock', play && c.hider);
     vis('power', play && !guided && (c.inv || c.hist || c.comp));
+    vis('brpow', play && !guided && !!c.brPower);
+    if (c.brPower) { const ic = btns.brpow.el.querySelector('span'), pw = window.__docao && window.__docao.brPowers && window.__docao.brPowers.slot(), want = pw ? ({ venom: '👅', teia: '🕸️', ciclope: '🕶️', thanos: '🧤' }[pw.id] || '✨') : '✨'; if (ic && ic.dataset.ic !== want) { ic.dataset.ic = want; ic.innerHTML = want + '<small>PODER</small>'; } }
     vis('xswap', play && !guided && (c.inv || c.comp));
     vis('panel', playing && !portrait && ((c.killcam && !c.alive && !c.comp) || (play && (c.inv || c.bomb || c.comp))));
     vis('dance', play && !guided && !c.inv && !c.bomb && !c.comp && !c.hider && !c.training);

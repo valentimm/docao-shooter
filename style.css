@@ -2576,3 +2576,6 @@ html.is-touch input[data-vol]{--thumb:28px;height:44px!important;min-height:44px
 html.is-touch #pause input[data-vol]::-webkit-slider-thumb{margin-top:-11px}
 html.is-touch #menu input[data-vol]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px}
 html.is-touch #menu input[data-vol]::-moz-range-thumb{width:28px;height:28px}
+/* BR: amostra da skin de paraquedas (Brechó) */
+.chute-sw{display:inline-block;width:20px;height:20px;border-radius:50% 50% 12% 12%;vertical-align:middle;margin-right:6px;border:2px solid #fff9;box-shadow:0 1px 3px #0006}
+.closet-card .chute-sw{display:block;width:54px;height:40px;margin:2px auto 6px;border-radius:50% 50% 14% 14%/70% 70% 14% 14%}

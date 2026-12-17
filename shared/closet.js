@@ -6,6 +6,7 @@
 //  Item com free:true e price 0 é padrão: todo mundo equipa, sem compra e sem linha na mochila.
 //  As peças 3D são as que já existem em costumes.js/docao.js, só com cores novas: nada de modelo novo, nada de alterar skins atuais.
 // ============================================================
+import { CHUTE_SKINS } from './br-powers.js';
 export const CURRENCY = 'Docoins', CURRENCY_ONE = 'Docoin', COIN_ICON = '🪙'; // moeda do jogo (escolhida pelo Matheus)
 export const START_COINS = 500; // saldo ao criar a conta. Quem já tinha conta ganha o mesmo valor uma vez (migração 0004).
 export const SHOP_NAME = 'Brechó da Porca Véia', SHOP_EMOJI = '🧺', SHOP_BUTTON = 'BRECHÓ'; // nome da loja (escolhido pelo Matheus): título da janela e botão do menu usam estas constantes
@@ -615,8 +616,12 @@ ITEMS.push(...[
 ITEMS.push(
   { id: 'k33', name: 'Faca · Porcelana Ming', emoji: '🏺', pass: 's1', knife: 'porcelain', finish: 'porcelana', line: 'Porcelana branca com pintura azul cobalto estilo Ming, brilho vitrificado e filete dourado no cabo.' },
 );
+// Skins de paraquedas (Battle Royale): slot 'p'. A p0 é grátis e padrão; as outras se compram aqui no Brechó.
+// Equipar segue o padrão da dança (escolha no aparelho + id na rede); a compra é a mochila de sempre (D1 inventory), sem coluna nova.
+ITEMS.push(...CHUTE_SKINS.map((c) => ({ id: c.item, name: 'Paraquedas ' + c.name, emoji: c.emoji, price: c.price, free: c.price === 0, chute: c.id, line: c.line })));
 for (const it of ITEMS) it.slot = it.id[0];
-export const COSTUME_SLOT = 'c', DANCE_SLOT = 'd', KNIFE_SLOT = 'k';
+export const COSTUME_SLOT = 'c', DANCE_SLOT = 'd', KNIFE_SLOT = 'k', CHUTE_SLOT = 'p';
+export const chuteItems = () => ITEMS.filter((i) => i.slot === CHUTE_SLOT);
 export const isLookSlot = (k) => SLOTS.some(([x]) => x === k);
 export const danceItems = () => ITEMS.filter((i) => i.slot === DANCE_SLOT);
 export const itemForDance = (dance) => ITEMS.find((i) => i.dance === dance) || null;

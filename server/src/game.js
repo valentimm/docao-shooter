@@ -42,6 +42,7 @@ import { DANCE_TIME, danceId } from '../../shared/emote.js';
 import { emptyFun, notePodiumKill, notePodiumHurt, notePodiumDeath, awardPodium } from '../../shared/podium.js';
 import { meleeHit, MELEE_KINDS } from '../../shared/melee.js';
 import { mapSolids, createPhysics, raySphere, HITBOXES, rayHitboxes, fellOff, resolveFall, acceptFloorY } from '../../shared/physics.js';
+import { POWERS, powerOf, rollPowerDrop, newPowerSlot, canUsePower, spendPower, packPowerSlot, aimTarget, beamTargets, beamKnock, venomPull, webZip, POWER_GRAB_R, chuteIndex, isChuteId, CHUTE_SKINS } from '../../shared/br-powers.js';
 import { stanceScale, stanceHeight, stepCrouch } from '../../shared/stance.js';
 import { takeFootstep } from '../../shared/footsteps.js';
 import { traceShot } from '../../shared/penetration.js';
@@ -554,7 +555,7 @@ startMsg() {
       case 'u': this.onUpdate(e, m); break;
       case 'rs': if (this.state === 'playing' && !e.alive && !this.compMode && !this.gfMode && !this.brMode) e.rsReq = true; break; // botão Renascer. Competitivo e Gunfight só voltam na rodada seguinte.
       case 'prof': if (typeof m.name === 'string' && this.state !== 'playing' && !e.acct) e.name = this.freeName(m.name, e); // nome só muda fora da partida (as plaquinhas são criadas no início)
-         if (SKINS.some((s) => s.id === m.skin)) e.skin = m.skin; if (typeof m.dance === 'string' && danceId(m.dance)) e.dance = danceId(m.dance); this.applyLoadout(e, m.primary, m.secondary, m.melee, this.state === 'lobby', m.kit); this.sendLobby(); break;
+         if (SKINS.some((s) => s.id === m.skin)) e.skin = m.skin; if (typeof m.dance === 'string' && danceId(m.dance)) e.dance = danceId(m.dance); if (isChuteId(m.chute)) { e.chute = m.chute; this.brSetChute(e); } this.applyLoadout(e, m.primary, m.secondary, m.melee, this.state === 'lobby', m.kit); this.sendLobby(); break;
       case 'cfg': if (!isHost) return;
         {
           const modeOk = (m.mode === 'dm' || m.mode === 'dom' || isArmsRace(m.mode) || m.mode === 'bomb' || isComp(m.mode) || isTraining(m.mode) || isInvasion(m.mode) || isHistoria(m.mode) || m.mode === 'survival' || isX1(m.mode) || m.mode === GF_MODE || isBR(m.mode)) && this.state !== 'playing';
@@ -763,6 +764,7 @@ startMsg() {
     if (gunfightFrozen(this.gf) && k !== 'pr' && k !== 'px') return; // Gunfight: preparação e intervalo, ninguém atira nem usa poder
     if (k === 'pr' || k === 'px') { if (this.gfMode) return; } // Gunfight: a classe é imposta
     if (this.br && (k === 'brj' || k === 'brr' || k === 'brc')) return this.brEvent(e, ev); // BR: saltar, pedra, paraquedas
+    if (this.br && (k === 'bpg' || k === 'bpu')) return k === 'bpg' ? this.brGrabPower(e, ev[1] | 0) : this.brUsePower(e, ev[1], ev[2]); // BR: pegar/usar poder raro
     if (k === 'pr') { if (this.x1Mode || this.armsMode || this.compMode || this.brMode) return; this.applyLoadout(e, ev[1], ev[2], ev[3], false, ev[4]); if ((this.training || bombFrozen(this.bomb) || (this.inv && (this.inv.phase === 'break' || this.inv.phase === 'prep'))) && e.alive) this.equipNow(e); return; } // Treino, preparação da Bomba e pausas da Invasão: troca na hora. X1 e Competitivo ignoram o arsenal.
     // pausa: troca o loadout. Treino equipa na hora. Invasão: só como o 'pr' do main (preparação/pausa entre waves, sem matar nem gastar vida).
     // Nos outros modos morre (sem abate) e nasce neste tick, no máximo 1 vez a cada PX_COOLDOWN s (senão vira fuga de tiroteio).
@@ -1510,7 +1512,8 @@ startMsg() {
   damage(t, amount, a, w, head, back = false, ks = null, fx = 0, origin = a && a !== t && !a.fog ? a.pos : null) {
     if (!t.alive || this.T < t.invulnUntil || this.friends(t, a) || bombFrozen(this.bomb) || gunfightFrozen(this.gf)) return false; // sem fogo amigo; Bomba e Gunfight: ninguém leva dano na preparação
     if (t.eggHideUntil > this.T) return false; // pulou o muro
-    if (this.br && !this.brVulnerable(t)) return false; // BR: no avião, na arquibancada ou na apresentação do Gulag ninguém apanha
+    if (this.br && !this.brVulnerable(t)) return false;
+    if (this.br && t.brGod) return false; // só testes (testBr op 'god') // BR: no avião, na arquibancada ou na apresentação do Gulag ninguém apanha
     if (t.egg === 'lanche' && !isKnife(w) && w !== W_FALL) return false; // Lancheiro da tarde: só a faca
     if (breadBlocks(t, w, this.T)) return false; // pãozinho do Oclinhos: segura tiro por 3 s
     if (t.friendly && a && !a.zt) return false; // Docão amigo: o tiro do player não pega nele
@@ -1583,6 +1586,7 @@ startMsg() {
     t.alive = false; t.hp = 0; t.deaths++; if (t.acct) t.sd++; t.respawnAt = (this.compMode || this.gfMode) ? Infinity : this.T + (t.dummy ? TRAIN.respawn : this.armsMode ? ARMS_RACE.respawnTime : RESPAWN_TIME); if (!t.bot) { t.needRs = !this.compMode && !this.gfMode && !this.brMode; t.rsReq = false; } if (this.brMode) t.respawnAt = Infinity; // humano: só renasce clicando em Renascer. Competitivo e Gunfight esperam a próxima rodada.
     if (this.compMode) { t.armor = 0; t.helmet = false; t.keepKit = false; this.dropDeath(t); }
     if (this.br && this.brIsland(t) && deathGun(t) >= 0 && deathGun(t) !== PISTOL) this.dropDeath(t); // BR: a arma boa cai no chão (a Pistolinha não)
+    if (this.br && t.power) this.brDropPower(t); // BR: o poder raro também cai (com as cargas que sobraram)
     if (a && a !== t && !this.friends(a, t)) { a.kills++; this.bumpPodium(a, t, w, head); if (this.compMode) payKill(a); if (a.acct) { a.sk++; if (!this.inv && !(this.teamMode && a.team === t.team)) a.ck = (a.ck | 0) + (t.bot || t.zt ? EARN.killBot : EARN.killHuman); this.chalKill(a, w, head, back, ks, fx); } if (a.alive && !this.eloOn() && !this.brMode && ks !== 'h' && ks !== 'x' && ks !== 'g' && ks !== 'a') this.streakKill(a); }
     notePodiumDeath(t.fun);
     if (this.armsMode) {
@@ -2034,7 +2038,10 @@ startMsg() {
     for (const g of stockWallGuns(spots, Math.random, (x, z, y) => this.P.groundAt(x, z, y))) { // loot fixo: mesma arma no mesmo ponto em toda partida
       const W = WEAPONS[g.w]; if (!W) continue;
       this.spawnGround({ w: g.w, skin: '', mag: W.mag, reserve: W.reserve }, { x: g.x, y: g.y, z: g.z }, 0);
+      this.ground[this.ground.length - 1].chest = true; // baú: a 1ª vez que a arma sai, pode soltar um poder raro
     }
+    this.brPowerItems = []; this.events.push(['bpc']);
+    for (const e of this.ents.values()) { e.power = null; e.webUntil = 0; e.slowUntil = 0; const p = S.players.get(e.id); if (p) p.ck = e.bot ? 1 + Math.floor(Math.random() * (CHUTE_SKINS.length - 1)) : chuteIndex(e.chute || 'classico'); }
     const R = S.route;
     for (const e of this.ents.values()) if (e.bot) e.brJumpAt = R.inFrom + Math.random() * (R.inTo - R.inFrom) * 0.85;
     if (squads) for (const e of this.ents.values()) { // duo: bot salta junto com o parceiro (humano: quando ele saltar; bot: o mesmo ponto)
@@ -2082,6 +2089,7 @@ startMsg() {
     e.nades = 0; e.shocks = 0; e.stunUntil = 0; e.flashUntil = 0; e.lastShockT = -99; resetShield(e); if (gun === EGG_W) e.eggAt = this.T;
     clearDownFlags(e); e.downBy = 0;
     this.toMe(e, ['skn', 0]);
+    if (e.power) { e.power = null; } this.toMe(e, ['bpw', '', 0, 0]); e.webUntil = 0; e.slowUntil = 0;
   }
   // ---------- BR duo: caído, levantar e sangrar ----------
   brMate(e) { return this.br && e ? this.ents.get(brMateOf(this.br, e.id)) || null : null; }
@@ -2139,6 +2147,7 @@ startMsg() {
     if (b.onGround || this.T - p.airAt > BR.FALL.maxAir) this.brLanded(b, p);
   }
   brBotEngage(b, o, d) {
+    if (b.brCalm) return false; // só testes: bot parado pra foto
     if (o.id === b.lastAttacker || this.brSt(b) === 'gf') return true; // apanhou ou está no Gulag: briga
     const p = this.br.players.get(b.id);
     if (p && this.T - (p.landAt || 0) < 20 && b.slots[0] === PISTOL) return false; // primeiros 20 s em terra: loot
@@ -2283,9 +2292,104 @@ startMsg() {
     if (this.brDirty || T - this.brSentT >= 1) { this.events.push(['br', packBR(S, T)]); this.brSentT = T; this.brDirty = false; }
     if (S.over && this.brOverAt && T - this.brOverAt >= 4) this.pendingEnd = true; // 4 s de festa antes do placar
   }
+  // ---------- BR: poderes raros dos baús (1 arma + 1 poder: o slot de poder é separado das armas) ----------
+  brSetChute(e) { const p = this.br && this.br.players.get(e.id); if (!p) return; const ck = chuteIndex(e.chute || 'classico'); if (p.ck !== ck) { p.ck = ck; this.brDirty = true; } }
+  brChestOpened(g, by) {
+    if (!g.chest || g.opened) return; g.opened = true;
+    const pw = this.brForcePower || rollPowerDrop(); this.brForcePower = '';
+    if (!pw) return;
+    this.brSpawnPower(pw, { x: g.x, y: g.y, z: g.z }, 0);
+    if (by && !by.bot) this.toMe(by, ['gtam', '✨ O baú soltou um poder raro: ' + POWERS[pw].icon + ' ' + POWERS[pw].name + '!']);
+  }
+  brSpawnPower(pw, pos, ignoreId, n = 0) {
+    if (!powerOf(pw)) return null;
+    const row = { id: this.projId++, pw, n: n | 0, x: r2(pos.x), y: r2(pos.y), z: r2(pos.z), ignore: ignoreId || 0, until: ignoreId ? this.T + 0.8 : 0 };
+    (this.brPowerItems || (this.brPowerItems = [])).push(row);
+    this.events.push(['bpd', row.id, pw, row.x, row.y, row.z]);
+    return row;
+  }
+  brDropPower(t) {
+    const s = t.power; t.power = null; this.toMe(t, ['bpw', '', 0, 0]);
+    if (!s || !(s.n > 0)) return;
+    const y = this.P.groundAt(t.pos.x, t.pos.z, t.pos.y + 0.4);
+    this.brSpawnPower(s.id, { x: t.pos.x, y: (Number.isFinite(y) ? y : t.pos.y) + 0.9, z: t.pos.z }, t.alive ? t.id : 0, s.n);
+  }
+  brGrabPower(e, id) {
+    if (!this.br || !e || !e.alive || e.down || this.br.over || !this.brIsland(e)) return;
+    const L = this.brPowerItems || [], i = L.findIndex((g) => g.id === id); if (i < 0) return;
+    const g = L[i]; if (g.ignore === e.id && this.T < g.until) return;
+    const dx = e.pos.x - g.x, dz = e.pos.z - g.z;
+    if (dx * dx + dz * dz > POWER_GRAB_R * POWER_GRAB_R || Math.abs(e.pos.y - g.y) > 1.9) return;
+    L.splice(i, 1); this.events.push(['bpx', g.id]);
+    if (e.power) this.brDropPower(e); // outro poder: troca só o poder (a arma fica)
+    e.power = newPowerSlot(g.pw); if (g.n > 0) e.power.n = Math.min(e.power.n, g.n);
+    this.toMe(e, ['bpw', ...packPowerSlot(e.power)]);
+    this.toMe(e, ['gtam', 'Poder: ' + POWERS[g.pw].icon + ' ' + POWERS[g.pw].name + ' · Q usa']);
+  }
+  brPush(t, v) { t.lastKnock = this.T; if (t.bot) { t.vel.x += v.x; t.vel.z += v.z; t.vel.y = Math.max(t.vel.y, v.y); t.onGround = false; } else this.toMe(t, ['kn', arr3(v)]); }
+  brUsePower(e, oA, dA) {
+    const s = e && e.power, o = obj3(oA), d0 = obj3(dA);
+    const reject = () => { if (e) this.toMe(e, ['bpw', ...packPowerSlot(e.power)]); };
+    if (!this.br || this.br.over || !e.alive || e.down || !s || !o || !d0 || vlen(d0) < 1e-6 || !this.eyeOk(e, o)) return reject();
+    const st = this.brSt(e); if (st !== 'ground' && st !== 'air') return reject();
+    if (!canUsePower(s, this.T)) return reject();
+    const P = powerOf(s.id), d = norm(d0), T = this.T;
+    spendPower(s, T);
+    const cands = [...this.ents.values()].filter((t) => t !== e && t.alive && (t.bot || t.connected) && !t.zt && !this.friends(t, e) && this.brVulnerable(t)).map((t) => ({ ent: t, pos: t.pos, scale: stanceScale(t.crouch) }));
+    const wall = this.P.rayWorld(o, d, P.range), wallD = wall == null ? Infinity : wall;
+    const at = (L) => ({ x: o.x + d.x * L, y: o.y + d.y * L, z: o.z + d.z * L });
+    if (s.id === 'venom') {
+      const hit = aimTarget(o, d, cands, { range: P.range, wallD, pad: P.pad });
+      const end = hit ? center(hit.ent, 1.1) : at(Math.min(P.range, wallD));
+      this.events.push(['bpf', e.id, 'venom', arr3(o), arr3(end), hit ? hit.ent.id : 0]);
+      if (hit) {
+        const t = hit.ent; this.damage(t, P.dmg, e, P.w, false);
+        if (t.alive) {
+          if (!(t.stunUntil > T)) t.stunAt = T; t.stunUntil = Math.max(t.stunUntil || 0, T + P.stun); t.slowUntil = T + P.slow;
+          this.brPush(t, venomPull(e.pos, t.pos)); if (t.bot) { t.target = e; t.wp = null; t.path = null; }
+          this.toMe(t, ['bps', 'venom', P.slow, P.stun]);
+        }
+      }
+    } else if (s.id === 'teia') {
+      const hit = aimTarget(o, d, cands, { range: P.range, wallD, pad: P.pad });
+      if (hit) {
+        const t = hit.ent; t.webUntil = T + P.wrap; if (t.bot) { t.vel.x = t.vel.z = 0; t.wp = null; t.path = null; }
+        this.events.push(['bpf', e.id, 'teia', arr3(o), arr3(center(t, 1.0)), t.id, r2(P.wrap)]);
+        this.toMe(t, ['bps', 'teia', P.wrap, 0]);
+      } else if (wall != null) {
+        const anchor = at(wall);
+        this.events.push(['bpf', e.id, 'teia', arr3(o), arr3(anchor), 0, 0]);
+        this.brPush(e, webZip(center(e, 1.0), anchor, P)); // grapple: puxa quem lançou até a ancoragem
+        this.toMe(e, ['bps', 'zip', 0.9, 0]);
+      } else this.events.push(['bpf', e.id, 'teia', arr3(o), arr3(at(P.range)), 0, 0]);
+    } else if (s.id === 'ciclope') {
+      const hits = beamTargets(o, d, cands, { range: P.range, wallD });
+      const end = at(Math.min(P.range, wallD));
+      this.events.push(['bpf', e.id, 'ciclope', arr3(o), arr3(end), hits.length ? hits[0].ent.id : 0, hits.map((h) => h.ent.id)]);
+      const kn = beamKnock(d, P.knock);
+      for (const h of hits) { const t = h.ent; this.damage(t, P.dmg, e, P.w, false); if (t.alive) { this.brPush(t, kn); if (t.bot && !t.target) t.target = e; } }
+    } else if (s.id === 'thanos') {
+      const hit = aimTarget(o, d, cands, { range: P.range, wallD, pad: P.pad, padPerM: P.padPerM });
+      const t = hit ? hit.ent : null, end = t ? center(t, 1.0) : at(Math.min(wallD, 150));
+      this.events.push(['bpt', e.id, t ? t.id : 0, arr3(o), arr3(end), t ? arr3(t.pos) : null]);
+      if (t) {
+        if (this.brDuo && t.down) { t.down = false; t.downFinal = true; }
+        this.kill(t, e, P.w, false); // morte na hora: shared/battle-royale.js onDeath manda pro Gulag (se ainda tem direito) ou elimina
+      } else this.toMe(e, ['gtam', '🫰 Errou o estalo! A Manopla se desfez.']);
+    }
+    if (!(s.n > 0)) e.power = null;
+    this.toMe(e, ['bpw', ...packPowerSlot(e.power)]);
+    this.brDirty = true;
+  }
   testBr(e, m) { // só testes (ALLOW_TEST=1)
     const S = this.br; if (!S) return;
     if (m.op === 'zone') S.zone.start -= clamp(+m.s || 0, 0, 2000); // adianta o gás
+    else if (m.op === 'power') { if (powerOf(m.pw)) { e.power = newPowerSlot(m.pw); this.toMe(e, ['bpw', ...packPowerSlot(e.power)]); } } // teste: dá o poder direto
+    else if (m.op === 'powerDrop') { if (powerOf(m.pw)) this.brSpawnPower(m.pw, { x: e.pos.x + 1, y: this.P.groundAt(e.pos.x + 1, e.pos.z, e.pos.y + 0.5) + 0.9, z: e.pos.z }, 0); }
+    else if (m.op === 'chestPower') { this.brForcePower = powerOf(m.pw) ? m.pw : ''; } // teste: o próximo baú aberto solta este poder
+    else if (m.op === 'place') { const t = this.ents.get(m.id | 0), q = obj3(m.p); if (t && q) { t.pos = { ...q }; t.vel = { x: 0, y: 0, z: 0 }; if (t.bot) { t.wp = null; t.path = null; t.brCalm = !!m.calm; } else this.toMe(t, ['pos', arr3(t.pos)]); const p = S.players.get(t.id); if (p && p.st !== 'ground' && p.st !== 'out' && p.st !== 'gq') this.brLanded(t, p); this.pushHist(t); } }
+    else if (m.op === 'god') { e.brGod = !!m.on; }
+    else if (m.op === 'gun') { const W = WEAPONS[m.w | 0]; if (W && e.alive) { const r = takeGun(e, { w: m.w | 0, skin: '', mag: W.mag, reserve: W.reserve }); if (r.ok) { this.pushWw(e); this.pushGuns(e); } } } // teste: arma na mão
     else if (m.op === 'info') this.toMe(e, ['brt', [...S.players.values()].map((p) => [p.id, p.st, r2(p.airAt || 0)])]); // teste: estado do servidor (quem saltou quando)
     else if (m.op === 'replane') { for (const p of S.players.values()) { const x = this.ents.get(p.id); if (x && x.alive && (p.st === 'air' || p.st === 'ground')) p.st = 'plane'; } S.route.delay = this.T + clamp(+m.s || 3, 0, 30); S.zone.start = Math.max(S.zone.start, planeEndT(S.route)); this.brDirty = true; } // teste lento: segura o avião até os clientes carregarem
     else if (m.op === 'jumpNow') { const p = S.players.get(e.id); if (p && p.st === 'plane') { S.route.delay -= Math.max(0, S.route.inFrom / S.route.speed - (this.T - S.route.delay)); this.brJump(e, p); } }
@@ -2418,6 +2522,7 @@ startMsg() {
         const r = takeGun(e, g);
         this.ground.splice(i, 1);
         this.events.push(['wx', g.id]);
+        if (this.br && g.chest) this.brChestOpened(g, e);
         if (r.ok) {
           if (r.dumped && !(this.br && r.dumped.w === PISTOL)) this.spawnGround(r.dumped, { x: g.x, y: g.y, z: g.z }, e.id);
           this.pushWw(e);
@@ -2438,6 +2543,7 @@ startMsg() {
     const r = takeGun(e, g);
     this.ground.splice(i, 1);
     this.events.push(['wx', g.id]);
+    if (this.br && g.chest) this.brChestOpened(g, e);
     if (r.ok) {
       if (r.dumped && !(this.br && r.dumped.w === PISTOL)) this.spawnGround(r.dumped, { x: g.x, y: g.y, z: g.z }, e.id); // BR: a Pistolinha trocada some (senão a parede vira depósito de pistola)
       this.pushWw(e);
@@ -2768,7 +2874,7 @@ startMsg() {
       else if (W && W.mag && wantSafeReload(mind, b.mag[b.weapon] / W.mag) && !b.reloadEnd) b.reloadEnd = this.T + W.reload;
     }
     if (b.useHold) { mx = 0; mz = 0; } // plantando/desarmando: fica parado
-    const sp = BOT_SPEED * moveScale(WEAPONS[b.weapon], b.weapon, KNIFE, MELEE.speedMul) * (b.stunUntil > this.T ? SHOCK.slow : 1), ml = Math.hypot(mx, mz); if (ml > 0) { mx = mx / ml * sp; mz = mz / ml * sp; }
+    const sp = BOT_SPEED * moveScale(WEAPONS[b.weapon], b.weapon, KNIFE, MELEE.speedMul) * (b.stunUntil > this.T ? SHOCK.slow : 1) * (b.webUntil > this.T ? POWERS.teia.wrapSlow : b.slowUntil > this.T ? 0.45 : 1) * (b.brCalm ? 0 : 1), ml = Math.hypot(mx, mz); if (ml > 0) { mx = mx / ml * sp; mz = mz / ml * sp; }
     const dashing = b.saber && this.T < b.saber.dashUntil;
     if (b.shieldDashUntil > this.T) { const spc = SHIELD.charge.speed; b.vel.x = Math.sin(b.yaw) * spc; b.vel.z = Math.cos(b.yaw) * spc; } // investida: 13,5 m/s na frente do modelo, acima do cap da arma
     else if (dashing) { const rate = (b.saber.dashDist || 0) / Math.max(0.05, b.saber.dashDur || 0.16); b.vel.x = b.saber.dashDir.x * rate; b.vel.z = b.saber.dashDir.z * rate; }
