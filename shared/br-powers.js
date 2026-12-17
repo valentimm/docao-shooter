@@ -12,7 +12,7 @@ export const W_VENOM = -31, W_TEIA = -32, W_THANOS = -33, W_CICLOPE = -34;
 export const POWERS = {
   venom: {
     id: 'venom', name: 'Língua do Venom', short: 'Língua', icon: '👅', color: '#8a2be2', glow: '#c0164a',
-    charges: 3, cd: 3.5, pad: 0.25, range: 24, dmg: 30, stun: 0.7, slow: 1.6, pullTo: 2.4, w: W_VENOM,
+    charges: 3, cd: 3.5, pad: 0.25, range: 24, dmg: 55, stun: 0.7, slow: 1.6, pullTo: 2.4, w: W_VENOM,
     line: 'Língua simbionte: dano, puxa o inimigo até você e deixa ele tonto.',
   },
   teia: {
@@ -22,7 +22,7 @@ export const POWERS = {
   },
   ciclope: {
     id: 'ciclope', name: 'Visor do Ciclope', short: 'Visor', icon: '🕶️', color: '#ff1a1a', glow: '#ff6a6a',
-    charges: 3, cd: 3.0, range: 60, dmg: 45, knock: 15, pierce: true, w: W_CICLOPE,
+    charges: 3, cd: 3.0, range: 60, dmg: 75, knock: 15, pierce: true, w: W_CICLOPE,
     line: 'Raio óptico rubi: atravessa inimigos até a parede, dano alto e empurrão forte.',
   },
   thanos: {
