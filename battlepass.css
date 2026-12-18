@@ -89,3 +89,58 @@
 .pass-global-bot b{font:900 16px var(--font);color:#a8121a;white-space:nowrap}
 .pass-global.done .pass-global-bot b{color:#2a6f4a}
 .pass-global-bot small{font:600 12px/1.35 var(--font);flex:1;min-width:200px}
+
+/* Contador da Missão Global na placa "MINHA CONTA" do menu, logo abaixo do Elo competitivo (mesmo couro com costura) */
+#menu .notice-board .menu-mission{display:flex;flex-direction:column;gap:4px;width:100%;margin:0;padding:7px 10px 8px;text-align:left;cursor:pointer;color:#493322;background:#c9a06a;border:2px solid #5a3a22;border-radius:8px;outline:1.5px dashed rgba(255,244,214,.75);outline-offset:-5px;box-shadow:0 3px #59361f66}
+#menu .notice-board .menu-mission.hidden{display:none}
+#menu .notice-board .menu-mission:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#menu .notice-board .menu-mission:active{transform:translateY(1px)}
+#menu .notice-board .menu-mission:focus-visible{outline-color:#fff4d6;box-shadow:0 0 0 3px #f2c14e,0 3px #59361f66}
+.menu-mission-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
+.menu-mission-title{font:900 10px/1.1 var(--font);letter-spacing:.6px;text-transform:uppercase;color:#6b4a2a;white-space:nowrap}
+.menu-mission-status{font:900 9.5px/1.1 var(--font);color:#fff0d0;background:#a52e26;border-radius:999px;padding:2px 6px;white-space:nowrap}
+.menu-mission.done .menu-mission-status{background:#2a6f4a}
+.menu-mission-count{display:flex;align-items:baseline;gap:5px}
+.menu-mission-count b{font:900 16px/1 var(--font);color:#a52e26}
+.menu-mission.done .menu-mission-count b{color:#2a6f4a}
+.menu-mission-count small{font:700 10px/1 var(--font);color:#6b4a2a}
+.menu-mission-bar{display:block;height:8px;border:1.5px solid #5a3a22;border-radius:6px;background:#f3e3bf;overflow:hidden}
+.menu-mission-bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,#e0a91c 0 6px,#f2b632 6px 12px);transition:width .4s}
+.menu-mission.done .menu-mission-bar i{background:repeating-linear-gradient(-45deg,#3c8a5e 0 6px,#2a6f4a 6px 12px)}
+html.ui2 #menu .notice-board .menu-mission{background:var(--t-leather) 0 0/256px;border:2px solid var(--r-ink);color:var(--r-burn);box-shadow:var(--r-drop-sm)}
+html.ui2 #menu .notice-board .menu-mission-title{font:400 9.5px/1.1 var(--r-slab);letter-spacing:.04em;color:var(--r-burn-2)}
+html.ui2 #menu .notice-board .menu-mission-status{font:400 9.5px/1 var(--r-slab);color:var(--r-cream)}
+html.ui2 #menu .notice-board .menu-mission-count b{font:400 16px/1 var(--r-slab);color:var(--r-barn-d)}
+html.ui2 #menu .notice-board .menu-mission.done .menu-mission-count b{color:#2a6f4a}
+html.ui2 #menu .notice-board .menu-mission-count small{font:600 10px/1 var(--r-body);color:var(--r-burn)}
+html.ui2.is-touch #menu .notice-board .menu-mission{padding:6px 8px 7px;gap:3px}
+html.ui2.is-touch #menu .notice-board .menu-mission-title{font-size:8.5px}
+html.ui2.is-touch #menu .notice-board .menu-mission-status{font-size:8.5px;padding:2px 5px}
+html.ui2.is-touch #menu .notice-board .menu-mission-count b{font-size:14px}
+html.ui2.is-touch #menu .notice-board .menu-mission-bar{height:7px}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board .menu-mission{padding:5px 8px 6px;gap:3px}
+html.ui2:not(.is-touch) #menu[data-board-art=scene] .notice-board .menu-mission-count b{font-size:clamp(12px,.9vw,15px)}
+/* celular em pé: o cartão vira uma faixa fina (🌍 MISSÃO GLOBAL / X / 1.000 / +1.200 XP) com o progresso no fundo,
+   e a placa ganha respiros menores, pra ele caber abaixo do Elo sem encostar no painel de desafios logo abaixo. */
+@media (orientation:portrait){
+html.ui2.is-touch #menu .notice-board{gap:5px}
+html.ui2.is-touch #menu .notice-board .acct-strip{gap:5px}
+html.ui2.is-touch #menu .notice-board .shop-btns{gap:5px}
+html.ui2.is-touch #menu .notice-board button.farm-plaque{min-height:36px}
+html.ui2.is-touch #menu .notice-board .elo-dock .comp-elo-btn{padding:6px 8px}
+html.ui2.is-touch #menu .notice-board .elo-dock .elo-brasao{width:42px;height:42px}
+html.ui2.is-touch #menu .notice-board .menu-mission{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:5px 9px 7px;overflow:hidden}
+html.ui2.is-touch #menu .notice-board .menu-mission.hidden{display:none}
+html.ui2.is-touch #menu .notice-board .menu-mission-top{position:relative;z-index:1;justify-content:center;gap:6px}
+html.ui2.is-touch #menu .notice-board .menu-mission-title{font-size:8.5px}
+html.ui2.is-touch #menu .notice-board .menu-mission-status{font-size:8px;padding:1px 5px}
+html.ui2.is-touch #menu .notice-board .menu-mission-count{position:relative;z-index:1;justify-content:center}
+html.ui2.is-touch #menu .notice-board .menu-mission-count b{font-size:12px}
+html.ui2.is-touch #menu .notice-board .menu-mission-count small{display:none}
+html.ui2.is-touch #menu .notice-board .menu-mission-bar{position:absolute;left:0;right:0;bottom:0;height:4px;border:0;border-radius:0;background:rgba(90,58,34,.25)}
+html.ui2.is-touch #menu .notice-board:has(> .menu-mission:not(.hidden)){margin-bottom:52px}
+}
+/* celular deitado: a placa rola por dentro; espaço extra no fim pra o cartão subir acima do botão "Tela cheia" */
+@media (orientation:landscape){
+html.ui2.is-touch #menu .notice-board:has(> .menu-mission:not(.hidden)){padding-bottom:44px}
+}

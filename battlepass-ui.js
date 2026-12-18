@@ -10,6 +10,7 @@ import { poseVictory, resetVictoryPose } from './victory-dance.js';
 import { getAccount, getPass, getItems, onAccount, refreshStats, claimPass } from './account.js';
 import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays, seasonActive, SEASON_ENDS_LABEL, SEASON_NEWS, xpMultiplier, GLOBAL_MISSION } from './shared/battlepass.js';
 import { itemById, encodeLook, DEFAULT_LOOK } from './shared/closet.js';
+import { HTTP_URL } from './config.js';
 import { XIEXIE_DANCE, XIEXIE_TIME, makeXiexieBubble, poseXiexieBubble, createXiexieSfx } from './xiexie-emote.js';
 import { sharedAudio, resumeAudio, audioMix } from './audio.js';
 
@@ -220,7 +221,48 @@ function paintHow(p) {
     + `<li>Desafio do dia completo: ${x(XP.chal)} · primeira entrada do dia: ${x(XP.login)}</li>`
     + `<li><b>Sem teto de XP</b>: ganhe quanto quiser por partida e por dia. Cada nível = 1.000 XP.</li></ul>`;
 }
+// Contador da Missão Global na placa "MINHA CONTA" do menu (abaixo do Elo competitivo). Aparece para todo mundo, inclusive convidado:
+// usa o Passe do /api/me quando há conta e busca o contador público (/api/mission) ao carregar o menu, ao voltar pra aba e ao voltar de partida.
+let menuMissionPub = null, menuMissionAt = 0, menuMissionBusy = false;
+function paintMenuMission() {
+  const el = $('menuMission'); if (!el) return;
+  const p = getAccount() ? getPass() : null, pg = p && p.global;
+  // o contador só cresce: fica com o maior entre o Passe da conta e a leitura pública mais recente
+  const g = pg && menuMissionPub ? ((menuMissionPub.kills | 0) > (pg.kills | 0) || (menuMissionPub.done && !pg.done) ? { ...pg, ...menuMissionPub, claimed: pg.claimed } : pg) : (pg || menuMissionPub);
+  el.classList.toggle('hidden', !g);
+  if (!g) return;
+  const goal = g.goal | 0 || GLOBAL_MISSION.goal, k = Math.min(goal, Math.max(0, g.kills | 0)), xp = g.xp | 0 || GLOBAL_MISSION.xp;
+  const done = !!g.done || k >= goal, pct = Math.min(100, Math.round((k / goal) * 100));
+  $('menuMissionCount').textContent = `${fmtN(k)} / ${fmtN(goal)}`;
+  $('menuMissionStatus').textContent = done ? `Concluída · +${fmtN(xp)} XP` : `+${fmtN(xp)} XP`;
+  $('menuMissionFill').style.width = pct + '%';
+  const bar = el.querySelector('.menu-mission-bar'); bar.setAttribute('aria-valuemax', String(goal)); bar.setAttribute('aria-valuenow', String(k));
+  el.classList.toggle('done', done);
+  el.setAttribute('aria-label', `Missão Global: ${fmtN(k)} de ${fmtN(goal)} abates online. Abrir o Passe`);
+}
+async function refreshMenuMission(force = false) {
+  if (menuMissionBusy || (!force && Date.now() - menuMissionAt < 20000)) return;
+  menuMissionBusy = true;
+  try {
+    const r = await fetch(HTTP_URL + '/api/mission', { cache: 'no-store' });
+    if (r.ok) { const d = await r.json().catch(() => null); if (d && d.mission) menuMissionPub = d.mission; }
+  } catch (e) { /* sem conexão: mantém o último número */ }
+  menuMissionBusy = false; menuMissionAt = Date.now();
+  paintMenuMission();
+}
+function initMenuMission() {
+  const el = $('menuMission'); if (!el) return;
+  el.onclick = () => openPass();
+  onAccount(() => paintMenuMission());
+  paintMenuMission();
+  refreshMenuMission(true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMenuMission(); });
+  window.addEventListener('focus', () => refreshMenuMission());
+  const menu = $('menu');
+  if (menu) new MutationObserver(() => { if (!menu.classList.contains('hidden')) refreshMenuMission(); }).observe(menu, { attributes: true, attributeFilter: ['class'] });
+}
 export function initPass() {
+  initMenuMission();
   paintButton(); onAccount(() => { paintButton(); if (!$('passModal').classList.contains('hidden')) render(); });
   $('passTitle').textContent = `${PASS_NAME} ${SEASON.emoji}`; $('passSeason').textContent = SEASON.title;
   paintHow(getPass());

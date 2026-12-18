@@ -5,7 +5,7 @@
 //  - Limite de tentativas no login/cadastro (tabela rate_limits). Erros genéricos, sem dizer o que falhou.
 //  - Tudo é OPCIONAL: sem D1 configurado (env.DB) as rotas respondem 503 e o jogo segue como convidado.
 // ============================================================
-import { addPassXp, passGainsFromStats, pitXp, grantLoginXp, passState, claimPass } from './battlepass.js';
+import { addPassXp, passGainsFromStats, pitXp, grantLoginXp, passState, claimPass, globalMissionPublic } from './battlepass.js';
 import { unlockDevSkins } from './dev-skins.js';
 import { cleanNick, nickKey, nickError, passError } from '../../shared/nick.js';
 import { START_COINS } from '../../shared/closet.js';
@@ -262,7 +262,7 @@ export async function recordChessElo(env, whiteAcct, blackAcct, result) {
 // devolve Response ou null (rota não é de conta). json(obj, status, extraHeaders)
 export async function handleAccountRoute(req, env, url, json, ctx) {
   const p = url.pathname, m = req.method;
-  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/email' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo' || p === '/api/recap' || p === '/api/pass/claim')) return null;
+  if (!(p.startsWith('/api/auth/') || p === '/api/me' || p === '/api/me/skin' || p === '/api/me/email' || p === '/api/me/knife' || p === '/api/me/sniper' || p === '/api/me/gun' || p === '/api/shop/buy' || p === '/api/lootbox/open' || p === '/api/lootbox/buy' || p === '/api/lootbox/wheel' || p === '/api/rank' || p === '/api/elo' || p === '/api/pocilga/rank' || p === '/api/pocilga/run' || p === '/api/pocilga/ghost' || p === '/api/pocilga/ghost-seed' || p === '/api/promo' || p === '/api/mission' || p === '/api/recap' || p === '/api/pass/claim')) return null;
   if (!env.DB) return json({ error: 'Contas indisponíveis no momento. Você pode jogar como convidado.' }, 503);
   const ip = req.headers.get('CF-Connecting-IP') || 'local';
   try {
@@ -437,6 +437,9 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
         env.DB.prepare('UPDATE password_resets SET used_at = ?1 WHERE account_id = ?2 AND used_at IS NULL').bind(t, acc.id),
       ]);
       return json({ ok: true, nick: acc.nick });
+    }
+    if (p === '/api/mission' && m === 'GET') { // Missão Global: contador público para o menu (sem login, não entrega nada)
+      return json({ ok: true, mission: await globalMissionPublic(env) });
     }
     if (p === '/api/promo' && m === 'GET') {
       const promo = publicPromo(await getPromoState(env));
