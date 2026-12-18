@@ -60,6 +60,7 @@ import { buildGlbWorld, glbMapReady, prepareGlbMap, glbThumbs, glbSizeLabel } fr
 import { buildNav } from './nav.js';
 import { initBacon, spawnBacon, updateBacon, clearBacon, popModel, baconStats, activeBacons, edibleBacons, eatBacon, BACON } from './bacon.js';
 import { Net, createRoom, roomInfo } from './net.js';
+import { createGamepad, LOOK_YAW_RATE as LOOK_YAW, LOOK_PITCH_RATE as LOOK_PITCH } from './gamepad.js';
 import { initChat, chatTyping, chatShown, chatRoomOn, chatConsumeUnlock, chatNoteLocked, openChat, closeChat, chatSeed, chatPush, chatSetRoom, chatSetTeam, chatClear, chatUseAll, chatRefresh } from './chat.js';
 import { initVoice, voicePtt, voiceCycle, voiceReset, voiceRoster, voiceSignal, voiceTalking, voiceMuted, voiceToggleMute, voiceRefresh } from './voice.js';
 import { armAudioGestures, audioMix, audioRunning, getVolume, isMuted, noteAudio, safeExpRamp, safeSet, setVolume, unlockAudio, watchMaster, withAudioTag } from './audio.js';
@@ -437,10 +438,11 @@ function flyNoclip(p, dt) {
   if (keys.KeyS || keys.ArrowDown) wish.sub(look);
   if (keys.KeyD || keys.ArrowRight) wish.add(side);
   if (keys.KeyA || keys.ArrowLeft) wish.sub(side);
-  if (spaceHold) wish.y += 1;
+  if (spaceHold || padHold.jump) wish.y += 1;
+  if (padMove.x || padMove.y) { wish.addScaledVector(look, -padMove.y); wish.addScaledVector(side, padMove.x); }
   if (keys.ControlLeft || keys.ControlRight || keys.KeyC) wish.y -= 1;
   if (wish.lengthSq() > 1e-8) wish.normalize();
-  const fast = !!(keys.ShiftLeft || keys.ShiftRight);
+  const fast = !!(keys.ShiftLeft || keys.ShiftRight || padHold.crouch);
   p.pos.addScaledVector(wish, noclipSpeed * (fast ? NOCLIP_SHIFT : 1) * dt);
   p.vel.set(0, 0, 0); p.onGround = false; p.crouch = 0;
 }
@@ -1176,6 +1178,11 @@ document.addEventListener('docao-chute-pick', (e) => setChute(e.detail));
 const brDuoOn = () => brOn() && !!brView && !!brView.duo; // Battle Royale em duplas: parceiro não leva tiro, aparece no HUD/minimapa e pode levantar quem caiu
 let online = null; // modo online: { net, code, myId, hostId, ents: Map(id → entidade), evq, ... } (ver seção Online)
 let ads = 0; // 0 = normal, 1 = mirando (zoom)
+// ---- controle (gamepad.js): estados somados aos do teclado/mouse, nunca no lugar deles ----
+const padMove = { x: 0, y: 0 }; // analógico esquerdo já com zona morta e curva (x direita+, y baixo+)
+const padHold = { jump: false, crouch: false, nade: false, use: false, revive: false, lb: false };
+let padScore = false;
+const padPhys = { 0: false, 2: false }; // botões físicos do mouse segurados (pra soltar o gatilho sem soltar o clique do mouse)
 const keys = {}; let mouseDown = false, firedThisPress = false, lookInputSeq = 0, utilArm = null;
 
 function makeEntity(name, isPlayer, skinId, tag = '#ffffff') {
@@ -6254,7 +6261,7 @@ let downMem = { allDownAt: 0 };
 function stepDownOffline(dt) {
   if (online || !survOn() || state !== 'playing') return;
   const humans = entities.filter((e) => e.isPlayer && !e.zt);
-  for (const h of humans) h.revHold = !!(keys[DOWNED.key] && h.alive && !h.down);
+  for (const h of humans) h.revHold = !!((keys[DOWNED.key] || (h === player && padHold.revive)) && h.alive && !h.down);
   const res = stepDowned(humans, dt, gameTime, (a, b) => losClear(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z)), downMem, (h) => DOWNED.hold * (isHistoria(mode) ? coveiroScale(h) : 1));
   for (const t of res.up) standUpLocal(t);
   for (const t of res.bleed) { t.downFinal = true; t.down = false; t.hp = 0; kill(t, t.lastAttacker, t.weapon, false); }
@@ -6303,7 +6310,7 @@ function updatePlayer(dt) {
   if (p && p.demoForward) keys.KeyW = true;
   if (p && p.demoBlock) rightDown = true;
   // Consome o toque mesmo no ar: segurar Espaço não rearma o pulo ao aterrissar.
-  const jumpPressed = !!keys.Space; keys.Space = false;
+  const jumpPressed = !!keys.Space || padHold.jump; keys.Space = false;
   if (brOn() && brControl(p, dt, jumpPressed)) return;
   if (noclipLive()) {
     flyNoclip(p, dt);
@@ -6330,7 +6337,7 @@ function updatePlayer(dt) {
   if (isHistoria(mode) && p.ultForm && !ultOn) { if (p.ultForm === 'vampiro') p.fly = 0; p.ultForm = ''; }
   const vamp = ultOn && p.ultForm === 'vampiro';
   const bebado = ultOn && p.ultForm === 'bebado';
-  stepCrouch(p, (p.down || p.tank || p.big || vamp) ? 0 : (!guiding && !chatTyping() && (keys.ShiftLeft || keys.ShiftRight) ? 1 : 0), dt, PHYS);
+  stepCrouch(p, (p.down || p.tank || p.big || vamp) ? 0 : (!guiding && !chatTyping() && (keys.ShiftLeft || keys.ShiftRight || padHold.crouch) ? 1 : 0), dt, PHYS);
   const bolting = fp.actionT > 0 && WEAPONS[p.weapon].bolt;
   updateAds(dt, !p.utilSel && !p.down && !guiding && !bolting && !emote.on && !isKnife(p.weapon) && !isSaber(p.weapon) && !WEAPONS[p.weapon].noAds && rightDown && p.reloadEnd <= gameTime && p.switchEnd <= gameTime); // minigun sem zoom: o botão direito só embala. Caído não mira. Granada na mão: o direito joga na força mínima.
   if (p.weapon !== MINIGUN && p.mgHeat) { p.mgHeat = Math.max(0, p.mgHeat - WEAPONS[MINIGUN].spin.cool * dt); if (p.mgHeat <= 0) p.mgHot = false; } // guardada também esfria
@@ -6340,7 +6347,8 @@ function updatePlayer(dt) {
   const wish = new V3();
   if (!guiding && (keys.KeyW || keys.ArrowUp)) wish.add(fwd); if (!guiding && (keys.KeyS || keys.ArrowDown)) wish.sub(fwd);
   if (!guiding && (keys.KeyD || keys.ArrowRight)) wish.add(right); if (!guiding && (keys.KeyA || keys.ArrowLeft)) wish.sub(right);
-  p.useHold = !!(keys[BOMB.KEY] && p.alive && !emote.on); if (bombLock(p) || gfLock(p)) wish.set(0, 0, 0); // Bomba e Gunfight: parado na preparação
+  if (!guiding && (padMove.x || padMove.y)) { wish.addScaledVector(fwd, -padMove.y); wish.addScaledVector(right, padMove.x); } // analógico: anda devagar com o analógico pela metade
+  p.useHold = !!((keys[BOMB.KEY] || padHold.use) && p.alive && !emote.on); if (bombLock(p) || gfLock(p)) wish.set(0, 0, 0); // Bomba e Gunfight: parado na preparação
   const graveSpot = invMode() && !survOn() && p.alive && !p.down ? nearestGrave(p) : null;
   p.graveHold = !!(graveSpot && p.useHold); // Invasão Normal: cavando a cruz (mesmo E do useHold)
   if (p.graveHold) { wish.set(0, 0, 0); const dx = graveSpot.grave.x - p.pos.x, dz = graveSpot.grave.z - p.pos.z; if (dx * dx + dz * dz > 0.04) p.yaw = Math.atan2(-dx, -dz); } // cavando: olha pra cruz e não anda
@@ -6352,7 +6360,7 @@ function updatePlayer(dt) {
     if (p.eggSeatPos) { p.pos.x = p.eggSeatPos.x; p.pos.z = p.eggSeatPos.z; }
     p.yaw = Math.PI;
   }
-  if (wish.lengthSq()) wish.normalize().multiplyScalar(SPEED * (p.down ? DOWNED.speed : 1) * (p.hSpeedUntil > gameTime ? 1.5 : 1) * (isHistoria(mode) ? passoMul(p) : 1) * moveScale(WEAPONS[p.weapon], p.weapon, KNIFE, MELEE.speedMul) * (p.stunUntil > gameTime && !(p.flashUntil > gameTime) ? SHOCK.slow : 1) * (brPowers && brOn() ? brPowers.speedMul(p) : 1) * (p.ghostOn ? 1.3 : 1) * (1 - (1 - ADS_SPEED) * ads) * (1 - (1 - CROUCH.speed) * p.crouch) * (pitMode() ? pitSpeedMul() : 1)); // caído rasteja. Em pé: faca corre; sabre anda normal; agachado anda mais devagar. Flashbang não deixa lento. Passinho do Hotmilk soma em cima. A Pocilga acelera só na reta final.
+  if (wish.lengthSq()) { const wl = wish.length(); wish.divideScalar(Math.max(1, wl)).multiplyScalar(SPEED * (p.down ? DOWNED.speed : 1) * (p.hSpeedUntil > gameTime ? 1.5 : 1) * (isHistoria(mode) ? passoMul(p) : 1) * moveScale(WEAPONS[p.weapon], p.weapon, KNIFE, MELEE.speedMul) * (p.stunUntil > gameTime && !(p.flashUntil > gameTime) ? SHOCK.slow : 1) * (brPowers && brOn() ? brPowers.speedMul(p) : 1) * (p.ghostOn ? 1.3 : 1) * (1 - (1 - ADS_SPEED) * ads) * (1 - (1 - CROUCH.speed) * p.crouch) * (pitMode() ? pitSpeedMul() : 1))}; // caído rasteja. Em pé: faca corre; sabre anda normal; agachado anda mais devagar. Flashbang não deixa lento. Passinho do Hotmilk soma em cima. A Pocilga acelera só na reta final.
   if (pitHolding()) { wish.set(0, 0, 0); p.vel.x = p.vel.z = 0; }
   if (hideFrozen(hideS, p)) wish.set(0, 0, 0); else if (hideS && p.hider) wish.multiplyScalar(p.propLock ? 0 : HIDE.SPEED); // Docão Escondido: Caçador preso na preparação · Escondido mais lento
   if (!online) { const wasJet = !!p.jet, wasBig = !!p.big; stepCheats(p, gameTime, p.onGround); if (wasJet && !p.jet) flashMsg(p.jetGlide ? 'Jetpack acabou · descendo devagar' : 'Jetpack acabou'); if (wasBig && !p.big) flashMsg('Voltou ao tamanho normal'); }
@@ -6368,10 +6376,10 @@ function updatePlayer(dt) {
     p.vel.z = clamp((nz - p.pos.z) / Math.max(dt, 0.016), -8, 8);
     p.vel.y = 0; p.yaw += dt * 2.4;
   }
-  jetVertical(p, !!(spaceHold && !chatTyping() && !guiding && !bombLock(p) && !gfLock(p)), dt);
+  jetVertical(p, !!((spaceHold || padHold.jump) && !chatTyping() && !guiding && !bombLock(p) && !gfLock(p)), dt);
   if (vamp) {
-    const up = !!(spaceHold && !chatTyping() && !guiding);
-    const down = !!(keys.ShiftLeft || keys.ShiftRight);
+    const up = !!((spaceHold || padHold.jump) && !chatTyping() && !guiding);
+    const down = !!(keys.ShiftLeft || keys.ShiftRight || padHold.crouch);
     const target = up ? 7 : down ? -6.5 : 0;
     p.vel.y += (target - p.vel.y) * Math.min(1, 6 * dt);
     p.fly = 1;
@@ -8451,7 +8459,7 @@ document.addEventListener('pointerlockchange', () => {
   }
 });
 document.addEventListener('mousemove', (e) => {
-  if (state !== 'playing' || (document.pointerLockElement !== canvas && !(e.touchLook && TOUCH_MODE)) || !player) return; // celular: o arrasto do dedo (mobile.js) manda um mousemove sintético com touchLook, sem pointer lock
+  if (state !== 'playing' || (document.pointerLockElement !== canvas && !(e.touchLook && TOUCH_MODE) && !e.padLook) || !player) return; // celular: o arrasto do dedo (mobile.js) manda um mousemove sintético com touchLook, sem pointer lock
   if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return; // ignora saltos espúrios do pointer lock
   if (e.touchLook) { touchAssist.lastLook = performance.now(); if (touchAssist.slow !== 1) e = { movementX: e.movementX * touchAssist.slow, movementY: e.movementY * touchAssist.slow }; } // celular: freio perto de inimigo
   if (gunner) { const k = sens * (gunner.fov / BASE_FOV) * 0.0015; gunner.yaw -= e.movementX * k; gunner.pitch = clamp(gunner.pitch - e.movementY * k, -1.5, -0.1); return; }
@@ -8487,6 +8495,7 @@ canvas.addEventListener('touchmove', (e) => {
 canvas.addEventListener('touchend', (e) => { if (acTouch && [...e.changedTouches].some((t) => t.identifier === acTouch.id)) acTouch = null; });
 canvas.addEventListener('touchcancel', () => { acTouch = null; });
 canvas.addEventListener('mousedown', (e) => {
+  if (!e.padInput && (e.button === 0 || e.button === 2)) padPhys[e.button] = true;
   if (softPauseOn) { if (e.button === 0) resume(); return; }
   if (touchIds.size) return; // o toque já entrou pelo pointerdown
   if (state !== 'playing') return;
@@ -8497,14 +8506,16 @@ canvas.addEventListener('mousedown', (e) => {
   if ((player && !player.alive) || invPick) return; // morto ou com o painel de armas (B) aberto: o clique no jogo NÃO recaptura o mouse, o cursor fica livre pra clicar nas armas (volta ao renascer/fechar o B)
   if (chatTyping()) closeChat(false);
   if (e.button === 2) e.preventDefault(); // senão o navegador solta o mouse ao abrir o menu
-  if (e.button === 0 && (document.pointerLockElement || !deathUnlock)) { mouseDown = true; firedThisPress = false; armUtil('left'); }
-  if (e.button === 2 && (document.pointerLockElement || !deathUnlock)) { rightDown = true; rightFired = false; rightStale = false; armUtil('right'); }
-  if (!document.pointerLockElement) lockPointer();
+  if (e.button === 0 && (e.padInput || document.pointerLockElement || !deathUnlock)) { mouseDown = true; firedThisPress = false; armUtil('left'); }
+  if (e.button === 2 && (e.padInput || document.pointerLockElement || !deathUnlock)) { rightDown = true; rightFired = false; rightStale = false; armUtil('right'); }
+  if (!e.padInput && !document.pointerLockElement) lockPointer(); // controle não pede pointer lock (o navegador recusaria fora de um gesto)
 });
 // botão direito: mira (ADS) nas armas de fogo; com a faca na mão vira a estocada
 let clickLatch = 0, rightDown = false, rightLatch = 0, rightFired = false, rightStale = false; // clique mais curto que um frame ainda dispara (máquinas lentas)
 document.addEventListener('contextmenu', (e) => { if (state === 'playing' || document.pointerLockElement) e.preventDefault(); });
 document.addEventListener('mouseup', (e) => {
+  if (!e.padInput && (e.button === 0 || e.button === 2)) padPhys[e.button] = false;
+  if (e.padInput && padPhys[e.button]) return; // o controle soltou o gatilho, mas o botão do mouse continua apertado
   if (e.button === 0) { if (utilArm === 'left') releaseUtil('left'); else if (mouseDown && !firedThisPress) clickLatch = performance.now(); mouseDown = false; }
   if (e.button === 2) { if (utilArm === 'right') releaseUtil('right'); else { const ww = player && WEAPONS[player.weapon]; if (rightDown && !rightFired && !rightStale && player && (isKnife(player.weapon) || (ww && (ww.shield || ww.akimbo)))) rightLatch = performance.now(); } rightDown = false; rightStale = false; }
 });
@@ -8774,7 +8785,7 @@ function loop() {
   }
   poseGunnerRig(dt); if (fp.root && (gunner || ac130 || (player && player.tank))) fp.root.visible = false; // só esconde no tanque/Chopper/Grelha; na luneta a arma já some mais acima
   if (state === 'playing' && player) poseLocal(player, scene);
-  jetHum(!!(state === 'playing' && player && player.alive && player.jet && spaceHold));
+  jetHum(!!(state === 'playing' && player && player.alive && player.jet && (spaceHold || padHold.jump)));
   try { tickAudio(); } catch (e) { /* áudio falho não trava o quadro */ }
   mgWhirr.set(state === 'playing' && player && player.alive && player.weapon === MINIGUN && !gunner ? player.mgSpin || 0 : 0, !!(player && player.mgFiring)); // giro da minigun (zera fora do jogo: nunca fica zumbindo)
   if (state !== 'menu' && (state !== 'over' || (matchEnding && matchEnding.firstPerson && !victory.on)) && !emote.on && player && player.alive && !camO && !(hideS && player.hider)) { if (subidoOn) subidoBind(renderer); renderer.clearDepth(); renderer.render(fpScene, fpCam); } // no fim suave a arma continua na mão
@@ -9770,11 +9781,11 @@ function brControl(p, dt, jumpPressed) {
       chute = next; brView.chuteLocal = next; brView.chuteSent = next; netEv(['brc', next ? 1 : 0]);
     }
     brView.chuteLocal = chute;
-    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - padMove.y, side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + padMove.x;
     const hs = (chute ? BR.FALL.horizChute : BR.FALL.horizFree) * SPEED, len = Math.hypot(fwd, side) || 1;
     const sx = -Math.sin(p.yaw), sz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
     if (brPowers && brPowers.zipping(p)) { /* Teia: o puxão do grapple manda no ar */ } else {
-    p.vel.x = ((sx * fwd + rx * side) / len) * hs; p.vel.z = ((sz * fwd + rz * side) / len) * hs;
+    p.vel.x = ((sx * fwd + rx * side) / Math.max(1, len)) * hs; p.vel.z = ((sz * fwd + rz * side) / Math.max(1, len)) * hs;
     p.vel.y = airVertical(p.vel.y, alt, chute, dt); }
     p.fly = 1; moveEntity(p, dt); p.fly = 0;
     camera.position.set(p.pos.x, p.pos.y + eyeHeight(p), p.pos.z); camera.rotation.set(p.pitch, p.yaw, 0);
@@ -10230,7 +10241,7 @@ function netTick(dt) {
   o.sendAcc += dt; if (o.sendAcc < 1 / SEND_HZ) return; o.sendAcc = 0;
   const p = player, msg = { t: 'u', sq: p.sq, y: +p.yaw.toFixed(3), pi: +p.pitch.toFixed(3), c: +p.crouch.toFixed(3), g: p.onGround ? 1 : 0, w: p.weapon, pg: o.net.ping, dn: emote.on ? myDance() : '' };
   if (p.alive) { msg.p = v3a(p.pos); msg.v = v3a(p.vel); }
-  if ((survOn() || brDuoOn()) && keys[DOWNED.key] && p.alive && !p.down) msg.rh = 1;
+  if ((survOn() || brDuoOn()) && (keys[DOWNED.key] || padHold.revive) && p.alive && !p.down) msg.rh = 1;
   if ((bombS || (invMode() && !survOn())) && p.useHold) msg.bk = 1; // Bomba: segurando E · Invasão Normal: segurando E na cruz
   if (o.evq.length) { msg.ev = o.evq; o.evq = []; }
   o.net.send(msg);
@@ -11846,7 +11857,7 @@ function survTick(dt) {
   }
   const hit = player && player.alive ? survNearest() : null;
   survPrompt(hit);
-  if (player && hit && !player.down && keys[SURV.use]) {
+  if (player && hit && !player.down && (keys[SURV.use] || padHold.lb)) { // controle: LB faz o papel do F no Survival
     if (!player.survHoldAt) player.survHoldAt = gameTime;
     if (gameTime - player.survHoldAt >= SURV.hold && !player.survFired) { player.survFired = true; survUse(); }
   } else if (player) { player.survHoldAt = 0; player.survFired = false; }
@@ -12847,3 +12858,154 @@ function setTouchAssist(on) {
 }
 document.querySelectorAll('[data-touch-aim]').forEach((el) => { el.checked = touchAssist.on; el.addEventListener('change', () => setTouchAssist(el.checked)); });
 if (TOUCH_MODE) window.__touchAssist = touchAssist;
+
+// ---------------- Controle (gamepad.js) ----------------
+// O controle vira as mesmas ações do teclado/mouse: toques = eventos de tecla sintéticos, gatilhos = cliques sintéticos
+// marcados com padInput, analógicos = padMove/padLook lidos direto pelo movimento e pela mira. Sem controle, nada muda.
+{
+  const PAD_KEY = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyR: 'r', KeyQ: 'q', KeyV: 'v', KeyF: 'f', KeyE: 'e', KeyB: 'b', KeyG: 'g', KeyX: 'x', KeyI: 'i', KeyU: 'u', Space: ' ', Tab: 'Tab', Escape: 'Escape', Enter: 'Enter', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4' };
+  const padKey = (code, down) => document.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: PAD_KEY[code] || code, bubbles: true, cancelable: true }));
+  const padTapTimers = new Map();
+  function padTapUp(code) {
+    if (!padTapTimers.has(code)) return;
+    clearTimeout(padTapTimers.get(code)); padTapTimers.delete(code);
+    padKey(code, false);
+    if (code === 'KeyQ' && state === 'playing') releaseCharge();
+  }
+  function padTap(code) {
+    padTapUp(code);
+    padKey(code, true);
+    // soltar só depois de ~80 ms: o pulo e outras ações lidas por quadro não podem se perder entre dois quadros
+    padTapTimers.set(code, setTimeout(() => { padTapTimers.delete(code); padKey(code, false); if (code === 'KeyQ' && state === 'playing') releaseCharge(); }, 80));
+  }
+  function padMouse(button, down) {
+    const ev = new MouseEvent(down ? 'mousedown' : 'mouseup', { button, buttons: down ? (button === 2 ? 2 : 1) : 0, bubbles: true, cancelable: true });
+    ev.padInput = true;
+    (down ? canvas : document).dispatchEvent(ev);
+  }
+  const padWheel = (dir) => document.dispatchEvent(new WheelEvent('wheel', { deltaY: dir * 100, bubbles: true, cancelable: true }));
+  let padLookOn = false, padWasDead = false, padLastT = performance.now();
+
+  function padInteractable() {
+    const p = player;
+    if (!p) return false;
+    if (brOn() && brView) { const st = brView.st(online.myId); if (st === 'plane') return true; }
+    if (!p.alive) return false;
+    if ((compOn() || brOn()) && nearestGround(p)) return true;
+    if (brOn() && brPowers && brPowers.near(p)) return true;
+    if (survivalMode() && surv && nearestClosedDoor(currentMap, surv, p.pos)) return true;
+    if (isBomb() || invMode()) return true; // Bomba: E planta/desarma · Invasão: E cava a cruz / usa
+    if (hideS && p.hider) return false;
+    return false;
+  }
+  function padSpectating() {
+    const p = player;
+    if (!p || p.alive) return false;
+    if (gfLive() || compOn()) return true;
+    if (brOn() && brView && brView.st(online.myId) === 'out') return true;
+    return false;
+  }
+  function padContext() {
+    const p = player;
+    const overlayOpen = [...document.querySelectorAll('.overlay')].some((el) => !el.classList.contains('hidden') && el.id !== 'menu' && el.id !== 'pause' && el.id !== 'gameover');
+    let ui = 'none';
+    if (state === 'playing') {
+      const cls = classMenuOn() || bombPick || compBuy || invPick || killcamGuns;
+      ui = cls ? 'class' : 'play';
+    } else if (state === 'paused') {
+      ui = softPauseOn ? 'softpause' : (pauseClassOpen() || ($('pause') && $('pause').classList.contains('loadout-on'))) ? 'class' : 'pause';
+    } else if (state === 'over') ui = 'over';
+    if (ui === 'play' && overlayOpen) ui = 'other';
+    const dead = !!(p && !p.alive);
+    if (ui === 'play' && dead && padLookOn) { /* morto ainda pode olhar a killcam */ }
+    padWasDead = dead;
+    return {
+      ui, typing: chatTyping(),
+      alive: !!(p && p.alive), spectating: padSpectating(),
+      interact: padInteractable(),
+      br: brOn(), inv: invMode() && !survivalMode(), surv: survivalMode(), comp: compOn(),
+      revive: survOn() || brDuoOn(),
+      hider: !!(hideS && p && p.hider),
+    };
+  }
+
+  const pad = createGamepad({
+    context: padContext,
+    dt: () => { const now = performance.now(); const dt = Math.min(0.05, Math.max(0.001, (now - padLastT) / 1000)); padLastT = now; return dt; },
+    move: (x, y) => { padMove.x = x; padMove.y = y; },
+    look: (x, y, dt, padSens) => {
+      if (state !== 'playing' || !player) return;
+      // mesmo caminho do mouse (sensibilidade, zoom da mira, FOV, Chopper/Grelha/míssil), sem precisar de pointer lock
+      const pxPerRad = 1 / 0.0015;
+      const ev = new Event('mousemove');
+      ev.padLook = true;
+      ev.movementX = x * LOOK_YAW * padSens * dt * pxPerRad;
+      ev.movementY = y * LOOK_PITCH * padSens * dt * pxPerRad;
+      padLookOn = true;
+      document.dispatchEvent(ev);
+    },
+    lookStop: () => { padLookOn = false; },
+    fire: (down) => padMouse(0, down),
+    ads: (down) => padMouse(2, down),
+    swap: (dir) => padWheel(dir),
+    tap: padTap,
+    tapUp: padTapUp,
+    hold: (name, on) => {
+      if (name === 'nade') { // RB segura = segurar Q (Copo Bomba carregado); soltar arremessa
+        if (on) { if (state === 'playing') padKey('KeyQ', true); }
+        else { padKey('KeyQ', false); if (state === 'playing') releaseCharge(); }
+        padHold.nade = on;
+        return;
+      }
+      if (name in padHold) padHold[name] = on;
+    },
+    score: (on) => {
+      padScore = on;
+      if (state !== 'playing' && on) return;
+      $('tabboard').classList.toggle('hidden', !on);
+      if (on && pitMode()) fillPitTab(currentMap && currentMap.id);
+    },
+    resumeSoft: () => { if (state === 'paused' && softPauseOn) resume(); },
+    toast: (t) => padToast(t),
+    status: (on, kind) => document.querySelectorAll('[data-pad-status]').forEach((el) => { el.textContent = on ? `🎮 Controle conectado${kind === 'ps' ? ' (PlayStation)' : kind === 'nintendo' ? ' (Nintendo)' : ''}` : '🎮 Nenhum controle detectado · aperte um botão do controle para ele aparecer'; }),
+  });
+  pad.start();
+  window.__gamepad = pad;
+
+  // aviso discreto
+  const toast = document.createElement('div'); toast.id = 'padToast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast);
+  let toastTimer = 0;
+  function padToast(t) { toast.textContent = t; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2600); }
+
+  // guia de botões + sensibilidade (Ajustes do menu e Opções da pausa)
+  const rows = [
+    ['Analógico esquerdo', 'Mover (devagar ou rápido, conforme inclina)'],
+    ['Analógico direito', 'Mirar / girar a câmera (não precisa prender o mouse)'],
+    ['RT / R2', 'Atirar · golpear'],
+    ['LT / L2', 'Mirar com zoom (segurar) · faca: estocada · escudo: defender'],
+    ['A / ✕', 'Pular · abrir/fechar paraquedas · renascer · confirmar nos menus'],
+    ['B / ○', 'Agachar (segurar) · voltar nos menus'],
+    ['X / □', 'Recarregar · pegar arma / interagir / porta / plantar e desarmar (segurar)'],
+    ['Y / △', 'Trocar arma'],
+    ['RB / R1', 'Granada: segurar carrega, soltar arremessa'],
+    ['LB / L1', 'Killstreak · Invasão: poder (G) · BR: poder raro (Q) · Survival: loja (segurar)'],
+    ['L3', 'Inspecionar arma · Survival/Duo: reviver aliado (segurar)'],
+    ['R3', 'Faca rápida'],
+    ['Direcional ↑ → ↓', 'Primária · pistola · faca'],
+    ['Direcional ←', 'Fumaça · Competitivo: granada · Invasão: trocar poder'],
+    ['Start / Options', 'Pausar / continuar'],
+    ['Select / Share', 'Placar (segurar)'],
+    ['LB/RB ou ←/→ morto', 'Trocar quem você está assistindo'],
+  ];
+  const guide = () => `<details class="pad-guide"><summary>🎮 Controle <span data-pad-status>🎮 Nenhum controle detectado · aperte um botão do controle para ele aparecer</span></summary>
+    <label class="pad-sens">Sensibilidade do analógico direito <input type="range" min="0.3" max="3" step="0.1" data-pad-sens> <output data-pad-sens-out></output></label>
+    <div class="pad-map">${rows.map(([b, a]) => `<b>${b}</b><span>${a}</span>`).join('')}</div></details>`;
+  const settings = $('menu-settings');
+  if (settings) { const c = settings.querySelector('.controls'); if (c) c.insertAdjacentHTML('afterend', guide()); else settings.insertAdjacentHTML('beforeend', guide()); }
+  const po = $('pauseOptions');
+  if (po) po.insertAdjacentHTML('beforeend', guide());
+  const paintSens = () => { document.querySelectorAll('[data-pad-sens]').forEach((el) => { el.value = pad.sens; }); document.querySelectorAll('[data-pad-sens-out]').forEach((el) => { el.textContent = String(pad.sens.toFixed(1)).replace('.', ',') + '×'; }); };
+  document.querySelectorAll('[data-pad-sens]').forEach((el) => el.addEventListener('input', () => { pad.setSens(el.value); paintSens(); }));
+  paintSens();
+  if (pad.connected) document.querySelectorAll('[data-pad-status]').forEach((el) => { el.textContent = '🎮 Controle conectado'; });
+}
