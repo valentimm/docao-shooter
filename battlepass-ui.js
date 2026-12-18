@@ -137,7 +137,7 @@ function render() {
   $('passHead').innerHTML = `<div class="pass-level"><small>NÍVEL</small><b>${pr.level}</b><small>de ${MAX_LEVEL}</small></div>`
     + `<div class="pass-xp"><div class="pass-xp-top"><b>${pr.level >= MAX_LEVEL ? 'Passe completo! 🎉' : `Nível ${pr.level + 1}: ${pr.into} / ${pr.need} XP`}</b><span>${p.active ? `Termina em ${left} dia${left === 1 ? '' : 's'}` : 'Temporada encerrada · ainda dá pra resgatar'}</span></div>`
     + `<div class="pass-bar"><i style="width:${pr.pct}%"></i></div>`
-    + `<small>XP total: <b>${pr.xp}</b> / ${MAX_LEVEL * 1000} · sem teto de XP${(p.today | 0) ? ` · partidas hoje: ${p.today | 0} XP` : ''}</small>${xpMult(p) > 1 ? `<div class="pass-2x">⚡ ${xpMult(p)}× XP HOJE · todo XP do Passe vale em dobro</div>` : ''}</div>`;
+    + `<small>XP total: <b>${pr.xp}</b> / ${MAX_LEVEL * 1000} · sem teto de XP${(p.today | 0) ? ` · partidas hoje: ${p.today | 0} XP` : ''}</small>${xpMult(p) > 1 ? `<div class="pass-2x">⚡ ${xpMult(p)}× XP ATÉ 23/12 · todo XP do Passe vale em dobro</div>` : ''}</div>`;
   const pend = REWARDS.filter((r) => r.level <= pr.level && !claimed.has(r.level)).length;
   $('passClaimAll').disabled = !pend; $('passClaimAll').textContent = pend ? `RESGATAR TUDO (${pend})` : 'NADA PARA RESGATAR';
   $('passTrack').innerHTML = REWARDS.map((r, i) => {
@@ -198,7 +198,7 @@ function paintButton() {
 function paintHow(p) {
   const m = xpMult(p), x = (n) => `<b>+${n * m}</b>`;
   $('passHow').innerHTML = `<b>Como ganhar XP</b> (partidas <b>online com conta</b>; Treino não conta):<ul>`
-    + (m > 1 ? `<li class="pass-2x">⚡ <b>${m}× XP HOJE</b>: os valores abaixo já estão dobrados.</li>` : '')
+    + (m > 1 ? `<li class="pass-2x">⚡ <b>${m}× XP ATÉ 23/12</b>: os valores abaixo já estão dobrados.</li>` : '')
     + `<li>Abate: ${x(XP.kill)} · fim de partida: ${x(XP.finish)} · vitória: ${x(XP.win)}</li>`
     + `<li>Invasão: waves também rendem XP · Pistoleiro: ${x(XP.pit)} por corrida válida</li>`
     + `<li>Desafio do dia completo: ${x(XP.chal)} · primeira entrada do dia: ${x(XP.login)}</li>`

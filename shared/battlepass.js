@@ -46,9 +46,9 @@ export const XP = {
 };
 
 // ---------- bônus de XP por dia (fuso de Brasília) ----------
-// Dias com XP dobrado, no formato AAAA-MM-DD de Brasília. Vira 1× sozinho à 0h do dia seguinte, sem novo deploy.
+// Dias com XP dobrado, no formato AAAA-MM-DD de Brasília. Vira 1× sozinho à 0h do dia seguinte ao último da lista, sem novo deploy.
 // Para outro evento, basta acrescentar a data aqui.
-export const DOUBLE_XP_DAYS = ['2026-12-18'];
+export const DOUBLE_XP_DAYS = ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'];
 const SP_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
 // AAAA-MM-DD da data de Brasília (mesmo fuso que o dia dos desafios/login do Passe).
 export function spDateStr(at = Date.now()) {
