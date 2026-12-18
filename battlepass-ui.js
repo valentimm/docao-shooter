@@ -8,7 +8,7 @@ import { makeDocao, blinkTick } from './docao.js';
 import './costumes.js';
 import { poseVictory, resetVictoryPose } from './victory-dance.js';
 import { getAccount, getPass, getItems, onAccount, refreshStats, claimPass } from './account.js';
-import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays, seasonActive, SEASON_ENDS_LABEL, SEASON_NEWS, xpMultiplier } from './shared/battlepass.js';
+import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays, seasonActive, SEASON_ENDS_LABEL, SEASON_NEWS, xpMultiplier, GLOBAL_MISSION } from './shared/battlepass.js';
 import { itemById, encodeLook, DEFAULT_LOOK } from './shared/closet.js';
 import { XIEXIE_DANCE, XIEXIE_TIME, makeXiexieBubble, poseXiexieBubble, createXiexieSfx } from './xiexie-emote.js';
 import { sharedAudio, resumeAudio, audioMix } from './audio.js';
@@ -133,6 +133,7 @@ function render() {
   if (!p) { $('passOff').classList.remove('hidden'); $('passBody').classList.add('hidden'); return; }
   $('passOff').classList.add('hidden'); $('passBody').classList.remove('hidden');
   paintHow(p);
+  paintGlobal(p);
   const pr = progressOf(p.xp), claimed = claimedSet(p.claimed), left = seasonLeftDays();
   $('passHead').innerHTML = `<div class="pass-level"><small>NÍVEL</small><b>${pr.level}</b><small>de ${MAX_LEVEL}</small></div>`
     + `<div class="pass-xp"><div class="pass-xp-top"><b>${pr.level >= MAX_LEVEL ? 'Passe completo! 🎉' : `Nível ${pr.level + 1}: ${pr.into} / ${pr.need} XP`}</b><span>${p.active ? `Termina em ${left} dia${left === 1 ? '' : 's'}` : 'Temporada encerrada · ainda dá pra resgatar'}</span></div>`
@@ -193,6 +194,21 @@ function paintButton() {
   const b = $('passBtn'); if (!b) return; const n = getAccount() ? passBadge() : 0;
   const icon = b.classList.contains('farm-plaque') ? '<img class="farm-icon" src="./assets/menu/icon-passe.svg" alt="">' : SEASON.emoji;
   b.innerHTML = `${icon} <span class="farm-label">PASSE</span>${n ? ` <i class="pass-dot">${n}</i>` : ''}`;
+}
+// Missão Global · 1.000 abates online: progresso somado de todos os jogadores + situação da recompensa (entregue pelo servidor).
+const fmtN = (n) => (n | 0).toLocaleString('pt-BR');
+function paintGlobal(p) {
+  const el = $('passGlobal'); if (!el) return;
+  const g = p && p.global;
+  el.classList.toggle('hidden', !g);
+  if (!g) { el.innerHTML = ''; return; }
+  const goal = g.goal | 0 || GLOBAL_MISSION.goal, k = Math.min(goal, Math.max(0, g.kills | 0)), xp = g.xp | 0 || GLOBAL_MISSION.xp;
+  const pct = Math.min(100, Math.round((k / goal) * 100)), done = !!g.done || k >= goal;
+  const status = g.claimed ? `Concluída · +${fmtN(xp)} XP recebidos` : done ? `Concluída · +${fmtN(xp)} XP` : `Recompensa: +${fmtN(xp)} XP para cada jogador`;
+  el.classList.toggle('done', done);
+  el.innerHTML = `<div class="pass-global-top"><b>🌍 ${esc(GLOBAL_MISSION.title)}</b><span class="pass-global-status${g.claimed ? ' got' : ''}">${status}</span></div>`
+    + `<div class="pass-bar pass-global-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${k}"><i style="width:${pct}%"></i></div>`
+    + `<div class="pass-global-bot"><b>${fmtN(k)} / ${fmtN(goal)}</b><small>Todo abate de player ou bot feito por qualquer jogador em partidas online soma junto. Treino e partidas offline não contam. Ao chegar em ${fmtN(goal)}, cada conta recebe +${fmtN(xp)} XP no Passe (valor fixo).</small></div>`;
 }
 // "Como ganhar XP": valores já com o bônus do dia, para bater com o que o servidor credita.
 function paintHow(p) {

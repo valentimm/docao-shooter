@@ -16,6 +16,7 @@ import { ChessRoom } from './chess-room.js';
 export { TrucoRoom, UnoRoom, ChessRoom };
 import { Game } from './game.js';
 import { SKINS } from '../../skins.js';
+import { addGlobalKills } from './battlepass.js';
 import { handleAccountRoute, accountFromToken, nickRegistered, saveSkin, recordStats, recordCompElo, myElo } from './auth.js';
 import { eloTier, eloMode, ELO_START } from '../../shared/elo.js';
 import { equipKnife, equipSniper, equipGun } from './shop.js';
@@ -173,6 +174,7 @@ export class Room extends DurableObject {
       startLoop() { self.lastMsg = Date.now(); if (!self.loop) self.loop = setInterval(() => self.maybeTick(true), 50); },
       stopLoop() { if (self.loop) { clearInterval(self.loop); self.loop = null; } self.persist(); },
       saveCfg() { self.persist(); },
+      globalKills(n) { if (self.env.DB && n > 0) self.ctx.waitUntil(addGlobalKills(self.env, n)); }, // Missão Global · 1.000 abates online
       stats(items) { if (self.env.DB && items.length) self.ctx.waitUntil(recordStats(self.env, items).catch((e) => console.error('stats', e && e.message))); },
       saveAdventure(blob) { self.ctx.storage.put('adventure', blob); },
       clearAdventure() { self.ctx.storage.delete('adventure'); },
