@@ -49,7 +49,7 @@ ok(html.includes('id="passNewsModal"') && html.includes('id="passNewsOk"'), 'o m
 ok(html.includes('05/01/2027'), 'a data aparece no HTML do passe');
 
 
-// ---- sem teto de XP + bônus de XP dobrado em 18/12/2026 (Brasília) ----
+// ---- sem teto de XP + bônus de XP dobrado de 18/12 a 23/12/2026 (Brasília) ----
 import { DOUBLE_XP_DAYS, xpMultiplier, spDateStr, withXpBonus } from './shared/battlepass.js';
 import { addPassXp, passGainsFromStats, pitXp, grantLoginXp, passState } from './server/src/battlepass.js';
 import { spDay } from './shared/challenges.js';
@@ -64,12 +64,14 @@ const inv = matchXp({ acct: 1, mode: 'inv', k: 40, m: 1, w: 1, c: 80 });
 ok(inv === 240 + 60 + 60 + 160, 'Invasão grande rende ' + inv + ' XP base, sem corte em 300');
 
 const t = (s) => Date.parse(s);
-ok(DOUBLE_XP_DAYS.includes('2026-12-18'), 'a lista de dias com XP dobrado tem 18/12/2026');
+ok(JSON.stringify(DOUBLE_XP_DAYS) === JSON.stringify(['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23']), 'a lista de dias com XP dobrado vai de 18/12 a 23/12/2026');
 ok(spDateStr(t('2026-12-19T02:59:59Z')) === '2026-12-18' && spDateStr(t('2026-12-19T03:00:00Z')) === '2026-12-19', 'o dia do bônus vira à 0h de Brasília (03:00 UTC)');
 ok(xpMultiplier(t('2026-12-18T03:00:00Z')) === 2 && xpMultiplier(t('2026-12-18T15:00:00Z')) === 2 && xpMultiplier(t('2026-12-19T02:59:59Z')) === 2, '2× durante todo o dia 18/12/2026 em Brasília');
-ok(xpMultiplier(t('2026-12-19T03:00:00Z')) === 1 && xpMultiplier(t('2026-12-20T15:00:00Z')) === 1, 'volta para 1× à 0h de 19/12/2026 em Brasília');
-ok(xpMultiplier(t('2026-12-17T15:00:00Z')) === 1 && xpMultiplier('2026-12-18') === 2 && xpMultiplier('2026-12-19') === 1, '17/12 é 1×; aceita a data AAAA-MM-DD direto');
-ok(withXpBonus(150, t('2026-12-18T15:00:00Z')) === 300 && withXpBonus(150, t('2026-12-19T15:00:00Z')) === 150, 'withXpBonus dobra no dia do bônus e mantém nos outros');
+ok(['19', '20', '21', '22', '23'].every((d) => xpMultiplier(t('2026-12-' + d + 'T03:00:00Z')) === 2 && xpMultiplier(t('2026-12-' + d + 'T15:00:00Z')) === 2), '2× em todos os dias de 19/12 a 23/12/2026 em Brasília');
+ok(xpMultiplier(t('2026-12-24T02:59:59Z')) === 2, 'às 23:59:59 de 23/12 BRT ainda vale 2×');
+ok(xpMultiplier(t('2026-12-24T03:00:00Z')) === 1 && xpMultiplier(t('2026-12-25T15:00:00Z')) === 1, 'volta para 1× à 0h de 24/12/2026 em Brasília');
+ok(xpMultiplier(t('2026-12-17T15:00:00Z')) === 1 && xpMultiplier('2026-12-18') === 2 && xpMultiplier('2026-12-23') === 2 && xpMultiplier('2026-12-24') === 1, '17/12 é 1×, 23/12 é 2× e 24/12 é 1×; aceita a data AAAA-MM-DD direto');
+ok(withXpBonus(150, t('2026-12-18T15:00:00Z')) === 300 && withXpBonus(150, t('2026-12-23T15:00:00Z')) === 300 && withXpBonus(150, t('2026-12-24T15:00:00Z')) === 150, 'withXpBonus dobra nos dias do bônus e mantém nos outros');
 
 // banco D1 simulado (SQLite em memória com todas as migrações)
 const db = new DatabaseSync(':memory:');
@@ -114,13 +116,29 @@ setClock('2026-12-18T15:00:00Z');
   await addPassXp(env, passGainsFromStats([{ acct: B, mode: 'dm', k: 10, m: 1, w: 0 }], new Map()));
   ok(xpOf(B).xp === 5000 + 2 * (60 + 60), 'conta que já tinha batido 2.000 hoje volta a ganhar XP (' + xpOf(B).xp + ')');
 }
-// 18/12/2026 23:59:59 BRT ainda é 2×; 19/12/2026 00:00 BRT volta a 1×
+// 18/12/2026 23:59:59 BRT ainda é 2×; os dias seguintes até 23/12 também são 2×
 setClock('2026-12-19T02:59:59Z');
 {
   const A = newAcct(); await grantLoginXp(env, A); await pitXp(env, A);
   ok(xpOf(A).xp === 280, 'às 23:59:59 de 18/12 BRT ainda vale 2× (login 200 + Pistoleiro 80)');
 }
-setClock('2026-12-19T03:00:00Z');
+for (const d of ['19', '20', '21', '22', '23']) {
+  setClock('2026-12-' + d + 'T15:00:00Z');
+  const A = newAcct();
+  await grantLoginXp(env, A); const l = xpOf(A).xp;
+  await addPassXp(env, passGainsFromStats([{ acct: A, mode: 'dm', k: 60, m: 1, w: 1 }, { acct: A, mode: 'inv', k: 40, m: 1, w: 1, c: 80 }], new Map([[A, { boxes: 3 }]])));
+  const m = xpOf(A).xp - l;
+  await pitXp(env, A);
+  const st = await passState(env, A);
+  ok(l === 200 && m === 2 * (480 + 520 + 450) && xpOf(A).xp === 200 + 2900 + 80 && st.mult === 2, d + '/12 BRT: todas as fontes em 2× (login 200, partida 960 + Invasão 1.040 + 3 desafios 900, Pistoleiro 80) e painel com mult 2');
+}
+// 23/12/2026 23:59:59 BRT ainda é 2×; 24/12/2026 00:00 BRT volta a 1×
+setClock('2026-12-24T02:59:59Z');
+{
+  const A = newAcct(); await grantLoginXp(env, A); await pitXp(env, A);
+  ok(xpOf(A).xp === 280 && (await passState(env, A)).mult === 2, 'às 23:59:59 de 23/12 BRT ainda vale 2× (login 200 + Pistoleiro 80)');
+}
+setClock('2026-12-24T03:00:00Z');
 {
   const A = newAcct();
   await grantLoginXp(env, A); const l = xpOf(A).xp;
@@ -128,16 +146,16 @@ setClock('2026-12-19T03:00:00Z');
   const m = xpOf(A).xp - l;
   await pitXp(env, A);
   const st = await passState(env, A);
-  ok(l === 100 && m === 480 + 150 && xpOf(A).xp === 100 + 630 + 40, 'em 19/12 BRT tudo volta a 1× (login 100, partida 480 + desafio 150, Pistoleiro 40)');
-  ok(st.mult === 1 && st.dayCap === 0, 'em 19/12 o painel recebe mult 1 (o destaque 2× some) e continua sem teto');
+  ok(l === 100 && m === 480 + 150 && xpOf(A).xp === 100 + 630 + 40, 'em 24/12 BRT tudo volta a 1× (login 100, partida 480 + desafio 150, Pistoleiro 40)');
+  ok(st.mult === 1 && st.dayCap === 0, 'em 24/12 o painel recebe mult 1 (o destaque 2× some) e continua sem teto');
   for (let n = 0; n < 6; n++) await addPassXp(env, passGainsFromStats([{ acct: A, mode: 'dm', k: 60, m: 1, w: 1 }], new Map()));
-  ok(xpOf(A).xp === 770 + 6 * 480 && xpOf(A).xp > 2000, 'sem teto também depois do bônus: 19/12 passa de 2.000 no dia (' + xpOf(A).xp + ')');
+  ok(xpOf(A).xp === 770 + 6 * 480 && xpOf(A).xp > 2000, 'sem teto também depois do bônus: 24/12 passa de 2.000 no dia (' + xpOf(A).xp + ')');
 }
 mock.timers.reset();
 
 const ui = readFileSync(new URL('./battlepass-ui.js', import.meta.url), 'utf8');
 ok(!/dayCap/.test(ui) && !/2\.000<\/b> XP por dia|Até <b>/.test(ui), 'a tela do Passe não mostra mais o teto diário');
-ok(ui.includes('2}× XP HOJE') || /× XP HOJE/.test(ui), 'a tela do Passe tem o destaque "2× XP HOJE"');
+ok(/× XP ATÉ 23\/12/.test(ui) && !/XP HOJE/.test(ui), 'a tela do Passe tem o destaque "2× XP ATÉ 23/12"');
 
 if (fails.length) { console.log('\n' + fails.length + ' FALHA(S)'); process.exit(1); }
 console.log('\nTUDO OK');
