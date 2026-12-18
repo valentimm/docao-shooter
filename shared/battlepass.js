@@ -146,3 +146,16 @@ export function matchXp(i) {
 // lista de níveis já resgatados (vinda do servidor) → Set
 export const claimedSet = (list) => new Set((Array.isArray(list) ? list : []).map((n) => n | 0).filter((n) => n >= 1 && n <= MAX_LEVEL));
 export const claimable = (xp, claimed) => REWARDS.filter((r) => r.level <= levelOf(xp) && !claimed.has(r.level)).map((r) => r.level);
+
+// ---------- Missão Global · 1.000 abates online ----------
+// Todos os jogadores somam juntos: cada abate de player ou bot feito por um jogador (com ou sem conta) numa sala online conta.
+// Treino e partidas offline não contam, nem zumbis da Invasão/Sobrevivência/História. Ao bater a meta, cada conta recebe
+// GLOBAL_MISSION.xp de XP no Passe UMA vez, valor fixo (não dobra no 2× XP). Quem guarda e entrega é o servidor (server/src/battlepass.js).
+export const GLOBAL_MISSION = {
+  id: 'kills1000',
+  title: 'Missão Global · 1.000 abates online',
+  goal: 1000,
+  xp: 1200,
+};
+// Progresso mostrado na tela: nunca passa da meta.
+export const globalMissionView = (kills, claimed) => { const k = Math.max(0, kills | 0); return { id: GLOBAL_MISSION.id, kills: Math.min(k, GLOBAL_MISSION.goal), goal: GLOBAL_MISSION.goal, xp: GLOBAL_MISSION.xp, done: k >= GLOBAL_MISSION.goal, claimed: !!claimed, pct: Math.min(100, Math.round((k / GLOBAL_MISSION.goal) * 100)) }; };

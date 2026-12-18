@@ -153,6 +153,109 @@ setClock('2026-12-24T03:00:00Z');
 }
 mock.timers.reset();
 
+
+// ---- Missão Global · 1.000 abates online ----
+import { GLOBAL_MISSION } from './shared/battlepass.js';
+import { addGlobalKills, globalMissionState } from './server/src/battlepass.js';
+import { Game } from './server/src/game.js';
+
+setClock('2026-12-20T15:00:00Z'); // dia de 2× XP: a recompensa da missão tem que continuar 1.200
+ok(GLOBAL_MISSION.goal === 1000 && GLOBAL_MISSION.xp === 1200, 'a missão global pede 1.000 abates e paga 1.200 XP');
+const gmKills = () => { const r = db.prepare('SELECT kills, done_at FROM global_missions WHERE id = ?').get(GLOBAL_MISSION.id); return r ? { k: r.kills | 0, done: r.done_at } : null; };
+const gmClaims = (id) => db.prepare('SELECT COUNT(*) AS n FROM global_mission_claims WHERE mission = ? AND account_id = ?').get(GLOBAL_MISSION.id, id).n;
+
+// sala online simulada: o io junta os lotes que a sala manda (como o Durable Object faz)
+const sent = [];
+const mkRoom = (mode, map = 'arena') => {
+  const g = new Game({ mode, map, max: 8, fillBots: false, code: 'TEST' }, { send() {}, broadcast() {}, startLoop() {}, stopLoop() {}, saveCfg() {}, stats() {}, globalKills(n) { sent.push(n); } });
+  g.now = () => 1000; const h = g.join({ name: 'Host' }).ent; g.welcome(h); g.onMessage(h.id, { t: 'start' }); g.state = 'playing';
+  return g;
+};
+const human = (g, name, acct) => { const e = g.join({ name }).ent; e.connected = true; e.alive = true; if (acct) e.acct = { id: acct, nick: name }; return e; };
+const bot = (g, name) => { const e = g.makeEnt({ name, skin: 'classico', primary: 0, bot: true }); e.alive = true; g.ents.set(e.id, e); return e; };
+const revive = (...es) => es.forEach((e) => { e.alive = true; e.hp = 100; });
+
+{
+  const g = mkRoom('dm'); g.state = 'playing';
+  const A = newAcct(), B = newAcct();
+  const pa = human(g, 'Ana', A), pb = human(g, 'Bia', B), guest = human(g, 'Convidado', 0), b1 = bot(g, 'Bot 1');
+  g.kill(b1, pa, 0, false);            // Ana (conta) mata bot
+  g.kill(pb, pa, 0, false);            // Ana mata Bia (player)
+  revive(pb); g.kill(pa, pb, 0, false); // Bia mata Ana
+  revive(b1); g.kill(b1, guest, 0, false); // convidado sem conta mata bot
+  revive(pa); g.kill(pa, b1, 0, false);    // bot mata player: não conta
+  revive(guest); g.kill(guest, guest, 0, false); // morte sem autor / suicídio: não conta
+  ok((g.gkN | 0) === 4 && sent.length === 0, 'a sala online conta 4 abates (player→bot, player→player, conta e convidado) e ignora abate de bot e suicídio; nada vai ao D1 a cada abate');
+  g.leave(guest.id);
+  ok(sent.join() === '4' && (g.gkN | 0) === 0, 'a saída de um jogador (até convidado) manda o lote de abates');
+  revive(b1, pa); g.kill(b1, pa, 0, false);
+  g.state = 'playing'; g.endMatch();
+  ok(sent.join() === '4,1', 'o fim da partida manda os abates que faltavam (' + sent.join() + ')');
+
+  const tr = mkRoom('treino'); tr.state = 'playing';
+  const tp = human(tr, 'Treino', newAcct()), tb = bot(tr, 'Alvo');
+  tr.kill(tb, tp, 0, false); tr.leave(tp.id); tr.state = 'playing'; tr.endMatch();
+  ok(sent.join() === '4,1', 'Treino online não soma na missão global');
+
+  // Invasão: zumbi não é player nem bot
+  const iv = mkRoom('inv', 'hotmilk-noite'); iv.state = 'playing';
+  if (iv.inv) {
+    const ip = human(iv, 'Invasor', newAcct());
+    const z = iv.makeEnt({ name: 'Zumbi', skin: 'classico', primary: 0, bot: true }); z.zt = 'walker'; iv.ents.set(z.id, z); z.alive = true;
+    iv.kill(z, ip, 0, false);
+    ok((iv.gkN | 0) === 0, 'Invasão: abate de zumbi não entra na missão global');
+  } else ok(false, 'sala de Invasão criada');
+}
+
+// D1: soma dos lotes de salas/jogadores diferentes
+ok(gmKills() === null || gmKills().k === 0, 'antes de qualquer lote o contador global está zerado (ou a tabela ainda nem existe)');
+for (const n of sent) await addGlobalKills(env, n);
+await addGlobalKills(env, 300); await addGlobalKills(env, 0); await addGlobalKills(env, -5);
+await Promise.all([addGlobalKills(env, 120), addGlobalKills(env, 75), addGlobalKills(env, 5)]);
+ok(gmKills().k === 5 + 300 + 200 && !gmKills().done, 'lotes de jogadores diferentes somam juntos no contador global (' + gmKills().k + '), ignorando 0 e negativo');
+
+const P1 = newAcct(), P2 = newAcct(), P3 = newAcct();
+let st = await passState(env, P3);
+ok(st.global && st.global.kills === 505 && st.global.goal === 1000 && !st.global.done && !st.global.claimed && st.global.xp === 1200, 'o Passe mostra a missão global em andamento: 505 / 1.000');
+ok(xpOf(P3).xp === 0 && gmClaims(P3) === 0, 'antes da meta ninguém recebe a recompensa');
+
+await addGlobalKills(env, 494);
+ok(gmKills().k === 999 && !gmKills().done, 'com 999 ainda não concluiu');
+const before1 = xpOf(P1).xp;
+await addGlobalKills(env, 1);
+ok(gmKills().k === 1000 && !!gmKills().done, 'o 1.000º abate conclui a missão e registra a conclusão');
+
+// P1 nunca jogou: recebe ao abrir/sincronizar o Passe (/api/me → passState)
+st = await passState(env, P1);
+ok(xpOf(P1).xp - before1 === 1200 && gmClaims(P1) === 1, 'ao sincronizar o Passe depois da meta, a conta recebe exatamente 1.200 XP (sem dobrar pelo 2×)');
+ok(st.global.done && st.global.claimed && st.global.kills === 1000 && st.xp === 1200, 'o painel mostra a missão concluída e a recompensa recebida');
+await passState(env, P1); await passState(env, P1); await globalMissionState(env, P1);
+ok(xpOf(P1).xp === 1200 && gmClaims(P1) === 1, 'sincronizar de novo não paga duas vezes');
+await Promise.all([passState(env, P2), passState(env, P2), globalMissionState(env, P2), passState(env, P2)]);
+ok(xpOf(P2).xp === 1200 && gmClaims(P2) === 1, 'outro jogador também recebe 1.200 XP, uma vez só mesmo com sincronizações simultâneas');
+await addGlobalKills(env, 50);
+st = await passState(env, P2);
+ok(gmKills().k === 1050 && st.global.kills === 1000 && xpOf(P2).xp === 1200, 'depois da meta o contador segue, a tela mostra no máximo 1.000 e a recompensa não repete');
+
+// banco sem a migração 0021: o Worker cria as tabelas sozinho
+{
+  const db2 = new DatabaseSync(':memory:');
+  for (const f of readdirSync(new URL('./server/migrations/', import.meta.url)).filter((f) => f.endsWith('.sql') && !f.startsWith('0021')).sort()) db2.exec(readFileSync(new URL('./server/migrations/' + f, import.meta.url), 'utf8'));
+  const w2 = (sql, args = []) => ({ sql, args, bind(...a) { return w2(sql, a); },
+    async all() { return { results: db2.prepare(sql).all(...bound(sql, args)) }; }, async first() { return db2.prepare(sql).get(...bound(sql, args)) || null; },
+    async run() { const r = db2.prepare(sql).run(...bound(sql, args)); return { meta: { changes: Number(r.changes) } }; } });
+  const env2 = { DB: { prepare: (sql) => w2(sql), async batch(list) { const out = []; for (const s of list) { const x = db2.prepare(s.sql); out.push(/^\s*SELECT/i.test(s.sql) ? { results: x.all(...bound(s.sql, s.args)) } : { meta: { changes: Number(x.run(...bound(s.sql, s.args)).changes) } }); } return out; } } };
+  db2.prepare('INSERT INTO accounts (id, nick, nick_key, pass_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(1, 'Q', 'q', 'x', 1);
+  await addGlobalKills(env2, 1000);
+  const s2 = await passState(env2, 1);
+  const x2 = db2.prepare('SELECT xp FROM battle_pass WHERE account_id = 1').get();
+  ok(s2 && s2.global && s2.global.done && s2.global.claimed && x2 && x2.xp === 1200, 'sem a migração 0021, o Worker cria as tabelas sozinho e a missão funciona');
+}
+
+const uiG = readFileSync(new URL('./battlepass-ui.js', import.meta.url), 'utf8'), htmlG = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+ok(htmlG.includes('id="passGlobal"') && /paintGlobal\(p\)/.test(uiG) && /Missão Global|GLOBAL_MISSION\.title/.test(uiG), 'a tela do Passe tem o cartão da Missão Global');
+ok(/recebidos/.test(uiG) && /partidas online/.test(uiG), 'o cartão explica que os abates online somam juntos e mostra quando a recompensa foi recebida');
+
 const ui = readFileSync(new URL('./battlepass-ui.js', import.meta.url), 'utf8');
 ok(!/dayCap/.test(ui) && !/2\.000<\/b> XP por dia|Até <b>/.test(ui), 'a tela do Passe não mostra mais o teto diário');
 ok(/× XP ATÉ 23\/12/.test(ui) && !/XP HOJE/.test(ui), 'a tela do Passe tem o destaque "2× XP ATÉ 23/12"');

@@ -214,6 +214,7 @@ export class Game {
   leave(id) {
     const e = this.ents.get(id); if (!e) return;
     if (e.acct) this.flushStats(e, false);
+    this.flushGlobalKills(); // Missão Global: os abates de quem saiu (inclusive convidado) vão pro contador
     const name = e.name, bot = e.bot;
     e.connected = false; e.dcAt = this.now(); e.alive = false; e.voice = 'off';
     if (this.hostId === id) { const h = this.humans()[0]; this.hostId = h ? h.id : 0; }
@@ -461,6 +462,14 @@ startMsg() {
     for (const x in q) if (!q[x]) delete q[x];
     return Object.keys(q).length ? q : null;
   }
+  // Missão Global · 1.000 abates online: abates de players e bots feitos por jogadores (com ou sem conta) nesta sala online.
+  // Somados no D1 em lote (saída de jogador / fim de partida), não a cada abate. Treino não conta.
+  noteGlobalKill(a) { if (!a || a.bot || a.zt || this.training) return; this.gkN = (this.gkN | 0) + 1; }
+  flushGlobalKills() {
+    const n = this.gkN | 0; if (!n || this.training || !this.io.globalKills) return;
+    this.gkN = 0;
+    try { this.io.globalKills(n); } catch (err) { console.error('missão global', err && err.message); }
+  }
   flushStats(e, final, won = false, mapBox = false) {
     if (!e.acct || this.training || !this.io.stats) return;
     const k = e.sk | 0, d = e.sd | 0; e.sk = 0; e.sd = 0;
@@ -485,6 +494,7 @@ startMsg() {
     const boxes = this.mapBoxWinners(rows);
     this._mapBoxIds = [...rows].filter((e) => e.acct && boxes.has(e.acct.id)).map((e) => e.id);
     for (const e of rows) if (e.acct && e.connected) this.flushStats(e, true, this.matchWon(e, rows), boxes.has(e.acct.id));
+    this.flushGlobalKills();
     this.flushElo(rows);
     this.state = 'over'; this.io.stopLoop(); this.nades = []; this.shocks = []; this.rockets = []; this.blades = []; this.discs = []; this.rays = []; this.eggs = []; this.corns = []; this.cornPops = []; this.gifts = []; this.helis = []; this.gunships = []; this.nukes = [];
     if (isHistoria(this.cfg.mode)) { this.adventure = null; if (this.io.clearAdventure) this.io.clearAdventure(); }
@@ -1587,7 +1597,7 @@ startMsg() {
     if (this.compMode) { t.armor = 0; t.helmet = false; t.keepKit = false; this.dropDeath(t); }
     if (this.br && this.brIsland(t) && deathGun(t) >= 0 && deathGun(t) !== PISTOL) this.dropDeath(t); // BR: a arma boa cai no chão (a Pistolinha não)
     if (this.br && t.power) this.brDropPower(t); // BR: o poder raro também cai (com as cargas que sobraram)
-    if (a && a !== t && !this.friends(a, t)) { a.kills++; this.bumpPodium(a, t, w, head); if (this.compMode) payKill(a); if (a.acct) { a.sk++; if (!this.inv && !(this.teamMode && a.team === t.team)) a.ck = (a.ck | 0) + (t.bot || t.zt ? EARN.killBot : EARN.killHuman); this.chalKill(a, w, head, back, ks, fx); } if (a.alive && !this.eloOn() && !this.brMode && ks !== 'h' && ks !== 'x' && ks !== 'g' && ks !== 'a') this.streakKill(a); }
+    if (a && a !== t && !this.friends(a, t)) { a.kills++; this.bumpPodium(a, t, w, head); if (this.compMode) payKill(a); this.noteGlobalKill(a); if (a.acct) { a.sk++; if (!this.inv && !(this.teamMode && a.team === t.team)) a.ck = (a.ck | 0) + (t.bot || t.zt ? EARN.killBot : EARN.killHuman); this.chalKill(a, w, head, back, ks, fx); } if (a.alive && !this.eloOn() && !this.brMode && ks !== 'h' && ks !== 'x' && ks !== 'g' && ks !== 'a') this.streakKill(a); }
     notePodiumDeath(t.fun);
     if (this.armsMode) {
       const result = armsRaceKill(a, t, w);

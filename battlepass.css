@@ -73,3 +73,19 @@
 /* destaque do bônus de XP dobrado (só aparece nos dias de DOUBLE_XP_DAYS) */
 .pass-2x{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:linear-gradient(180deg,#ffe08a,#f2b632);border:2px solid #a8121a;color:#a8121a;font:900 13px var(--font);letter-spacing:.3px;box-shadow:0 2px 0 #6e0a10}
 .pass-how li.pass-2x{display:list-item;margin:2px 0 4px;padding:2px 8px}
+
+/* Missão Global · 1.000 abates online (progresso de todos os jogadores juntos) */
+.pass-global{margin:0 0 10px;padding:8px 12px 9px;border:3px solid #a8121a;border-radius:6px;background:linear-gradient(180deg,#fff4cf,#ffe08a);box-shadow:0 3px 0 #6e0a10}
+.pass-global.hidden{display:none}
+.pass-global.done{background:linear-gradient(180deg,#eef6e4,#d6e8c4);border-color:#2a6f4a;box-shadow:0 3px 0 #1d4f34}
+.pass-global-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font:900 15px var(--font);color:#a8121a}
+.pass-global.done .pass-global-top{color:#2a6f4a}
+.pass-global-status{padding:2px 9px;border-radius:999px;background:#a8121a;color:#ffe08a;font:900 12px var(--font)}
+.pass-global-status.got{background:#2a6f4a;color:#f6e7c6}
+.pass-global-bar{height:14px;margin:6px 0 4px}
+.pass-global-bar i{background:repeating-linear-gradient(-45deg,#f2b632 0 10px,#e0a91c 10px 20px)}
+.pass-global.done .pass-global-bar i{background:repeating-linear-gradient(-45deg,#3c8a5e 0 10px,#2a6f4a 10px 20px)}
+.pass-global-bot{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font:800 13px var(--font)}
+.pass-global-bot b{font:900 16px var(--font);color:#a8121a;white-space:nowrap}
+.pass-global.done .pass-global-bot b{color:#2a6f4a}
+.pass-global-bot small{font:600 12px/1.35 var(--font);flex:1;min-width:200px}

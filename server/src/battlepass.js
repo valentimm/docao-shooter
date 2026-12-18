@@ -61,13 +61,14 @@ export async function grantLoginXp(env, id, at = Date.now()) {
 // Estado do passe para a tela. null = tabela ainda não existe (migração não aplicada).
 export async function passState(env, id) {
   try {
+    const global = await globalMissionState(env, id); // antes de ler o XP: pode creditar a recompensa da missão agora
     const [a, c] = await env.DB.batch([
       env.DB.prepare('SELECT xp, xp_day, xp_today FROM battle_pass WHERE account_id = ?1 AND season = ?2').bind(id, SEASON.id),
       env.DB.prepare('SELECT level FROM battle_pass_claims WHERE account_id = ?1 AND season = ?2').bind(id, SEASON.id),
     ]);
     const r = (a.results && a.results[0]) || { xp: 0, xp_day: 0, xp_today: 0 };
     const claimed = [...claimedSet((c.results || []).map((x) => x.level))].sort((x, y) => x - y);
-    return { season: SEASON.id, xp: r.xp | 0, level: levelOf(r.xp), claimed, today: (r.xp_day | 0) === spDay() ? r.xp_today | 0 : 0, dayCap: 0, mult: xpMultiplier(), active: seasonActive() }; // dayCap 0 = sem teto (campo mantido por compatibilidade)
+    return { global, season: SEASON.id, xp: r.xp | 0, level: levelOf(r.xp), claimed, today: (r.xp_day | 0) === spDay() ? r.xp_today | 0 : 0, dayCap: 0, mult: xpMultiplier(), active: seasonActive() }; // dayCap 0 = sem teto (campo mantido por compatibilidade)
   } catch (e) { console.error('passe estado', e && e.message); return null; }
 }
 
@@ -108,4 +109,61 @@ export async function claimPass(env, id, want) {
   if (!granted.length) return { status: 409, error: 'Esse nível já foi resgatado' };
   const a = (acc.results && acc.results[0]) || {};
   return { status: 200, granted, rewards: granted.map((n) => rewardView(rewardAt(n))), items: granted.map((n) => rewardAt(n).item).filter(Boolean), coins: a.coins | 0, boxes: a.boxes | 0, pass: await passState(env, id) };
+}
+
+// ---------- Missão Global · 1.000 abates online ----------
+import { GLOBAL_MISSION } from '../../shared/battlepass.js';
+
+const gmReady = new WeakMap(); // por banco (env.DB)
+// Cria as tabelas se a migração 0021 ainda não foi aplicada (idempotente; uma vez por isolate).
+function ensureGlobalMission(env) {
+  if (!gmReady.has(env.DB)) gmReady.set(env.DB, env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS global_missions (id TEXT PRIMARY KEY, kills INTEGER NOT NULL DEFAULT 0, goal INTEGER NOT NULL, done_at INTEGER, updated_at INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS global_mission_claims (mission TEXT NOT NULL, account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, xp INTEGER NOT NULL, claimed_at INTEGER NOT NULL, tok TEXT NOT NULL, PRIMARY KEY (mission, account_id))'),
+    env.DB.prepare('INSERT OR IGNORE INTO global_missions (id, kills, goal, updated_at) VALUES (?1, 0, ?2, 0)').bind(GLOBAL_MISSION.id, GLOBAL_MISSION.goal),
+  ]).catch((e) => { gmReady.delete(env.DB); throw e; }));
+  return gmReady.get(env.DB);
+}
+// Soma n abates no contador compartilhado. UPSERT de uma linha só = atômico no D1. Nunca lança.
+export async function addGlobalKills(env, n) {
+  n = Math.max(0, Math.min(50000, n | 0));
+  if (!env.DB || !n) return;
+  try {
+    await ensureGlobalMission(env);
+    const t = now();
+    await env.DB.prepare(
+      `INSERT INTO global_missions (id, kills, goal, done_at, updated_at) VALUES (?1, ?2, ?3, CASE WHEN ?2 >= ?3 THEN ?4 ELSE NULL END, ?4)
+       ON CONFLICT(id) DO UPDATE SET kills = kills + ?2, updated_at = ?4,
+         done_at = COALESCE(done_at, CASE WHEN kills + ?2 >= goal THEN ?4 ELSE NULL END)`
+    ).bind(GLOBAL_MISSION.id, n, GLOBAL_MISSION.goal, t).run();
+  } catch (e) { console.error('missão global', e && e.message); }
+}
+// Entrega os 1.200 XP (fixos, sem o 2× do dia) se a meta foi batida e a conta ainda não recebeu. Lote atômico:
+// a linha do resgate só entra com a meta batida, e o XP só soma se a linha que entrou é deste pedido (tok).
+async function claimGlobalMission(env, id) {
+  const tok = crypto.randomUUID(), t = now();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO global_mission_claims (mission, account_id, xp, claimed_at, tok)
+       SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT kills FROM global_missions WHERE id = ?1) >= (SELECT goal FROM global_missions WHERE id = ?1)`
+    ).bind(GLOBAL_MISSION.id, id, GLOBAL_MISSION.xp, t, tok),
+    env.DB.prepare(
+      `INSERT INTO battle_pass (account_id, season, xp, xp_day, xp_today, login_day, updated_at)
+       SELECT ?2, ?6, ?3, 0, 0, 0, ?4 WHERE EXISTS (SELECT 1 FROM global_mission_claims WHERE mission = ?1 AND account_id = ?2 AND tok = ?5)
+       ON CONFLICT(account_id, season) DO UPDATE SET xp = xp + ?3, updated_at = ?4`
+    ).bind(GLOBAL_MISSION.id, id, GLOBAL_MISSION.xp, t, tok, SEASON.id),
+  ]);
+}
+// Estado da missão para a tela do Passe; credita a recompensa pendente antes de ler. null = indisponível.
+export async function globalMissionState(env, id) {
+  if (!env.DB || !(id > 0)) return null;
+  try {
+    await ensureGlobalMission(env);
+    const row = await env.DB.prepare('SELECT kills, goal FROM global_missions WHERE id = ?1').bind(GLOBAL_MISSION.id).first();
+    const kills = row ? row.kills | 0 : 0, goal = row ? row.goal | 0 : GLOBAL_MISSION.goal;
+    if (seasonActive() && kills >= goal) await claimGlobalMission(env, id);
+    const c = await env.DB.prepare('SELECT 1 AS x FROM global_mission_claims WHERE mission = ?1 AND account_id = ?2').bind(GLOBAL_MISSION.id, id).first();
+    const shown = Math.min(kills, goal);
+    return { id: GLOBAL_MISSION.id, kills: shown, goal, xp: GLOBAL_MISSION.xp, done: kills >= goal, claimed: !!c, pct: Math.min(100, Math.round((kills / goal) * 100)) };
+  } catch (e) { console.error('missão global estado', e && e.message); return null; }
 }
