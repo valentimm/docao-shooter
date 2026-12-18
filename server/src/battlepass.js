@@ -154,6 +154,16 @@ async function claimGlobalMission(env, id) {
     ).bind(GLOBAL_MISSION.id, id, GLOBAL_MISSION.xp, t, tok, SEASON.id),
   ]);
 }
+// Contador público da missão (menu inicial, inclusive para convidado): só lê, não entrega recompensa. null = indisponível.
+export async function globalMissionPublic(env) {
+  if (!env.DB) return null;
+  try {
+    await ensureGlobalMission(env);
+    const row = await env.DB.prepare('SELECT kills, goal FROM global_missions WHERE id = ?1').bind(GLOBAL_MISSION.id).first();
+    const kills = row ? row.kills | 0 : 0, goal = row ? row.goal | 0 : GLOBAL_MISSION.goal;
+    return { id: GLOBAL_MISSION.id, kills: Math.min(kills, goal), goal, xp: GLOBAL_MISSION.xp, done: kills >= goal, pct: Math.min(100, Math.round((kills / goal) * 100)) };
+  } catch (e) { console.error('missão global pública', e && e.message); return null; }
+}
 // Estado da missão para a tela do Passe; credita a recompensa pendente antes de ler. null = indisponível.
 export async function globalMissionState(env, id) {
   if (!env.DB || !(id > 0)) return null;

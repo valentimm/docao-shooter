@@ -256,6 +256,23 @@ const uiG = readFileSync(new URL('./battlepass-ui.js', import.meta.url), 'utf8')
 ok(htmlG.includes('id="passGlobal"') && /paintGlobal\(p\)/.test(uiG) && /Missão Global|GLOBAL_MISSION\.title/.test(uiG), 'a tela do Passe tem o cartão da Missão Global');
 ok(/recebidos/.test(uiG) && /partidas online/.test(uiG), 'o cartão explica que os abates online somam juntos e mostra quando a recompensa foi recebida');
 
+
+// ---- contador da Missão Global no menu (placa MINHA CONTA) ----
+import { globalMissionPublic } from './server/src/battlepass.js';
+{
+  const htmlM = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const rail = htmlM.slice(htmlM.indexOf('id="menuSideRail"'), htmlM.indexOf('id="dailyPanel"'));
+  ok(rail.includes('id="eloDock"') && rail.indexOf('id="menuMission"') > rail.indexOf('id="eloDock"'), 'o cartão da Missão Global fica na placa do menu, logo abaixo do Elo competitivo');
+  ok(/MISSÃO GLOBAL/.test(rail) && /id="menuMissionCount"/.test(rail) && /menu-mission-bar/.test(rail) && /id="menuMissionStatus"/.test(rail), 'o cartão do menu tem título, contador, barra e status');
+  const uiM = readFileSync(new URL('./battlepass-ui.js', import.meta.url), 'utf8');
+  ok(/el\.onclick = \(\) => openPass\(\)/.test(uiM) && /\/api\/mission/.test(uiM) && /initMenuMission\(\)/.test(uiM), 'clicar no cartão abre o Passe e o menu busca o contador público ao carregar');
+  const before = gmKills();
+  const pub = await globalMissionPublic(env);
+  ok(pub && pub.goal === 1000 && pub.xp === 1200 && pub.kills === Math.min(1000, before ? before.k : 0), 'o contador público devolve o progresso da missão (' + (pub && pub.kills) + ' / 1.000)');
+  const auth = readFileSync(new URL('./server/src/auth.js', import.meta.url), 'utf8');
+  ok(/p === '\/api\/mission' && m === 'GET'/.test(auth) && /p === '\/api\/mission' \|\|/.test(auth), 'o Worker tem a rota pública GET /api/mission');
+}
+
 const ui = readFileSync(new URL('./battlepass-ui.js', import.meta.url), 'utf8');
 ok(!/dayCap/.test(ui) && !/2\.000<\/b> XP por dia|Até <b>/.test(ui), 'a tela do Passe não mostra mais o teto diário');
 ok(/× XP ATÉ 23\/12/.test(ui) && !/XP HOJE/.test(ui), 'a tela do Passe tem o destaque "2× XP ATÉ 23/12"');
