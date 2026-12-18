@@ -8,7 +8,7 @@ import { makeDocao, blinkTick } from './docao.js';
 import './costumes.js';
 import { poseVictory, resetVictoryPose } from './victory-dance.js';
 import { getAccount, getPass, getItems, onAccount, refreshStats, claimPass } from './account.js';
-import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays, seasonActive, SEASON_ENDS_LABEL, SEASON_NEWS } from './shared/battlepass.js';
+import { SEASON, PASS_NAME, MAX_LEVEL, XP, REWARDS, rewardView, progressOf, claimedSet, seasonLeftDays, seasonActive, SEASON_ENDS_LABEL, SEASON_NEWS, xpMultiplier } from './shared/battlepass.js';
 import { itemById, encodeLook, DEFAULT_LOOK } from './shared/closet.js';
 import { XIEXIE_DANCE, XIEXIE_TIME, makeXiexieBubble, poseXiexieBubble, createXiexieSfx } from './xiexie-emote.js';
 import { sharedAudio, resumeAudio, audioMix } from './audio.js';
@@ -47,6 +47,8 @@ function gunThumb(it, kind = 'card') {
   trimmed.set(key, src);
   return src;
 }
+// Multiplicador de XP do dia: o servidor manda em p.mult; sem ele (prévia local), calcula pelo dia de Brasília.
+const xpMult = (p) => (p && p.mult > 0 ? p.mult | 0 : xpMultiplier());
 const msg = (t, ok = false) => { const m = $('passMsg'); if (!m) return; m.textContent = t || ''; m.style.color = ok ? '#2a6f4a' : ''; };
 
 // ---------- 3D: prévia grande + fotinhos dos cards ----------
@@ -130,11 +132,12 @@ function render() {
   if (!a) return;
   if (!p) { $('passOff').classList.remove('hidden'); $('passBody').classList.add('hidden'); return; }
   $('passOff').classList.add('hidden'); $('passBody').classList.remove('hidden');
+  paintHow(p);
   const pr = progressOf(p.xp), claimed = claimedSet(p.claimed), left = seasonLeftDays();
   $('passHead').innerHTML = `<div class="pass-level"><small>NÍVEL</small><b>${pr.level}</b><small>de ${MAX_LEVEL}</small></div>`
     + `<div class="pass-xp"><div class="pass-xp-top"><b>${pr.level >= MAX_LEVEL ? 'Passe completo! 🎉' : `Nível ${pr.level + 1}: ${pr.into} / ${pr.need} XP`}</b><span>${p.active ? `Termina em ${left} dia${left === 1 ? '' : 's'}` : 'Temporada encerrada · ainda dá pra resgatar'}</span></div>`
     + `<div class="pass-bar"><i style="width:${pr.pct}%"></i></div>`
-    + `<small>XP total: <b>${pr.xp}</b> / ${MAX_LEVEL * 1000} · partidas hoje: ${p.today | 0}/${p.dayCap | 0} XP</small></div>`;
+    + `<small>XP total: <b>${pr.xp}</b> / ${MAX_LEVEL * 1000} · sem teto de XP${(p.today | 0) ? ` · partidas hoje: ${p.today | 0} XP` : ''}</small>${xpMult(p) > 1 ? `<div class="pass-2x">⚡ ${xpMult(p)}× XP HOJE · todo XP do Passe vale em dobro</div>` : ''}</div>`;
   const pend = REWARDS.filter((r) => r.level <= pr.level && !claimed.has(r.level)).length;
   $('passClaimAll').disabled = !pend; $('passClaimAll').textContent = pend ? `RESGATAR TUDO (${pend})` : 'NADA PARA RESGATAR';
   $('passTrack').innerHTML = REWARDS.map((r, i) => {
@@ -191,14 +194,20 @@ function paintButton() {
   const icon = b.classList.contains('farm-plaque') ? '<img class="farm-icon" src="./assets/menu/icon-passe.svg" alt="">' : SEASON.emoji;
   b.innerHTML = `${icon} <span class="farm-label">PASSE</span>${n ? ` <i class="pass-dot">${n}</i>` : ''}`;
 }
+// "Como ganhar XP": valores já com o bônus do dia, para bater com o que o servidor credita.
+function paintHow(p) {
+  const m = xpMult(p), x = (n) => `<b>+${n * m}</b>`;
+  $('passHow').innerHTML = `<b>Como ganhar XP</b> (partidas <b>online com conta</b>; Treino não conta):<ul>`
+    + (m > 1 ? `<li class="pass-2x">⚡ <b>${m}× XP HOJE</b>: os valores abaixo já estão dobrados.</li>` : '')
+    + `<li>Abate: ${x(XP.kill)} · fim de partida: ${x(XP.finish)} · vitória: ${x(XP.win)}</li>`
+    + `<li>Invasão: waves também rendem XP · Pistoleiro: ${x(XP.pit)} por corrida válida</li>`
+    + `<li>Desafio do dia completo: ${x(XP.chal)} · primeira entrada do dia: ${x(XP.login)}</li>`
+    + `<li><b>Sem teto de XP</b>: ganhe quanto quiser por partida e por dia. Cada nível = 1.000 XP.</li></ul>`;
+}
 export function initPass() {
   paintButton(); onAccount(() => { paintButton(); if (!$('passModal').classList.contains('hidden')) render(); });
   $('passTitle').textContent = `${PASS_NAME} ${SEASON.emoji}`; $('passSeason').textContent = SEASON.title;
-  $('passHow').innerHTML = `<b>Como ganhar XP</b> (partidas <b>online com conta</b>; Treino não conta):<ul>`
-    + `<li>Abate: <b>+${XP.kill}</b> · fim de partida: <b>+${XP.finish}</b> · vitória: <b>+${XP.win}</b></li>`
-    + `<li>Invasão: waves também rendem XP · Pistoleiro: <b>+${XP.pit}</b> por corrida válida</li>`
-    + `<li>Desafio do dia completo: <b>+${XP.chal}</b> · primeira entrada do dia: <b>+${XP.login}</b></li>`
-    + `<li>Até <b>${XP.dayCap}</b> XP por dia em partidas (desafios e entrada ficam fora do teto). Cada nível = 1.000 XP.</li></ul>`;
+  paintHow(getPass());
   $('passBtn').onclick = () => openPass(); $('passClose').onclick = closePass;
   $('passLogin').onclick = () => { closePass(); const b = $('acctBtn'); if (b) b.click(); };
   $('passClaimAll').onclick = () => doClaim('all');
