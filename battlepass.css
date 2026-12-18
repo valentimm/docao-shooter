@@ -69,3 +69,7 @@
 .pass-news-panel{width:min(440px,92vw);text-align:center;background:radial-gradient(ellipse at 50% 0,#ffe08a66,transparent 55%),#f3e3bf}
 .pass-news-panel h2{margin:0 0 10px;color:#a8121a}
 #passNewsBody{margin:0 0 4px;font:700 16px/1.4 var(--font);color:var(--ink,#203e35);text-align:center}
+
+/* destaque do bônus de XP dobrado (só aparece nos dias de DOUBLE_XP_DAYS) */
+.pass-2x{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:linear-gradient(180deg,#ffe08a,#f2b632);border:2px solid #a8121a;color:#a8121a;font:900 13px var(--font);letter-spacing:.3px;box-shadow:0 2px 0 #6e0a10}
+.pass-how li.pass-2x{display:list-item;margin:2px 0 4px;padding:2px 8px}

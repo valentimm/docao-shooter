@@ -69,7 +69,7 @@ function devPass() { // DEV local: XP de mentira para ver a trilha (dá pra muda
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(DEV_PASS_KEY) || '{}') || {}; } catch {}
   const xp = Number.isFinite(saved.xp) ? saved.xp | 0 : 12450;
   const claimed = Array.isArray(saved.claimed) ? saved.claimed : [1, 2, 3, 4, 5, 6, 7, 8, 9];
-  return { season: 's1', xp, level: Math.min(MAX_LEVEL, Math.floor(xp / 1000)), claimed, today: 640, dayCap: 2000, active: true, dev: true };
+  return { season: 's1', xp, level: Math.min(MAX_LEVEL, Math.floor(xp / 1000)), claimed, today: 640, dayCap: 0, active: true, dev: true };
 }
 export const getPass = () => (DEV_LOCAL ? devPass() : pass);
 let chal = null, chalAt = 0; // desafios do dia (vêm no /api/me; o relógio do reset anda no cliente)

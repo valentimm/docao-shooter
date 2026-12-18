@@ -34,17 +34,31 @@ export const XP_PER_LEVEL = 1000;
 export const MAX_XP = MAX_LEVEL * XP_PER_LEVEL;
 
 // Regras de XP (quem aplica é o servidor). Partida = sala online com conta, fora do Treino.
+// Sem teto de XP: nem por partida nem por dia (removido em 18/12/2026).
 export const XP = {
   kill: 6,            // por abate (qualquer alvo)
   finish: 60,         // partida jogada até o fim
   win: 60,            // vitória
   invWaveCoin: 2,     // Invasão: cada Docoin de wave rende 2 XP
-  matchCap: 300,      // teto por gravação de partida
-  dayCap: 2000,       // teto por dia de Brasília para XP de partida e Pistoleiro
-  chal: 150,          // cada desafio do dia completo (fora do teto)
-  login: 100,         // primeira entrada do dia (fora do teto)
-  pit: 40,            // corrida válida do Pistoleiro (entra no teto do dia)
+  chal: 150,          // cada desafio do dia completo
+  login: 100,         // primeira entrada do dia
+  pit: 40,            // corrida válida do Pistoleiro
 };
+
+// ---------- bônus de XP por dia (fuso de Brasília) ----------
+// Dias com XP dobrado, no formato AAAA-MM-DD de Brasília. Vira 1× sozinho à 0h do dia seguinte, sem novo deploy.
+// Para outro evento, basta acrescentar a data aqui.
+export const DOUBLE_XP_DAYS = ['2026-12-18'];
+const SP_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+// AAAA-MM-DD da data de Brasília (mesmo fuso que o dia dos desafios/login do Passe).
+export function spDateStr(at = Date.now()) {
+  const o = {}; for (const p of SP_DATE.formatToParts(new Date(at))) o[p.type] = p.value;
+  return `${o.year}-${o.month}-${o.day}`;
+}
+// Multiplicador de XP do Passe no instante dado: 2 nos dias de DOUBLE_XP_DAYS, 1 nos demais.
+export function xpMultiplier(at = Date.now()) { return DOUBLE_XP_DAYS.includes(typeof at === 'string' ? at : spDateStr(at)) ? 2 : 1; }
+// Aplica o multiplicador do dia a um ganho de XP (todas as fontes passam por aqui no servidor).
+export const withXpBonus = (xp, at = Date.now()) => Math.max(0, xp | 0) * xpMultiplier(at);
 
 // Prêmio de cada nível: { item } (skin/dança/pintura), { coins } ou { boxes }.
 export const REWARDS = [
@@ -119,14 +133,15 @@ const ms = (iso) => new Date(iso).getTime();
 export const seasonActive = (now = Date.now()) => now >= ms(SEASON.startsAt) && now <= ms(SEASON.endsAt);
 export const seasonLeftDays = (now = Date.now()) => Math.max(0, Math.ceil((ms(SEASON.endsAt) - now) / 86400000));
 
-// XP de uma gravação de partida (o mesmo item que recordStats recebe). Sem teto do dia: isso o D1 aplica.
+// XP base de uma gravação de partida (o mesmo item que recordStats recebe), SEM o bônus do dia: o servidor aplica withXpBonus.
+// Sem teto por partida. Os limites de 200 abates e 80 Docoins de wave só descartam números absurdos de um registro.
 export function matchXp(i) {
   if (!i || !(i.acct > 0) || typeof i.mode !== 'string' || i.mode === 'treino') return 0;
   let xp = Math.max(0, Math.min(200, i.k | 0)) * XP.kill;
   if ((i.m | 0) > 0) xp += XP.finish;
   if ((i.w | 0) > 0) xp += XP.win;
   if (i.mode === 'inv') xp += Math.max(0, Math.min(80, i.c | 0)) * XP.invWaveCoin;
-  return Math.max(0, Math.min(XP.matchCap, xp));
+  return Math.max(0, xp);
 }
 // lista de níveis já resgatados (vinda do servidor) → Set
 export const claimedSet = (list) => new Set((Array.isArray(list) ? list : []).map((n) => n | 0).filter((n) => n >= 1 && n <= MAX_LEVEL));

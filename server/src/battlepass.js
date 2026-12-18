@@ -4,27 +4,26 @@
 //  /api/me lê 2 SELECTs pequenos; resgate = 1 lote atômico (INSERT da linha do nível + entrega condicionada ao tok).
 //  Tudo em try/catch: se a migração 0019 não foi aplicada, o resto do jogo continua igual e o passe some da tela.
 // ============================================================
-import { SEASON, XP, MAX_LEVEL, XP_PER_LEVEL, REWARDS, rewardAt, rewardView, levelOf, seasonActive, claimedSet, matchXp } from '../../shared/battlepass.js';
+import { SEASON, XP, MAX_LEVEL, XP_PER_LEVEL, REWARDS, rewardAt, rewardView, levelOf, seasonActive, claimedSet, matchXp, xpMultiplier, withXpBonus } from '../../shared/battlepass.js';
 import { itemById } from '../../shared/closet.js';
 import { spDay } from '../../shared/challenges.js';
 
 const now = () => Math.floor(Date.now() / 1000);
 
-// capped = XP que respeita o teto do dia (partida, Pistoleiro); bonus = XP fora do teto (desafio).
-function xpStmt(env, acct, capped, bonus) {
-  capped = Math.max(0, Math.min(XP.dayCap, capped | 0)); bonus = Math.max(0, Math.min(3 * XP.chal, bonus | 0));
-  if (!capped && !bonus) return null;
-  const room = '(?5 - (CASE WHEN xp_day = ?4 THEN xp_today ELSE 0 END))';
-  const add = `MAX(0, MIN(?3, ${room}))`;
+// match = XP de partida/Pistoleiro; bonus = XP de desafio. Sem teto: tudo entra inteiro (já com o bônus do dia aplicado).
+// xp_today/xp_day continuam gravados só como estatística do dia (coluna antiga do teto diário, sem migração).
+function xpStmt(env, acct, match, bonus) {
+  match = Math.max(0, match | 0); bonus = Math.max(0, bonus | 0);
+  if (!match && !bonus) return null;
   return env.DB.prepare(
     `INSERT INTO battle_pass (account_id, season, xp, xp_day, xp_today, login_day, updated_at)
-     VALUES (?1, ?2, MIN(?3, ?5) + ?6, ?4, MIN(?3, ?5), 0, ?7)
+     VALUES (?1, ?2, ?3 + ?5, ?4, ?3, 0, ?6)
      ON CONFLICT(account_id, season) DO UPDATE SET
-       xp = xp + ${add} + ?6,
-       xp_today = (CASE WHEN xp_day = ?4 THEN xp_today ELSE 0 END) + ${add},
+       xp = xp + ?3 + ?5,
+       xp_today = (CASE WHEN xp_day = ?4 THEN xp_today ELSE 0 END) + ?3,
        xp_day = ?4,
-       updated_at = ?7`
-  ).bind(acct, SEASON.id, capped, spDay(), XP.dayCap, bonus, now());
+       updated_at = ?6`
+  ).bind(acct, SEASON.id, match, spDay(), bonus, now());
 }
 
 // gains: Map(acct → { capped, bonus }). Nunca lança: falha de XP não pode derrubar a gravação da partida.
@@ -35,17 +34,18 @@ export async function addPassXp(env, gains) {
   try { await env.DB.batch(st); } catch (e) { console.error('passe xp', e && e.message); }
 }
 // XP das gravações de partida (o mesmo lote que recordStats recebe) + desafios completos (chal.boxes = quantos fecharam agora).
-export function passGainsFromStats(items, chal) {
+// O bônus do dia (2× em DOUBLE_XP_DAYS) entra aqui, uma vez por fonte.
+export function passGainsFromStats(items, chal, at = Date.now()) {
   const gains = new Map();
   const put = (a, capped, bonus) => { const g = gains.get(a) || { capped: 0, bonus: 0 }; g.capped += capped; g.bonus += bonus; gains.set(a, g); };
-  for (const i of items || []) { const xp = matchXp(i); if (xp > 0) put(i.acct | 0, xp, 0); }
-  for (const [a, c] of chal || []) { const n = Math.max(0, Math.min(3, (c && c.boxes) | 0)); if (n) put(a | 0, 0, n * XP.chal); }
+  for (const i of items || []) { const xp = matchXp(i); if (xp > 0) put(i.acct | 0, withXpBonus(xp, at), 0); }
+  for (const [a, c] of chal || []) { const n = Math.max(0, Math.min(3, (c && c.boxes) | 0)); if (n) put(a | 0, 0, withXpBonus(n * XP.chal, at)); }
   return gains;
 }
-export const pitXp = (env, id) => addPassXp(env, new Map([[id, { capped: XP.pit, bonus: 0 }]]));
+export const pitXp = (env, id, at = Date.now()) => addPassXp(env, new Map([[id, { capped: withXpBonus(XP.pit, at), bonus: 0 }]]));
 
 // Primeira leitura da conta no dia de Brasília: +XP.login. true se deu agora.
-export async function grantLoginXp(env, id) {
+export async function grantLoginXp(env, id, at = Date.now()) {
   if (!seasonActive()) return false;
   try {
     const r = await env.DB.prepare(
@@ -53,7 +53,7 @@ export async function grantLoginXp(env, id) {
        VALUES (?1, ?2, ?3, 0, 0, ?4, ?5)
        ON CONFLICT(account_id, season) DO UPDATE SET xp = xp + ?3, login_day = ?4, updated_at = ?5
        WHERE login_day IS NOT ?4`
-    ).bind(id, SEASON.id, XP.login, spDay(), now()).run();
+    ).bind(id, SEASON.id, withXpBonus(XP.login, at), spDay(), now()).run();
     return !!(r.meta && r.meta.changes);
   } catch (e) { console.error('passe login', e && e.message); return false; }
 }
@@ -67,7 +67,7 @@ export async function passState(env, id) {
     ]);
     const r = (a.results && a.results[0]) || { xp: 0, xp_day: 0, xp_today: 0 };
     const claimed = [...claimedSet((c.results || []).map((x) => x.level))].sort((x, y) => x - y);
-    return { season: SEASON.id, xp: r.xp | 0, level: levelOf(r.xp), claimed, today: (r.xp_day | 0) === spDay() ? r.xp_today | 0 : 0, dayCap: XP.dayCap, active: seasonActive() };
+    return { season: SEASON.id, xp: r.xp | 0, level: levelOf(r.xp), claimed, today: (r.xp_day | 0) === spDay() ? r.xp_today | 0 : 0, dayCap: 0, mult: xpMultiplier(), active: seasonActive() }; // dayCap 0 = sem teto (campo mantido por compatibilidade)
   } catch (e) { console.error('passe estado', e && e.message); return null; }
 }
 
