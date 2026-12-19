@@ -133,7 +133,7 @@ html #hud #noclipHud, html.ui2 #hud #noclipHud{
 
 /* ======================= KILLFEED (inferior esquerdo, acima da barra de vida) ======================= */
 body:not(.dead) #hud #killfeed, html.ui2 body:not(.dead) #hud #killfeed{
-  left:28px; right:auto; top:auto; bottom:76px;
+  left:28px; right:auto; top:auto; bottom:66px;
   align-items:flex-start; gap:4px;
   padding:0; border:0;
 }
@@ -211,10 +211,10 @@ html body #streakBar #nukeReady{transform:skewX(var(--t3-unskew))}
 
 /* contador de abates seguidos: bloco inclinado em destaque dourado ao lado do K/D na mesma row */
 html body #streakCount, html.ui2 body #streakCount{
-  position:fixed; top:auto; right:auto; bottom:26px; left:604px;
+  position:fixed; top:auto; right:auto; bottom:26px; left:616px;
   transform:none;
-  display:inline-flex; flex-direction:row; align-items:center; gap:7px;
-  height:36px; padding:0 15px; margin:0;
+  display:inline-flex; flex-direction:row; align-items:center; justify-content:center; gap:5px;
+  height:28px; padding:0 14px 2px; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   isolation:isolate; z-index:4;
 }
@@ -223,20 +223,16 @@ html body #streakCount::before, html.ui2 body #streakCount::before{
   background:linear-gradient(180deg,#ffe066,#ffd23f);
   border-bottom:3px solid #ffffff;
   transform:skewX(var(--t3-skew));
-  box-shadow:0 4px 16px rgba(255,210,63,.35);
+  box-shadow:0 4px 14px rgba(255,210,63,.32);
 }
-html body #streakCount b, html.ui2 body #streakCount b{
-  display:inline-block; background:none; border:0; box-shadow:none;
-  color:#0c1324;
-  font:900 24px/1 var(--t3-display);
-  -webkit-text-stroke:0;
-  text-shadow:none;
-}
+html body #streakCount b, html.ui2 body #streakCount b,
 html body #streakCount small, html.ui2 body #streakCount small{
   display:inline-block; padding:0; margin:0;
-  background:none; border:0; border-radius:0;
-  color:rgba(12,19,36,.84);
-  font:800 12px/1 var(--t3-display); letter-spacing:1.4px; text-transform:uppercase;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:#0c1324;
+  font:800 13.5px/1 var(--t3-display);
+  letter-spacing:1.2px; text-transform:uppercase;
+  -webkit-text-stroke:0;
   text-shadow:none;
 }
 
@@ -254,7 +250,7 @@ html #hud #bottomleft::before, html.ui2 #hud #bottomleft::before{
 html #hud #bottomleft .label{display:none}
 html #hud #hpbar, html.ui2 #hud #hpbar{
   position:relative;
-  width:250px; height:36px;
+  width:250px; height:28px;
   background:var(--t3-chip);
   border:0; border-radius:0;
   border-bottom:3px solid rgba(255,255,255,.22);
@@ -279,14 +275,15 @@ html.ui2 #hud #hpbar.low #hpfill, html.ui2 #hud #hpbar.downed #hpfill{
   background:linear-gradient(90deg,#d8262c,#ff5a5f);
 }
 html #hud #hpbar.regen, html.ui2 #hud #hpbar.regen{box-shadow:0 0 10px 2px rgba(120,230,110,.55)}
-/* número da vida centralizado dentro da barra (só o número, sem "+" nem "/ 100") */
+/* número da vida no começo esquerdo da barra (só o número, sem "+" nem "/ 100") */
 html #hud #hptext, html.ui2 #hud #hptext{
   position:absolute; inset:0;
   width:100%; height:100%;
-  display:flex; align-items:center; justify-content:center;
-  text-align:center;
-  font:800 22px/1 var(--t3-display);
-  letter-spacing:1px;
+  display:flex; align-items:center; justify-content:flex-start;
+  padding:0 14px 2px;
+  text-align:left;
+  font:800 18px/1 var(--t3-display);
+  letter-spacing:.8px;
   color:#ffffff;
   text-shadow:0 1px 3px rgba(0,0,0,.78);
   transform:skewX(var(--t3-unskew));
@@ -299,7 +296,7 @@ html #hud #hptext::after, html.ui2 #hud #hptext::after{
 html #hud #hpbar.downed #hptext::after, html.ui2 #hud #hpbar.downed #hptext::after{content:none}
 html #hud #hpbar.downed #hptext, html.ui2 #hud #hpbar.downed #hptext{font-size:18px; letter-spacing:.14em}
 html #hud #hpregen, html.ui2 #hud #hpregen{
-  right:12px; left:auto; top:0; line-height:36px; font-size:14px; color:#d8ffd0;
+  right:12px; left:auto; top:0; line-height:28px; font-size:13px; color:#d8ffd0;
   transform:skewX(var(--t3-unskew)); z-index:2;
 }
 /* tracinhos segmentados abaixo da barra removidos a pedido */
@@ -313,8 +310,8 @@ html #hud #shieldbar, html.ui2 #hud #shieldbar{
 /* K/D: badge escuro inclinado com filete dourado na base, na mesma row visual da vida */
 html #hud #score, html.ui2 #hud #score{
   position:fixed; top:auto; bottom:26px; left:294px; right:auto;
-  height:36px; display:inline-flex; align-items:center;
-  padding:0 16px; margin:0;
+  height:28px; display:inline-flex; align-items:center; justify-content:center;
+  padding:0 16px 2px; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
   font:800 13.5px/1 var(--t3-display);
