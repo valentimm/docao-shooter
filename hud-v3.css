@@ -209,20 +209,35 @@ html body #streakBar .streak-card.ready .streak-sq, html.ui2 body #streakBar .st
 html body #streakBar .streak-pips, html.ui2 body #streakBar .streak-pips{display:none}
 html body #streakBar #nukeReady{transform:skewX(var(--t3-unskew))}
 
-/* contador de abates seguidos */
+/* contador de abates seguidos: bloco inclinado em destaque dourado ao lado do K/D na mesma row */
+html body #streakCount, html.ui2 body #streakCount{
+  position:fixed; top:auto; right:auto; bottom:26px; left:604px;
+  transform:none;
+  display:inline-flex; flex-direction:row; align-items:center; gap:7px;
+  height:36px; padding:0 15px; margin:0;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  isolation:isolate; z-index:4;
+}
+html body #streakCount::before, html.ui2 body #streakCount::before{
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(180deg,#ffe066,#ffd23f);
+  border-bottom:3px solid #ffffff;
+  transform:skewX(var(--t3-skew));
+  box-shadow:0 4px 16px rgba(255,210,63,.35);
+}
 html body #streakCount b, html.ui2 body #streakCount b{
-  background:none; border:0; box-shadow:none;
-  color:var(--t3-accent);
-  font:800 64px/.85 var(--t3-display);
+  display:inline-block; background:none; border:0; box-shadow:none;
+  color:#0c1324;
+  font:900 24px/1 var(--t3-display);
   -webkit-text-stroke:0;
-  text-shadow:var(--t3-sh);
+  text-shadow:none;
 }
 html body #streakCount small, html.ui2 body #streakCount small{
-  display:block; padding:0; margin-top:4px;
+  display:inline-block; padding:0; margin:0;
   background:none; border:0; border-radius:0;
-  color:var(--t3-fg2);
-  font:800 13px/1 var(--t3-display); letter-spacing:2px; text-transform:uppercase;
-  text-shadow:var(--t3-sh);
+  color:rgba(12,19,36,.84);
+  font:800 12px/1 var(--t3-display); letter-spacing:1.4px; text-transform:uppercase;
+  text-shadow:none;
 }
 
 /* ======================= VIDA + K/D (inferior esquerdo) ======================= */
@@ -230,7 +245,7 @@ html #hud #bottomleft, html.ui2 #hud #bottomleft{
   left:28px; bottom:26px;
   display:flex; flex-direction:column; align-items:flex-start; gap:0;
   padding:40px 0 0 0;
-  width:320px;
+  width:250px;
 }
 /* sem cruz "+" ao lado da vida */
 html #hud #bottomleft::before, html.ui2 #hud #bottomleft::before{
@@ -239,7 +254,7 @@ html #hud #bottomleft::before, html.ui2 #hud #bottomleft::before{
 html #hud #bottomleft .label{display:none}
 html #hud #hpbar, html.ui2 #hud #hpbar{
   position:relative;
-  width:320px; height:12px;
+  width:250px; height:12px;
   background:transparent;
   border:0; border-radius:0;
   box-shadow:0 1px 3px rgba(0,0,0,.3);
@@ -284,20 +299,21 @@ html #hud #hpregen, html.ui2 #hud #hpregen{
 }
 /* tracinhos segmentados abaixo da barra removidos a pedido */
 html #hud #bottomleft::after, html.ui2 #hud #bottomleft::after{content:none; display:none}
-html #hud #shieldbox, html.ui2 #hud #shieldbox{width:320px; margin-top:6px}
+html #hud #shieldbox, html.ui2 #hud #shieldbox{width:250px; margin-top:6px}
 html #hud #shieldbar, html.ui2 #hud #shieldbar{
   height:8px; border:0; border-radius:0; background:rgba(0,0,0,.42);
   clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
 }
 
-/* K/D: badge escuro inclinado com filete dourado na base, no estilo do timer do topo */
+/* K/D: badge escuro inclinado com filete dourado na base, na mesma row visual da vida */
 html #hud #score, html.ui2 #hud #score{
-  position:fixed; top:auto; bottom:47px; left:106px; right:auto;
-  padding:5px 15px 6px; margin:0;
+  position:fixed; top:auto; bottom:26px; left:294px; right:auto;
+  height:36px; display:inline-flex; align-items:center;
+  padding:0 16px; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
-  font:800 13.5px/1.2 var(--t3-display);
-  letter-spacing:1.3px; text-transform:uppercase;
+  font:800 13.5px/1 var(--t3-display);
+  letter-spacing:1.2px; text-transform:uppercase;
   text-shadow:var(--t3-sh);
   white-space:nowrap;
   z-index:2;
