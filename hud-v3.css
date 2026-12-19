@@ -615,3 +615,58 @@ html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #killfeed{
   bottom:66px !important;
   align-items:flex-start !important;
 }
+
+/* ======================= MINIMAPA / UAV (Olho da granja) ======================= */
+html body #uav, html.ui2 body #uav{
+  top:20px; left:26px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  grid-template-areas:
+    "title time"
+    "map map";
+  align-items:center;
+  gap:7px 10px;
+  padding:8px 9px 9px;
+  background:var(--t3-chip);
+  border:1px solid rgba(255,255,255,.22);
+  border-left:3px solid var(--t3-accent);
+  border-radius:0;
+  box-shadow:0 10px 28px rgba(0,0,0,.42);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  color:var(--t3-fg);
+  font-family:var(--t3-display);
+}
+html body #uav .uav-title, html.ui2 body #uav .uav-title{
+  grid-area:title;
+  display:flex; align-items:center; justify-content:flex-start; gap:7px;
+  margin:0; padding:0;
+  font:800 13px/1 var(--t3-display);
+  letter-spacing:1.6px; text-transform:uppercase;
+  color:var(--t3-fg);
+  text-shadow:var(--t3-sh);
+}
+html body #uav .uav-title::before, html.ui2 body #uav .uav-title::before{
+  width:6px; height:6px; border-radius:50%;
+  background:var(--t3-kill);
+  box-shadow:0 0 8px var(--t3-kill);
+}
+html body #uav #uavTime, html.ui2 body #uav #uavTime{
+  grid-area:time;
+  margin:0; padding:3px 8px;
+  min-width:0;
+  background:linear-gradient(180deg,#ffe066,#ffd23f);
+  color:#0c1324;
+  font:800 12px/1 var(--t3-display);
+  letter-spacing:.8px; text-transform:uppercase;
+  text-shadow:none;
+  transform:skewX(var(--t3-skew));
+  box-shadow:0 2px 10px rgba(255,210,63,.35);
+}
+html body #uav canvas, html.ui2 body #uav canvas{
+  grid-area:map;
+  width:204px; height:204px;
+  border-radius:0;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:none;
+  background:rgba(6,10,20,.88);
+}
