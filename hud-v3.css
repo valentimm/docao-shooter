@@ -37,12 +37,12 @@ html #hud, html.ui2 #hud{
 html #hud #tl, html.ui2 #hud #tl{
   top:18px; left:24px; gap:0;
   width:144px;
-  padding:4px 8px 4px 8px;
-  transform:skewX(var(--t3-skew));
+  padding:4px 8px;
+  transform:none;
   background:linear-gradient(90deg,rgba(9,15,34,.28),rgba(9,15,34,0));
-  border-left:2px solid var(--t3-accent);
+  border:0;
 }
-html #hud #tl > *, html.ui2 #hud #tl > *{transform:skewX(var(--t3-unskew))}
+html #hud #tl > *, html.ui2 #hud #tl > *{transform:none}
 html #hud #lb, html.ui2 #hud #lb{
   min-width:0; width:100%; max-width:none;
   padding:0; margin:0;
