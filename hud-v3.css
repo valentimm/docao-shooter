@@ -172,42 +172,94 @@ html #hud #medals .medal b, html.ui2 #hud #medals .medal b{
 html #hud #medals .medal small, html.ui2 #hud #medals .medal small{color:var(--t3-fg2); font-family:var(--t3-display); transform:skewX(var(--t3-unskew))}
 
 /* ======================= SEQUÊNCIA (embaixo do placar, à esquerda) ======================= */
+/* Escada vertical estilo COD + trilha dourada à esquerda, acima da munição (inferior direito) */
 html body #streakBar, html.ui2 body #streakBar{
-  left:26px; right:auto; top:196px; bottom:auto;
+  left:auto; right:26px; top:auto; bottom:158px;
   padding:0; gap:0;
-  flex-direction:row;
-  transform:skewX(var(--t3-skew));
+  flex-direction:column; align-items:flex-end; justify-content:flex-end;
+  transform:none;
 }
 html body #streakBar .streak-stack, html.ui2 body #streakBar .streak-stack{
-  flex-direction:row; align-items:center; gap:5px;
+  position:relative;
+  display:flex; flex-direction:column-reverse; align-items:flex-end; gap:6px;
 }
+/* trilha vertical sutil conectando os 5 níveis à esquerda */
 html body #streakBar .streak-stack::before, html.ui2 body #streakBar .streak-stack::before{
-  content:"SEQUÊNCIA";
-  font:800 12px/1 var(--t3-display); letter-spacing:1.8px;
-  color:var(--t3-fg2); text-shadow:var(--t3-sh);
-  transform:skewX(var(--t3-unskew));
-  margin-right:4px;
+  content:"";
+  position:absolute; left:-9px; top:3px; bottom:3px; width:2px;
+  background:rgba(255,255,255,.22);
+  transform:skewX(var(--t3-skew));
+  margin:0;
 }
 html body #streakBar .streak-card, html.ui2 body #streakBar .streak-card{
   position:relative;
-  height:8px; min-height:0;
+  height:38px; min-height:0;
   gap:0;
-  color:var(--t3-fg2); opacity:1;
+  color:var(--t3-fg); opacity:.86;
+}
+html body #streakBar .streak-card.ready, html.ui2 body #streakBar .streak-card.ready{
+  opacity:1;
 }
 html body #streakBar .streak-sq, html.ui2 body #streakBar .streak-sq{
-  width:26px; height:8px;
-  background:var(--t3-line); border:0; border-radius:0; box-shadow:none;
+  width:54px; height:38px;
+  background:rgba(9,15,34,.34);
+  border:1.5px solid rgba(255,255,255,.68);
+  border-radius:0;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.28);
+  transform:skewX(var(--t3-skew));
+  -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
 }
-html body #streakBar .streak-glyph, html.ui2 body #streakBar .streak-glyph{display:none}
-html body #streakBar .streak-card b, html.ui2 body #streakBar .streak-card b{display:none}
-html body #streakBar .streak-card.earned .streak-sq, html.ui2 body #streakBar .streak-card.earned .streak-sq,
+html body #streakBar .streak-glyph, html.ui2 body #streakBar .streak-glyph{
+  display:block;
+  top:50%; left:50%;
+  transform:translate(-50%,-54%) skewX(var(--t3-unskew)) scale(.92);
+  color:rgba(255,255,255,.88);
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.85));
+}
+html body #streakBar .streak-card b, html.ui2 body #streakBar .streak-card b{
+  display:block;
+  position:absolute; left:auto; right:5px; bottom:2px;
+  font:800 11px/1 var(--t3-display);
+  letter-spacing:.4px;
+  color:rgba(255,255,255,.82);
+  text-shadow:0 1px 2px rgba(0,0,0,.95);
+  transform:skewX(var(--t3-unskew));
+}
+html body #streakBar .streak-card.earned .streak-sq, html.ui2 body #streakBar .streak-card.earned .streak-sq{
+  border-color:rgba(255,210,63,.65);
+  background:rgba(255,210,63,.12);
+}
 html body #streakBar .streak-card.ready .streak-sq, html.ui2 body #streakBar .streak-card.ready .streak-sq{
-  background:var(--t3-accent);
-  border:0; box-shadow:0 0 8px rgba(255,210,63,.8);
+  background:linear-gradient(180deg,rgba(255,224,102,.32),rgba(255,210,63,.18));
+  border:2px solid var(--t3-accent);
+  box-shadow:0 0 14px rgba(255,210,63,.6), inset 0 0 8px rgba(255,210,63,.25);
   animation:none;
 }
-html body #streakBar .streak-pips, html.ui2 body #streakBar .streak-pips{display:none}
-html body #streakBar #nukeReady{transform:skewX(var(--t3-unskew))}
+html body #streakBar .streak-card.ready .streak-glyph, html.ui2 body #streakBar .streak-card.ready .streak-glyph{
+  color:var(--t3-accent);
+}
+html body #streakBar .streak-card.ready b, html.ui2 body #streakBar .streak-card.ready b{
+  color:var(--t3-accent);
+}
+/* pips de progresso na trilha vertical à esquerda do próximo nível */
+html body #streakBar .streak-pips, html.ui2 body #streakBar .streak-pips{
+  display:flex;
+  position:absolute; left:auto; right:calc(100% + 7px); top:0; bottom:0;
+  transform:skewX(var(--t3-skew));
+  margin:0; width:4px; height:100%;
+  flex-direction:column; justify-content:stretch; gap:2px;
+}
+html body #streakBar .streak-pips i, html.ui2 body #streakBar .streak-pips i{
+  display:block; flex:1 1 0; height:auto; width:4px;
+  border-radius:1px;
+  background:rgba(255,255,255,.22);
+  box-shadow:none;
+}
+html body #streakBar .streak-pips i.on, html.ui2 body #streakBar .streak-pips i.on{
+  background:var(--t3-accent);
+  box-shadow:0 0 6px rgba(255,210,63,.85);
+}
+html body #streakBar #nukeReady{transform:none}
 
 /* contador de abates seguidos: bloco inclinado em destaque dourado ao lado do K/D na mesma row */
 html body #streakCount, html.ui2 body #streakCount{
