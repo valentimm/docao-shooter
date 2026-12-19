@@ -502,3 +502,9 @@ html #hud .cupicon.on, html.ui2 #hud .cupicon.on{opacity:1; background:linear-gr
   html #hud #hpbar, html.ui2 #hud #hpbar{width:270px}
   html #hud #mag, html.ui2 #hud #mag{font-size:40px}
 }
+
+/* ---------- Ocultar aviso "Recarregando" no HUD ---------- */
+html #hud #reloadmsg,
+html.ui2 #hud #reloadmsg{
+  display:none !important;
+}
