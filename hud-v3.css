@@ -447,7 +447,7 @@ html #hud #wtitle, html.ui2 #hud #wtitle{
   color:var(--t3-fg2); text-shadow:var(--t3-sh);
   max-width:220px;
 }
-html #hud #wmeta, html.ui2 #hud #wmeta{font:700 12px/1.15 var(--t3-display); color:var(--t3-fg3); letter-spacing:1px; text-shadow:var(--t3-sh)}
+html #hud #wmeta, html.ui2 #hud #wmeta{display:none !important}
 html #hud #wmode, html.ui2 #hud #wmode{
   font:800 12px/1.2 var(--t3-display);
   letter-spacing:1.6px; text-transform:uppercase;
