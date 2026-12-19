@@ -211,7 +211,7 @@ html body #streakBar #nukeReady{transform:skewX(var(--t3-unskew))}
 
 /* contador de abates seguidos: bloco inclinado em destaque dourado ao lado do K/D na mesma row */
 html body #streakCount, html.ui2 body #streakCount{
-  position:fixed; top:auto; right:auto; bottom:26px; left:646px;
+  position:fixed; top:auto; right:auto; bottom:26px; left:612px;
   transform:none;
   display:inline-flex; flex-direction:row; align-items:center; justify-content:center; gap:5px;
   height:28px; padding:0 14px; margin:0;
@@ -308,9 +308,9 @@ html #hud #shieldbar, html.ui2 #hud #shieldbar{
 /* K/D: badge escuro inclinado com filete dourado na base, na mesma row visual da vida */
 html #hud #score, html.ui2 #hud #score{
   position:fixed; top:auto; bottom:26px; left:290px; right:auto;
-  box-sizing:border-box; width:344px;
+  box-sizing:border-box; width:310px;
   height:28px; display:inline-flex; align-items:center; justify-content:center;
-  padding:0 14px; margin:0;
+  padding:0 10px; margin:0;
   font-variant-numeric:tabular-nums;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
@@ -332,14 +332,15 @@ html #hud #score::before, html.ui2 #hud #score::before{
 html #hud #bottomright, html.ui2 #hud #bottomright{
   right:26px; bottom:26px;
   display:grid;
-  grid-template-columns:auto auto;
+  grid-template-columns:auto;
   grid-template-areas:
-    "wname ammo"
-    "saber saber"
-    "gear gear"
-    "reload reload";
-  justify-content:end; align-items:baseline;
-  column-gap:8px; row-gap:0;
+    "ammo"
+    "wname"
+    "saber"
+    "gear"
+    "reload";
+  justify-content:end; justify-items:end; align-items:end;
+  column-gap:0; row-gap:0;
   width:auto; min-width:0; max-width:min(620px,calc(100vw - 52px));
   text-align:right;
 }
@@ -369,9 +370,9 @@ html #hud #wname, html.ui2 #hud #wname{
   grid-area:wname;
   display:flex; flex-direction:row; align-items:baseline; justify-content:flex-end;
   gap:6px;
-  align-self:baseline;
-  margin:0; padding:0 0 2px;
-  max-width:300px;
+  align-self:end;
+  margin:4px 0 6px; padding:0;
+  max-width:320px;
   background:none; border:0; border-radius:0; box-shadow:none; outline:0;
   clip-path:none; filter:none;
   text-align:right;
@@ -520,29 +521,29 @@ html.ui2 #hud #reloadmsg{
 }
 
 /* ---------- Câmera de morte: barra de vida vira bloco "PURURUCADO" na cor do score ---------- */
-html body.dead #hud #bottomleft,
-html.ui2 body.dead #hud #bottomleft{
+html :is(body.killcam,body.deadgray,body.dead) #hud #bottomleft,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #bottomleft{
   display:flex !important;
   visibility:visible !important;
   opacity:1 !important;
 }
-html body.dead #hud #hpbar,
-html.ui2 body.dead #hud #hpbar{
+html :is(body.killcam,body.deadgray,body.dead) #hud #hpbar,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #hpbar{
   background:var(--t3-chip) !important;
   box-shadow:none !important;
 }
-html body.dead #hud #hpfill,
-html.ui2 body.dead #hud #hpfill{
+html :is(body.killcam,body.deadgray,body.dead) #hud #hpfill,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #hpfill{
   display:none !important;
 }
-html body.dead #hud #hptext,
-html.ui2 body.dead #hud #hptext{
+html :is(body.killcam,body.deadgray,body.dead) #hud #hptext,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #hptext{
   font-size:0 !important;
   color:transparent !important;
   text-shadow:none !important;
 }
-html body.dead #hud #hptext::before,
-html.ui2 body.dead #hud #hptext::before{
+html :is(body.killcam,body.deadgray,body.dead) #hud #hptext::before,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #hptext::before{
   content:"PURURUCADO";
   font:800 13.5px/1 var(--t3-display);
   letter-spacing:1.4px;
@@ -550,8 +551,8 @@ html.ui2 body.dead #hud #hptext::before{
   color:var(--t3-fg);
   text-shadow:var(--t3-sh);
 }
-html body.dead #hud #killfeed,
-html.ui2 body.dead #hud #killfeed{
+html :is(body.killcam,body.deadgray,body.dead) #hud #killfeed,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #killfeed{
   left:28px !important;
   right:auto !important;
   top:auto !important;
