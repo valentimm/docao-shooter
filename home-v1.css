@@ -771,3 +771,18 @@ html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap svg{
   padding:0 !important;
   flex-shrink:0 !important;
 }
+
+/* ---------- Evitar corte no logo à esquerda da barra superior ---------- */
+html #menu:not([data-crate-state]) .menu-logo,
+html.ui2 #menu:not([data-crate-state]) .menu-logo{
+  margin:0 24px 0 8px !important;
+  transform:none !important;
+  position:static !important;
+}
+html #menu:not([data-crate-state]) .menu-logo h1,
+html.ui2 #menu:not([data-crate-state]) .menu-logo h1,
+html #menu:not([data-crate-state]) .menu-logo img,
+html.ui2 #menu:not([data-crate-state]) .menu-logo img{
+  margin:0 !important;
+  transform:none !important;
+}
