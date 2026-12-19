@@ -270,7 +270,7 @@ html body #streakBar #nukeReady{transform:none}
 /* contador de abates seguidos: bloco inclinado em destaque dourado ao lado do K/D na mesma row */
 html body #streakCount, html.ui2 body #streakCount{
   position:fixed; top:auto; right:auto; bottom:26px;
-  left:604px;
+  left:514px;
   position-anchor:--score-bar;
   left:calc(anchor(right) + 12px);
   transform:none;

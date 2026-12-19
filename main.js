@@ -4578,7 +4578,7 @@ function updateHud(dt) {
   if ($('pauseTime') && !$('pause').classList.contains('hidden')) $('pauseTime').textContent = $('timer').textContent;
   { const clockLabel = $('timer').textContent; const clocks = worldGroup && worldGroup.userData.clocks;
     if (clocks) for (const m of clocks) { if (m.userData.last === clockLabel) continue; const { ctx, canvas, tex } = m.userData.clock; ctx.fillStyle = '#1c242c'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.strokeStyle = '#8E2F2A'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12); ctx.fillStyle = '#F2D9A0'; ctx.font = '900 36px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(clockLabel, canvas.width / 2, canvas.height / 2); tex.needsUpdate = true; m.userData.last = clockLabel; } }
-  $('score').textContent = exploreMode() ? `Exploração · ${currentMap ? currentMap.name : ''}` : survOn() ? `Abates: ${p.kills} · Mortes: ${p.deaths} · K/D: ${(p.kills / Math.max(1, p.deaths)).toFixed(2)}` : `Abates: ${p.kills} · Mortes: ${p.deaths} · K/D: ${(p.kills / Math.max(1, p.deaths)).toFixed(2)} · Pontos: ${feedbackPoints()}`;
+  $('score').textContent = exploreMode() ? `Exploração · ${currentMap ? currentMap.name : ''}` : survOn() ? `Abates: ${p.kills} · Mortes: ${p.deaths}` : `Abates: ${p.kills} · Mortes: ${p.deaths} · Pontos: ${feedbackPoints()}`;
   paintNoclip();
   const lead = entities.filter((e) => !e.zt).reduce((a, b) => (b.kills > a.kills ? b : a));
   const killGoal = x1Mode() ? X1.KILLS : KILL_LIMIT;
