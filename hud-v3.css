@@ -221,7 +221,7 @@ html body #streakCount, html.ui2 body #streakCount{
 html body #streakCount::before, html.ui2 body #streakCount::before{
   content:""; position:absolute; inset:0; z-index:-1;
   background:linear-gradient(180deg,#ffe066,#ffd23f);
-  border-bottom:3px solid #ffffff;
+  border-bottom:3px solid #ffd23f;
   transform:skewX(var(--t3-skew));
   box-shadow:0 4px 14px rgba(255,210,63,.32);
 }
@@ -253,7 +253,7 @@ html #hud #hpbar, html.ui2 #hud #hpbar{
   width:250px; height:28px;
   background:var(--t3-chip);
   border:0; border-radius:0;
-  border-bottom:3px solid rgba(255,255,255,.22);
+  border-bottom:3px solid #1b8f3e;
   box-shadow:none;
   transform:skewX(var(--t3-skew));
   -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
@@ -269,6 +269,10 @@ html #hud #hpfill, html.ui2 #hud #hpfill{
   border-radius:0; box-shadow:none;
   position:relative; z-index:1;
   clip-path:none;
+}
+html #hud #hpbar.low, html #hud #hpbar.downed,
+html.ui2 #hud #hpbar.low, html.ui2 #hud #hpbar.downed{
+  border-bottom-color:#a81b20;
 }
 html #hud #hpbar.low #hpfill, html #hud #hpbar.downed #hpfill,
 html.ui2 #hud #hpbar.low #hpfill, html.ui2 #hud #hpbar.downed #hpfill{
