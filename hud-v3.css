@@ -177,7 +177,7 @@ html #hud #medals .medal small, html.ui2 #hud #medals .medal small{color:var(--t
 /* ======================= SEQUÊNCIA (embaixo do placar, à esquerda) ======================= */
 /* Escada vertical estilo COD (3 slots) + trilha dourada à esquerda, acima da munição */
 html body #streakBar, html.ui2 body #streakBar{
-  left:auto; right:26px; top:auto; bottom:178px;
+  left:auto; right:26px; top:auto; bottom:204px;
   padding:0; gap:0;
   flex-direction:column; align-items:flex-end; justify-content:flex-end;
   transform:none;
@@ -191,7 +191,7 @@ html body #streakBar .streak-stack::before, html.ui2 body #streakBar .streak-sta
 }
 html body #streakBar .streak-card, html.ui2 body #streakBar .streak-card{
   position:relative;
-  height:40px; min-height:0;
+  height:38px; min-height:0;
   gap:0;
   color:var(--t3-fg); opacity:.9;
 }
@@ -204,7 +204,7 @@ html body #streakBar .streak-card.ready, html.ui2 body #streakBar .streak-card.r
   opacity:1;
 }
 html body #streakBar .streak-sq, html.ui2 body #streakBar .streak-sq{
-  width:56px; height:40px;
+  width:44px; height:38px;
   background:rgba(9,15,34,.42);
   border:1.5px solid rgba(255,255,255,.72);
   border-radius:0;
@@ -215,7 +215,7 @@ html body #streakBar .streak-sq, html.ui2 body #streakBar .streak-sq{
 html body #streakBar .streak-glyph, html.ui2 body #streakBar .streak-glyph{
   display:block;
   top:50%; left:50%;
-  transform:translate(-50%,-54%) skewX(var(--t3-unskew)) scale(.95);
+  transform:translate(-50%,-56%) skewX(var(--t3-unskew)) scale(.85);
   color:rgba(255,255,255,.92) !important;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.85));
 }
@@ -433,7 +433,7 @@ html #hud #wname, html.ui2 #hud #wname{
   display:flex; flex-direction:row; align-items:baseline; justify-content:flex-end;
   gap:6px;
   align-self:end;
-  margin:4px 0 6px; padding:0;
+  margin:4px 0 14px; padding:0;
   max-width:320px;
   background:none; border:0; border-radius:0; box-shadow:none; outline:0;
   clip-path:none; filter:none;
