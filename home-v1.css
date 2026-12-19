@@ -746,3 +746,28 @@ html.ui2 #menu:not([data-crate-state])[data-board-art=scene] #menuSideRail{
   bottom:20px !important;
   max-height:calc(100dvh - var(--v1-top) - 36px) !important;
 }
+
+/* ---------- Centralização exata dos ícones circulares da barra superior (som e ajustes) ---------- */
+html #menu:not([data-crate-state]) .menu-tools>button,
+html.ui2 #menu:not([data-crate-state]) .menu-tools>button,
+html #menu:not([data-crate-state]) .menu-tools .settings-cap,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  padding:0 !important;
+  line-height:0 !important;
+}
+html #menu:not([data-crate-state]) .menu-tools>button>svg,
+html.ui2 #menu:not([data-crate-state]) .menu-tools>button>svg,
+html #menu:not([data-crate-state]) .menu-tools .settings-cap>span,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap>span,
+html #menu:not([data-crate-state]) .menu-tools .settings-cap svg,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap svg{
+  display:block !important;
+  width:18px !important;
+  height:18px !important;
+  margin:0 !important;
+  padding:0 !important;
+  flex-shrink:0 !important;
+}
