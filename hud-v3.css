@@ -681,3 +681,132 @@ html body #uav canvas, html.ui2 body #uav canvas{
 html body #heliHud, html.ui2 body #heliHud{
   display:none !important;
 }
+
+/* ======================= CARD DE MORTE / KILLCAM (#deathpick) ======================= */
+html :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-top,
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-top,
+html #hud #deathpick.x1 .death-top, html.ui2 #hud #deathpick.x1 .death-top,
+html #hud #deathpick.comp .death-top, html.ui2 #hud #deathpick.comp .death-top{
+  padding:14px 16px 15px !important;
+  background:rgba(9,15,34,.78) !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+  border-left:3px solid var(--t3-accent) !important;
+  border-radius:0 !important;
+  box-shadow:0 14px 36px rgba(0,0,0,.48) !important;
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+}
+html :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-headline h2,
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-headline h2,
+html #hud #deathpick.x1 .death-headline h2, html.ui2 #hud #deathpick.x1 .death-headline h2,
+html #hud #deathpick.comp .death-headline h2, html.ui2 #hud #deathpick.comp .death-headline h2{
+  color:#ffffff !important;
+  font:800 18px/1.15 var(--t3-display) !important;
+  letter-spacing:1.1px !important;
+  text-transform:uppercase;
+  text-shadow:var(--t3-sh) !important;
+  background:none !important;
+  padding-bottom:9px !important;
+  border-bottom:1px solid rgba(255,255,255,.16);
+}
+html :is(body.killcam,body.armsmode.deadgray) #hud #deathpick #deathSub,
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick #deathSub,
+html #hud #deathpick.x1 #deathSub, html.ui2 #hud #deathpick.x1 #deathSub,
+html #hud #deathpick.comp #deathSub, html.ui2 #hud #deathpick.comp #deathSub{
+  color:var(--t3-fg2) !important;
+  font:700 12.5px/1.2 var(--t3-display) !important;
+  letter-spacing:.8px;
+  text-transform:uppercase;
+  text-shadow:none !important;
+}
+/* Botão Nasce (pronto) */
+html #hud #deathpick.cls-screen #respawnBtn,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn{
+  background:linear-gradient(180deg,#ffe066,#ffd23f) !important;
+  color:#0c1324 !important;
+  -webkit-text-fill-color:#0c1324 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:0 4px 18px rgba(255,210,63,.35) !important;
+  font-family:var(--t3-display) !important;
+}
+html #hud #deathpick.cls-screen #respawnBtn:hover:not(:disabled),
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:hover:not(:disabled){
+  filter:brightness(1.06);
+}
+html #hud #deathpick.cls-screen #respawnBtn b,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn b{
+  font:800 18px/1 var(--t3-display) !important;
+  letter-spacing:1.4px;
+  text-transform:uppercase;
+  color:#0c1324 !important;
+  -webkit-text-fill-color:#0c1324 !important;
+  text-shadow:none !important;
+}
+html #hud #deathpick.cls-screen #respawnBtn small,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn small{
+  font:800 11px/1 var(--t3-display) !important;
+  letter-spacing:1.4px;
+  text-transform:uppercase;
+  color:rgba(12,19,36,.72) !important;
+  -webkit-text-fill-color:rgba(12,19,36,.72) !important;
+  text-shadow:none !important;
+}
+/* Botão Nasce (contagem regressiva) */
+html #hud #deathpick.cls-screen #respawnBtn:disabled,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled,
+html #hud #deathpick.cls-screen #respawnBtn:disabled:hover,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled:hover{
+  background:rgba(255,255,255,.08) !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+}
+html #hud #deathpick.cls-screen #respawnBtn:disabled b,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled b{
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.85) !important;
+}
+html #hud #deathpick.cls-screen #respawnBtn:disabled small,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled small{
+  color:var(--t3-fg2) !important;
+  -webkit-text-fill-color:var(--t3-fg2) !important;
+}
+html #hud #deathpick #respawnFill,
+html.ui2 #hud #deathpick #respawnFill{
+  background:linear-gradient(90deg,rgba(255,210,63,.35),rgba(255,224,102,.52)) !important;
+  border-radius:0 !important;
+}
+/* Botão Armas [B] */
+html #hud #deathpick #deathArmsBtn,
+html.ui2 #hud #deathpick #deathArmsBtn{
+  background:rgba(255,255,255,.06) !important;
+  color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  font:800 15px/1 var(--t3-display) !important;
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+}
+html #hud #deathpick #deathArmsBtn b,
+html.ui2 #hud #deathpick #deathArmsBtn b{
+  color:#ffffff !important;
+  text-shadow:none !important;
+}
+html #hud #deathpick #deathArmsBtn:hover,
+html.ui2 #hud #deathpick #deathArmsBtn:hover{
+  background:rgba(255,255,255,.14) !important;
+  border-color:var(--t3-accent) !important;
+}
+html #hud #deathpick #deathArmsBtn kbd,
+html.ui2 #hud #deathpick #deathArmsBtn kbd{
+  background:rgba(255,255,255,.14) !important;
+  color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.32) !important;
+  border-radius:2px !important;
+  font:800 11.5px/1 var(--t3-display) !important;
+  padding:2px 6px;
+}
