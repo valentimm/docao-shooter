@@ -211,7 +211,7 @@ html body #streakBar #nukeReady{transform:skewX(var(--t3-unskew))}
 
 /* contador de abates seguidos: bloco inclinado em destaque dourado ao lado do K/D na mesma row */
 html body #streakCount, html.ui2 body #streakCount{
-  position:fixed; top:auto; right:auto; bottom:26px; left:616px;
+  position:fixed; top:auto; right:auto; bottom:26px; left:646px;
   transform:none;
   display:inline-flex; flex-direction:row; align-items:center; justify-content:center; gap:5px;
   height:28px; padding:0 14px; margin:0;
@@ -307,9 +307,11 @@ html #hud #shieldbar, html.ui2 #hud #shieldbar{
 
 /* K/D: badge escuro inclinado com filete dourado na base, na mesma row visual da vida */
 html #hud #score, html.ui2 #hud #score{
-  position:fixed; top:auto; bottom:26px; left:294px; right:auto;
+  position:fixed; top:auto; bottom:26px; left:290px; right:auto;
+  box-sizing:border-box; width:344px;
   height:28px; display:inline-flex; align-items:center; justify-content:center;
-  padding:0 16px; margin:0;
+  padding:0 14px; margin:0;
+  font-variant-numeric:tabular-nums;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
   font:800 13.5px/1 var(--t3-display);
