@@ -214,14 +214,13 @@ html body #streakCount, html.ui2 body #streakCount{
   position:fixed; top:auto; right:auto; bottom:26px; left:616px;
   transform:none;
   display:inline-flex; flex-direction:row; align-items:center; justify-content:center; gap:5px;
-  height:28px; padding:0 14px 2px; margin:0;
+  height:28px; padding:0 14px; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   isolation:isolate; z-index:4;
 }
 html body #streakCount::before, html.ui2 body #streakCount::before{
   content:""; position:absolute; inset:0; z-index:-1;
   background:linear-gradient(180deg,#ffe066,#ffd23f);
-  border-bottom:3px solid #ffd23f;
   transform:skewX(var(--t3-skew));
   box-shadow:0 4px 14px rgba(255,210,63,.32);
 }
@@ -253,7 +252,6 @@ html #hud #hpbar, html.ui2 #hud #hpbar{
   width:250px; height:28px;
   background:var(--t3-chip);
   border:0; border-radius:0;
-  border-bottom:3px solid #1b8f3e;
   box-shadow:none;
   transform:skewX(var(--t3-skew));
   -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
@@ -270,10 +268,6 @@ html #hud #hpfill, html.ui2 #hud #hpfill{
   position:relative; z-index:1;
   clip-path:none;
 }
-html #hud #hpbar.low, html #hud #hpbar.downed,
-html.ui2 #hud #hpbar.low, html.ui2 #hud #hpbar.downed{
-  border-bottom-color:#a81b20;
-}
 html #hud #hpbar.low #hpfill, html #hud #hpbar.downed #hpfill,
 html.ui2 #hud #hpbar.low #hpfill, html.ui2 #hud #hpbar.downed #hpfill{
   background:linear-gradient(90deg,#d8262c,#ff5a5f);
@@ -284,7 +278,7 @@ html #hud #hptext, html.ui2 #hud #hptext{
   position:absolute; inset:0;
   width:100%; height:100%;
   display:flex; align-items:center; justify-content:flex-start;
-  padding:0 14px 2px;
+  padding:0 14px;
   text-align:left;
   font:800 18px/1 var(--t3-display);
   letter-spacing:.8px;
@@ -315,7 +309,7 @@ html #hud #shieldbar, html.ui2 #hud #shieldbar{
 html #hud #score, html.ui2 #hud #score{
   position:fixed; top:auto; bottom:26px; left:294px; right:auto;
   height:28px; display:inline-flex; align-items:center; justify-content:center;
-  padding:0 16px 2px; margin:0;
+  padding:0 16px; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
   font:800 13.5px/1 var(--t3-display);
@@ -328,7 +322,6 @@ html #hud #score, html.ui2 #hud #score{
 html #hud #score::before, html.ui2 #hud #score::before{
   content:""; position:absolute; inset:0; z-index:-1;
   background:var(--t3-chip);
-  border-bottom:3px solid var(--t3-accent);
   transform:skewX(var(--t3-skew));
   -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
 }
