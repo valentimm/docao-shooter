@@ -44,6 +44,8 @@
 <link rel="stylesheet" href="mobile.css?v=quadro-caixote">
 <link rel="stylesheet" href="ui2.css?v=fix1">
 <link rel="stylesheet" href="recap.css?v=1">
+<link rel="stylesheet" href="home-v1.css?v=1">
+<link rel="stylesheet" href="hud-v3.css?v=1">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -117,7 +119,7 @@
   <div id="bombMark" class="bmark hidden"><div class="zarrow">▲</div><div class="zlbl">BOTIJÃO <span></span></div></div>
   <div id="teamPick" class="hidden"><div class="tpt">Escolha seu time</div><div class="teamrow" id="teamPickBtns"></div><div class="tpe" id="teamPickErr"></div></div>
   <div id="teamPick" class="hidden"><div class="tpt">Escolha seu time</div><div class="teamrow" id="teamPickBtns"></div><div class="tpe" id="teamPickErr"></div></div>
-  <div id="score">Abates: 0 · Mortes: 0 · K/D: 0.00</div>
+  <div id="score">Abates: 0 · Mortes: 0 · Pontos: 0</div>
   <div id="killfeed"></div>
   <div id="centermsg"></div>
   <!-- Modo Invasão 🎃 -->
@@ -220,6 +222,14 @@
   <div class="panel menu-panel">
     <header class="menu-header">
       <div class="menu-logo"><h1><img src="./assets/menu/logo-madeira-cartoon.webp" alt="Docão Shooter — Tiroteio na Fazendinha Cheers" width="760" height="380" fetchpriority="high" decoding="async"></h1></div>
+      <nav class="v1-nav" aria-label="Menu principal">
+        <button type="button" data-menu-view="match" aria-controls="menu-match">Jogar</button>
+        <button type="button" data-v1-click="passBtn">Passe</button>
+        <button type="button" data-menu-view="arsenal" aria-controls="menu-arsenal" aria-expanded="false">Arsenal</button>
+        <button type="button" data-v1-click="closetBtn">Brechó</button>
+        <button type="button" data-v1-click="rankBtn">Ranking</button>
+        <button type="button" data-v1-click="acctBtn">Conta</button>
+      </nav>
       <a class="hub-link" href="./hub.html">Ver outros jogos</a>
       <button type="button" id="recapBtn" class="recap-btn" hidden aria-label="Abrir o recap do Docão Shooter"><span class="recap-ico" aria-hidden="true">📸</span> Recap</button>
     </header>
@@ -462,8 +472,8 @@
       <span class="menu-mission-count"><b id="menuMissionCount">– / 1.000</b><small>abates</small></span>
       <span class="menu-mission-bar" role="progressbar" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0"><i id="menuMissionFill"></i></span>
     </button>
+    <div id="dailyPanel" class="daily-panel" aria-label="Desafios do dia"></div>
   </aside>
-  <div id="dailyPanel" class="daily-panel" aria-label="Desafios do dia"></div>
   <aside id="loadoutDock" class="loadout-dock" aria-label="Arma padrão">
     <p class="dock-title">Arma padrão</p>
   </aside>
@@ -1066,6 +1076,17 @@
 <script type="module" src="main.js?v=sons-armas"></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="ui2.js?v=fix1"></script>
+<script>
+/* Home V1: conecta as abas da barra superior (Passe, Competitivo, Brechó, Ranking) aos gatilhos reais da v1.33. */
+(function () {
+  document.querySelectorAll('#menu .v1-nav [data-v1-click]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = document.getElementById(btn.getAttribute('data-v1-click'));
+      if (target) target.click();
+    });
+  });
+})();
+</script>
 <script type="module" src="recap.js?v=1"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>

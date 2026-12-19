@@ -1,0 +1,788 @@
+/* =====================================================================
+   DOCÃO SHOOTER 2.0 (v1.33) — Home / Lobby principal · UI V1
+   "Fortnite Clássico Puro": vidro fosco azul-marinho escuro, barra
+   superior com as 6 abas reais (Jogar, Passe, Competitivo, Arsenal,
+   Brechó, Ranking) e pill branco na aba ativa, Barlow Condensed +
+   Space Grotesk, palco central 100% aberto para o cenário 3D.
+
+   Escopo estrito: apenas a Home (#menu:not([data-crate-state])).
+   Não altera sala de espera (#lobby), HUD (#hud), pausa, fim de
+   partida, modais nem as telas internas do Arsenal/Provador.
+   ===================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+html #menu,
+html.ui2 #menu{
+  --v1-display:'Barlow Condensed','Oswald','Arial Narrow',sans-serif;
+  --v1-body:'Space Grotesk','Barlow Condensed',sans-serif;
+  --v1-glass:rgba(12,20,42,.66);
+  --v1-glass-strong:rgba(10,16,36,.84);
+  --v1-glass-input:rgba(8,14,30,.78);
+  --v1-border:rgba(255,255,255,.15);
+  --v1-border-strong:rgba(255,255,255,.30);
+  --v1-text:#f8fafc;
+  --v1-text-2:rgba(226,232,240,.84);
+  --v1-accent:#9fc3ff;
+  --v1-gold:#ffd76a;
+  --v1-ink:#0d1426;
+  --v1-top:64px;
+  --v1-left:296px;
+  --v1-right:332px;
+  --v1-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%23e2e8f0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Palco: cenário 3D e Docão livres ---------- */
+html #menu:not([data-crate-state]),
+html.ui2 #menu:not([data-crate-state]){
+  background:linear-gradient(180deg,rgba(6,10,26,.22),rgba(6,10,26,.04) 40%,rgba(6,10,26,.32));
+  padding:0;
+  align-items:stretch;
+  justify-content:flex-start;
+  font-family:var(--v1-display);
+  color:var(--v1-text);
+}
+
+/* Foco limpo: sem caixa laranja em clique normal */
+html #menu:not([data-crate-state]) :focus:not(:focus-visible),
+html.ui2 #menu:not([data-crate-state]) :focus:not(:focus-visible){outline:none!important;box-shadow:none}
+html #menu:not([data-crate-state]) :is(button,input,select,a,summary,[tabindex]):focus-visible,
+html.ui2 #menu:not([data-crate-state]) :is(button,input,select,a,summary,[tabindex]):focus-visible{
+  outline:2px solid var(--v1-gold);
+  outline-offset:2px;
+}
+
+/* .menu-panel permanece ancorado à esquerda (largura da coluna esquerda) para o main.js centralizar o Docão 3D no palco livre */
+html #menu:not([data-crate-state]) .menu-panel,
+html.ui2 #menu:not([data-crate-state]) .menu-panel{
+  position:fixed;left:26px;top:calc(var(--v1-top) + 16px);width:var(--v1-left);height:auto;max-height:none;
+  background:none;border:0;box-shadow:none;padding:0;overflow:visible;pointer-events:none;
+}
+
+/* ---------- Barra superior (V1) ---------- */
+html #menu:not([data-crate-state]) .menu-header,
+html.ui2 #menu:not([data-crate-state]) .menu-header{
+  position:fixed;left:0;right:0;top:0;height:var(--v1-top);z-index:20;
+  display:flex;align-items:center;gap:0;padding:0 112px 0 18px;margin:0;
+  background:linear-gradient(180deg,rgba(8,14,32,.84),rgba(8,14,32,.46) 72%,rgba(8,14,32,0));
+  pointer-events:none;
+}
+html #menu:not([data-crate-state]) .menu-header>*,
+html.ui2 #menu:not([data-crate-state]) .menu-header>*{pointer-events:auto}
+
+html #menu:not([data-crate-state]) .menu-logo,
+html.ui2 #menu:not([data-crate-state]) .menu-logo{flex:none;margin:0 24px 0 0}
+html #menu:not([data-crate-state]) .menu-logo h1,
+html.ui2 #menu:not([data-crate-state]) .menu-logo h1{margin:0;padding:0;background:none;border:0;box-shadow:none;filter:none}
+html #menu:not([data-crate-state]) .menu-logo img,
+html.ui2 #menu:not([data-crate-state]) .menu-logo img{
+  display:block;width:auto;height:48px;max-height:48px;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));
+}
+
+html #menu .v1-nav,
+html.ui2 #menu .v1-nav{display:flex;align-items:center;gap:4px;height:100%;min-width:0}
+html #menu .v1-nav button,
+html.ui2 #menu .v1-nav button{
+  width:auto;margin:0;padding:6px 14px 5px;border:0;border-radius:4px;background:transparent;box-shadow:none;transform:none;
+  font-family:var(--v1-display);font-weight:800;font-size:21px;line-height:1;letter-spacing:1.2px;text-transform:uppercase;
+  color:rgba(255,255,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer;
+  transition:background .12s ease,color .12s ease;
+}
+html #menu .v1-nav button:hover,
+html.ui2 #menu .v1-nav button:hover{background:rgba(255,255,255,.15);transform:none;color:#fff;box-shadow:none}
+html #menu .v1-nav button:active,
+html.ui2 #menu .v1-nav button:active{transform:none;box-shadow:none}
+html #menu .v1-nav button[aria-expanded="true"],
+html.ui2 #menu .v1-nav button[aria-expanded="true"],
+html #menu:not([data-view]) .v1-nav button[data-menu-view="match"],
+html.ui2 #menu:not([data-view]) .v1-nav button[data-menu-view="match"]{
+  background:#fff;color:var(--v1-ink);text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.18);
+}
+
+/* Links à direita da barra superior (Recap + Outros Jogos) */
+html #menu:not([data-crate-state]) .hub-link,
+html.ui2 #menu:not([data-crate-state]) .hub-link{
+  order:4;margin:0 0 0 6px;padding:6px 10px 5px;background:transparent;border:0;border-radius:4px;box-shadow:none;transform:none;
+  font-family:var(--v1-display);font-weight:800;font-size:18px;letter-spacing:1.1px;text-transform:uppercase;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;
+}
+html #menu:not([data-crate-state]) .hub-link:hover,
+html.ui2 #menu:not([data-crate-state]) .hub-link:hover{background:rgba(255,255,255,.15);transform:none;box-shadow:none}
+
+html #menu:not([data-crate-state]) #recapBtn,
+html.ui2 #menu:not([data-crate-state]) #recapBtn{
+  order:3;margin:0 0 0 auto;width:auto;padding:6px 10px 5px;background:transparent;border:0;border-radius:4px;box-shadow:none;transform:none;
+  font-family:var(--v1-display);font-weight:800;font-size:18px;letter-spacing:1.1px;text-transform:uppercase;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+}
+html #menu:not([data-crate-state]) #recapBtn[hidden],
+html.ui2 #menu:not([data-crate-state]) #recapBtn[hidden]{display:none}
+html #menu:not([data-crate-state]) .menu-header:has(#recapBtn[hidden]) .hub-link,
+html.ui2 #menu:not([data-crate-state]) .menu-header:has(#recapBtn[hidden]) .hub-link{margin-left:auto}
+html #menu:not([data-crate-state]) #recapBtn:hover,
+html.ui2 #menu:not([data-crate-state]) #recapBtn:hover{background:rgba(255,255,255,.15);transform:none;box-shadow:none}
+
+/* Som e Ajustes: canto superior direito */
+html #menu:not([data-crate-state]) .menu-top-bar,
+html.ui2 #menu:not([data-crate-state]) .menu-top-bar{
+  position:fixed;top:15px;right:20px;z-index:21;pointer-events:none;
+}
+html #menu:not([data-crate-state]) .menu-tools,
+html.ui2 #menu:not([data-crate-state]) .menu-tools{
+  display:flex;align-items:center;gap:10px;pointer-events:auto;
+}
+html #menu:not([data-crate-state]) .menu-tools>button,
+html.ui2 #menu:not([data-crate-state]) .menu-tools>button,
+html #menu:not([data-crate-state]) .menu-tools .settings-cap,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap{
+  width:34px;height:34px;min-width:34px;min-height:34px;margin:0;padding:7px;border-radius:50%;transform:none;
+  background:rgba(6,10,24,.62);border:1px solid var(--v1-border);box-shadow:none;color:#fff;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+html #menu:not([data-crate-state]) .menu-tools>button:hover,
+html.ui2 #menu:not([data-crate-state]) .menu-tools>button:hover{background:rgba(255,255,255,.22);transform:none;box-shadow:none}
+html #menu:not([data-crate-state]) .menu-tools>button::before,
+html #menu:not([data-crate-state]) .menu-tools>button::after{display:none}
+html #menu:not([data-crate-state]) .menu-tools svg,
+html.ui2 #menu:not([data-crate-state]) .menu-tools svg,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap svg path{
+  width:18px;height:18px;fill:#fff;stroke:none;color:#fff;
+}
+html #menu:not([data-crate-state]) .menu-tools .sound-waves,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .sound-waves{fill:none;stroke:#fff;stroke-width:2}
+html #menu:not([data-crate-state]) .settings-cap>span,
+html.ui2 #menu:not([data-crate-state]) .settings-cap>span{
+  width:18px;height:18px;background:none;border:0;outline:0;box-shadow:none;border-radius:0;color:#fff;
+}
+html #menu:not([data-crate-state]) .settings-cap[aria-expanded="true"],
+html.ui2 #menu:not([data-crate-state]) .settings-cap[aria-expanded="true"]{background:#fff;color:var(--v1-ink)}
+html.ui2 #menu:not([data-crate-state]) .settings-cap[aria-expanded="true"] svg path{fill:var(--v1-ink)}
+html #menu:not([data-crate-state]) .sound-toggle[aria-pressed="true"]{opacity:.55}
+
+/* ---------- Coluna esquerda (V1): Perfil · Elo · Desafios do dia · Missão Global ---------- */
+html #menu:not([data-crate-state]) #menuSideRail,
+html.ui2 #menu:not([data-crate-state]) #menuSideRail,
+html #menu:not([data-crate-state])[data-board-art=scene] #menuSideRail,
+html.ui2 #menu:not([data-crate-state])[data-board-art=scene] #menuSideRail{
+  position:fixed;left:26px;right:auto;top:calc(var(--v1-top) + 16px);bottom:148px;width:var(--v1-left);max-height:none;z-index:6;
+  display:flex;flex-direction:column;gap:9px;padding:0 2px 4px 0;margin:0;
+  background:none;border:0;box-shadow:none;filter:none;color:var(--v1-text);
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent;
+  pointer-events:auto;
+}
+
+/* Loja/Passe/Ranking já estão na barra superior (mantém os botões vivos no DOM para os cliques) */
+html #menu:not([data-crate-state]) #shopDock,
+html.ui2 #menu:not([data-crate-state]) #shopDock{display:none}
+
+/* Card 1: Perfil / Conta */
+html #menu:not([data-crate-state]) #profileDock,
+html.ui2 #menu:not([data-crate-state]) #profileDock{
+  padding:10px 12px;margin:0;
+  background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
+}
+html #menu:not([data-crate-state]) #profileDock .acct-strip,
+html.ui2 #menu:not([data-crate-state]) #profileDock .acct-strip{
+  display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:0;margin:0;border:0;background:none;box-shadow:none;
+}
+html #menu:not([data-crate-state]) #profileDock #acctBtn,
+html.ui2 #menu:not([data-crate-state]) #profileDock #acctBtn{
+  order:2;flex:none;width:auto;min-height:0;margin:0;padding:6px 11px 5px;transform:none;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.32);border-radius:4px;box-shadow:none;
+  color:#fff;text-shadow:none;font-family:var(--v1-display);font-weight:800;font-size:14px;line-height:1.1;letter-spacing:1.2px;text-transform:uppercase;
+}
+html #menu:not([data-crate-state]) #profileDock #acctBtn:hover,
+html.ui2 #menu:not([data-crate-state]) #profileDock #acctBtn:hover{background:#fff;color:var(--v1-ink);border-color:#fff;transform:none}
+html #menu:not([data-crate-state]) #profileDock .acct-txt,
+html.ui2 #menu:not([data-crate-state]) #profileDock .acct-txt{
+  order:1;flex:1;min-width:0;padding:0;margin:0;text-align:left;background:none;border:0;box-shadow:none;
+  color:var(--v1-text-2);font-family:var(--v1-body);font-weight:500;font-size:12px;line-height:1.3;
+}
+html #menu:not([data-crate-state]) #profileDock .acct-txt b,
+html.ui2 #menu:not([data-crate-state]) #profileDock .acct-txt b{
+  display:block;color:#fff;font-family:var(--v1-display);font-weight:900;font-size:24px;line-height:1.05;letter-spacing:.4px;
+}
+
+/* Card 2: Elo Competitivo */
+html #menu:not([data-crate-state]) #eloDock,
+html.ui2 #menu:not([data-crate-state]) #eloDock{position:static;width:100%;margin:0;padding:0}
+html #menu:not([data-crate-state]) #compEloBtn,
+html.ui2 #menu:not([data-crate-state]) #compEloBtn{
+  display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;
+  width:100%;margin:0;padding:10px 12px;transform:none;
+  background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
+  color:#fff;text-align:left;
+}
+html #menu:not([data-crate-state]) #compEloBtn:hover,
+html.ui2 #menu:not([data-crate-state]) #compEloBtn:hover{
+  background:rgba(20,32,64,.76);border-color:rgba(255,255,255,.32);transform:none;filter:none;
+}
+html #menu:not([data-crate-state]) #compEloBtn .elo-brasao,
+html.ui2 #menu:not([data-crate-state]) #compEloBtn .elo-brasao{width:46px;height:46px}
+html #menu:not([data-crate-state]) #compEloBtn .elo-kicker,
+html.ui2 #menu:not([data-crate-state]) #compEloBtn .elo-kicker{
+  color:var(--v1-accent);font-family:var(--v1-display);font-weight:700;font-size:12px;letter-spacing:1.8px;text-transform:uppercase;
+}
+html #menu:not([data-crate-state]) #compEloBtn .comp-elo-text b,
+html.ui2 #menu:not([data-crate-state]) #compEloBtn .comp-elo-text b{
+  color:#fff;font-family:var(--v1-display);font-weight:900;font-size:24px;line-height:1;letter-spacing:.5px;text-transform:uppercase;
+}
+html #menu:not([data-crate-state]) #compEloBtn .comp-elo-text small,
+html.ui2 #menu:not([data-crate-state]) #compEloBtn .comp-elo-text small{
+  color:var(--v1-text-2);font-family:var(--v1-body);font-weight:500;font-size:11.5px;line-height:1.25;
+}
+html #menu:not([data-crate-state]) #compEloBtn .comp-elo-go,
+html.ui2 #menu:not([data-crate-state]) #compEloBtn .comp-elo-go{
+  display:inline-flex;padding:4px 9px 3px;border:1px solid rgba(255,255,255,.32);border-radius:4px;
+  background:rgba(255,255,255,.08);color:#fff;box-shadow:none;
+  font-family:var(--v1-display);font-weight:800;font-size:13px;letter-spacing:1px;text-transform:uppercase;
+}
+
+/* Card 3: Desafios do dia (#dailyPanel dentro do #menuSideRail) */
+html #menu:not([data-crate-state]) #dailyPanel,
+html.ui2 #menu:not([data-crate-state]) #dailyPanel{
+  position:static;left:auto;top:auto;transform:none;width:100%;max-height:none;overflow:visible;margin:0;
+  padding:10px 12px;
+  background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
+  color:#fff;font-family:var(--v1-display);
+}
+html #menu:not([data-crate-state]) #dailyPanel:empty,
+html.ui2 #menu:not([data-crate-state]) #dailyPanel:empty{display:none}
+html #menu:not([data-crate-state]) .daily-head>b,
+html.ui2 #menu:not([data-crate-state]) .daily-head>b{
+  color:#fff;font-family:var(--v1-display);font-weight:800;font-size:20px;line-height:1;letter-spacing:.6px;text-transform:uppercase;
+}
+html #menu:not([data-crate-state]) .daily-head em,
+html.ui2 #menu:not([data-crate-state]) .daily-head em,
+html #menu:not([data-crate-state]) .daily-head span b,
+html.ui2 #menu:not([data-crate-state]) .daily-head span b{color:var(--v1-gold)}
+html #menu:not([data-crate-state]) .daily-head span,
+html.ui2 #menu:not([data-crate-state]) .daily-head span{color:var(--v1-text-2);font-family:var(--v1-display);font-weight:700;font-size:14px}
+html #menu:not([data-crate-state]) button.daily-row,
+html.ui2 #menu:not([data-crate-state]) button.daily-row{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--v1-accent);
+  border-radius:4px;box-shadow:none;color:#fff;padding:5px 8px;margin:0 0 5px;text-shadow:none;
+}
+html #menu:not([data-crate-state]) button.daily-row:hover,
+html.ui2 #menu:not([data-crate-state]) button.daily-row:hover{background:rgba(255,255,255,.14)}
+html #menu:not([data-crate-state]) button.daily-row.done,
+html.ui2 #menu:not([data-crate-state]) button.daily-row.done{background:rgba(62,207,106,.18);border-left-color:#3ecf6a;color:#fff}
+html #menu:not([data-crate-state]) .daily-text,
+html.ui2 #menu:not([data-crate-state]) .daily-text{font-family:var(--v1-body);font-weight:500;font-size:11.5px;color:#f8fafc}
+html #menu:not([data-crate-state]) .daily-prog,
+html.ui2 #menu:not([data-crate-state]) .daily-prog{font-family:var(--v1-display);font-weight:700;font-size:13px;color:var(--v1-text-2)}
+html #menu:not([data-crate-state]) .daily-prize,
+html.ui2 #menu:not([data-crate-state]) .daily-prize{font-family:var(--v1-display);font-weight:800;font-size:13px;color:var(--v1-gold)}
+html #menu:not([data-crate-state]) .daily-bar,
+html.ui2 #menu:not([data-crate-state]) .daily-bar{background:rgba(255,255,255,.16);height:5px;border-radius:3px}
+html #menu:not([data-crate-state]) .daily-bar i,
+html.ui2 #menu:not([data-crate-state]) .daily-bar i{background:linear-gradient(90deg,#ffd76a,#ffb52e)}
+html #menu:not([data-crate-state]) .daily-guest,
+html #menu:not([data-crate-state]) .daily-note,
+html.ui2 #menu:not([data-crate-state]) .daily-guest,
+html.ui2 #menu:not([data-crate-state]) .daily-note{color:var(--v1-text-2);font-family:var(--v1-body);font-size:11.5px}
+html #menu:not([data-crate-state]) button.daily-enter,
+html.ui2 #menu:not([data-crate-state]) button.daily-enter,
+html.ui2 #menu:not([data-crate-state]) .daily-note button{
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.32);border-radius:4px;box-shadow:none;
+  color:#fff;font-family:var(--v1-display);font-weight:800;font-size:13px;letter-spacing:1px;padding:4px 10px;
+}
+
+/* Card 4: Missão Global */
+html #menu:not([data-crate-state]) #menuMission,
+html.ui2 #menu:not([data-crate-state]) #menuMission{
+  width:100%;margin:0;padding:10px 12px;transform:none;text-align:left;
+  background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
+  color:#fff;
+}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-title{font-family:var(--v1-display);font-weight:800;font-size:16px;letter-spacing:1px;color:#fff}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-status{font-family:var(--v1-display);font-weight:800;font-size:14px;color:var(--v1-gold)}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-count b{font-family:var(--v1-display);font-weight:900;font-size:20px;color:#fff}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-count small{font-family:var(--v1-body);color:var(--v1-text-2)}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-bar{background:rgba(255,255,255,.16);border-radius:4px;height:6px}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-bar i{background:linear-gradient(90deg,#ffd76a,#ffb52e)}
+
+/* ---------- Canto inferior esquerdo: Arma padrão (#loadoutDock) ---------- */
+html #menu:not([data-crate-state]) .loadout-dock,
+html.ui2 #menu:not([data-crate-state]) .loadout-dock{
+  position:fixed;left:26px;right:auto;top:auto;bottom:20px;width:var(--v1-left);z-index:6;
+  flex-direction:row;gap:8px;
+}
+html #menu:not([data-crate-state]) .loadout-dock .dock-title,
+html.ui2 #menu:not([data-crate-state]) .loadout-dock .dock-title{
+  position:absolute;bottom:calc(100% + 6px);left:0;margin:0;padding:3px 8px;
+  background:rgba(6,10,24,.68);border:1px solid var(--v1-border);border-radius:4px;box-shadow:none;transform:none;
+  color:var(--v1-accent);font-family:var(--v1-display);font-weight:700;font-size:12px;line-height:1.1;letter-spacing:1.6px;text-transform:uppercase;
+}
+html #menu:not([data-crate-state]) .gun-card,
+html.ui2 #menu:not([data-crate-state]) .gun-card{
+  flex:1;min-width:0;background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:5px;
+  box-shadow:0 6px 16px rgba(0,0,0,.28);color:#fff;animation:none;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+html #menu:not([data-crate-state]) .gun-card.in-hand,
+html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand{
+  background:#fff;color:var(--v1-ink);border-color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.22);animation:none;
+}
+html #menu:not([data-crate-state]) .gun-face,
+html.ui2 #menu:not([data-crate-state]) .gun-face{padding:6px 6px 7px;gap:3px}
+html #menu:not([data-crate-state]) .gun-face b,
+html.ui2 #menu:not([data-crate-state]) .gun-face b{
+  font-family:var(--v1-display);font-weight:800;font-size:13px;line-height:1.05;letter-spacing:.4px;text-transform:uppercase;color:inherit;
+}
+html #menu:not([data-crate-state]) .gun-face small,
+html.ui2 #menu:not([data-crate-state]) .gun-face small{
+  font-family:var(--v1-display);font-weight:700;font-size:10px;color:var(--v1-accent);letter-spacing:.8px;
+}
+html #menu:not([data-crate-state]) .gun-card.in-hand .gun-face small,
+html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand .gun-face small{color:#5a6a8a}
+html #menu:not([data-crate-state]) .loadout-dock .wthumb,
+html.ui2 #menu:not([data-crate-state]) .loadout-dock .wthumb{background-color:rgba(255,255,255,.07);box-shadow:none;height:36px;border-radius:3px}
+html #menu:not([data-crate-state]) .gun-card.in-hand .wthumb,
+html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand .wthumb{background-color:rgba(13,20,38,.08)}
+html #menu:not([data-crate-state]) .gun-step,
+html.ui2 #menu:not([data-crate-state]) .gun-step{
+  top:13px;width:19px;height:19px;font-size:13px;line-height:15px;
+  background:rgba(6,10,24,.75);border:1px solid rgba(255,255,255,.32);color:#fff;box-shadow:none;
+}
+html #menu:not([data-crate-state]) .gun-step[data-dir="-1"]{left:4px}
+html #menu:not([data-crate-state]) .gun-step[data-dir="1"]{right:4px}
+html #menu:not([data-crate-state]) .gun-card.in-hand .gun-step,
+html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand .gun-step{background:#0d1426;border-color:#0d1426;color:#fff}
+
+/* ---------- Coluna direita (V1): Configurar partida + Regras + JOGAR! + JUNTAR A PORCADA ---------- */
+html #menu:not([data-crate-state]) .ticket-board,
+html.ui2 #menu:not([data-crate-state]) .ticket-board{
+  position:fixed;right:26px;left:auto;top:auto;bottom:20px;width:var(--v1-right);
+  max-height:calc(100dvh - 88px);z-index:7;
+  display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-height:0;flex:none;
+  border:0;border-radius:0;background:none;box-shadow:none;
+  overflow:visible;color:var(--v1-text);pointer-events:auto;
+}
+html #menu:not([data-crate-state]) .ticket-board::before,
+html #menu:not([data-crate-state]) .ticket-board::after{display:none}
+
+html #menu:not([data-crate-state]) .ticket-board .menu-content,
+html.ui2 #menu:not([data-crate-state]) .ticket-board .menu-content{
+  flex:0 1 auto;min-height:0;padding:0;
+  overflow-y:auto;overflow-x:hidden;background:none;border:0;box-shadow:none;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.24) transparent;
+}
+html #menu:not([data-crate-state]) .ticket-board .menu-content::before{display:none}
+
+html #menu:not([data-crate-state]) .ticket-board .ticket-back,
+html.ui2 #menu:not([data-crate-state]) .ticket-board .ticket-back{
+  margin:0;padding:8px 14px;border:1px solid var(--v1-border);border-radius:6px;
+  background:var(--v1-glass-strong);color:#fff;box-shadow:none;text-shadow:none;transform:none;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  font-family:var(--v1-display);font-weight:800;font-size:15px;letter-spacing:1.2px;text-transform:uppercase;
+}
+html #menu:not([data-crate-state]) .ticket-board .ticket-back:hover,
+html.ui2 #menu:not([data-crate-state]) .ticket-board .ticket-back:hover{background:rgba(255,255,255,.16)}
+
+/* Esconde cabeçalho cartoon "Bora pra chapa" na tela Match */
+html #menu:not([data-crate-state]) #menu-match .section-heading,
+html.ui2 #menu:not([data-crate-state]) #menu-match .section-heading{display:none}
+html #menu:not([data-crate-state]) .section-heading::after,
+html #menu:not([data-crate-state]) .ticket-stamp,
+html #menu:not([data-crate-state]) .chapa-flame{display:none}
+
+/* Seletor Tiroteio / Competitivo / Truco / UNO */
+html #menu:not([data-crate-state]) #gameSwitch,
+html.ui2 #menu:not([data-crate-state]) #gameSwitch{
+  display:flex;gap:4px;margin:0 0 7px;padding:4px;
+  background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.26);
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+}
+html #menu:not([data-crate-state]) #gameSwitch button,
+html.ui2 #menu:not([data-crate-state]) #gameSwitch button{
+  flex:1;min-width:0;margin:0;padding:6px 6px 5px;border:0;border-radius:4px;background:transparent;box-shadow:none;transform:none;
+  color:rgba(255,255,255,.86);text-shadow:none;
+  font-family:var(--v1-display);font-weight:800;font-size:15px;line-height:1;letter-spacing:.9px;text-transform:uppercase;
+  white-space:nowrap;
+}
+html #menu:not([data-crate-state]) #gameSwitch button:hover,
+html.ui2 #menu:not([data-crate-state]) #gameSwitch button:hover{background:rgba(255,255,255,.12);color:#fff}
+html #menu:not([data-crate-state]) #gameSwitch button.on,
+html.ui2 #menu:not([data-crate-state]) #gameSwitch button.on{
+  background:#fff;color:var(--v1-ink);box-shadow:0 2px 0 rgba(0,0,0,.15);
+}
+
+/* Stack de cards de configuração da partida */
+html #menu:not([data-crate-state]) #menu-match,
+html.ui2 #menu:not([data-crate-state]) #menu-match{
+  display:flex;flex-direction:column;gap:7px;
+}
+
+/* Nome (quando convidado) */
+html #menu:not([data-crate-state]) #menu-match>label.name-ticket,
+html.ui2 #menu:not([data-crate-state]) #menu-match>label.name-ticket{
+  display:flex;align-items:center;gap:10px;margin:0;padding:7px 11px;
+  background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+  box-shadow:0 6px 18px rgba(0,0,0,.26);
+}
+html #menu:not([data-crate-state]) .name-ticket .field-caption,
+html.ui2 #menu:not([data-crate-state]) .name-ticket .field-caption{
+  flex:none;margin:0;padding:0;background:none;border:0;transform:none;box-shadow:none;
+  color:var(--v1-accent);font-family:var(--v1-display);font-weight:700;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;
+}
+html #menu:not([data-crate-state]) #nameInput,
+html.ui2 #menu:not([data-crate-state]) #nameInput{
+  flex:1;min-width:0;width:100%;margin:0;min-height:32px;padding:4px 10px;
+  background:var(--v1-glass-input);background-image:none;
+  border:1px solid rgba(255,255,255,.18);border-radius:4px;box-shadow:none;
+  color:#f8fafc;font-family:var(--v1-body);font-style:normal;font-weight:600;font-size:14px;line-height:1.2;
+}
+html #menu:not([data-crate-state]) #nameInput:hover,
+html.ui2 #menu:not([data-crate-state]) #nameInput:hover{border-color:rgba(255,255,255,.35);background:rgba(12,20,42,.9)}
+html #menu:not([data-crate-state]) .account-name,
+html.ui2 #menu:not([data-crate-state]) .account-name{
+  margin:0;padding:8px 11px;background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
+  color:#fff;font-family:var(--v1-body);font-size:12px;
+}
+
+/* Card de Mapa — sem sobreposição do TROCAR */
+html #menu:not([data-crate-state]) .mappick,
+html.ui2 #menu:not([data-crate-state]) .mappick{
+  margin:0;padding:8px 11px;
+  background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+  box-shadow:0 6px 18px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.07);
+}
+html #menu:not([data-crate-state]) .mappick>.label2,
+html.ui2 #menu:not([data-crate-state]) .mappick>.label2{display:none}
+html #menu:not([data-crate-state]) button.mapcard,
+html.ui2 #menu:not([data-crate-state]) button.mapcard{
+  position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:0;margin:0;padding:0;
+  background:transparent;border:0;border-radius:4px;box-shadow:none;transform:none;color:#fff;text-align:left;overflow:visible;
+}
+html #menu:not([data-crate-state]) button.mapcard:hover,
+html.ui2 #menu:not([data-crate-state]) button.mapcard:hover{background:rgba(255,255,255,.07);transform:none;box-shadow:none}
+html #menu:not([data-crate-state]) button.mapcard .thumb,
+html.ui2 #menu:not([data-crate-state]) button.mapcard .thumb{
+  width:78px;height:52px;flex:none;align-self:center;
+  border:1px solid rgba(255,255,255,.24);border-radius:4px;box-shadow:none;
+}
+html #menu:not([data-crate-state]) button.mapcard .mtxt,
+html.ui2 #menu:not([data-crate-state]) button.mapcard .mtxt{
+  flex:1;min-width:0;padding:0;display:flex;flex-direction:column;gap:2px;
+}
+html #menu:not([data-crate-state]) button.mapcard b,
+html.ui2 #menu:not([data-crate-state]) button.mapcard b{
+  display:block;font-family:var(--v1-display);font-weight:900;font-size:21px;line-height:1.05;letter-spacing:.4px;
+  color:#fff;-webkit-text-stroke:0;text-shadow:none;text-transform:uppercase;
+}
+html #menu:not([data-crate-state]) button.mapcard .mchange,
+html.ui2 #menu:not([data-crate-state]) button.mapcard .mchange{
+  position:static;left:auto;right:auto;bottom:auto;top:auto;flex:none;margin:0;
+  padding:5px 9px 4px;border:1.5px solid rgba(255,255,255,.5);border-radius:4px;
+  background:rgba(8,14,30,.58);box-shadow:none;color:#fff;
+  font-family:var(--v1-display);font-weight:800;font-size:13px;line-height:1;letter-spacing:1.1px;text-transform:uppercase;
+  white-space:nowrap;
+}
+html #menu:not([data-crate-state]) button.mapcard .mchange::after{content:none;display:none}
+html #menu:not([data-crate-state]) button.mapcard:hover .mchange,
+html.ui2 #menu:not([data-crate-state]) button.mapcard:hover .mchange{background:#fff;color:var(--v1-ink);border-color:#fff}
+
+/* Opções da partida: grid 2×2 limpo */
+html #menu:not([data-crate-state]) .match-options,
+html.ui2 #menu:not([data-crate-state]) .match-options{
+  display:grid;grid-template-columns:1fr 1fr;gap:7px 9px;margin:0;padding:8px 11px;
+  background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+  box-shadow:0 6px 18px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.07);
+}
+html #menu:not([data-crate-state]) .match-options label,
+html.ui2 #menu:not([data-crate-state]) .match-options label,
+html #menu:not([data-crate-state]) #botDiffLabel,
+html.ui2 #menu:not([data-crate-state]) #botDiffLabel{
+  flex:none;min-width:0;margin:0;position:static;
+}
+html #menu:not([data-crate-state]) .match-options .field-caption,
+html.ui2 #menu:not([data-crate-state]) .match-options .field-caption,
+html #menu:not([data-crate-state]) .match-options label:nth-child(n) .field-caption,
+html.ui2 #menu:not([data-crate-state]) .match-options label:nth-child(n) .field-caption{
+  display:block;margin:0 0 3px;padding:0;background:none;border:0;border-radius:0;box-shadow:none;transform:none;position:static;
+  color:var(--v1-accent);font-family:var(--v1-display);font-weight:700;font-size:12px;line-height:1;letter-spacing:1.4px;text-transform:uppercase;
+}
+html #menu:not([data-crate-state]) .ticket-board select,
+html.ui2 #menu:not([data-crate-state]) .ticket-board select{
+  width:100%;margin:0;min-height:32px;padding:5px 24px 5px 8px;
+  background-color:var(--v1-glass-input);
+  background-image:var(--v1-chevron);background-repeat:no-repeat;background-position:right 6px center;background-size:14px 14px;
+  border:1px solid rgba(255,255,255,.18);border-radius:4px;box-shadow:none;
+  color:#f8fafc;font-family:var(--v1-body);font-weight:600;font-size:12px;line-height:1.2;
+  text-overflow:ellipsis;
+}
+html #menu:not([data-crate-state]) .ticket-board select:hover,
+html.ui2 #menu:not([data-crate-state]) .ticket-board select:hover{border-color:rgba(255,255,255,.36);background-color:rgba(12,20,42,.92)}
+html #menu:not([data-crate-state]) .ticket-board select option,
+html.ui2 #menu:not([data-crate-state]) .ticket-board select option{background:#0c142a;color:#f8fafc}
+
+/* Notas compactas (dificuldade, treino, compPanel, time) */
+html #menu:not([data-crate-state]) .diffnote,
+html.ui2 #menu:not([data-crate-state]) .diffnote,
+html #menu:not([data-crate-state]) .trainnote,
+html.ui2 #menu:not([data-crate-state]) .trainnote,
+html #menu:not([data-crate-state]) .teampick,
+html.ui2 #menu:not([data-crate-state]) .teampick,
+html #menu:not([data-crate-state]) #compPanel,
+html.ui2 #menu:not([data-crate-state]) #compPanel{
+  margin:0;padding:7px 11px;
+  background:rgba(10,16,36,.64);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  color:var(--v1-text-2);font-family:var(--v1-body);font-weight:500;font-size:11px;line-height:1.35;text-transform:none;letter-spacing:0;
+}
+html #menu:not([data-crate-state]) .trainnote b,
+html.ui2 #menu:not([data-crate-state]) .trainnote b{color:#fff}
+
+/* Ajustes, Truco e UNO em vidro escuro */
+html #menu:not([data-crate-state]) #menu-settings,
+html.ui2 #menu:not([data-crate-state]) #menu-settings,
+html #menu:not([data-crate-state]) #trucoPanel,
+html.ui2 #menu:not([data-crate-state]) #trucoPanel,
+html #menu:not([data-crate-state]) #unoPanel,
+html.ui2 #menu:not([data-crate-state]) #unoPanel{
+  padding:12px;background:var(--v1-glass-strong);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:0 8px 24px rgba(0,0,0,.32);color:#fff;
+}
+html #menu:not([data-crate-state]) .section-heading{margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--v1-border)}
+html #menu:not([data-crate-state]) .section-heading h2,
+html.ui2 #menu:not([data-crate-state]) .section-heading h2{
+  color:#fff;font-family:var(--v1-display);font-weight:900;font-size:26px;line-height:1;letter-spacing:.6px;
+  text-transform:uppercase;text-shadow:none;-webkit-text-stroke:0;margin:0 0 4px;
+}
+html #menu:not([data-crate-state]) .section-heading p,
+html.ui2 #menu:not([data-crate-state]) .section-heading p{color:var(--v1-text-2);font-family:var(--v1-body);font-size:12px}
+html #menu:not([data-crate-state]) .section-heading>span:not(.ticket-stamp),
+html.ui2 #menu:not([data-crate-state]) .section-heading>span:not(.ticket-stamp){color:var(--v1-accent);font-family:var(--v1-display);font-size:12px;letter-spacing:1.6px}
+html #menu:not([data-crate-state]) .range-ticket,
+html.ui2 #menu:not([data-crate-state]) .range-ticket{background:rgba(255,255,255,.06);border:1px solid var(--v1-border);border-radius:5px;box-shadow:none;padding:9px}
+html #menu:not([data-crate-state]) .range-ticket .field-caption,
+html.ui2 #menu:not([data-crate-state]) .range-ticket .field-caption{color:var(--v1-accent);font-family:var(--v1-display);font-size:13px}
+html #menu:not([data-crate-state]) .range-ticket output,
+html.ui2 #menu:not([data-crate-state]) .range-ticket output{background:var(--v1-gold);color:var(--v1-ink);transform:none;border-radius:3px;font-family:var(--v1-display)}
+html #menu:not([data-crate-state]) .controls,
+html.ui2 #menu:not([data-crate-state]) .controls{color:var(--v1-text-2);font-family:var(--v1-body);font-size:11.5px}
+html #menu:not([data-crate-state]) .controls b,
+html.ui2 #menu:not([data-crate-state]) .controls b{color:var(--v1-gold);font-family:var(--v1-display);font-size:15px}
+html #menu:not([data-crate-state]) .controls>div{border-bottom-color:rgba(255,255,255,.12)}
+
+/* ---------- Rodapé da coluna direita: Regras + JOGAR! + JUNTAR A PORCADA ---------- */
+html #menu:not([data-crate-state]) .ticket-board .menu-footer,
+html.ui2 #menu:not([data-crate-state]) .ticket-board .menu-footer{
+  position:static;flex:none;width:100%;padding:0;margin:0;border:0;background:none;box-shadow:none;
+  display:flex;flex-direction:column;gap:8px;
+}
+html #menu:not([data-crate-state]) .ticket-board .menu-footer::before,
+html.ui2 #menu:not([data-crate-state]) .ticket-board .menu-footer::before{display:none}
+
+/* Regras (#menuDetails) */
+html #menu:not([data-crate-state]) #menuDetails,
+html.ui2 #menu:not([data-crate-state]) #menuDetails{
+  margin:0;padding:6px 11px;
+  background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  color:var(--v1-text-2);font-family:var(--v1-display);font-size:13.5px;
+}
+html #menu:not([data-crate-state]) #menuDetails>summary,
+html.ui2 #menu:not([data-crate-state]) #menuDetails>summary{padding:2px 0;min-height:24px;color:var(--v1-text-2)}
+html #menu:not([data-crate-state]) #menuRulesPreview,
+html.ui2 #menu:not([data-crate-state]) #menuRulesPreview{color:var(--v1-text-2);font-family:var(--v1-display);font-weight:600;font-size:13.5px;letter-spacing:.5px;text-transform:uppercase}
+html #menu:not([data-crate-state]) .details-toggle,
+html.ui2 #menu:not([data-crate-state]) .details-toggle{color:var(--v1-accent);font-family:var(--v1-display);font-weight:800;font-size:12px;letter-spacing:.8px;text-transform:uppercase}
+html #menu:not([data-crate-state]) #menuDetails .rules,
+html.ui2 #menu:not([data-crate-state]) #menuDetails .rules{color:var(--v1-text-2);font-family:var(--v1-body);font-size:11.5px;border-top-color:rgba(255,255,255,.14)}
+
+html #menu:not([data-crate-state]) .playrow,
+html.ui2 #menu:not([data-crate-state]) .playrow{display:flex;flex-direction:column;gap:8px;margin:0}
+
+/* Botão JOGAR! — amarelo V1, tipografia Barlow Condensed 900 */
+html #menu:not([data-crate-state]) #playBtn,
+html.ui2 #menu:not([data-crate-state]) #playBtn{
+  flex:none;width:100%;height:72px;min-height:72px;margin:0;padding:8px 18px;border:0;border-radius:6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:linear-gradient(180deg,#ffe548 0%,#f5b800 100%);color:#0d1426;
+  box-shadow:0 4px 0 #b37e00,0 10px 24px rgba(0,0,0,.38);
+  text-shadow:none;transform:none;
+}
+html #menu:not([data-crate-state]) #playBtn:hover,
+html.ui2 #menu:not([data-crate-state]) #playBtn:hover{background:linear-gradient(180deg,#ffec70 0%,#ffc61a 100%);transform:none}
+html #menu:not([data-crate-state]) #playBtn:active,
+html.ui2 #menu:not([data-crate-state]) #playBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b37e00,0 5px 14px rgba(0,0,0,.35)}
+html #menu:not([data-crate-state]) #playBtn::after{display:none}
+html #menu:not([data-crate-state]) #playBtn .play-title,
+html.ui2 #menu:not([data-crate-state]) #playBtn .play-title,
+html.ui2 #menu:not([data-crate-state]) #playBtn .u2-lettering{
+  display:block;font-family:var(--v1-display);font-weight:900;font-size:44px;line-height:.92;letter-spacing:2px;
+  text-transform:uppercase;color:#0d1426;text-shadow:none;
+}
+html #menu:not([data-crate-state]) #playBtn img.menu-lettering{display:none}
+html #menu:not([data-crate-state]) #playBtn .play-title:has(img.menu-lettering)::before{content:'JOGAR!'}
+html #menu:not([data-crate-state]) #playBtn small,
+html.ui2 #menu:not([data-crate-state]) #playBtn small{
+  margin:0;font-family:var(--v1-display);font-weight:700;font-size:12px;line-height:1;letter-spacing:1.6px;
+  text-transform:uppercase;color:rgba(13,20,38,.78);opacity:1;
+}
+
+/* Botão JUNTAR A PORCADA — vidro fosco azul-marinho escuro */
+html #menu:not([data-crate-state]) #onlineBtn,
+html.ui2 #menu:not([data-crate-state]) #onlineBtn{
+  flex:none;width:100%;height:48px;min-height:48px;align-self:stretch;margin:0;padding:6px 14px;border-radius:6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  background:rgba(12,20,42,.74);border:1px solid rgba(255,255,255,.26);box-shadow:0 6px 18px rgba(0,0,0,.30);
+  color:#fff;text-shadow:none;transform:none;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+html #menu:not([data-crate-state]) #onlineBtn:hover,
+html.ui2 #menu:not([data-crate-state]) #onlineBtn:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.5);transform:none}
+html #menu:not([data-crate-state]) #onlineBtn img.menu-lettering{display:none}
+html #menu:not([data-crate-state]) #onlineBtn:has(img.menu-lettering)::before{
+  content:'JUNTAR A PORCADA';display:block;
+  font-family:var(--v1-display);font-weight:800;font-size:21px;line-height:1.05;letter-spacing:1.5px;text-transform:uppercase;color:#fff;
+}
+html.ui2 #menu:not([data-crate-state]) #onlineBtn .u2-lettering{
+  display:block;font-family:var(--v1-display);font-weight:800;font-size:21px;line-height:1.05;letter-spacing:1.5px;
+  text-transform:uppercase;color:#fff;text-shadow:none;
+}
+html #menu:not([data-crate-state]) #onlineBtn small,
+html.ui2 #menu:not([data-crate-state]) #onlineBtn small{
+  margin:0;font-family:var(--v1-display);font-weight:700;font-size:11px;line-height:1;letter-spacing:1.6px;
+  text-transform:uppercase;color:var(--v1-accent);opacity:1;
+}
+
+/* Placas de Arsenal / Trocar visual no cenário: agora são abas da barra superior */
+html #menu:not([data-crate-state]) .showcase-actions,
+html.ui2 #menu:not([data-crate-state]) .showcase-actions{display:none}
+
+/* ---------- Dicas de teclas: centro inferior ---------- */
+html #menu:not([data-crate-state]) .menu-key-hints,
+html.ui2 #menu:not([data-crate-state]) .menu-key-hints{
+  left:50%;bottom:14px;transform:translateX(-50%);gap:14px;
+  color:rgba(255,255,255,.82);text-shadow:0 1px 2px rgba(0,0,0,.65);
+  font-family:var(--v1-display);font-weight:600;font-size:13px;letter-spacing:1px;text-transform:uppercase;
+  white-space:nowrap;
+}
+html #menu:not([data-crate-state]) .menu-key-hints kbd,
+html.ui2 #menu:not([data-crate-state]) .menu-key-hints kbd{
+  background:rgba(6,10,24,.62);border:1px solid rgba(255,255,255,.28);border-radius:3px;box-shadow:none;
+  padding:2px 6px;color:#fff;font-family:var(--v1-display);font-weight:700;font-size:12px;letter-spacing:.8px;
+}
+html #menu:not([data-crate-state]) .menu-key-hints button,
+html.ui2 #menu:not([data-crate-state]) .menu-key-hints button{
+  background:none;border:0;border-left:1px solid rgba(255,255,255,.3);border-radius:0;box-shadow:none;padding:0 0 0 14px;
+  color:#fff;font-family:var(--v1-display);font-weight:800;font-size:12px;letter-spacing:1.2px;
+}
+
+/* ---------- Telas menores ---------- */
+@media(max-width:1180px){
+  html #menu,html.ui2 #menu{--v1-left:276px;--v1-right:304px}
+  html #menu .v1-nav button,html.ui2 #menu .v1-nav button{font-size:18px;padding:6px 10px 5px}
+  html #menu:not([data-crate-state]) .hub-link,html #menu:not([data-crate-state]) #recapBtn{font-size:16px}
+}
+@media(max-width:720px){
+  html #menu,html.ui2 #menu{--v1-top:56px;--v1-left:calc(100vw - 24px);--v1-right:calc(100vw - 24px)}
+  html #menu:not([data-crate-state]) .menu-header{padding:6px 104px 6px 12px;height:auto;min-height:var(--v1-top);flex-wrap:wrap;row-gap:4px}
+  html #menu:not([data-crate-state]) .menu-logo img{height:38px;max-height:38px}
+  html #menu .v1-nav{order:3;flex-basis:100%;height:auto;overflow-x:auto;padding-bottom:4px}
+  html #menu .v1-nav button{font-size:16px;padding:5px 9px 4px}
+  html #menu:not([data-crate-state]) .hub-link,
+  html #menu:not([data-crate-state]) #recapBtn,
+  html #menu:not([data-crate-state]) #menuSideRail,
+  html #menu:not([data-crate-state]) .menu-key-hints{display:none}
+  html #menu:not([data-crate-state]) .menu-top-bar{top:10px;right:12px}
+  html #menu:not([data-crate-state]) .ticket-board{left:12px;right:12px;bottom:12px;width:auto;max-height:calc(100dvh - 110px)}
+  html #menu:not([data-crate-state]) .loadout-dock{display:none}
+  html #menu:not([data-crate-state]) .playrow{flex-direction:row}
+  html #menu:not([data-crate-state]) #playBtn{height:58px;min-height:58px;flex:1}
+  html #menu:not([data-crate-state]) #playBtn .play-title,
+  html.ui2 #menu:not([data-crate-state]) #playBtn .u2-lettering{font-size:32px}
+  html #menu:not([data-crate-state]) #onlineBtn{height:58px;min-height:58px;flex:1}
+  html.ui2 #menu:not([data-crate-state]) #onlineBtn .u2-lettering{font-size:16px}
+}
+
+/* Micro-polishes: remove dashed stitching from ui2.css, fix #menuMission flex, flush footer, no truncation on #gameSwitch */
+html.ui2 #menu:not([data-crate-state]) #compEloBtn::before,
+html.ui2 #menu:not([data-crate-state]) #compEloBtn::after,
+html.ui2 #menu:not([data-crate-state]) #gameSwitch::before,
+html.ui2 #menu:not([data-crate-state]) #gameSwitch::after{display:none!important}
+html #menu:not([data-crate-state]) #gameSwitch button,
+html.ui2 #menu:not([data-crate-state]) #gameSwitch button{flex:auto;padding:6px 8px 5px;font-size:14.5px;letter-spacing:.7px}
+html #menu:not([data-crate-state]) #menuMission,
+html.ui2 #menu:not([data-crate-state]) #menuMission{display:flex;flex-direction:column;gap:5px}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-top,
+html.ui2 #menu:not([data-crate-state]) #menuMission .menu-mission-top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-count,
+html.ui2 #menu:not([data-crate-state]) #menuMission .menu-mission-count{display:flex;align-items:baseline;gap:6px;width:100%}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-bar,
+html.ui2 #menu:not([data-crate-state]) #menuMission .menu-mission-bar{display:block;width:100%;overflow:hidden}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-bar i,
+html.ui2 #menu:not([data-crate-state]) #menuMission .menu-mission-bar i{display:block;height:100%}
+html #menu:not([data-crate-state]) .ticket-board .menu-footer,
+html.ui2 #menu:not([data-crate-state]) .ticket-board .menu-footer{padding:0!important;background:none!important}
+
+/* ---------- Limpeza solicitada: remover Arma padrão e barra WASD/Controles da Home ---------- */
+html #menu:not([data-crate-state]) #loadoutDock,
+html.ui2 #menu:not([data-crate-state]) #loadoutDock,
+html #menu:not([data-crate-state]) .menu-key-hints,
+html.ui2 #menu:not([data-crate-state]) .menu-key-hints{
+  display:none !important;
+}
+html #menu:not([data-crate-state]) #menuSideRail,
+html.ui2 #menu:not([data-crate-state]) #menuSideRail,
+html #menu:not([data-crate-state])[data-board-art=scene] #menuSideRail,
+html.ui2 #menu:not([data-crate-state])[data-board-art=scene] #menuSideRail{
+  bottom:20px !important;
+  max-height:calc(100dvh - var(--v1-top) - 36px) !important;
+}
+
+/* ---------- Centralização exata dos ícones circulares da barra superior (som e ajustes) ---------- */
+html #menu:not([data-crate-state]) .menu-tools>button,
+html.ui2 #menu:not([data-crate-state]) .menu-tools>button,
+html #menu:not([data-crate-state]) .menu-tools .settings-cap,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  padding:0 !important;
+  line-height:0 !important;
+}
+html #menu:not([data-crate-state]) .menu-tools>button>svg,
+html.ui2 #menu:not([data-crate-state]) .menu-tools>button>svg,
+html #menu:not([data-crate-state]) .menu-tools .settings-cap>span,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap>span,
+html #menu:not([data-crate-state]) .menu-tools .settings-cap svg,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap svg{
+  display:block !important;
+  width:18px !important;
+  height:18px !important;
+  margin:0 !important;
+  padding:0 !important;
+  flex-shrink:0 !important;
+}
+
+/* ---------- Evitar corte no logo à esquerda da barra superior ---------- */
+html #menu:not([data-crate-state]) .menu-logo,
+html.ui2 #menu:not([data-crate-state]) .menu-logo{
+  margin:0 24px 0 8px !important;
+  transform:none !important;
+  position:static !important;
+}
+html #menu:not([data-crate-state]) .menu-logo h1,
+html.ui2 #menu:not([data-crate-state]) .menu-logo h1,
+html #menu:not([data-crate-state]) .menu-logo img,
+html.ui2 #menu:not([data-crate-state]) .menu-logo img{
+  margin:0 !important;
+  transform:none !important;
+}
