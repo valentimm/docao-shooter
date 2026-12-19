@@ -516,3 +516,43 @@ html #hud #reloadmsg,
 html.ui2 #hud #reloadmsg{
   display:none !important;
 }
+
+/* ---------- Câmera de morte: barra de vida vira bloco "PURURUCADO" na cor do score ---------- */
+html body.dead #hud #bottomleft,
+html.ui2 body.dead #hud #bottomleft{
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+html body.dead #hud #hpbar,
+html.ui2 body.dead #hud #hpbar{
+  background:var(--t3-chip) !important;
+  box-shadow:none !important;
+}
+html body.dead #hud #hpfill,
+html.ui2 body.dead #hud #hpfill{
+  display:none !important;
+}
+html body.dead #hud #hptext,
+html.ui2 body.dead #hud #hptext{
+  font-size:0 !important;
+  color:transparent !important;
+  text-shadow:none !important;
+}
+html body.dead #hud #hptext::before,
+html.ui2 body.dead #hud #hptext::before{
+  content:"PURURUCADO";
+  font:800 13.5px/1 var(--t3-display);
+  letter-spacing:1.4px;
+  text-transform:uppercase;
+  color:var(--t3-fg);
+  text-shadow:var(--t3-sh);
+}
+html body.dead #hud #killfeed,
+html.ui2 body.dead #hud #killfeed{
+  left:28px !important;
+  right:auto !important;
+  top:auto !important;
+  bottom:66px !important;
+  align-items:flex-start !important;
+}
