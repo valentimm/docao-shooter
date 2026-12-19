@@ -676,3 +676,9 @@ html body #uav canvas, html.ui2 body #uav canvas{
   box-shadow:none;
   background:rgba(6,10,20,.88);
 }
+
+/* ======================= OCULTAR TIMERS (topo central + Gavião) ======================= */
+html #hud #topbar, html.ui2 #hud #topbar,
+html body #heliHud, html.ui2 body #heliHud{
+  display:none !important;
+}
