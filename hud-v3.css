@@ -1,8 +1,10 @@
 /* =====================================================================
-   HUD 3 — Tático (Docão Shooter v1.33)
-   Aplica o visual do protótipo "HUD 3 · Tático" sobre o #hud real.
+   HUD da partida — visual do protótipo "HUD 4 · Dinâmico" (v1),
+   o print que o usuário mandou como referência do HUD desejado.
+   Paralelogramos inclinados (skewX -8deg), badges escuros translúcidos,
+   filetes dourados (#ffd23f), vida em 10 blocos inclinados.
    Só CSS: nenhum .js alterado. Escopo: #hud (e #streakBar/#streakCount,
-   os marcadores de sequência que o killstreak-ui.js pendura no <body>).
+   que o killstreak-ui.js pendura no <body>).
    ===================================================================== */
 
 :root{
@@ -10,35 +12,39 @@
   --t3-fg2:rgba(255,255,255,.78);
   --t3-fg3:rgba(255,255,255,.55);
   --t3-sh:0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.45);
-  --t3-navy:rgba(9,15,34,.46);
+  --t3-chip:rgba(9,15,34,.46);
   --t3-slot:rgba(9,15,34,.42);
-  --t3-slot-brd:rgba(255,255,255,.42);
+  --t3-slot-brd:rgba(255,255,255,.28);
   --t3-accent:#ffd23f;
   --t3-kill:#ff5a5f;
   --t3-line:rgba(255,255,255,.35);
   --t3-hp1:#5fe05a;
   --t3-hp2:#2fbf4a;
-  --t3-hp-track:rgba(0,0,0,.42);
   --t3-display:'Barlow Condensed','Oswald','Arial Narrow',sans-serif;
   --t3-body:'Space Grotesk','Barlow Condensed',sans-serif;
-  --t3-chamfer:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
-  --t3-chamfer-sm:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+  --t3-skew:-8deg;
+  --t3-unskew:8deg;
+  /* 10 blocos com 4px de vão (vão transparente) */
+  --t3-segs:repeating-linear-gradient(90deg,#000 0 calc(10% - 4px),transparent calc(10% - 4px) 10%);
 }
 
-/* ---------- base tipográfica do HUD ---------- */
 html #hud, html.ui2 #hud{
   font-family:var(--t3-display);
   color:var(--t3-fg);
 }
 
-/* ======================= PLACAR (canto superior esquerdo) ======================= */
+/* ======================= PLACAR (topo esquerdo) ======================= */
 html #hud #tl, html.ui2 #hud #tl{
-  top:20px; left:26px; gap:6px;
-  padding-left:12px;
+  top:20px; left:30px; gap:0;
+  width:190px;
+  padding:6px 14px 7px 10px;
+  transform:skewX(var(--t3-skew));
+  background:linear-gradient(90deg,var(--t3-chip),rgba(9,15,34,0));
   border-left:3px solid var(--t3-accent);
 }
+html #hud #tl > *, html.ui2 #hud #tl > *{transform:skewX(var(--t3-unskew))}
 html #hud #lb, html.ui2 #hud #lb{
-  min-width:180px; width:auto; max-width:280px;
+  min-width:0; width:100%; max-width:none;
   padding:0; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
@@ -60,24 +66,22 @@ html #hud #lb .lbh .r, html.ui2 #hud #lb .lbh .r{color:#ff8a8d}
 html #hud #lb .lbh .b, html.ui2 #hud #lb .lbh .b{color:#8cc4ff}
 html #hud #lb .row, html.ui2 #hud #lb .row{
   display:flex; align-items:center; gap:7px;
-  margin:0; padding:0 2px;
+  margin:0; padding:0;
   background:none; border-radius:0; box-shadow:none;
   color:var(--t3-fg); line-height:21px;
   text-shadow:var(--t3-sh);
 }
 html #hud #lb .row > span:first-child{width:16px; color:var(--t3-fg2)}
-html #hud #lb .row .n, html.ui2 #hud #lb .row .n{flex:1; max-width:170px}
+html #hud #lb .row .n, html.ui2 #hud #lb .row .n{flex:1; max-width:150px}
 html #hud #lb .row .k, html.ui2 #hud #lb .row .k{font-weight:800; min-width:22px; text-align:right}
-html #hud #lb .row.me, html.ui2 #hud #lb .row.me{
-  background:none; box-shadow:none; color:var(--t3-accent);
-}
+html #hud #lb .row.me, html.ui2 #hud #lb .row.me{background:none; box-shadow:none; color:var(--t3-accent)}
 html #hud #lb .row.me > span:first-child{color:var(--t3-accent)}
 html #hud #lb .row.dead{opacity:.5}
 html #hud #lb .row.talking, html.ui2 #hud #lb .row.talking{box-shadow:inset 2px 0 0 var(--t3-accent)}
 html #hud #lb .dot, html.ui2 #hud #lb .dot{display:none}
 html #hud #netbar, html.ui2 #hud #netbar{
   position:static;
-  padding:0; margin:0;
+  padding:0; margin:4px 0 0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg2);
   font:800 13px/1.2 var(--t3-display);
@@ -88,55 +92,58 @@ html #hud #netStatus, html.ui2 #hud #netStatus{color:#ffb347}
 
 /* ======================= TIMER + LÍDER (topo central) ======================= */
 html #hud #topbar, html.ui2 #hud #topbar{
-  top:16px; padding:0;
-  background:transparent; border:0; box-shadow:none;
+  top:14px; padding:3px 24px 5px;
+  background:var(--t3-chip); border:0; border-radius:0;
+  border-bottom:3px solid var(--t3-accent);
+  box-shadow:none;
   display:flex; flex-direction:column; align-items:center;
+  transform:translateX(-50%) skewX(var(--t3-skew));
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
 }
+html #hud #topbar > *, html.ui2 #hud #topbar > *{transform:skewX(var(--t3-unskew))}
 html #hud #timer, html.ui2 #hud #timer{
   min-width:0; padding:0; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
-  font:700 34px/1 var(--t3-display);
-  letter-spacing:2px;
+  font:800 34px/1 var(--t3-display);
+  letter-spacing:1px;
   -webkit-text-stroke:0;
   text-shadow:var(--t3-sh);
 }
 html #hud #timer.gf-ot, html.ui2 #hud #timer.gf-ot{color:#ff6b6f}
 html #hud #timer.gf-prep, html.ui2 #hud #timer.gf-prep{color:var(--t3-accent)}
 html #hud #leader, html.ui2 #hud #leader{
-  margin:3px 0 0; padding:0;
+  margin:1px 0 0; padding:0;
   background:none; border:0; border-radius:0; box-shadow:none; outline:0;
   color:var(--t3-accent);
-  font:800 13px/1.2 var(--t3-display);
-  letter-spacing:2.2px; text-transform:uppercase;
+  font:800 12px/1.25 var(--t3-display);
+  letter-spacing:2px; text-transform:uppercase;
   text-shadow:var(--t3-sh);
+  white-space:nowrap;
 }
 html #hud #leader:empty{display:none}
 html #hud #trainInfo, html.ui2 #hud #trainInfo,
 html #hud #noclipHud, html.ui2 #hud #noclipHud{
-  margin-top:4px; padding:2px 14px;
-  background:var(--t3-navy); border:0; border-radius:0;
-  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  margin-top:3px; padding:0;
+  background:none; border:0; border-radius:0;
   color:var(--t3-fg);
-  font:800 13px/1.3 var(--t3-display); letter-spacing:1.6px; text-transform:uppercase;
+  font:800 12px/1.3 var(--t3-display); letter-spacing:1.6px; text-transform:uppercase;
   text-shadow:var(--t3-sh);
 }
 
-/* ======================= KILLFEED (inferior esquerdo, acima da vida) ======================= */
+/* ======================= KILLFEED (topo direito) ======================= */
 body:not(.dead) #hud #killfeed, html.ui2 body:not(.dead) #hud #killfeed{
-  left:auto; right:26px; top:20px; bottom:auto;
+  left:auto; right:28px; top:20px; bottom:auto;
   align-items:flex-end; gap:4px;
-  padding-right:12px;
-  border-right:3px solid var(--t3-accent);
-  min-height:22px;
+  padding:0; border:0;
 }
-html #hud #killfeed .kf, html.ui2 #hud #killfeed .kf{ text-align:right }
 html #hud #killfeed .kf, html.ui2 #hud #killfeed .kf{
   padding:0; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
-  font:700 16px/1.3 var(--t3-display);
+  font:800 17px/1.3 var(--t3-display);
   letter-spacing:.4px;
+  text-align:right;
   text-shadow:var(--t3-sh);
 }
 html #hud #killfeed .kf b, html.ui2 #hud #killfeed .kf b{color:var(--t3-fg); font-weight:800}
@@ -148,86 +155,165 @@ html #hud #killfeed .kfi-hs, html #hud #killfeed .kfi-col,
 html.ui2 #hud #killfeed .kfi-hs, html.ui2 #hud #killfeed .kfi-col{color:var(--t3-kill)}
 html #hud #killfeed .kfi-wall, html.ui2 #hud #killfeed .kfi-wall{color:var(--t3-accent)}
 
+/* medalhas: badge escuro inclinado com texto dourado, abaixo do killfeed */
+html #hud #medals, html.ui2 #hud #medals{
+  right:28px; top:76px; transform:none;
+}
+html #hud #medals .medal, html.ui2 #hud #medals .medal{
+  background:var(--t3-chip); border:0; border-radius:0; box-shadow:none;
+  clip-path:none;
+  padding:3px 12px;
+  transform:skewX(var(--t3-skew));
+}
+html #hud #medals .medal b, html.ui2 #hud #medals .medal b{
+  font:800 15px/1.3 var(--t3-display); letter-spacing:2px; color:var(--t3-accent);
+  transform:skewX(var(--t3-unskew));
+}
+html #hud #medals .medal small, html.ui2 #hud #medals .medal small{color:var(--t3-fg2); font-family:var(--t3-display); transform:skewX(var(--t3-unskew))}
+
+/* ======================= SEQUÊNCIA (embaixo do placar, à esquerda) ======================= */
+html body #streakBar, html.ui2 body #streakBar{
+  left:26px; right:auto; top:196px; bottom:auto;
+  padding:0; gap:0;
+  flex-direction:row;
+  transform:skewX(var(--t3-skew));
+}
+html body #streakBar .streak-stack, html.ui2 body #streakBar .streak-stack{
+  flex-direction:row; align-items:center; gap:5px;
+}
+html body #streakBar .streak-stack::before, html.ui2 body #streakBar .streak-stack::before{
+  content:"SEQUÊNCIA";
+  font:800 12px/1 var(--t3-display); letter-spacing:1.8px;
+  color:var(--t3-fg2); text-shadow:var(--t3-sh);
+  transform:skewX(var(--t3-unskew));
+  margin-right:4px;
+}
+html body #streakBar .streak-card, html.ui2 body #streakBar .streak-card{
+  position:relative;
+  height:8px; min-height:0;
+  gap:0;
+  color:var(--t3-fg2); opacity:1;
+}
+html body #streakBar .streak-sq, html.ui2 body #streakBar .streak-sq{
+  width:26px; height:8px;
+  background:var(--t3-line); border:0; border-radius:0; box-shadow:none;
+}
+html body #streakBar .streak-glyph, html.ui2 body #streakBar .streak-glyph{display:none}
+html body #streakBar .streak-card b, html.ui2 body #streakBar .streak-card b{display:none}
+html body #streakBar .streak-card.earned .streak-sq, html.ui2 body #streakBar .streak-card.earned .streak-sq,
+html body #streakBar .streak-card.ready .streak-sq, html.ui2 body #streakBar .streak-card.ready .streak-sq{
+  background:var(--t3-accent);
+  border:0; box-shadow:0 0 8px rgba(255,210,63,.8);
+  animation:none;
+}
+html body #streakBar .streak-pips, html.ui2 body #streakBar .streak-pips{display:none}
+html body #streakBar #nukeReady{transform:skewX(var(--t3-unskew))}
+
+/* contador de abates seguidos */
+html body #streakCount b, html.ui2 body #streakCount b{
+  background:none; border:0; box-shadow:none;
+  color:var(--t3-accent);
+  font:800 64px/.85 var(--t3-display);
+  -webkit-text-stroke:0;
+  text-shadow:var(--t3-sh);
+}
+html body #streakCount small, html.ui2 body #streakCount small{
+  display:block; padding:0; margin-top:4px;
+  background:none; border:0; border-radius:0;
+  color:var(--t3-fg2);
+  font:800 13px/1 var(--t3-display); letter-spacing:2px; text-transform:uppercase;
+  text-shadow:var(--t3-sh);
+}
+
 /* ======================= VIDA + K/D (inferior esquerdo) ======================= */
 html #hud #bottomleft, html.ui2 #hud #bottomleft{
-  left:28px; bottom:26px;
-  display:flex; flex-direction:column; align-items:flex-start; gap:0;
-  padding:40px 0 0 0;
-  width:320px;
+  left:26px; bottom:50px;
+  display:flex; flex-direction:column; align-items:stretch; gap:0;
+  padding:30px 0 0 90px;
+  width:470px;
+  box-sizing:border-box;
 }
-/* cruz de vida ao lado do número */
+/* retrato inclinado com filete dourado embaixo */
 html #hud #bottomleft::before, html.ui2 #hud #bottomleft::before{
-  content:""; position:absolute; left:0; top:12px;
-  width:20px; height:20px; z-index:2;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;
-  filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));
+  content:""; position:absolute; left:0; bottom:0;
+  width:78px; height:78px; z-index:2;
+  transform:skewX(var(--t3-skew));
+  background:
+    url("assets/recap/s-ony.webp") 50% 6px / auto 96px no-repeat,
+    var(--t3-chip);
+  border:2px solid var(--t3-slot-brd);
+  border-bottom:4px solid var(--t3-accent);
+  box-sizing:border-box;
+  filter:none;
 }
 html #hud #bottomleft .label{display:none}
 html #hud #hpbar, html.ui2 #hud #hpbar{
   position:relative;
-  width:320px; height:12px;
+  width:380px; height:16px;
   background:transparent;
   border:0; border-radius:0;
-  box-shadow:0 1px 3px rgba(0,0,0,.3);
+  box-shadow:none;
   clip-path:none;
   overflow:visible;
+  transform:skewX(var(--t3-skew));
 }
+/* blocos vazios (trilho) */
 html #hud #hpbar::before, html.ui2 #hud #hpbar::before{
   content:""; position:absolute; inset:0; z-index:0;
-  background:var(--t3-hp-track);
-  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  background:rgba(9,15,34,.38);
+  -webkit-mask-image:var(--t3-segs); mask-image:var(--t3-segs);
 }
 html #hud #hpfill, html.ui2 #hud #hpfill{
   height:100%;
-  background:linear-gradient(90deg,var(--t3-hp2),var(--t3-hp1));
-  border-radius:0; box-shadow:none;
+  background:linear-gradient(180deg,var(--t3-hp1),var(--t3-hp2));
+  border-radius:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);
   position:relative; z-index:1;
-  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  clip-path:none;
+  -webkit-mask-image:var(--t3-segs); mask-image:var(--t3-segs);
 }
 html #hud #hpbar.low #hpfill, html #hud #hpbar.downed #hpfill,
 html.ui2 #hud #hpbar.low #hpfill, html.ui2 #hud #hpbar.downed #hpfill{
-  background:linear-gradient(90deg,#d8262c,#ff5a5f);
+  background:linear-gradient(180deg,#ff5a5f,#d8262c);
 }
-html #hud #hpbar.regen, html.ui2 #hud #hpbar.regen{box-shadow:0 0 8px 2px rgba(120,230,110,.55)}
-/* número grande da vida acima da barra */
+html #hud #hpbar.regen, html.ui2 #hud #hpbar.regen{filter:drop-shadow(0 0 4px rgba(120,230,110,.7))}
+/* número da vida à direita, acima dos blocos */
 html #hud #hptext, html.ui2 #hud #hptext{
-  position:absolute; left:28px; right:auto; top:-36px; bottom:auto;
-  width:auto; height:auto; 
-  text-align:left;
-  font:700 36px/.9 var(--t3-display);
+  position:absolute; left:auto; right:2px; top:-32px; bottom:auto;
+  width:auto; height:auto;
+  text-align:right;
+  font:800 26px/1 var(--t3-display);
   color:var(--t3-fg);
   text-shadow:var(--t3-sh);
-  /* sai do clip-path da barra */
   clip-path:none;
   z-index:2;
+  transform:skewX(var(--t3-unskew));
 }
 html #hud #hptext::after, html.ui2 #hud #hptext::after{
-  content:"/ 100"; margin-left:7px;
-  font:700 17px/1 var(--t3-display); color:var(--t3-fg2);
-  letter-spacing:.5px; vertical-align:baseline;
+  content:"/ 100"; margin-left:5px;
+  font:700 15px/1 var(--t3-display); color:var(--t3-fg2);
+  letter-spacing:.5px;
 }
 html #hud #hpbar.downed #hptext::after, html.ui2 #hud #hpbar.downed #hptext::after{content:none}
-html #hud #hpbar.downed #hptext, html.ui2 #hud #hpbar.downed #hptext{font-size:24px; letter-spacing:.12em; top:-28px}
+html #hud #hpbar.downed #hptext, html.ui2 #hud #hpbar.downed #hptext{font-size:18px; letter-spacing:.12em; top:-24px}
 html #hud #hpregen, html.ui2 #hud #hpregen{
-  right:12px; left:auto; top:0; line-height:12px; font-size:14px; color:#d8ffd0;
+  right:auto; left:6px; top:0; line-height:16px; font-size:14px; color:#eaffea;
+  transform:skewX(var(--t3-unskew));
 }
-/* tracinhos segmentados abaixo da barra removidos a pedido */
 html #hud #bottomleft::after, html.ui2 #hud #bottomleft::after{content:none; display:none}
-html #hud #shieldbox, html.ui2 #hud #shieldbox{width:320px; margin-top:6px}
+html #hud #shieldbox, html.ui2 #hud #shieldbox{width:380px; margin-top:6px}
 html #hud #shieldbar, html.ui2 #hud #shieldbar{
-  height:8px; border:0; border-radius:0; background:rgba(0,0,0,.42);
-  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+  height:8px; border:0; border-radius:0; background:rgba(9,15,34,.42);
+  transform:skewX(var(--t3-skew));
 }
 
-/* K/D: texto único "Abates: .. · Mortes: .. · K/D: .. · Pontos: .." ao lado da vida */
+/* K/D embaixo da barra de vida */
 html #hud #score, html.ui2 #hud #score{
-  position:fixed; top:auto; bottom:68px; left:auto; right:auto;
-  left:196px;
+  position:fixed; top:auto; bottom:24px; left:116px; right:auto;
   padding:0; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
   font:800 14px/1.2 var(--t3-display);
-  letter-spacing:1.1px; text-transform:uppercase;
+  letter-spacing:1.3px; text-transform:uppercase;
   text-shadow:var(--t3-sh);
   white-space:nowrap;
 }
@@ -242,54 +328,56 @@ html #hud #bottomright, html.ui2 #hud #bottomright{
     "saber saber"
     "gear gear"
     "reload reload";
-  justify-content:end; align-items:end;
-  column-gap:14px; row-gap:0;
-  width:auto; min-width:0; max-width:min(560px,calc(100vw - 52px));
+  justify-content:end; align-items:baseline;
+  column-gap:8px; row-gap:0;
+  width:auto; min-width:0; max-width:min(620px,calc(100vw - 52px));
   text-align:right;
 }
 html #hud #ammo, html.ui2 #hud #ammo{
   grid-area:ammo;
-  display:flex; align-items:baseline; justify-content:flex-end; gap:5px;
+  display:flex; align-items:baseline; justify-content:flex-end; gap:6px;
   margin:0; padding:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
   white-space:nowrap;
+  transform:skewX(var(--t3-skew));
 }
 html #hud #bottomright #ammo, html #hud #bottomright #ammo *,
 html.ui2 #hud #bottomright #ammo, html.ui2 #hud #bottomright #ammo *{
   text-shadow:var(--t3-sh); -webkit-text-stroke:0;
 }
 html #hud #mag, html.ui2 #hud #mag{
-  font:700 56px/.85 var(--t3-display);
+  font:800 46px/.85 var(--t3-display);
   color:var(--t3-fg); letter-spacing:0;
 }
-html #hud #ammo.dual #mag, html.ui2 #hud #ammo.dual #mag{font-size:40px}
+html #hud #ammo.dual #mag, html.ui2 #hud #ammo.dual #mag{font-size:34px}
 html #hud #reserve, html.ui2 #hud #reserve{
   font:700 22px/1 var(--t3-display);
   color:var(--t3-fg2); margin-left:0;
 }
 html #hud #wname, html.ui2 #hud #wname{
   grid-area:wname;
-  display:flex; flex-direction:column; align-items:flex-end; justify-content:flex-end;
-  gap:1px;
-  align-self:end;
-  margin:0; padding:0 0 3px;
-  max-width:260px;
+  display:flex; flex-direction:row; align-items:baseline; justify-content:flex-end;
+  gap:6px;
+  align-self:baseline;
+  margin:0; padding:0 0 2px;
+  max-width:300px;
   background:none; border:0; border-radius:0; box-shadow:none; outline:0;
   clip-path:none; filter:none;
   text-align:right;
+  transform:skewX(var(--t3-skew));
 }
 html #hud #wlead, html.ui2 #hud #wlead{display:flex; align-items:baseline; justify-content:flex-end; gap:5px; min-width:0; flex:none}
 html #hud #wtitle, html.ui2 #hud #wtitle{
-  font:800 18px/1.15 var(--t3-display);
+  font:800 15px/1.15 var(--t3-display);
   letter-spacing:1.8px; text-transform:uppercase;
-  color:var(--t3-fg); text-shadow:var(--t3-sh);
-  max-width:240px;
+  color:var(--t3-fg2); text-shadow:var(--t3-sh);
+  max-width:220px;
 }
-html #hud #wmeta, html.ui2 #hud #wmeta{font:700 12px/1.15 var(--t3-display); color:var(--t3-fg2); letter-spacing:1px; text-shadow:var(--t3-sh)}
+html #hud #wmeta, html.ui2 #hud #wmeta{font:700 12px/1.15 var(--t3-display); color:var(--t3-fg3); letter-spacing:1px; text-shadow:var(--t3-sh)}
 html #hud #wmode, html.ui2 #hud #wmode{
   font:800 12px/1.2 var(--t3-display);
-  letter-spacing:2px; text-transform:uppercase;
+  letter-spacing:1.6px; text-transform:uppercase;
   color:var(--t3-fg2); text-shadow:var(--t3-sh);
 }
 html #hud #wmode:not(:empty)::before, html.ui2 #hud #wmode:not(:empty)::before{content:none}
@@ -303,60 +391,59 @@ html #hud #reloadmsg, html.ui2 #hud #reloadmsg{
   text-shadow:var(--t3-sh);
 }
 
-/* hotbar: utilitários à esquerda, armas 1/2/3 à direita (como no HUD 3) */
+/* hotbar: utilitários à esquerda, armas 1/2/3 à direita — todos em paralelogramo */
 html #hud #gear, html.ui2 #hud #gear{
   grid-area:gear;
   display:flex; align-items:flex-end; justify-content:flex-end;
-  gap:6px; margin:8px 0 0; padding:0;
+  gap:12px; margin:10px 0 0; padding:0 4px 0 0;
 }
 html #hud #gear > .gsep, html.ui2 #hud #gear > .gsep{display:none}
 html #hud #nades, html.ui2 #hud #nades{order:1}
 html #hud #tac, html.ui2 #hud #tac{order:2}
-html #hud #slots, html.ui2 #hud #slots{order:3; display:flex; align-items:flex-end; gap:6px; margin:0}
+html #hud #slots, html.ui2 #hud #slots{order:3; display:flex; align-items:flex-end; gap:12px; margin:0}
 
 html #hud .slot, html.ui2 #hud .slot{
   position:relative;
   display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
-  width:56px; height:56px; margin:0; padding:0 0 4px;
+  width:58px; height:58px; margin:0; padding:0;
   background:var(--t3-slot);
-  border:0; border-radius:0; box-shadow:none;
-  clip-path:var(--t3-chamfer);
+  border:1.5px solid var(--t3-slot-brd); border-radius:2px;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);
+  clip-path:none;
   color:var(--t3-fg); opacity:1;
   filter:none;
-  transform:none;
+  transform:skewX(var(--t3-skew));
+  box-sizing:border-box;
 }
-html #hud .slot::before, html.ui2 #hud .slot::before{
-  content:""; position:absolute; inset:0; pointer-events:none;
-  box-shadow:inset 0 0 0 1.5px var(--t3-slot-brd);
-  clip-path:inherit;
+html #hud .slot::before, html.ui2 #hud .slot::before{content:none}
+html #hud .slot .wico, html.ui2 #hud .slot .wico{
+  width:44px; height:20px; color:#fff;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));
+  transform:skewX(var(--t3-unskew));
 }
-html #hud .slot .wico, html.ui2 #hud .slot .wico{width:44px; height:22px; color:#fff; filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 html #hud .slot > b, html.ui2 #hud .slot > b{
-  position:absolute; left:6px; top:4px; bottom:auto; right:auto;
-  transform:none;
+  position:absolute; left:7px; top:3px; bottom:auto; right:auto;
   display:block; width:auto; height:auto;
   padding:0; border:0; border-radius:0; background:none; box-shadow:none;
   color:var(--t3-fg2);
-  font:800 13px/1 var(--t3-display);
+  font:800 12px/1 var(--t3-display);
   text-shadow:var(--t3-sh);
+  transform:skewX(var(--t3-unskew));
 }
 html #hud .slot.active, html.ui2 #hud .slot.active{
   background:#ffffff;
-  box-shadow:none;
-  transform:none;
+  border-color:#ffffff;
+  box-shadow:0 0 0 2px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.3);
+  transform:skewX(var(--t3-skew));
   color:#0d1426;
 }
-html #hud .slot.active::before, html.ui2 #hud .slot.active::before{box-shadow:inset 0 0 0 2.5px #fff}
-html #hud .slot.active::after, html.ui2 #hud .slot.active::after{
-  content:""; display:block; position:absolute; left:0; right:0; bottom:0;
-  width:auto; height:4px; background:var(--t3-accent); border-radius:0; filter:none;
-}
+html #hud .slot.active::after, html.ui2 #hud .slot.active::after{content:none}
 html #hud .slot.active .wico, html.ui2 #hud .slot.active .wico{color:#0d1426; filter:none}
 html #hud .slot.active > b, html.ui2 #hud .slot.active > b{color:#0d1426; text-shadow:none}
 
-/* utilitários: fumaça (4), choque (5) e granadas (Q) como mini-slots chanfrados */
+/* utilitários Q / 4 / 5 */
 html #hud #tac, html.ui2 #hud #tac{
-  display:flex; align-items:flex-end; gap:6px;
+  display:flex; align-items:flex-end; gap:12px;
   margin:0; padding:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
@@ -365,127 +452,53 @@ html #hud #tac .gitem, html.ui2 #hud #tac .gitem,
 html #hud #nades, html.ui2 #hud #nades{
   position:relative;
   display:inline-flex; align-items:center; justify-content:center; gap:2px;
-  width:44px; height:44px; box-sizing:border-box;
+  width:48px; height:48px; box-sizing:border-box;
   margin:0; padding:0;
   background:var(--t3-slot);
-  border:0; border-radius:0; box-shadow:none;
-  clip-path:var(--t3-chamfer-sm);
+  border:1.5px solid var(--t3-slot-brd); border-radius:2px;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);
+  clip-path:none;
   color:var(--t3-fg);
   filter:none;
   font:800 12px/1 var(--t3-display);
+  transform:skewX(var(--t3-skew));
 }
 html #hud #tac .gitem::before, html.ui2 #hud #tac .gitem::before,
-html #hud #nades::before, html.ui2 #hud #nades::before{
-  content:""; position:absolute; inset:0; pointer-events:none;
-  box-shadow:inset 0 0 0 1.5px var(--t3-slot-brd);
-  clip-path:inherit;
+html #hud #nades::before, html.ui2 #hud #nades::before{content:none}
+html #hud #tac .gitem > svg, html.ui2 #hud #tac .gitem > svg{transform:skewX(var(--t3-unskew))}
+html #hud #tac .gitem > :first-child{
+  position:absolute; left:6px; top:3px; font-size:12px; color:var(--t3-fg2); text-shadow:var(--t3-sh);
+  transform:skewX(var(--t3-unskew));
 }
-html #hud #tac .gitem{flex-direction:column}
-html #hud #tac .gitem > :first-child{position:absolute; left:5px; top:3px; font-size:11px; color:var(--t3-fg2); text-shadow:var(--t3-sh)}
-html #hud #tac b, html.ui2 #hud #tac b{position:absolute; right:5px; bottom:3px; color:var(--t3-fg); font:800 12px/1 var(--t3-display); text-shadow:var(--t3-sh)}
-html #hud .gitem.out{opacity:.4}
+html #hud #tac b, html.ui2 #hud #tac b{
+  position:absolute; right:5px; bottom:3px; color:var(--t3-fg);
+  font:800 13px/1 var(--t3-display); text-shadow:var(--t3-sh);
+  transform:skewX(var(--t3-unskew));
+}
+html #hud #tac b::before, html.ui2 #hud #tac b::before{content:"x"}
+html #hud .gitem.out{opacity:.45}
 html #hud .gitem.on-sel, html #hud #nades.on-sel,
-html.ui2 #hud .gitem.on-sel, html.ui2 #hud #nades.on-sel{box-shadow:inset 0 -3px 0 var(--t3-accent)}
-html #hud .tico.smoke, html.ui2 #hud .tico.smoke{width:24px; height:17px; color:#fff}
-html #hud .tico.stun, html.ui2 #hud .tico.stun{width:15px; height:20px; color:#fff}
-html #hud #nades{width:auto; min-width:64px; padding:0 6px; gap:3px}
+html.ui2 #hud .gitem.on-sel, html.ui2 #hud #nades.on-sel{box-shadow:0 0 0 2px var(--t3-accent)}
+html #hud .tico.smoke, html.ui2 #hud .tico.smoke{width:24px; height:18px; color:#fff}
+html #hud .tico.stun, html.ui2 #hud .tico.stun{width:15px; height:22px; color:#fff}
+html #hud #nades{width:48px; min-width:0; padding:0; gap:1px}
 html #hud #nades .nlabel, html.ui2 #hud #nades .nlabel{
-  position:absolute; left:5px; top:3px; margin:0;
+  position:absolute; left:6px; top:3px; margin:0;
   color:var(--t3-fg2); background:none; filter:none;
-  font:800 11px/1 var(--t3-display); text-shadow:var(--t3-sh);
+  font:800 12px/1 var(--t3-display); text-shadow:var(--t3-sh);
+  transform:skewX(var(--t3-unskew));
 }
 html #hud .cupicon, html.ui2 #hud .cupicon{
-  width:11px; height:19px; margin-top:6px; filter:none;
-  background:linear-gradient(#fff 0 16%,rgba(255,255,255,.35) 16% 100%);
+  width:10px; height:22px; margin-top:8px; filter:none;
+  background:linear-gradient(#fff 0 18%,#e0232b 18% 100%);
   opacity:.3;
+  transform:skewX(var(--t3-unskew));
 }
-html #hud .cupicon.on, html.ui2 #hud .cupicon.on{opacity:1; background:linear-gradient(#fff 0 16%,#ff5a5f 16% 100%)}
-
-/* ======================= SEQUÊNCIA (marcadores inclinados à direita) ======================= */
-html body #streakBar, html.ui2 body #streakBar{
-  right:22px; bottom:auto; top:36%;
-  padding-right:0; gap:6px;
-  flex-direction:row-reverse;
-}
-html body #streakBar .streak-stack, html.ui2 body #streakBar .streak-stack{
-  flex-direction:column; align-items:flex-end; gap:7px;
-}
-html body #streakBar .streak-stack::before, html.ui2 body #streakBar .streak-stack::before{
-  content:"SEQUÊNCIA";
-  font:800 11px/1 var(--t3-display); letter-spacing:2px;
-  color:var(--t3-fg2); text-shadow:var(--t3-sh);
-  margin-bottom:1px;
-}
-html body #streakBar .streak-card, html.ui2 body #streakBar .streak-card{
-  position:relative;
-  height:auto; min-height:20px;
-  flex-direction:row-reverse;
-  gap:8px;
-  color:var(--t3-fg2); opacity:1;
-}
-html body #streakBar .streak-sq, html.ui2 body #streakBar .streak-sq{
-  width:40px; height:22px;
-  background:none; border:0; border-radius:0; box-shadow:none;
-}
-html body #streakBar .streak-glyph, html.ui2 body #streakBar .streak-glyph{display:none}
-html body #streakBar .streak-sq::after, html.ui2 body #streakBar .streak-sq::after{
-  content:""; position:absolute; right:0; top:50%;
-  width:28px; height:6px; margin-top:-3px;
-  background:rgba(255,255,255,.5);
-  transform:skewX(-24deg);
-}
-html body #streakBar .streak-card b, html.ui2 body #streakBar .streak-card b{
-  position:absolute; left:auto; right:calc(100% + 8px); top:50%; bottom:auto;
-  transform:translateY(-50%);
-  display:block; width:26px; text-align:right;
-  font:800 18px/1 var(--t3-display);
-  color:var(--t3-fg2);
-  text-shadow:var(--t3-sh);
-}
-html body #streakBar .streak-card.locked, html.ui2 body #streakBar .streak-card.locked{opacity:.85}
-html body #streakBar .streak-card.next b, html.ui2 body #streakBar .streak-card.next b,
-html body #streakBar .streak-card.ready b, html.ui2 body #streakBar .streak-card.ready b,
-html body #streakBar .streak-card.earned b, html.ui2 body #streakBar .streak-card.earned b{color:var(--t3-accent)}
-html body #streakBar .streak-card.next .streak-sq::after, html.ui2 body #streakBar .streak-card.next .streak-sq::after,
-html body #streakBar .streak-card.earned .streak-sq::after, html.ui2 body #streakBar .streak-card.earned .streak-sq::after,
-html body #streakBar .streak-card.ready .streak-sq::after, html.ui2 body #streakBar .streak-card.ready .streak-sq::after{
-  background:var(--t3-accent);
-  box-shadow:0 0 8px rgba(255,210,63,.8);
-}
-html body #streakBar .streak-card.ready .streak-sq, html.ui2 body #streakBar .streak-card.ready .streak-sq{
-  background:none; border:0; box-shadow:none; animation:none;
-}
-html body #streakBar .streak-pips, html.ui2 body #streakBar .streak-pips{display:none}
-
-/* contador de abates seguidos */
-html body #streakCount b, html.ui2 body #streakCount b{
-  background:none; border:0; box-shadow:none;
-  color:var(--t3-accent);
-  font:700 64px/.85 var(--t3-display);
-  -webkit-text-stroke:0;
-  text-shadow:var(--t3-sh);
-}
-html body #streakCount small, html.ui2 body #streakCount small{
-  display:block; padding:0; margin-top:4px;
-  background:none; border:0; border-radius:0;
-  color:var(--t3-fg2);
-  font:800 13px/1 var(--t3-display); letter-spacing:2px; text-transform:uppercase;
-  text-shadow:var(--t3-sh);
-}
-
-/* medalhas: chip tático chanfrado */
-html #hud #medals .medal, html.ui2 #hud #medals .medal{
-  background:var(--t3-navy); border:0; border-radius:0; box-shadow:none;
-  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
-  padding:6px 16px 5px;
-}
-html #hud #medals .medal b, html.ui2 #hud #medals .medal b{font-family:var(--t3-display); letter-spacing:2px; color:var(--t3-accent)}
-html #hud #medals .medal small, html.ui2 #hud #medals .medal small{color:var(--t3-fg2); font-family:var(--t3-body)}
+html #hud .cupicon.on, html.ui2 #hud .cupicon.on{opacity:1; background:linear-gradient(#fff 0 18%,#e0232b 18% 100%)}
 
 /* ======================= telas menores ======================= */
 @media (max-width:900px){
-  html #hud #bottomleft, html.ui2 #hud #bottomleft{width:260px}
-  html #hud #hpbar, html.ui2 #hud #hpbar{width:260px}
-  html #hud #score, html.ui2 #hud #score{font-size:12px; left:180px}
-  html #hud #mag, html.ui2 #hud #mag{font-size:46px}
+  html #hud #bottomleft, html.ui2 #hud #bottomleft{width:360px}
+  html #hud #hpbar, html.ui2 #hud #hpbar{width:270px}
+  html #hud #mag, html.ui2 #hud #mag{font-size:40px}
 }
