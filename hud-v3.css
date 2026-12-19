@@ -33,47 +33,50 @@ html #hud, html.ui2 #hud{
   color:var(--t3-fg);
 }
 
-/* ======================= PLACAR (topo esquerdo) ======================= */
+/* ======================= PLACAR (topo esquerdo — minimalista) ======================= */
 html #hud #tl, html.ui2 #hud #tl{
-  top:20px; left:30px; gap:0;
-  width:190px;
-  padding:6px 14px 7px 10px;
+  top:18px; left:24px; gap:0;
+  width:144px;
+  padding:4px 8px 4px 8px;
   transform:skewX(var(--t3-skew));
-  background:linear-gradient(90deg,var(--t3-chip),rgba(9,15,34,0));
-  border-left:3px solid var(--t3-accent);
+  background:linear-gradient(90deg,rgba(9,15,34,.28),rgba(9,15,34,0));
+  border-left:2px solid var(--t3-accent);
 }
 html #hud #tl > *, html.ui2 #hud #tl > *{transform:skewX(var(--t3-unskew))}
 html #hud #lb, html.ui2 #hud #lb{
   min-width:0; width:100%; max-width:none;
   padding:0; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
-  color:var(--t3-fg);
-  font:700 17px/1.25 var(--t3-display);
-  letter-spacing:.4px;
+  color:rgba(255,255,255,.88);
+  font:700 13.5px/1.2 var(--t3-display);
+  letter-spacing:.35px;
   overflow:visible;
-  text-shadow:var(--t3-sh);
+  text-shadow:0 1px 2px rgba(0,0,0,.85);
+  font-variant-numeric:tabular-nums;
 }
 html #hud #lb .lbh, html.ui2 #hud #lb .lbh{
-  display:flex; justify-content:space-between; gap:10px;
-  margin:0 0 3px; padding:0 0 2px;
-  background:none; border:0; border-bottom:1px solid var(--t3-line); border-radius:0;
+  display:flex; justify-content:space-between; gap:8px;
+  margin:0 0 2px; padding:0 0 2px;
+  background:none; border:0; border-bottom:1px solid rgba(255,255,255,.18); border-radius:0;
   color:var(--t3-fg2);
-  font:800 13px/1.3 var(--t3-display);
-  letter-spacing:1.8px; text-transform:uppercase;
-  text-shadow:var(--t3-sh);
+  font:800 10.5px/1.2 var(--t3-display);
+  letter-spacing:1.4px; text-transform:uppercase;
+  text-shadow:0 1px 2px rgba(0,0,0,.85);
 }
+/* sem cabeçalho "PLACAR / ABATES" no FFA; mantém só quando há placar de times (.r/.b) */
+html #hud #lb .lbh:not(:has(.r)), html.ui2 #hud #lb .lbh:not(:has(.r)){display:none}
 html #hud #lb .lbh .r, html.ui2 #hud #lb .lbh .r{color:#ff8a8d}
 html #hud #lb .lbh .b, html.ui2 #hud #lb .lbh .b{color:#8cc4ff}
 html #hud #lb .row, html.ui2 #hud #lb .row{
-  display:flex; align-items:center; gap:7px;
+  display:flex; align-items:center; gap:5px;
   margin:0; padding:0;
   background:none; border-radius:0; box-shadow:none;
-  color:var(--t3-fg); line-height:21px;
-  text-shadow:var(--t3-sh);
+  color:rgba(255,255,255,.84); line-height:17px;
+  text-shadow:0 1px 2px rgba(0,0,0,.85);
 }
-html #hud #lb .row > span:first-child{width:16px; color:var(--t3-fg2)}
-html #hud #lb .row .n, html.ui2 #hud #lb .row .n{flex:1; max-width:150px}
-html #hud #lb .row .k, html.ui2 #hud #lb .row .k{font-weight:800; min-width:22px; text-align:right}
+html #hud #lb .row > span:first-child{width:12px; font-size:11.5px; color:rgba(255,255,255,.52)}
+html #hud #lb .row .n, html.ui2 #hud #lb .row .n{flex:1; max-width:110px}
+html #hud #lb .row .k, html.ui2 #hud #lb .row .k{font-weight:800; min-width:18px; text-align:right}
 html #hud #lb .row.me, html.ui2 #hud #lb .row.me{background:none; box-shadow:none; color:var(--t3-accent)}
 html #hud #lb .row.me > span:first-child{color:var(--t3-accent)}
 html #hud #lb .row.dead{opacity:.5}
