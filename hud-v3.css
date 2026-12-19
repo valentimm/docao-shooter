@@ -1,0 +1,1296 @@
+/* =====================================================================
+   HUD da partida — visual do protótipo "HUD 4 · Dinâmico" (v1),
+   o print que o usuário mandou como referência do HUD desejado.
+   Paralelogramos inclinados (skewX -8deg), badges escuros translúcidos,
+   filetes dourados (#ffd23f), vida em 10 blocos inclinados.
+   Só CSS: nenhum .js alterado. Escopo: #hud (e #streakBar/#streakCount,
+   que o killstreak-ui.js pendura no <body>).
+   ===================================================================== */
+
+:root{
+  --t3-fg:#ffffff;
+  --t3-fg2:rgba(255,255,255,.78);
+  --t3-fg3:rgba(255,255,255,.55);
+  --t3-sh:0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.45);
+  --t3-chip:rgba(9,15,34,.46);
+  --t3-slot:rgba(9,15,34,.42);
+  --t3-slot-brd:rgba(255,255,255,.28);
+  --t3-accent:#ffd23f;
+  --t3-kill:#ff5a5f;
+  --t3-line:rgba(255,255,255,.35);
+  --t3-hp1:#5fe05a;
+  --t3-hp2:#2fbf4a;
+  --t3-display:'Barlow Condensed','Oswald','Arial Narrow',sans-serif;
+  --t3-body:'Space Grotesk','Barlow Condensed',sans-serif;
+  --t3-skew:-8deg;
+  --t3-unskew:8deg;
+  /* 10 blocos com 4px de vão (vão transparente) */
+  --t3-segs:repeating-linear-gradient(90deg,#000 0 calc(10% - 4px),transparent calc(10% - 4px) 10%);
+}
+
+html #hud, html.ui2 #hud{
+  font-family:var(--t3-display);
+  color:var(--t3-fg);
+}
+
+/* ======================= PLACAR (topo esquerdo — minimalista) ======================= */
+html #hud #tl, html.ui2 #hud #tl{
+  top:18px; left:24px; gap:0;
+  width:144px;
+  padding:4px 8px;
+  transform:none;
+  background:linear-gradient(90deg,rgba(9,15,34,.28),rgba(9,15,34,0));
+  border:0;
+}
+html #hud #tl > *, html.ui2 #hud #tl > *{transform:none}
+html #hud #lb, html.ui2 #hud #lb{
+  min-width:0; width:100%; max-width:none;
+  padding:0; margin:0;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:rgba(255,255,255,.88);
+  font:700 13.5px/1.2 var(--t3-display);
+  letter-spacing:.35px;
+  overflow:visible;
+  text-shadow:0 1px 2px rgba(0,0,0,.85);
+  font-variant-numeric:tabular-nums;
+}
+html #hud #lb .lbh, html.ui2 #hud #lb .lbh{
+  display:flex; justify-content:space-between; gap:8px;
+  margin:0 0 2px; padding:0 0 2px;
+  background:none; border:0; border-bottom:1px solid rgba(255,255,255,.18); border-radius:0;
+  color:var(--t3-fg2);
+  font:800 10.5px/1.2 var(--t3-display);
+  letter-spacing:1.4px; text-transform:uppercase;
+  text-shadow:0 1px 2px rgba(0,0,0,.85);
+}
+/* sem cabeçalho "PLACAR / ABATES" no FFA; mantém só quando há placar de times (.r/.b) */
+html #hud #lb .lbh:not(:has(.r)), html.ui2 #hud #lb .lbh:not(:has(.r)){display:none}
+html #hud #lb .lbh .r, html.ui2 #hud #lb .lbh .r{color:#ff8a8d}
+html #hud #lb .lbh .b, html.ui2 #hud #lb .lbh .b{color:#8cc4ff}
+html #hud #lb .row, html.ui2 #hud #lb .row{
+  display:flex; align-items:center; gap:5px;
+  margin:0; padding:0;
+  background:none; border-radius:0; box-shadow:none;
+  color:rgba(255,255,255,.84); line-height:17px;
+  text-shadow:0 1px 2px rgba(0,0,0,.85);
+}
+html #hud #lb .row > span:first-child{width:12px; font-size:11.5px; color:rgba(255,255,255,.52)}
+html #hud #lb .row .n, html.ui2 #hud #lb .row .n{flex:1; max-width:110px}
+html #hud #lb .row .k, html.ui2 #hud #lb .row .k{font-weight:800; min-width:18px; text-align:right}
+html #hud #lb .row.me, html.ui2 #hud #lb .row.me{background:none; box-shadow:none; color:var(--t3-accent)}
+html #hud #lb .row.me > span:first-child{color:var(--t3-accent)}
+html #hud #lb .row.dead{opacity:.5}
+html #hud #lb .row.talking, html.ui2 #hud #lb .row.talking{box-shadow:inset 2px 0 0 var(--t3-accent)}
+html #hud #lb .dot, html.ui2 #hud #lb .dot{display:none}
+html #hud #netbar, html.ui2 #hud #netbar{
+  position:static;
+  padding:0; margin:4px 0 0;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:var(--t3-fg2);
+  font:800 13px/1.2 var(--t3-display);
+  letter-spacing:1.6px; text-transform:uppercase;
+  text-shadow:var(--t3-sh);
+}
+html #hud #netStatus, html.ui2 #hud #netStatus{color:#ffb347}
+
+/* ======================= TIMER + LÍDER (topo central) ======================= */
+html #hud #topbar, html.ui2 #hud #topbar{
+  top:14px; padding:3px 24px 5px;
+  background:var(--t3-chip); border:0; border-radius:0;
+  border-bottom:3px solid var(--t3-accent);
+  box-shadow:none;
+  display:flex; flex-direction:column; align-items:center;
+  transform:translateX(-50%) skewX(var(--t3-skew));
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+}
+html #hud #topbar > *, html.ui2 #hud #topbar > *{transform:skewX(var(--t3-unskew))}
+html #hud #timer, html.ui2 #hud #timer{
+  min-width:0; padding:0; margin:0;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:var(--t3-fg);
+  font:800 34px/1 var(--t3-display);
+  letter-spacing:1px;
+  -webkit-text-stroke:0;
+  text-shadow:var(--t3-sh);
+}
+html #hud #timer.gf-ot, html.ui2 #hud #timer.gf-ot{color:#ff6b6f}
+html #hud #timer.gf-prep, html.ui2 #hud #timer.gf-prep{color:var(--t3-accent)}
+html #hud #leader, html.ui2 #hud #leader{
+  margin:1px 0 0; padding:0;
+  background:none; border:0; border-radius:0; box-shadow:none; outline:0;
+  color:var(--t3-accent);
+  font:800 12px/1.25 var(--t3-display);
+  letter-spacing:2px; text-transform:uppercase;
+  text-shadow:var(--t3-sh);
+  white-space:nowrap;
+}
+html #hud #leader:empty{display:none}
+html #hud #trainInfo, html.ui2 #hud #trainInfo,
+html #hud #noclipHud, html.ui2 #hud #noclipHud{
+  margin-top:3px; padding:0;
+  background:none; border:0; border-radius:0;
+  color:var(--t3-fg);
+  font:800 12px/1.3 var(--t3-display); letter-spacing:1.6px; text-transform:uppercase;
+  text-shadow:var(--t3-sh);
+}
+
+/* ======================= KILLFEED (inferior esquerdo, acima da barra de vida) ======================= */
+body:not(.dead) #hud #killfeed, html.ui2 body:not(.dead) #hud #killfeed{
+  left:28px; right:auto; top:auto; bottom:66px;
+  align-items:flex-start; gap:4px;
+  padding:0; border:0;
+}
+html #hud #killfeed .kf, html.ui2 #hud #killfeed .kf{
+  padding:0; margin:0;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:var(--t3-fg);
+  font:800 17px/1.3 var(--t3-display);
+  letter-spacing:.4px;
+  text-align:left;
+  text-shadow:var(--t3-sh);
+}
+html #hud #killfeed .kf b, html.ui2 #hud #killfeed .kf b{color:var(--t3-fg); font-weight:800}
+html #hud #killfeed .kf b.me, html.ui2 #hud #killfeed .kf b.me{color:var(--t3-accent)}
+html #hud #killfeed .kf i, html.ui2 #hud #killfeed .kf i{color:var(--t3-fg2); font-weight:700; opacity:1}
+html #hud #killfeed .kf.knife i, html.ui2 #hud #killfeed .kf.knife i{color:#ffb4a2}
+html #hud #killfeed .kfi, html.ui2 #hud #killfeed .kfi{color:var(--t3-fg); filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
+html #hud #killfeed .kfi-hs, html #hud #killfeed .kfi-col,
+html.ui2 #hud #killfeed .kfi-hs, html.ui2 #hud #killfeed .kfi-col{color:var(--t3-kill)}
+html #hud #killfeed .kfi-wall, html.ui2 #hud #killfeed .kfi-wall{color:var(--t3-accent)}
+
+/* medalhas: badge escuro inclinado com texto dourado, abaixo do killfeed */
+html #hud #medals, html.ui2 #hud #medals{
+  right:28px; top:76px; transform:none;
+}
+html #hud #medals .medal, html.ui2 #hud #medals .medal{
+  background:var(--t3-chip); border:0; border-radius:0; box-shadow:none;
+  clip-path:none;
+  padding:3px 12px;
+  transform:skewX(var(--t3-skew));
+}
+html #hud #medals .medal b, html.ui2 #hud #medals .medal b{
+  font:800 15px/1.3 var(--t3-display); letter-spacing:2px; color:var(--t3-accent);
+  transform:skewX(var(--t3-unskew));
+}
+html #hud #medals .medal small, html.ui2 #hud #medals .medal small{color:var(--t3-fg2); font-family:var(--t3-display); transform:skewX(var(--t3-unskew))}
+
+/* ======================= SEQUÊNCIA (embaixo do placar, à esquerda) ======================= */
+/* Escada vertical estilo COD (3 slots) + trilha dourada à esquerda, acima da munição */
+html body #streakBar, html.ui2 body #streakBar{
+  left:auto; right:26px; top:auto; bottom:204px;
+  padding:0; gap:0;
+  flex-direction:column; align-items:flex-end; justify-content:flex-end;
+  transform:none;
+}
+html body #streakBar .streak-stack, html.ui2 body #streakBar .streak-stack{
+  position:relative;
+  display:flex; flex-direction:column-reverse; align-items:flex-end; gap:7px;
+}
+html body #streakBar .streak-stack::before, html.ui2 body #streakBar .streak-stack::before{
+  content:none; display:none;
+}
+html body #streakBar .streak-card, html.ui2 body #streakBar .streak-card{
+  position:relative;
+  height:38px; min-height:0;
+  gap:0;
+  color:var(--t3-fg); opacity:.9;
+}
+/* mostra os 3 streaks clássicos na pilha (mantém extras se algum destravar pronto) */
+html body #streakBar .streak-card:nth-child(n+4), html.ui2 body #streakBar .streak-card:nth-child(n+4){
+  display:none;
+}
+html body #streakBar .streak-card.ready, html.ui2 body #streakBar .streak-card.ready{
+  display:flex !important;
+  opacity:1;
+}
+html body #streakBar .streak-sq, html.ui2 body #streakBar .streak-sq{
+  width:44px; height:38px;
+  background:rgba(9,15,34,.42);
+  border:1.5px solid rgba(255,255,255,.72);
+  border-radius:0;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.3);
+  transform:skewX(var(--t3-skew));
+  -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+}
+html body #streakBar .streak-glyph, html.ui2 body #streakBar .streak-glyph{
+  display:block;
+  top:50%; left:50%;
+  transform:translate(-50%,-56%) skewX(var(--t3-unskew)) scale(.85);
+  color:rgba(255,255,255,.92) !important;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.85));
+}
+html body #streakBar .streak-card b, html.ui2 body #streakBar .streak-card b{
+  display:block;
+  position:absolute; left:auto; right:5px; bottom:2px;
+  font:800 11px/1 var(--t3-display);
+  letter-spacing:.4px;
+  color:rgba(255,255,255,.88);
+  text-shadow:0 1px 2px rgba(0,0,0,.95);
+  transform:skewX(var(--t3-unskew));
+}
+html body #streakBar .streak-card.earned .streak-sq, html.ui2 body #streakBar .streak-card.earned .streak-sq{
+  border-color:rgba(255,210,63,.65);
+  background:rgba(255,210,63,.14);
+}
+html body #streakBar .streak-card.ready .streak-sq, html.ui2 body #streakBar .streak-card.ready .streak-sq{
+  background:linear-gradient(180deg,rgba(255,224,102,.34),rgba(255,210,63,.18));
+  border:2px solid var(--t3-accent);
+  box-shadow:0 0 14px rgba(255,210,63,.62), inset 0 0 8px rgba(255,210,63,.25);
+  animation:none;
+}
+html body #streakBar .streak-card.ready .streak-glyph, html.ui2 body #streakBar .streak-card.ready .streak-glyph{
+  color:var(--t3-accent) !important;
+}
+html body #streakBar .streak-card.ready b, html.ui2 body #streakBar .streak-card.ready b{
+  color:var(--t3-accent);
+}
+/* pips de progresso na trilha vertical à esquerda do próximo nível */
+html body #streakBar .streak-pips, html.ui2 body #streakBar .streak-pips{
+  display:flex;
+  position:absolute; left:auto; right:calc(100% + 8px); top:1px; bottom:1px;
+  transform:skewX(var(--t3-skew));
+  margin:0; width:4px; height:auto;
+  flex-direction:column; justify-content:stretch; gap:3px;
+}
+html body #streakBar .streak-pips i, html.ui2 body #streakBar .streak-pips i{
+  display:block; flex:1 1 0; height:auto; width:4px;
+  border-radius:1px;
+  background:rgba(255,255,255,.28);
+  box-shadow:none;
+}
+html body #streakBar .streak-pips i.is-hidden, html.ui2 body #streakBar .streak-pips i.is-hidden{
+  display:none !important;
+}
+html body #streakBar .streak-pips i.on, html.ui2 body #streakBar .streak-pips i.on{
+  background:var(--t3-accent);
+  box-shadow:0 0 7px rgba(255,210,63,.9);
+}
+html body #streakBar #nukeReady{transform:none}
+
+/* contador de abates seguidos: bloco inclinado em destaque dourado ao lado do K/D na mesma row */
+html body #streakCount, html.ui2 body #streakCount{
+  position:fixed; top:auto; right:auto; bottom:26px;
+  left:514px;
+  position-anchor:--score-bar;
+  left:calc(anchor(right) + 12px);
+  transform:none;
+  display:inline-flex; flex-direction:row; align-items:center; justify-content:center; gap:5px;
+  height:28px; padding:0 14px; margin:0;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  isolation:isolate; z-index:4;
+}
+html body #streakCount::before, html.ui2 body #streakCount::before{
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(180deg,#ffe066,#ffd23f);
+  transform:skewX(var(--t3-skew));
+  box-shadow:0 4px 14px rgba(255,210,63,.32);
+}
+html body #streakCount b, html.ui2 body #streakCount b,
+html body #streakCount small, html.ui2 body #streakCount small{
+  display:inline-block; padding:0; margin:0;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:#0c1324;
+  font:800 13.5px/1 var(--t3-display);
+  letter-spacing:1.2px; text-transform:uppercase;
+  -webkit-text-stroke:0;
+  text-shadow:none;
+}
+
+/* ======================= VIDA + K/D (inferior esquerdo) ======================= */
+html #hud #bottomleft, html.ui2 #hud #bottomleft{
+  left:28px; bottom:26px;
+  display:flex; flex-direction:column; align-items:flex-start; gap:0;
+  padding:0;
+  width:250px;
+}
+/* sem cruz "+" ao lado da vida */
+html #hud #bottomleft::before, html.ui2 #hud #bottomleft::before{
+  content:none; display:none;
+}
+html #hud #bottomleft .label{display:none}
+html #hud #hpbar, html.ui2 #hud #hpbar{
+  position:relative;
+  width:250px; height:28px;
+  background:var(--t3-chip);
+  border:0; border-radius:0;
+  box-shadow:none;
+  transform:skewX(var(--t3-skew));
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  clip-path:none;
+  overflow:hidden;
+}
+html #hud #hpbar::before, html.ui2 #hud #hpbar::before{
+  content:none; display:none;
+}
+html #hud #hpfill, html.ui2 #hud #hpfill{
+  height:100%;
+  background:linear-gradient(90deg,var(--t3-hp2),var(--t3-hp1));
+  border-radius:0; box-shadow:none;
+  position:relative; z-index:1;
+  clip-path:none;
+}
+html #hud #hpbar.low #hpfill, html #hud #hpbar.downed #hpfill,
+html.ui2 #hud #hpbar.low #hpfill, html.ui2 #hud #hpbar.downed #hpfill{
+  background:linear-gradient(90deg,#d8262c,#ff5a5f);
+}
+html #hud #hpbar.regen, html.ui2 #hud #hpbar.regen{box-shadow:0 0 10px 2px rgba(120,230,110,.55)}
+/* número da vida no começo esquerdo da barra (só o número, sem "+" nem "/ 100") */
+html #hud #hptext, html.ui2 #hud #hptext{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  display:flex; align-items:center; justify-content:flex-start;
+  padding:0 14px;
+  text-align:left;
+  font:800 18px/1 var(--t3-display);
+  letter-spacing:.8px;
+  color:#ffffff;
+  text-shadow:0 1px 3px rgba(0,0,0,.78);
+  transform:skewX(var(--t3-unskew));
+  clip-path:none;
+  z-index:2;
+}
+html #hud #hptext::after, html.ui2 #hud #hptext::after{
+  content:none; display:none;
+}
+html #hud #hpbar.downed #hptext::after, html.ui2 #hud #hpbar.downed #hptext::after{content:none}
+html #hud #hpbar.downed #hptext, html.ui2 #hud #hpbar.downed #hptext{font-size:18px; letter-spacing:.14em}
+html #hud #hpregen, html.ui2 #hud #hpregen{
+  right:12px; left:auto; top:0; line-height:28px; font-size:13px; color:#d8ffd0;
+  transform:skewX(var(--t3-unskew)); z-index:2;
+}
+/* tracinhos segmentados abaixo da barra removidos a pedido */
+html #hud #bottomleft::after, html.ui2 #hud #bottomleft::after{content:none; display:none}
+html #hud #shieldbox, html.ui2 #hud #shieldbox{width:250px; margin-top:6px}
+html #hud #shieldbar, html.ui2 #hud #shieldbar{
+  height:8px; border:0; border-radius:0; background:rgba(0,0,0,.42);
+  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+}
+
+/* K/D: badge escuro inclinado com filete dourado na base, na mesma row visual da vida */
+html #hud #score, html.ui2 #hud #score{
+  position:fixed; top:auto; bottom:26px; left:290px; right:auto;
+  box-sizing:border-box; width:auto;
+  height:28px; display:inline-flex; align-items:center; justify-content:center;
+  padding:0 14px; margin:0;
+  anchor-name:--score-bar;
+  font-variant-numeric:tabular-nums;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:var(--t3-fg);
+  font:800 13.5px/1 var(--t3-display);
+  letter-spacing:1.2px; text-transform:uppercase;
+  text-shadow:var(--t3-sh);
+  white-space:nowrap;
+  z-index:2;
+  isolation:isolate;
+}
+html #hud #score::before, html.ui2 #hud #score::before{
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:var(--t3-chip);
+  transform:skewX(var(--t3-skew));
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+}
+
+/* ======================= MUNIÇÃO / ARMA / SLOTS (inferior direito) ======================= */
+html #hud #bottomright, html.ui2 #hud #bottomright{
+  right:26px; bottom:26px;
+  display:grid;
+  grid-template-columns:auto;
+  grid-template-areas:
+    "ammo"
+    "wname"
+    "saber"
+    "gear"
+    "reload";
+  justify-content:end; justify-items:end; align-items:end;
+  column-gap:0; row-gap:0;
+  width:auto; min-width:0; max-width:min(620px,calc(100vw - 52px));
+  text-align:right;
+}
+html #hud #ammo, html.ui2 #hud #ammo{
+  grid-area:ammo;
+  display:flex; align-items:baseline; justify-content:flex-end; gap:6px;
+  margin:0; padding:0;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:var(--t3-fg);
+  white-space:nowrap;
+  transform:skewX(var(--t3-skew));
+}
+html #hud #bottomright #ammo, html #hud #bottomright #ammo *,
+html.ui2 #hud #bottomright #ammo, html.ui2 #hud #bottomright #ammo *{
+  text-shadow:var(--t3-sh); -webkit-text-stroke:0;
+}
+html #hud #mag, html.ui2 #hud #mag{
+  font:800 46px/.85 var(--t3-display);
+  color:var(--t3-fg); letter-spacing:0;
+}
+html #hud #ammo.dual #mag, html.ui2 #hud #ammo.dual #mag{font-size:34px}
+html #hud #reserve, html.ui2 #hud #reserve{
+  font:700 22px/1 var(--t3-display);
+  color:var(--t3-fg2); margin-left:0;
+}
+html #hud #wname, html.ui2 #hud #wname{
+  grid-area:wname;
+  display:flex; flex-direction:row; align-items:baseline; justify-content:flex-end;
+  gap:6px;
+  align-self:end;
+  margin:4px 0 14px; padding:0;
+  max-width:320px;
+  background:none; border:0; border-radius:0; box-shadow:none; outline:0;
+  clip-path:none; filter:none;
+  text-align:right;
+  transform:skewX(var(--t3-skew));
+}
+html #hud #wlead, html.ui2 #hud #wlead{display:flex; align-items:baseline; justify-content:flex-end; gap:5px; min-width:0; flex:none}
+html #hud #wtitle, html.ui2 #hud #wtitle{
+  font:800 15px/1.15 var(--t3-display);
+  letter-spacing:1.8px; text-transform:uppercase;
+  color:var(--t3-fg2); text-shadow:var(--t3-sh);
+  max-width:220px;
+}
+html #hud #wmeta, html.ui2 #hud #wmeta{display:none !important}
+html #hud #wmode, html.ui2 #hud #wmode{
+  font:800 12px/1.2 var(--t3-display);
+  letter-spacing:1.6px; text-transform:uppercase;
+  color:var(--t3-fg2); text-shadow:var(--t3-sh);
+}
+html #hud #wmode:not(:empty)::before, html.ui2 #hud #wmode:not(:empty)::before{content:none}
+html #hud #saberhud{grid-area:saber}
+html #hud #reloadmsg, html.ui2 #hud #reloadmsg{
+  grid-area:reload; justify-self:end;
+  margin-top:4px; padding:0;
+  background:none; border:0; box-shadow:none;
+  color:var(--t3-accent);
+  font:800 14px/20px var(--t3-display); letter-spacing:1.6px; text-transform:uppercase;
+  text-shadow:var(--t3-sh);
+}
+
+/* hotbar: utilitários à esquerda, armas 1/2/3 à direita — todos em paralelogramo */
+html #hud #gear, html.ui2 #hud #gear{
+  grid-area:gear;
+  display:flex; align-items:flex-end; justify-content:flex-end;
+  gap:12px; margin:10px 0 0; padding:0 4px 0 0;
+}
+html #hud #gear > .gsep, html.ui2 #hud #gear > .gsep{display:none}
+html #hud #nades, html.ui2 #hud #nades{order:1}
+html #hud #tac, html.ui2 #hud #tac{order:2}
+html #hud #slots, html.ui2 #hud #slots{order:3; display:flex; align-items:flex-end; gap:12px; margin:0}
+
+html #hud .slot, html.ui2 #hud .slot{
+  position:relative;
+  display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+  width:58px; height:58px; margin:0; padding:0;
+  background:var(--t3-slot);
+  border:1.5px solid var(--t3-slot-brd); border-radius:2px;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);
+  clip-path:none;
+  color:var(--t3-fg); opacity:1;
+  filter:none;
+  transform:skewX(var(--t3-skew));
+  box-sizing:border-box;
+}
+html #hud .slot::before, html.ui2 #hud .slot::before{content:none}
+html #hud .slot .wico, html.ui2 #hud .slot .wico{
+  width:44px; height:20px; color:#fff;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));
+  transform:skewX(var(--t3-unskew));
+}
+html #hud .slot > b, html.ui2 #hud .slot > b{
+  position:absolute; left:7px; top:3px; bottom:auto; right:auto;
+  display:block; width:auto; height:auto;
+  padding:0; border:0; border-radius:0; background:none; box-shadow:none;
+  color:var(--t3-fg2);
+  font:800 12px/1 var(--t3-display);
+  text-shadow:var(--t3-sh);
+  transform:skewX(var(--t3-unskew));
+}
+html #hud .slot.active, html.ui2 #hud .slot.active{
+  background:#ffffff;
+  border-color:#ffffff;
+  box-shadow:0 0 0 2px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.3);
+  transform:skewX(var(--t3-skew));
+  color:#0d1426;
+}
+html #hud .slot.active::after, html.ui2 #hud .slot.active::after{content:none}
+html #hud .slot.active .wico, html.ui2 #hud .slot.active .wico{color:#0d1426; filter:none}
+html #hud .slot.active > b, html.ui2 #hud .slot.active > b{color:#0d1426; text-shadow:none}
+
+/* utilitários Q / 4 / 5 */
+html #hud #tac, html.ui2 #hud #tac{
+  display:flex; align-items:flex-end; gap:12px;
+  margin:0; padding:0;
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:var(--t3-fg);
+}
+html #hud #tac .gitem, html.ui2 #hud #tac .gitem,
+html #hud #nades, html.ui2 #hud #nades{
+  position:relative;
+  display:inline-flex; align-items:center; justify-content:center; gap:2px;
+  width:48px; height:48px; box-sizing:border-box;
+  margin:0; padding:0;
+  background:var(--t3-slot);
+  border:1.5px solid var(--t3-slot-brd); border-radius:2px;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);
+  clip-path:none;
+  color:var(--t3-fg);
+  filter:none;
+  font:800 12px/1 var(--t3-display);
+  transform:skewX(var(--t3-skew));
+}
+html #hud #tac .gitem::before, html.ui2 #hud #tac .gitem::before,
+html #hud #nades::before, html.ui2 #hud #nades::before{content:none}
+html #hud #tac .gitem > svg, html.ui2 #hud #tac .gitem > svg{transform:skewX(var(--t3-unskew))}
+html #hud #tac .gitem > :first-child{
+  position:absolute; left:6px; top:3px; font-size:12px; color:var(--t3-fg2); text-shadow:var(--t3-sh);
+  transform:skewX(var(--t3-unskew));
+}
+html #hud #tac b, html.ui2 #hud #tac b{
+  position:absolute; right:5px; bottom:3px; color:var(--t3-fg);
+  font:800 13px/1 var(--t3-display); text-shadow:var(--t3-sh);
+  transform:skewX(var(--t3-unskew));
+}
+html #hud #tac b::before, html.ui2 #hud #tac b::before{content:"x"}
+html #hud .gitem.out{opacity:.45}
+html #hud .gitem.on-sel, html #hud #nades.on-sel,
+html.ui2 #hud .gitem.on-sel, html.ui2 #hud #nades.on-sel{box-shadow:0 0 0 2px var(--t3-accent)}
+html #hud .tico.smoke, html.ui2 #hud .tico.smoke{width:24px; height:18px; color:#fff}
+html #hud .tico.stun, html.ui2 #hud .tico.stun{width:15px; height:22px; color:#fff}
+html #hud #nades{width:48px; min-width:0; padding:0; gap:1px}
+html #hud #nades .nlabel, html.ui2 #hud #nades .nlabel{
+  position:absolute; left:6px; top:3px; margin:0;
+  color:var(--t3-fg2); background:none; filter:none;
+  font:800 12px/1 var(--t3-display); text-shadow:var(--t3-sh);
+  transform:skewX(var(--t3-unskew));
+}
+html #hud .cupicon, html.ui2 #hud .cupicon{
+  width:10px; height:22px; margin-top:8px; filter:none;
+  background:linear-gradient(#fff 0 18%,#e0232b 18% 100%);
+  opacity:.3;
+  transform:skewX(var(--t3-unskew));
+}
+html #hud .cupicon.on, html.ui2 #hud .cupicon.on{opacity:1; background:linear-gradient(#fff 0 18%,#e0232b 18% 100%)}
+
+/* ======================= telas menores ======================= */
+@media (max-width:900px){
+  html #hud #bottomleft, html.ui2 #hud #bottomleft{width:360px}
+  html #hud #hpbar, html.ui2 #hud #hpbar{width:270px}
+  html #hud #mag, html.ui2 #hud #mag{font-size:40px}
+}
+
+/* ---------- Ocultar aviso "Recarregando" no HUD ---------- */
+html #hud #reloadmsg,
+html.ui2 #hud #reloadmsg{
+  display:none !important;
+}
+
+/* ---------- Câmera de morte: barra de vida vira bloco "PURURUCADO" na cor do score ---------- */
+html :is(body.killcam,body.deadgray,body.dead) #hud #bottomleft,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #bottomleft{
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+html :is(body.killcam,body.deadgray,body.dead) #hud #hpbar,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #hpbar{
+  background:var(--t3-chip) !important;
+  box-shadow:none !important;
+}
+html :is(body.killcam,body.deadgray,body.dead) #hud #hpfill,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #hpfill{
+  display:none !important;
+}
+html :is(body.killcam,body.deadgray,body.dead) #hud #hptext,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #hptext{
+  font-size:0 !important;
+  color:transparent !important;
+  text-shadow:none !important;
+}
+html :is(body.killcam,body.deadgray,body.dead) #hud #hptext::before,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #hptext::before{
+  content:"PURURUCADO";
+  font:800 13.5px/1 var(--t3-display);
+  letter-spacing:1.4px;
+  text-transform:uppercase;
+  color:var(--t3-fg);
+  text-shadow:var(--t3-sh);
+}
+html :is(body.killcam,body.deadgray,body.dead) #hud #killfeed,
+html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #killfeed{
+  left:28px !important;
+  right:auto !important;
+  top:auto !important;
+  bottom:66px !important;
+  align-items:flex-start !important;
+}
+
+/* ======================= MINIMAPA / UAV (Olho da granja) ======================= */
+html body #uav, html.ui2 body #uav{
+  top:20px; left:26px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  grid-template-areas:
+    "title time"
+    "map map";
+  align-items:center;
+  gap:7px 10px;
+  padding:8px 9px 9px;
+  background:var(--t3-chip);
+  border:1px solid rgba(255,255,255,.22);
+  border-left:3px solid var(--t3-accent);
+  border-radius:0;
+  box-shadow:0 10px 28px rgba(0,0,0,.42);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  color:var(--t3-fg);
+  font-family:var(--t3-display);
+}
+html body #uav .uav-title, html.ui2 body #uav .uav-title{
+  grid-area:title;
+  display:flex; align-items:center; justify-content:flex-start; gap:7px;
+  margin:0; padding:0;
+  font:800 13px/1 var(--t3-display);
+  letter-spacing:1.6px; text-transform:uppercase;
+  color:var(--t3-fg);
+  text-shadow:var(--t3-sh);
+}
+html body #uav .uav-title::before, html.ui2 body #uav .uav-title::before{
+  width:6px; height:6px; border-radius:50%;
+  background:var(--t3-kill);
+  box-shadow:0 0 8px var(--t3-kill);
+}
+html body #uav #uavTime, html.ui2 body #uav #uavTime{
+  grid-area:time;
+  margin:0; padding:3px 8px;
+  min-width:0;
+  background:linear-gradient(180deg,#ffe066,#ffd23f);
+  color:#0c1324;
+  font:800 12px/1 var(--t3-display);
+  letter-spacing:.8px; text-transform:uppercase;
+  text-shadow:none;
+  transform:skewX(var(--t3-skew));
+  box-shadow:0 2px 10px rgba(255,210,63,.35);
+}
+html body #uav canvas, html.ui2 body #uav canvas{
+  grid-area:map;
+  width:204px; height:204px;
+  border-radius:0;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:none;
+  background:rgba(6,10,20,.88);
+}
+
+/* ======================= OCULTAR TIMER DO KILLSTREAK (Gavião) ======================= */
+html body #heliHud, html.ui2 body #heliHud{
+  display:none !important;
+}
+
+/* ======================= CARD DE MORTE / KILLCAM (#deathpick) ======================= */
+html :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-top,
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-top,
+html #hud #deathpick.x1 .death-top, html.ui2 #hud #deathpick.x1 .death-top,
+html #hud #deathpick.comp .death-top, html.ui2 #hud #deathpick.comp .death-top{
+  padding:14px 16px 15px !important;
+  background:rgba(9,15,34,.78) !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+  border-left:3px solid var(--t3-accent) !important;
+  border-radius:0 !important;
+  box-shadow:0 14px 36px rgba(0,0,0,.48) !important;
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+}
+html :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-headline h2,
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-headline h2,
+html #hud #deathpick.x1 .death-headline h2, html.ui2 #hud #deathpick.x1 .death-headline h2,
+html #hud #deathpick.comp .death-headline h2, html.ui2 #hud #deathpick.comp .death-headline h2{
+  color:#ffffff !important;
+  font:800 18px/1.15 var(--t3-display) !important;
+  letter-spacing:1.1px !important;
+  text-transform:uppercase;
+  text-shadow:var(--t3-sh) !important;
+  background:none !important;
+  padding-bottom:9px !important;
+  border-bottom:1px solid rgba(255,255,255,.16);
+}
+html :is(body.killcam,body.armsmode.deadgray) #hud #deathpick #deathSub,
+html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick #deathSub,
+html #hud #deathpick.x1 #deathSub, html.ui2 #hud #deathpick.x1 #deathSub,
+html #hud #deathpick.comp #deathSub, html.ui2 #hud #deathpick.comp #deathSub{
+  color:var(--t3-fg2) !important;
+  font:700 12.5px/1.2 var(--t3-display) !important;
+  letter-spacing:.8px;
+  text-transform:uppercase;
+  text-shadow:none !important;
+}
+/* Botão Nasce (pronto) */
+html #hud #deathpick.cls-screen #respawnBtn,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn{
+  background:linear-gradient(180deg,#ffe066,#ffd23f) !important;
+  color:#0c1324 !important;
+  -webkit-text-fill-color:#0c1324 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:0 4px 18px rgba(255,210,63,.35) !important;
+  font-family:var(--t3-display) !important;
+}
+html #hud #deathpick.cls-screen #respawnBtn:hover:not(:disabled),
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:hover:not(:disabled){
+  filter:brightness(1.06);
+}
+html #hud #deathpick.cls-screen #respawnBtn b,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn b{
+  font:800 18px/1 var(--t3-display) !important;
+  letter-spacing:1.4px;
+  text-transform:uppercase;
+  color:#0c1324 !important;
+  -webkit-text-fill-color:#0c1324 !important;
+  text-shadow:none !important;
+}
+html #hud #deathpick.cls-screen #respawnBtn small,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn small{
+  font:800 11px/1 var(--t3-display) !important;
+  letter-spacing:1.4px;
+  text-transform:uppercase;
+  color:rgba(12,19,36,.72) !important;
+  -webkit-text-fill-color:rgba(12,19,36,.72) !important;
+  text-shadow:none !important;
+}
+/* Botão Nasce (contagem regressiva) */
+html #hud #deathpick.cls-screen #respawnBtn:disabled,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled,
+html #hud #deathpick.cls-screen #respawnBtn:disabled:hover,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled:hover{
+  background:rgba(255,255,255,.08) !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+}
+html #hud #deathpick.cls-screen #respawnBtn:disabled b,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled b{
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.85) !important;
+}
+html #hud #deathpick.cls-screen #respawnBtn:disabled small,
+html.ui2 #hud #deathpick.cls-screen #respawnBtn:disabled small{
+  color:var(--t3-fg2) !important;
+  -webkit-text-fill-color:var(--t3-fg2) !important;
+}
+html #hud #deathpick #respawnFill,
+html.ui2 #hud #deathpick #respawnFill{
+  background:linear-gradient(90deg,rgba(255,210,63,.35),rgba(255,224,102,.52)) !important;
+  border-radius:0 !important;
+}
+/* Botão Armas [B] */
+html #hud #deathpick #deathArmsBtn,
+html.ui2 #hud #deathpick #deathArmsBtn{
+  background:rgba(255,255,255,.06) !important;
+  color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  font:800 15px/1 var(--t3-display) !important;
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+}
+html #hud #deathpick #deathArmsBtn b,
+html.ui2 #hud #deathpick #deathArmsBtn b{
+  color:#ffffff !important;
+  text-shadow:none !important;
+}
+html #hud #deathpick #deathArmsBtn:hover,
+html.ui2 #hud #deathpick #deathArmsBtn:hover{
+  background:rgba(255,255,255,.14) !important;
+  border-color:var(--t3-accent) !important;
+}
+html #hud #deathpick #deathArmsBtn kbd,
+html.ui2 #hud #deathpick #deathArmsBtn kbd{
+  background:rgba(255,255,255,.14) !important;
+  color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.32) !important;
+  border-radius:2px !important;
+  font:800 11.5px/1 var(--t3-display) !important;
+  padding:2px 6px;
+}
+
+/* ======================= TELA DE PAUSA (#pause) ======================= */
+/* Visual HUD 4 — Dinâmico: ardósia escura translúcida, cantos retos, filetes dourados. */
+html #pause, html.ui2 #pause{
+  background:rgba(4,7,16,.55) !important;
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  color:#ffffff;
+  font-family:var(--t3-display);
+}
+html #pause .panel.small, html.ui2 #pause .panel.small{
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  color:#ffffff;
+}
+
+/* ---- Barra lateral esquerda ---- */
+html #pause .pause-side, html.ui2 #pause .pause-side{
+  background:rgba(9,15,34,.86) !important;
+  border-right:1px solid rgba(255,255,255,.16) !important;
+  box-shadow:12px 0 32px rgba(0,0,0,.35) !important;
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  color:#ffffff;
+}
+html #pause .pause-kicker, html.ui2 #pause .pause-kicker{
+  color:var(--t3-accent) !important;
+  font:800 12px/1 var(--t3-display) !important;
+  letter-spacing:2.4px !important;
+  text-transform:uppercase;
+  text-shadow:none !important;
+}
+html #pause .pause-side h2, html #pause h2,
+html.ui2 #pause .pause-side h2, html.ui2 #pause h2{
+  color:#ffffff !important;
+  font:800 clamp(28px,2.6vw,38px)/1.02 var(--t3-display) !important;
+  letter-spacing:1.2px !important;
+  text-transform:uppercase;
+  text-shadow:var(--t3-sh) !important;
+  -webkit-text-stroke:0;
+}
+html #pause .pause-act, html.ui2 #pause .pause-act,
+html #pause .pause-nav #pauseClassBtn, html.ui2 #pause .pause-nav #pauseClassBtn{
+  margin:3px 0;
+  padding:11px 16px 11px 18px;
+  background:transparent !important;
+  border:1px solid transparent !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  color:rgba(255,255,255,.82) !important;
+  font:700 20px/1.1 var(--t3-display) !important;
+  letter-spacing:1px !important;
+  text-transform:uppercase;
+  text-shadow:none !important;
+  transition:background .12s,color .12s,border-color .12s;
+}
+html #pause .pause-act:hover, html #pause .pause-act.is-focus,
+html.ui2 #pause .pause-act:hover, html.ui2 #pause .pause-act.is-focus,
+html #pause .pause-nav #pauseClassBtn:hover, html #pause .pause-nav #pauseClassBtn.is-focus,
+html.ui2 #pause .pause-nav #pauseClassBtn:hover, html.ui2 #pause .pause-nav #pauseClassBtn.is-focus{
+  background:rgba(255,255,255,.08) !important;
+  border-color:rgba(255,255,255,.18) !important;
+  color:#ffffff !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+  transform:none;
+}
+html #pause .pause-act:active, html.ui2 #pause .pause-act:active{transform:none;box-shadow:none !important}
+html #pause .pause-act.is-focus::before, html.ui2 #pause .pause-act.is-focus::before{
+  display:block;
+  left:0; top:8px; bottom:8px; width:3px;
+  background:var(--t3-accent);
+}
+/* Continuar: dourado luminoso */
+html #pause #resumeBtn.pause-act, html.ui2 #pause #resumeBtn.pause-act{
+  background:linear-gradient(180deg,#ffe066,#ffd23f) !important;
+  border-color:transparent !important;
+  color:#0c1324 !important;
+  font-weight:800 !important;
+  box-shadow:0 4px 18px rgba(255,210,63,.32) !important;
+}
+html #pause #resumeBtn.pause-act:hover, html #pause #resumeBtn.pause-act.is-focus,
+html.ui2 #pause #resumeBtn.pause-act:hover, html.ui2 #pause #resumeBtn.pause-act.is-focus{
+  background:linear-gradient(180deg,#ffe98a,#ffd84f) !important;
+  color:#0c1324 !important;
+  filter:brightness(1.04);
+}
+html #pause #resumeBtn.pause-act.is-focus::before, html.ui2 #pause #resumeBtn.pause-act.is-focus::before{display:none}
+/* Sair pro menu */
+html #pause #quitBtn.pause-act, html #pause .pause-act-danger,
+html.ui2 #pause #quitBtn.pause-act, html.ui2 #pause .pause-act-danger{
+  color:rgba(255,255,255,.62) !important;
+  font-size:16px !important;
+  background:transparent !important;
+}
+html #pause #quitBtn.pause-act:hover, html #pause .pause-act-danger:hover, html #pause .pause-act-danger.is-focus,
+html.ui2 #pause #quitBtn.pause-act:hover, html.ui2 #pause .pause-act-danger:hover, html.ui2 #pause .pause-act-danger.is-focus{
+  background:rgba(255,90,95,.14) !important;
+  border-color:rgba(255,90,95,.45) !important;
+  color:#ff8a8d !important;
+}
+
+/* ---- Classes ---- */
+html #pause .pause-classes, html.ui2 #pause .pause-classes{
+  border-top:1px solid rgba(255,255,255,.14) !important;
+  background:none !important;
+  scrollbar-color:rgba(255,255,255,.28) transparent;
+}
+html #pause .pause-classes .pause-kicker, html.ui2 #pause .pause-classes .pause-kicker{color:var(--t3-accent) !important}
+html #pause .pause-classes .clsrow, html.ui2 #pause .pause-classes .clsrow,
+html.ui2 #pause :is(.cls-screen,#pause) .clsrow{
+  position:relative;
+  background:rgba(255,255,255,.05) !important;
+  border:1px solid rgba(255,255,255,.14) !important;
+  border-left:3px solid transparent !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  color:#ffffff !important;
+  transform:none;
+}
+html #pause .pause-classes .clsrow:hover, html #pause .pause-classes .clsrow.is-focus,
+html.ui2 #pause .pause-classes .clsrow:hover, html.ui2 #pause .pause-classes .clsrow.is-focus{
+  background:rgba(255,255,255,.11) !important;
+  border-color:rgba(255,255,255,.26) !important;
+  color:#ffffff !important;
+  transform:none;
+}
+html #pause .pause-classes .clsrow.on, html.ui2 #pause .pause-classes .clsrow.on{
+  background:rgba(255,210,63,.12) !important;
+  border-color:rgba(255,210,63,.35) !important;
+  border-left:3px solid var(--t3-accent) !important;
+  box-shadow:none !important;
+  color:#ffffff !important;
+}
+html #pause .pause-classes .clsmeta b, html.ui2 #pause .pause-classes .clsmeta b{
+  color:#ffffff !important;
+  font:800 15px/1.15 var(--t3-display) !important;
+  letter-spacing:.8px;
+  text-transform:uppercase;
+}
+html #pause .pause-classes .clsmeta small, html.ui2 #pause .pause-classes .clsmeta small{
+  color:rgba(255,255,255,.62) !important;
+  font:600 12px/1.2 var(--t3-display) !important;
+  letter-spacing:.4px;
+}
+html #pause .pause-classes .clsrow.on .clsmeta small, html.ui2 #pause .pause-classes .clsrow.on .clsmeta small{color:rgba(255,255,255,.78) !important}
+html #pause .pause-classes .clsrow kbd, html.ui2 #pause .pause-classes .clsrow kbd{
+  background:rgba(255,255,255,.08) !important;
+  color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.3) !important;
+  border-radius:2px !important;
+  box-shadow:none !important;
+  font:800 13px/1 var(--t3-display) !important;
+}
+html #pause .pause-classes .clsrow.on kbd, html.ui2 #pause .pause-classes .clsrow.on kbd{
+  background:var(--t3-accent) !important;
+  border-color:var(--t3-accent) !important;
+  color:#0c1324 !important;
+}
+html #pause .clslast, html.ui2 #pause .clslast, html.ui2 #pause :is(.clslast){
+  background:var(--t3-accent) !important;
+  color:#0c1324 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  padding:3px 7px;
+  font:800 10px/1.2 var(--t3-display) !important;
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+  text-shadow:none !important;
+}
+html #pause #pauseGuns, html.ui2 #pause #pauseGuns{scrollbar-color:rgba(255,255,255,.28) transparent}
+html #pause #pauseGuns::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:0}
+
+/* ---- Painéis centrais/direita (Opções, A partida, loadout) ---- */
+html #pause .pause-options, html #pause .pause-brief,
+html #pause .pause-loadout-gun, html #pause .pause-arms,
+html.ui2 #pause :is(.pause-options,.pause-brief,.pause-loadout),
+html.ui2 #pause .pause-loadout-gun, html.ui2 #pause .pause-arms{
+  background:rgba(9,15,34,.82) !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  border-left:3px solid var(--t3-accent) !important;
+  border-radius:0 !important;
+  box-shadow:0 14px 36px rgba(0,0,0,.45) !important;
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  color:#ffffff !important;
+}
+html #pause .pause-options.is-hot, html.ui2 #pause .pause-options.is-hot{
+  outline:2px solid var(--t3-accent) !important;
+  outline-offset:2px;
+  box-shadow:0 14px 36px rgba(0,0,0,.45),0 0 18px rgba(255,210,63,.25) !important;
+}
+html #pause .pause-options h3, html #pause .pause-brief h3,
+html.ui2 #pause :is(.pause-options,.pause-brief) h3{
+  margin:0 0 14px;
+  padding-bottom:10px;
+  color:#ffffff !important;
+  font:800 22px/1.1 var(--t3-display) !important;
+  letter-spacing:1.4px !important;
+  text-transform:uppercase;
+  text-shadow:none !important;
+  background:none !important;
+  border-bottom:1px solid rgba(255,255,255,.16);
+}
+html #pause :is(label,.checkline,.pause-note,.voicehint),
+html.ui2 #pause :is(label,.checkline,.pause-note,.voicehint){
+  color:rgba(255,255,255,.86) !important;
+  text-shadow:none !important;
+}
+html #pause .pause-note, html.ui2 #pause .pause-note{
+  color:rgba(255,255,255,.66) !important;
+  font:700 12.5px/1.35 var(--t3-display) !important;
+  letter-spacing:.6px;
+}
+
+/* ---- Volume ---- */
+html #pause .pause-vol, html.ui2 #pause .pause-vol{
+  border-bottom:1px solid rgba(255,255,255,.14) !important;
+  background:none !important;
+  color:#ffffff;
+}
+html #pause .pause-vol label:not(.checkline), html.ui2 #pause .pause-vol label:not(.checkline){
+  color:#ffffff !important;
+  font:700 14px/1 var(--t3-display) !important;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+html #pause .pause-vol output, html.ui2 #pause .pause-vol output{
+  padding:4px 0;
+  background:rgba(255,210,63,.14) !important;
+  border:1px solid rgba(255,210,63,.45);
+  color:var(--t3-accent) !important;
+  font:800 12.5px/1.2 var(--t3-display) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+}
+html #pause input[data-vol]::-webkit-slider-runnable-track, html.ui2 #pause input[data-vol]::-webkit-slider-runnable-track{
+  height:6px;
+  border:1px solid rgba(255,255,255,.18) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  background:linear-gradient(90deg,var(--t3-accent) 0 var(--fillw),rgba(255,255,255,.12) var(--fillw) 100%) !important;
+}
+html #pause input[data-vol]::-moz-range-track, html.ui2 #pause input[data-vol]::-moz-range-track{
+  height:6px;border:1px solid rgba(255,255,255,.18) !important;border-radius:0 !important;
+  background:rgba(255,255,255,.12) !important;box-shadow:none !important;
+}
+html #pause input[data-vol]::-moz-range-progress, html.ui2 #pause input[data-vol]::-moz-range-progress{
+  height:6px;border-radius:0;background:var(--t3-accent) !important;
+}
+html #pause input[data-vol]::-webkit-slider-thumb, html.ui2 #pause input[data-vol]::-webkit-slider-thumb{
+  width:16px;height:16px;margin-top:-6px;
+  border:2px solid #0c1324 !important;
+  border-radius:0 !important;
+  background:var(--t3-accent) !important;
+  box-shadow:0 0 10px rgba(255,210,63,.45) !important;
+}
+html #pause input[data-vol]::-moz-range-thumb, html.ui2 #pause input[data-vol]::-moz-range-thumb{
+  width:16px;height:16px;
+  border:2px solid #0c1324 !important;
+  border-radius:0 !important;
+  background:var(--t3-accent) !important;
+  box-shadow:0 0 10px rgba(255,210,63,.45) !important;
+}
+html #pause input[data-vol]:focus-visible, html.ui2 #pause input[data-vol]:focus-visible{outline:2px solid var(--t3-accent) !important}
+html #pause :is(input[type=range]), html.ui2 #pause :is(input[type=range]){accent-color:var(--t3-accent) !important}
+
+/* ---- Checkboxes ---- */
+html #pause .checkline, html.ui2 #pause .checkline{
+  color:rgba(255,255,255,.88) !important;
+  font:700 13.5px/1.3 var(--t3-display) !important;
+  letter-spacing:.5px;
+}
+html #pause .checkline input[type=checkbox], html.ui2 #pause .checkline input[type=checkbox]{
+  appearance:none;-webkit-appearance:none;
+  display:grid;place-content:center;
+  width:18px;height:18px;
+  background:rgba(255,255,255,.06) !important;
+  border:1px solid rgba(255,255,255,.38) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  accent-color:var(--t3-accent);
+}
+html #pause .checkline input[type=checkbox]:checked, html.ui2 #pause .checkline input[type=checkbox]:checked{
+  background:var(--t3-accent) !important;
+  border-color:var(--t3-accent) !important;
+}
+html #pause .checkline input[type=checkbox]:checked::before, html.ui2 #pause .checkline input[type=checkbox]:checked::before{
+  content:"";width:9px;height:4px;
+  border-left:2px solid #0c1324 !important;
+  border-bottom:2px solid #0c1324 !important;
+  transform:translateY(-1px) rotate(-45deg);
+}
+/* Vozes da granada: destaque contornado */
+html #pause label.checkline.nade-voice-hl, html.ui2 #pause label.checkline.nade-voice-hl{
+  padding:11px 13px;
+  background:rgba(255,255,255,.04) !important;
+  border:1px solid rgba(255,210,63,.45) !important;
+  border-left:3px solid var(--t3-accent) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  color:#ffffff !important;
+}
+html #pause label.checkline.nade-voice-hl small, html.ui2 #pause label.checkline.nade-voice-hl small{
+  color:rgba(255,255,255,.6) !important;
+}
+
+/* ---- Botões pequenos (dança, convite, voz) ---- */
+html #pause button.small, html.ui2 #pause button.small{
+  background:rgba(255,255,255,.05) !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  color:#ffffff !important;
+  font:800 13px/1 var(--t3-display) !important;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  text-shadow:none !important;
+  transform:none;
+}
+html #pause button.small:hover, html.ui2 #pause button.small:hover{
+  background:rgba(255,255,255,.12) !important;
+  border-color:rgba(255,255,255,.42) !important;
+  transform:none;
+}
+html #pause button.small.on, html #pause button.small.on:hover,
+html.ui2 #pause button.small.on, html.ui2 #pause button.small.on:hover{
+  background:linear-gradient(180deg,#ffe066,#ffd23f) !important;
+  border-color:transparent !important;
+  color:#0c1324 !important;
+  box-shadow:0 2px 12px rgba(255,210,63,.3) !important;
+}
+html #pause .invite-link, html.ui2 #pause .invite-link{
+  background:rgba(255,255,255,.06) !important;
+  color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+}
+html #pause .invite-toast, html.ui2 #pause .invite-toast{color:var(--t3-accent) !important}
+html #pause .voicebox.live, html.ui2 #pause .voicebox.live{outline:2px solid var(--t3-accent);border-radius:0}
+html #pause .gfx-pause, html.ui2 #pause .gfx-pause{
+  background:rgba(255,255,255,.04) !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  color:#ffffff !important;
+}
+html #pause .gfx-pause select, html.ui2 #pause .gfx-pause select{
+  background:rgba(9,15,34,.9) !important;
+  color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.28) !important;
+  border-radius:0 !important;
+}
+
+/* ---- Controle (pad-guide) ---- */
+html #pause .pad-guide, html.ui2 #pause .pad-guide{
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px solid rgba(255,255,255,.14);
+  color:rgba(255,255,255,.82) !important;
+  font-family:var(--t3-display);
+  font-size:13.5px;
+}
+html #pause .pad-guide summary, html.ui2 #pause .pad-guide summary{
+  color:#ffffff !important;
+  font:800 14px/1.2 var(--t3-display) !important;
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+}
+html #pause .pad-guide summary span, html.ui2 #pause .pad-guide summary span,
+html #pause .pad-guide [data-pad-status], html.ui2 #pause .pad-guide [data-pad-status]{
+  color:rgba(255,255,255,.7) !important;
+  opacity:1 !important;
+  font:600 12.5px/1.35 var(--t3-display) !important;
+  letter-spacing:.4px;
+  text-transform:none;
+}
+html #pause .pad-sens, html.ui2 #pause .pad-sens{color:rgba(255,255,255,.82) !important}
+html #pause .pad-map span, html.ui2 #pause .pad-map span{color:rgba(255,255,255,.78) !important}
+html #pause .pad-map b, html.ui2 #pause .pad-map b{
+  color:var(--t3-accent) !important;
+  font:800 13px/1.3 var(--t3-display) !important;
+  letter-spacing:.6px;
+}
+
+/* ---- Card "A partida" ---- */
+html #pause .pause-brief .pause-kicker, html.ui2 #pause .pause-brief .pause-kicker{color:var(--t3-accent) !important}
+html #pause .pause-obj, html.ui2 #pause .pause-obj{
+  color:rgba(255,255,255,.78) !important;
+  font:600 15px/1.35 var(--t3-display) !important;
+  letter-spacing:.4px;
+}
+html #pause .pause-facts div, html.ui2 #pause .pause-facts div{
+  border-top:1px solid rgba(255,255,255,.12) !important;
+  background:transparent !important;
+  padding-top:9px; padding-bottom:2px;
+}
+html #pause .pause-facts dt, html.ui2 #pause .pause-facts dt{
+  color:rgba(255,255,255,.55) !important;
+  font:800 11.5px/1.2 var(--t3-display) !important;
+  letter-spacing:1.4px !important;
+  text-transform:uppercase;
+}
+html #pause .pause-facts dd, html.ui2 #pause .pause-facts dd{
+  color:#ffffff !important;
+  font:800 16px/1.25 var(--t3-display) !important;
+  letter-spacing:.6px;
+}
+
+/* ---- Foco ---- */
+html #pause button:focus-visible, html #pause input:focus-visible,
+html.ui2 #pause button:focus-visible, html.ui2 #pause input:focus-visible{
+  outline:2px solid var(--t3-accent) !important;
+  outline-offset:2px;
+}
+
+/* ---- Visão de loadout / arsenal dentro da pausa ---- */
+html #pause .pause-back, html.ui2 #pause .pause-back{
+  background:transparent !important;
+  border:0 !important;
+  color:rgba(255,255,255,.7) !important;
+  font:800 13px/1 var(--t3-display) !important;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+html #pause .pause-back:hover, html.ui2 #pause .pause-back:hover{color:var(--t3-accent) !important;background:transparent !important}
+html #pause .pause-loadout .gs-head b, html.ui2 #pause .gs-head b{color:#ffffff !important;font-family:var(--t3-display) !important}
+html #pause .pause-loadout .gs-head small, html.ui2 #pause .gs-head small{color:rgba(255,255,255,.62) !important}
+html #pause .pause-loadout .gs-stage, html.ui2 #pause .gs-stage{
+  background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.08),rgba(6,10,20,.6)) !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+}
+html #pause .pause-loadout .gs-stage .wthumb.is-big{background-color:transparent}
+html #pause .pause-loadout .gs-slot, html.ui2 #pause .gs-slot{
+  background:rgba(255,255,255,.05) !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  border-radius:0 !important;
+  color:#ffffff !important;
+  box-shadow:none !important;
+}
+html #pause .pause-loadout .gs-slot small, html.ui2 #pause .gs-slot small{color:var(--t3-accent) !important}
+html #pause .pause-loadout .gs-side-card, html.ui2 #pause .gs-side-card{
+  background:rgba(255,255,255,.05) !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  border-radius:0 !important;
+  color:#ffffff !important;
+}
+html #pause .pause-loadout :is(.gbar,.gs-hint), html.ui2 #pause :is(.gs-hint,.gbar,.gbar b,.gbar>span),
+html.ui2 #pause .gs-side-card :is(small,span,b,em){color:rgba(255,255,255,.8) !important}
+html #pause .pause-loadout .gbar b, html #pause .pause-loadout .gs-side-card small{color:var(--t3-accent) !important}
+html #pause .pause-loadout .gtrack, html.ui2 #pause .gtrack{background:rgba(255,255,255,.12) !important;border-radius:0 !important}
+html #pause .pause-loadout .gtrack i, html.ui2 #pause .gtrack i{background:var(--t3-accent) !important}
+html #pause .arm-tab, html.ui2 #pause .arm-tab{
+  background:rgba(255,255,255,.05) !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+  border-radius:0 !important;
+  color:rgba(255,255,255,.8) !important;
+  font-family:var(--t3-display) !important;
+}
+html #pause .arm-tab.on, html #pause .arm-tab.on:hover, html.ui2 #pause .arm-tab.on, html.ui2 #pause .arm-tab.on:hover{
+  background:var(--t3-accent) !important;
+  border-color:var(--t3-accent) !important;
+  color:#0c1324 !important;
+}
+html #pause .arm-list button.primchip, html #pauseGuns button.primchip,
+html.ui2 #pause :is(#pauseGuns,.arm-list) button.primchip{
+  background:rgba(255,255,255,.05) !important;
+  border:1px solid rgba(255,255,255,.16) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  color:#ffffff !important;
+}
+html #pause .arm-list button.primchip:hover, html #pauseGuns button.primchip:hover{background:rgba(255,255,255,.11) !important}
+html #pause .arm-list button.primchip.active, html #pause .arm-list button.primchip.active:hover,
+html #pauseGuns button.primchip.active, html #pauseGuns button.primchip.active:hover,
+html.ui2 #pause :is(#pauseGuns,.arm-list) button.primchip.active{
+  background:rgba(255,210,63,.14) !important;
+  border-color:var(--t3-accent) !important;
+  color:#ffffff !important;
+  box-shadow:none !important;
+}
+html #pause :is(.arm-list,#pauseGuns) button.primchip :is(small,.wtxt,kbd),
+html.ui2 #pause :is(#pauseGuns,.arm-list) button.primchip :is(small,.wtxt,kbd){color:#ffffff !important}
+html #pauseGuns .label2, html #pauseGuns .wcat>.label2{color:rgba(255,255,255,.6) !important}
+html #pause :is(.arm-list,#pauseGuns) .wthumb{background-color:rgba(255,255,255,.06) !important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14) !important}
