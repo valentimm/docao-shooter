@@ -227,93 +227,84 @@ html body #streakCount small, html.ui2 body #streakCount small{
 
 /* ======================= VIDA + K/D (inferior esquerdo) ======================= */
 html #hud #bottomleft, html.ui2 #hud #bottomleft{
-  left:26px; bottom:50px;
-  display:flex; flex-direction:column; align-items:stretch; gap:0;
-  padding:30px 0 0 90px;
-  width:470px;
-  box-sizing:border-box;
+  left:28px; bottom:26px;
+  display:flex; flex-direction:column; align-items:flex-start; gap:0;
+  padding:40px 0 0 0;
+  width:320px;
 }
-/* retrato inclinado com filete dourado embaixo */
+/* cruz de vida ao lado do número */
 html #hud #bottomleft::before, html.ui2 #hud #bottomleft::before{
-  content:""; position:absolute; left:0; bottom:0;
-  width:78px; height:78px; z-index:2;
-  transform:skewX(var(--t3-skew));
-  background:
-    url("assets/recap/s-ony.webp") 50% 6px / auto 96px no-repeat,
-    var(--t3-chip);
-  border:2px solid var(--t3-slot-brd);
-  border-bottom:4px solid var(--t3-accent);
-  box-sizing:border-box;
-  filter:none;
+  content:""; position:absolute; left:0; top:12px;
+  width:20px; height:20px; z-index:2;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));
 }
 html #hud #bottomleft .label{display:none}
 html #hud #hpbar, html.ui2 #hud #hpbar{
   position:relative;
-  width:380px; height:16px;
+  width:320px; height:12px;
   background:transparent;
   border:0; border-radius:0;
-  box-shadow:none;
+  box-shadow:0 1px 3px rgba(0,0,0,.3);
   clip-path:none;
   overflow:visible;
-  transform:skewX(var(--t3-skew));
 }
-/* blocos vazios (trilho) */
 html #hud #hpbar::before, html.ui2 #hud #hpbar::before{
   content:""; position:absolute; inset:0; z-index:0;
-  background:rgba(9,15,34,.38);
-  -webkit-mask-image:var(--t3-segs); mask-image:var(--t3-segs);
+  background:var(--t3-hp-track);
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
 }
 html #hud #hpfill, html.ui2 #hud #hpfill{
   height:100%;
-  background:linear-gradient(180deg,var(--t3-hp1),var(--t3-hp2));
-  border-radius:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);
+  background:linear-gradient(90deg,var(--t3-hp2),var(--t3-hp1));
+  border-radius:0; box-shadow:none;
   position:relative; z-index:1;
-  clip-path:none;
-  -webkit-mask-image:var(--t3-segs); mask-image:var(--t3-segs);
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
 }
 html #hud #hpbar.low #hpfill, html #hud #hpbar.downed #hpfill,
 html.ui2 #hud #hpbar.low #hpfill, html.ui2 #hud #hpbar.downed #hpfill{
-  background:linear-gradient(180deg,#ff5a5f,#d8262c);
+  background:linear-gradient(90deg,#d8262c,#ff5a5f);
 }
-html #hud #hpbar.regen, html.ui2 #hud #hpbar.regen{filter:drop-shadow(0 0 4px rgba(120,230,110,.7))}
-/* número da vida à direita, acima dos blocos */
+html #hud #hpbar.regen, html.ui2 #hud #hpbar.regen{box-shadow:0 0 8px 2px rgba(120,230,110,.55)}
+/* número grande da vida acima da barra */
 html #hud #hptext, html.ui2 #hud #hptext{
-  position:absolute; left:auto; right:2px; top:-32px; bottom:auto;
-  width:auto; height:auto;
-  text-align:right;
-  font:800 26px/1 var(--t3-display);
+  position:absolute; left:28px; right:auto; top:-36px; bottom:auto;
+  width:auto; height:auto; 
+  text-align:left;
+  font:700 36px/.9 var(--t3-display);
   color:var(--t3-fg);
   text-shadow:var(--t3-sh);
+  /* sai do clip-path da barra */
   clip-path:none;
   z-index:2;
-  transform:skewX(var(--t3-unskew));
 }
 html #hud #hptext::after, html.ui2 #hud #hptext::after{
-  content:"/ 100"; margin-left:5px;
-  font:700 15px/1 var(--t3-display); color:var(--t3-fg2);
-  letter-spacing:.5px;
+  content:"/ 100"; margin-left:7px;
+  font:700 17px/1 var(--t3-display); color:var(--t3-fg2);
+  letter-spacing:.5px; vertical-align:baseline;
 }
 html #hud #hpbar.downed #hptext::after, html.ui2 #hud #hpbar.downed #hptext::after{content:none}
-html #hud #hpbar.downed #hptext, html.ui2 #hud #hpbar.downed #hptext{font-size:18px; letter-spacing:.12em; top:-24px}
+html #hud #hpbar.downed #hptext, html.ui2 #hud #hpbar.downed #hptext{font-size:24px; letter-spacing:.12em; top:-28px}
 html #hud #hpregen, html.ui2 #hud #hpregen{
-  right:auto; left:6px; top:0; line-height:16px; font-size:14px; color:#eaffea;
-  transform:skewX(var(--t3-unskew));
+  right:12px; left:auto; top:0; line-height:12px; font-size:14px; color:#d8ffd0;
 }
+/* tracinhos segmentados abaixo da barra removidos a pedido */
 html #hud #bottomleft::after, html.ui2 #hud #bottomleft::after{content:none; display:none}
-html #hud #shieldbox, html.ui2 #hud #shieldbox{width:380px; margin-top:6px}
+html #hud #shieldbox, html.ui2 #hud #shieldbox{width:320px; margin-top:6px}
 html #hud #shieldbar, html.ui2 #hud #shieldbar{
-  height:8px; border:0; border-radius:0; background:rgba(9,15,34,.42);
-  transform:skewX(var(--t3-skew));
+  height:8px; border:0; border-radius:0; background:rgba(0,0,0,.42);
+  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
 }
 
-/* K/D embaixo da barra de vida */
+/* K/D: texto único "Abates: .. · Mortes: .. · K/D: .. · Pontos: .." ao lado da vida */
 html #hud #score, html.ui2 #hud #score{
-  position:fixed; top:auto; bottom:24px; left:116px; right:auto;
+  position:fixed; top:auto; bottom:68px; left:auto; right:auto;
+  left:196px;
   padding:0; margin:0;
   background:none; border:0; border-radius:0; box-shadow:none;
   color:var(--t3-fg);
   font:800 14px/1.2 var(--t3-display);
-  letter-spacing:1.3px; text-transform:uppercase;
+  letter-spacing:1.1px; text-transform:uppercase;
   text-shadow:var(--t3-sh);
   white-space:nowrap;
 }
