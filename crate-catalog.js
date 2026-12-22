@@ -14,7 +14,6 @@ const collections = [
     ...lootCollection(NATAL_BOX_ID),
     description: 'Armas enfeitadas, caixas de presente e quatro Bengalas Doces douradas.',
     image: 'assets/menu/caixote-natal.webp', colors: { accent: '#a3292c', glow: '#e5c36d' },
-    upcoming: true,
   },
 ];
 

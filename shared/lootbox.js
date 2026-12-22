@@ -22,7 +22,8 @@ export const ODDS = [
   { weight: 1250, bp: 100 },
   { weight: 2000, bp: 50 },
 ];
-export const NATAL_ODDS = [{ weight: 500, bp: 9850 }, { weight: 1250, bp: 100 }, { weight: 2000, bp: 50 }];
+// Mesmas faixas e chances do Caixote da Primeira Safra (a soma é 10.000).
+export const NATAL_ODDS = ODDS;
 export const DUPE_RATE = 0.1; // legado (não paga mais Docoin; testes/docs ainda citam a taxa)
 export const dupeCoins = (weight) => Math.max(1, Math.round((weight | 0) * DUPE_RATE));
 export const lootItems = (collectionId = BOX_ID) => ITEMS.filter((i) => (i.loot || i.collection) && i.weight > 0 && (i.collection ?? BOX_ID) === collectionId);

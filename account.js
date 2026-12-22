@@ -208,17 +208,18 @@ export async function equipGun(key, id) {
   account.guns = r.data.guns || {}; emit(); return { ok: true, guns: account.guns };
 }
 export async function openBox(collectionId = BOX_ID) {
-  if (collectionId !== BOX_ID) return { error: 'Este caixote ainda não pode ser aberto' };
+  const collection = lootCollection(collectionId);
+  if (!collection) return { error: 'Coleção de caixote inválida' };
   if (devCrates) {
     if (devCrates.boxes < 1) return { error: 'Você não tem caixote para abrir' };
-    const item = rollBox(Math.random);
+    const item = rollBox(Math.random, collection);
     const dupe = devCrates.items.includes(item.id);
     devCrates.boxes--;
     devCrates.items.push(item.id);
     return { ok: true, item, dupe, coins: account.coins, gain: 0, boxes: devCrates.boxes };
   }
   if (!token || !account) return { error: 'Entre na sua conta para abrir o caixote' };
-  const r = await api('/api/lootbox/open', { method: 'POST', auth: true });
+  const r = await api('/api/lootbox/open', { method: 'POST', body: { collection: collectionId }, auth: true });
   if (r.status === 401) { dropSession(); return { error: 'Sessão expirada. Entre de novo.' }; }
   if (!r.ok) return { error: r.data.error || 'Não deu pra abrir' };
   if (r.data.item) items.push(r.data.item.id);

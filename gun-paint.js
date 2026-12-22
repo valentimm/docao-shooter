@@ -266,9 +266,101 @@ const dragaoTex = makeTex((x, y) => {
   if (d >= s * 0.78) return DK;
   return y - cy < s * 0.35 ? DR2 : DR;
 });
-const PASS_GLOW = { laca: ['#8a1410', 0.2], jade: ['#1f8f5a', 0.24], bombinha: ['#8a1410', 0.18], porcelana: ['#2b62c4', 0.08], nuvem: ['#0f4c5c', 0.15], dragao: ['#e0602a', 0.32], giftbox: ['#b53b28', 0.12] };
 
-const TEX_OF = { laca: lacaTex, jade: jadeTex, bombinha: bombinhaTex, porcelana: porcelanaTex, nuvem: nuvemTex, dragao: dragaoTex, natal: natalTex, giftbox: true, camo: camoTex, rust: rustTex, waves: wavesTex, rainbow: rainbowTex, obsidian: obsidianTex, onca: oncaTex, cheers: cheersTex(), sapphire: sapphireTex, emerald: emeraldTex, ruby: rubyTex, lore: loreTex() };
+// ---------- Skins de Natal (Caixote de Natal): uma pintura própria por arma ----------
+const xnDot = (x, cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); };
+const xnStar = (x, cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fill(); };
+const xnTree = (x, cx, cy, s, c) => { x.fillStyle = c; for (let k = 0; k < 3; k++) { const w = s * (0.5 + k * 0.25), y = cy + k * s * 0.32; x.beginPath(); x.moveTo(cx, y - s * 0.35); x.lineTo(cx - w / 2, y + s * 0.2); x.lineTo(cx + w / 2, y + s * 0.2); x.closePath(); x.fill(); } x.fillStyle = '#6b3f1d'; x.fillRect(cx - s * 0.07, cy + s * 0.84, s * 0.14, s * 0.18); };
+const xnbengalaTex = canvasPaint((x, S) => {
+  x.fillStyle = '#fff7ee'; x.fillRect(0, 0, S, S);
+  x.save(); x.translate(S / 2, S / 2); x.rotate(-Math.PI / 4);
+  for (let p = -S * 2; p <= S * 2; p += 14) { x.fillStyle = '#d81e2c'; x.fillRect(p, -S * 2, 7, S * 4); }
+  x.restore();
+  for (const [a, b] of [[8, 40], [40, 12], [56, 52]]) xnDot(x, a, b, 1.2, '#f2c14e');
+});
+const xnpinheiroTex = canvasPaint((x, S) => {
+  x.fillStyle = '#0f4a2a'; x.fillRect(0, 0, S, S);
+  for (const [a, b] of [[14, 16], [46, 22], [28, 48], [56, 52]]) xnTree(x, a, b, 11, '#3f9a55');
+  for (const [a, b] of [[30, 10], [8, 46], [44, 40]]) xnDot(x, a, b, 2.2, '#f2c14e');
+  for (const [a, b] of [[22, 30], [58, 8], [12, 60], [36, 60]]) xnDot(x, a, b, 1, '#ffffff');
+});
+const xnnevascaTex = canvasPaint((x, S) => {
+  const g = x.createLinearGradient(0, 0, S, S); g.addColorStop(0, '#dff4ff'); g.addColorStop(1, '#8fc6ea');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.strokeStyle = '#ffffff'; x.lineWidth = 1.2; x.lineCap = 'round';
+  for (const [cx, cy] of [[16, 18], [46, 40], [20, 52], [52, 12]]) for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; x.beginPath(); x.moveTo(cx - Math.cos(a) * 5, cy - Math.sin(a) * 5); x.lineTo(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5); x.stroke(); }
+  x.strokeStyle = '#b9def5'; x.lineWidth = 2;
+  for (let k = -S; k < S * 2; k += 18) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + S, S); x.stroke(); }
+});
+const xnnoiteTex = canvasPaint((x, S) => {
+  const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, '#0b1440'); g.addColorStop(1, '#1d2c6b');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  xnDot(x, 46, 16, 8, '#ffe9a3'); xnDot(x, 50, 13, 7, '#0e1a4d');
+  for (const [a, b, r] of [[12, 12, 2.4], [26, 30, 1.8], [8, 44, 2], [38, 50, 2.2], [56, 40, 1.8], [20, 58, 1.4]]) xnStar(x, a, b, r, '#ffd76a');
+  for (const [a, b] of [[32, 8], [50, 30], [58, 58], [14, 26], [44, 60]]) xnDot(x, a, b, 0.9, '#ffffff');
+});
+const xnazevinhoTex = canvasPaint((x, S) => {
+  x.fillStyle = '#0d3b24'; x.fillRect(0, 0, S, S);
+  for (const [cx, cy, rot] of [[16, 18, -0.4], [46, 22, 0.5], [28, 46, 0.2], [54, 52, -0.6]]) {
+    x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = '#2f8a45';
+    for (const [dx, dy, a] of [[-5, -3, -0.8], [2, -6, 0.6], [-1, 3, -0.1], [6, 0, 0.9]]) { x.save(); x.translate(dx, dy); x.rotate(a); x.beginPath(); x.ellipse(0, 0, 3, 7, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+    xnDot(x, 0, 0, 2.2, '#d81e2c'); xnDot(x, 3, 2, 2, '#b3121b'); xnDot(x, -2, 3, 1.8, '#e23a3a');
+    x.restore();
+  }
+  for (const [a, b] of [[34, 12], [8, 56], [40, 34], [60, 8]]) xnDot(x, a, b, 1, '#ffffff');
+});
+const xnpresenteTex = canvasPaint((x, S) => {
+  x.fillStyle = '#c8202c'; x.fillRect(0, 0, S, S);
+  x.fillStyle = '#f2c14e';
+  for (let p = 0; p < S; p += 16) { x.fillRect(p + 6, 0, 4, S); x.fillRect(0, p + 6, S, 4); }
+  x.fillStyle = '#fff1b8';
+  for (let p = 0; p < S; p += 16) { x.fillRect(p + 7, 0, 1, S); x.fillRect(0, p + 7, S, 1); }
+});
+const xngengibreTex = canvasPaint((x, S) => {
+  x.fillStyle = '#b5713a'; x.fillRect(0, 0, S, S);
+  x.strokeStyle = '#fff8ee'; x.lineWidth = 2.4; x.lineJoin = 'round';
+  for (const y of [10, 32, 54]) { x.beginPath(); for (let k = 0; k <= 8; k++) x.lineTo(k * 8, y + (k % 2 ? 5 : -5)); x.stroke(); }
+  for (const [a, b, c] of [[8, 22, '#d81e2c'], [30, 20, '#2f8a45'], [52, 24, '#f2c14e'], [18, 44, '#f2c14e'], [42, 42, '#d81e2c'], [58, 46, '#2f8a45']]) xnDot(x, a, b, 2, c);
+});
+const xnmeiaTex = canvasPaint((x, S) => {
+  x.fillStyle = '#c8202c'; x.fillRect(0, 0, S, S);
+  x.fillStyle = 'rgba(255,255,255,.10)'; for (let p = 0; p < S; p += 6) x.fillRect(p, 0, 2, S);
+  x.fillStyle = '#f6f1e6'; x.fillRect(0, 0, S, 12);
+  x.fillStyle = '#e3dccd'; for (let p = 0; p < S; p += 8) { x.beginPath(); x.arc(p + 4, 12, 4, 0, Math.PI); x.fill(); }
+  x.fillStyle = '#1f7a3a'; x.fillRect(0, 30, S, 5); x.fillRect(0, 44, S, 5);
+  x.fillStyle = '#f6f1e6'; x.fillRect(0, 37, S, 2);
+});
+const xnbolinhaTex = canvasPaint((x, S) => {
+  const g = x.createLinearGradient(0, 0, S, S); g.addColorStop(0, '#f4f7fb'); g.addColorStop(0.35, '#aeb8c6'); g.addColorStop(0.6, '#e9eef5'); g.addColorStop(1, '#8d99a8');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.save(); x.translate(S / 2, S / 2); x.rotate(-0.5);
+  for (let p = -S * 2; p <= S * 2; p += 22) { x.fillStyle = '#c8202c'; x.fillRect(p, -S * 2, 6, S * 4); x.fillStyle = '#f2c14e'; x.fillRect(p + 7, -S * 2, 2, S * 4); }
+  x.restore();
+});
+const xnlareiraTex = canvasPaint((x, S) => {
+  x.fillStyle = '#1a1210'; x.fillRect(0, 0, S, S);
+  for (const [a, b, r, c] of [[10, 50, 9, '#7a1d0c'], [30, 56, 11, '#a32a0e'], [52, 48, 9, '#7a1d0c'], [20, 40, 6, '#e0602a'], [44, 36, 5, '#e0602a'], [32, 30, 4, '#ffb347'], [12, 24, 3, '#ff8a2a'], [54, 20, 3, '#ffb347']]) xnDot(x, a, b, r, c);
+  for (const [a, b] of [[24, 14], [40, 8], [6, 8], [60, 36]]) xnDot(x, a, b, 1, '#ffd27a');
+});
+const xnestrelaTex = canvasPaint((x, S) => {
+  const g = x.createRadialGradient(S / 2, S / 2, 4, S / 2, S / 2, S * 0.7); g.addColorStop(0, '#1d2c6b'); g.addColorStop(1, '#070b26');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  xnStar(x, 20, 20, 9, '#ffd76a'); xnStar(x, 48, 44, 7, '#f2c14e');
+  for (const [a, b, r] of [[46, 12, 3], [10, 46, 3], [34, 34, 2.2], [58, 26, 2]]) xnStar(x, a, b, r, '#fff1b8');
+  for (const [a, b] of [[30, 8], [8, 8], [56, 58], [26, 56]]) xnDot(x, a, b, 0.9, '#ffffff');
+});
+const xntrenoTex = canvasPaint((x, S) => {
+  const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, '#e0303a'); g.addColorStop(0.5, '#b3121b'); g.addColorStop(1, '#7a0a12');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.strokeStyle = '#f2c14e'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(0, 10); x.lineTo(S, 10); x.moveTo(0, 54); x.lineTo(S, 54); x.stroke();
+  x.lineWidth = 1.4;
+  for (const cx of [10, 32, 54]) { x.beginPath(); x.arc(cx, 32, 7, Math.PI * 0.1, Math.PI * 1.4); x.stroke(); x.beginPath(); x.arc(cx + 9, 32, 4, Math.PI, Math.PI * 2.3); x.stroke(); }
+  for (const [a, b] of [[20, 20], [44, 44], [60, 20]]) xnDot(x, a, b, 1.4, '#fff1b8');
+});
+const PASS_GLOW = { laca: ['#8a1410', 0.2], jade: ['#1f8f5a', 0.24], bombinha: ['#8a1410', 0.18], porcelana: ['#2b62c4', 0.08], nuvem: ['#0f4c5c', 0.15], dragao: ['#e0602a', 0.32], giftbox: ['#b53b28', 0.12], xnbengala: ['#d81e2c', 0.08], xnpinheiro: ['#1f7a3a', 0.1], xnnevasca: ['#8fd3ff', 0.22], xnnoite: ['#2a3f9a', 0.16], xnazevinho: ['#1f7a3a', 0.1], xnpresente: ['#c8202c', 0.1], xngengibre: ['#b5713a', 0.08], xnmeia: ['#c8202c', 0.08], xnbolinha: ['#cfd8e6', 0.2], xnlareira: ['#ff6a1a', 0.34], xnestrela: ['#2a3f9a', 0.16], xntreno: ['#c8202c', 0.16] };
+
+const TEX_OF = { laca: lacaTex, jade: jadeTex, bombinha: bombinhaTex, porcelana: porcelanaTex, nuvem: nuvemTex, dragao: dragaoTex, natal: natalTex, xnbengala: xnbengalaTex, xnpinheiro: xnpinheiroTex, xnnevasca: xnnevascaTex, xnnoite: xnnoiteTex, xnazevinho: xnazevinhoTex, xnpresente: xnpresenteTex, xngengibre: xngengibreTex, xnmeia: xnmeiaTex, xnbolinha: xnbolinhaTex, xnlareira: xnlareiraTex, xnestrela: xnestrelaTex, xntreno: xntrenoTex, giftbox: true, camo: camoTex, rust: rustTex, waves: wavesTex, rainbow: rainbowTex, obsidian: obsidianTex, onca: oncaTex, cheers: cheersTex(), sapphire: sapphireTex, emerald: emeraldTex, ruby: rubyTex, lore: loreTex() };
 
 const ASIIMOV_WHITE = '#f0f2ee', ASIIMOV_ORANGE = '#ff5315', ASIIMOV_DARK = '#20252c';
 
