@@ -1555,6 +1555,113 @@ function natalReloadFx(e, done) {
   if (mine && fp && fp.flash) { fp.flash.material.color.setHex(fx.flash); fp.flashT = Math.max(fp.flashT || 0, done ? 0.16 : 0.1); } // pulso de brilho natalino na ponta da arma
   if (mine || (player && e.pos.distanceTo(player.pos) < 18)) natalBell(mine ? 1 : 0.5);
 }
+
+// ---------- Escopeta Semi · Biscoito de Gengibre: recarga "comer e desembalar" (só visual/sonoro em 1ª pessoa) ----------
+const COOKIE_SKIN = 'a51';
+const cookieRl = { active: false, key: 0, bites: 0, torn: false, slid: false, pack: null, crumbs: [], base: 1, gunScale: 1 };
+function cookieReloadSkin(p) {
+  const w = p && WEAPONS[p.weapon]; if (!w || w.key !== 'semi') return false;
+  const id = (p.guns && p.guns.semi) || (getAccount() && getAccount().guns ? getAccount().guns.semi || '' : '');
+  return id === COOKIE_SKIN;
+}
+function makeCookiePack() { // pacotinho natalino de biscoito: vermelho, faixa dourada, etiqueta creme com zigue-zague de glacê
+  const g = new THREE.Group(), M = (c) => new THREE.MeshBasicMaterial({ color: c });
+  const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+  add(new THREE.BoxGeometry(0.32, 0.25, 0.075), M(0xc8202c), 0, 0, 0);
+  add(new THREE.BoxGeometry(0.326, 0.028, 0.079), M(0xf2c14e), 0, -0.075, 0); // faixa dourada
+  add(new THREE.BoxGeometry(0.326, 0.012, 0.079), M(0x2f9a4a), 0, -0.098, 0); // listrinha verde
+  add(new THREE.BoxGeometry(0.19, 0.1, 0.004), M(0xfff4dc), 0, 0.005, 0.039); // etiqueta creme
+  for (let k = 0; k < 5; k++) { const z = add(new THREE.BoxGeometry(0.03, 0.007, 0.003), M(0xc8202c), -0.06 + k * 0.03, 0.012 + (k % 2 ? 0.008 : -0.008), 0.042); z.rotation.z = k % 2 ? -0.6 : 0.6; } // zigue-zague
+  for (const [x, y, c] of [[-0.12, 0.07, 0x2f9a4a], [0.12, 0.07, 0xf2c14e], [-0.12, -0.04, 0xf2c14e], [0.12, -0.04, 0x2f9a4a]]) add(new THREE.SphereGeometry(0.009, 6, 5), M(c), x, y, 0.04); // confeitos
+  add(new THREE.BoxGeometry(0.05, 0.05, 0.004), M(0x2f9a4a), 0, -0.026, 0.042).rotation.z = Math.PI / 4; // selinho de árvore
+  const flapP = new THREE.Group(); flapP.position.set(0, 0.125, -0.0375); g.add(flapP); // aba de cima, abre pra trás ao rasgar
+  add(new THREE.BoxGeometry(0.324, 0.045, 0.078), M(0xa8181f), 0, 0.022, 0.0375, flapP);
+  add(new THREE.BoxGeometry(0.328, 0.012, 0.08), M(0xf2c14e), 0, 0.004, 0.0375, flapP);
+  g.userData.flap = flapP; g.visible = false; fpScene.add(g); return g;
+}
+const cookieCrumbGeo = new THREE.BoxGeometry(0.016, 0.012, 0.014);
+function cookieCrumbs(at, n, spread = 1) { // farelos de biscoito (marrom/caramelo) e glacê branco, na cena da câmera
+  const cols = [0xb5713a, 0xc98a4b, 0x8a4f24, 0xfff8ee, 0xfff8ee, 0xe63946];
+  for (let i = 0; i < n; i++) {
+    let c = cookieRl.crumbs.find((q) => !q.m.visible);
+    if (!c) { if (cookieRl.crumbs.length >= 48) return; const m = new THREE.Mesh(cookieCrumbGeo, new THREE.MeshBasicMaterial({ color: 0xb5713a })); fpScene.add(m); c = { m, vel: new V3(), t: 0, life: 1 }; cookieRl.crumbs.push(c); }
+    c.m.material.color.setHex(cols[Math.floor(Math.random() * cols.length)]);
+    c.m.position.copy(at).add(new V3(rand(-0.03, 0.03), rand(-0.02, 0.02), rand(-0.02, 0.02)));
+    c.m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); c.m.scale.setScalar(rand(0.6, 1.3)); c.m.visible = true;
+    c.vel.set(rand(-0.7, 0.7) * spread, rand(0.3, 1.1) * spread, rand(-0.2, 0.5) * spread); c.t = 0; c.life = rand(0.45, 0.8);
+  }
+}
+function stepCookieCrumbs(dt) {
+  for (const c of cookieRl.crumbs) { if (!c.m.visible) continue; c.t += dt; if (c.t >= c.life) { c.m.visible = false; continue; } c.vel.y -= 4.5 * dt; c.m.position.addScaledVector(c.vel, dt); c.m.rotation.x += 7 * dt; c.m.rotation.z += 5 * dt; }
+}
+function cookieBiteSfx() { // mordida crocante: estalos curtos de ruído agudo + "crac" grave
+  if (!audioRunning()) return;
+  noise(0.035, 2600, 0.34, 'highpass'); tone('triangle', 420, 160, 0.05, 0.12);
+  noise(0.03, 3400, 0.26, 'bandpass', 0.035); noise(0.025, 2100, 0.22, 'highpass', 0.065); tone('square', 900, 500, 0.025, 0.05, 0.04);
+}
+function cookieTearSfx() { // rasgar/desembalar: ruído filtrado em chiados rápidos
+  if (!audioRunning()) return;
+  for (let i = 0; i < 6; i++) noise(0.035, 3800 - i * 300, 0.2 - i * 0.015, i % 2 ? 'bandpass' : 'highpass', i * 0.035);
+  noise(0.12, 1500, 0.12, 'bandpass', 0.2);
+}
+function cookieSlideSfx() { if (!audioRunning()) return; noise(0.16, 1100, 0.14, 'bandpass'); tone('sine', 300, 520, 0.12, 0.05, 0.06); }
+function cookieReloadReset() { // devolve a arma ao normal e esconde o pacote (troca de arma, morte, pausa, menu, fim da recarga)
+  if (cookieRl.pack) cookieRl.pack.visible = false;
+  if (!cookieRl.active) return;
+  cookieRl.active = false;
+  fp.root.scale.setScalar(cookieRl.base || 1);
+  const g = fp.guns[SEMI]; if (g) g.scale.setScalar(cookieRl.gunScale || 1);
+}
+function cookieReloadStep(dt) {
+  const p = player, root = fp.root;
+  stepCookieCrumbs(dt);
+  const live = !!(p && p.alive && state === 'playing' && !emote.on && p.reloadEnd > gameTime && cookieReloadSkin(p) && !reducedAnims());
+  if (!live) { cookieReloadReset(); return; }
+  const w = WEAPONS[p.weapon], key = p.reloadStartT || 0;
+  if (!cookieRl.active || cookieRl.key !== key) {
+    if (cookieRl.active) cookieReloadReset();
+    cookieRl.active = true; cookieRl.key = key; cookieRl.bites = 0; cookieRl.torn = false; cookieRl.slid = false;
+    cookieRl.base = root.scale.x || 1; cookieRl.gunScale = (fp.guns[SEMI] && fp.guns[SEMI].scale.x) || 1;
+    if (!cookieRl.pack) cookieRl.pack = makeCookiePack();
+  }
+  const k = clamp(1 - (p.reloadEnd - gameTime) / (w.reload || 1.4), 0, 1);
+  const np = root.position.clone(), nr = root.rotation.clone(), pack = cookieRl.pack;
+  const mouth = new V3(-0.03, -0.31, -0.42); // perto da "boca", embaixo no meio da tela
+  const biteAt = [0.13, 0.25, 0.37];
+  if (k < 0.48) { // Fase 1: leva a arma até a boca e dá 3 mordidas
+    pack.visible = false;
+    const a = sstep(0, 0.11, k);
+    root.position.lerp(mouth, a);
+    root.rotation.x += (0.55 - root.rotation.x) * a; root.rotation.y += (-0.55 - root.rotation.y) * a; root.rotation.z += (0.95 - root.rotation.z) * a;
+    let eaten = 0, pulse = 0;
+    biteAt.forEach((b, i) => {
+      if (k >= b) eaten++;
+      const d = k - b; if (d >= 0 && d < 0.035) pulse = Math.max(pulse, Math.sin((d / 0.035) * Math.PI));
+      if (k >= b && cookieRl.bites === i) { cookieRl.bites = i + 1; cookieBiteSfx(); cookieCrumbs(root.position.clone().add(new V3(0, 0.03, -0.12)), 12, 1); }
+    });
+    const steps = [1, 0.72, 0.46, 0.2], sc = steps[eaten] * (1 - pulse * 0.08);
+    root.scale.setScalar(cookieRl.base * sc);
+    root.position.z -= pulse * 0.05; root.rotation.x += pulse * 0.22; root.position.y += pulse * 0.015; // tranco da mordida
+    if (k > 0.43) root.scale.setScalar(cookieRl.base * 0.2 * (1 - sstep(0.43, 0.48, k)) + 0.0001); // o restinho some
+    if (k >= 0.455) root.scale.setScalar(0.0001);
+  } else { // Fase 2: o pacote sobe, é rasgado e a arma nova sai de dentro dele
+    const rise = sstep(0.48, 0.60, k), fall = sstep(0.84, 0.98, k);
+    pack.visible = k < 0.985;
+    pack.position.set(0.06, -0.78 + rise * 0.53 - fall * 0.75, -0.5);
+    pack.rotation.set(-0.12 + Math.sin(k * 30) * 0.02 * (1 - fall), 0.18, -0.08 + fall * 0.5);
+    pack.userData.flap.rotation.x = -sstep(0.58, 0.66, k) * 2.2;
+    if (k >= 0.585 && !cookieRl.torn) { cookieRl.torn = true; cookieTearSfx(); cookieCrumbs(pack.position.clone().add(new V3(0, 0.13, 0)), 14, 1.1); }
+    const out = sstep(0.64, 0.9, k), settle = sstep(0.88, 0.985, k);
+    if (k >= 0.64 && !cookieRl.slid) { cookieRl.slid = true; cookieSlideSfx(); }
+    const fromPack = pack.position.clone().add(new V3(0, 0.02 + out * 0.2, 0.02));
+    const mid = new V3(fromPack.x + (np.x - fromPack.x) * settle, fromPack.y + (np.y - fromPack.y) * settle, fromPack.z + (np.z - fromPack.z) * settle);
+    root.position.copy(mid);
+    const tiltIn = (1 - settle);
+    root.rotation.set(nr.x + 0.35 * tiltIn, nr.y - 0.25 * tiltIn, nr.z + 0.3 * tiltIn);
+    root.scale.setScalar(cookieRl.base * (k < 0.63 ? 0.0001 : 1));
+    if (k >= 0.985) { root.position.copy(np); root.rotation.copy(nr); root.scale.setScalar(cookieRl.base); pack.visible = false; }
+  }
+}
 const puffGeo = new THREE.SphereGeometry(0.12, 8, 6);
 // furo de bala na parede (entrada e saída quando atravessa) + faísca na saída
 const holeGeo = new THREE.CircleGeometry(0.07, 10), holes = [];
@@ -5636,6 +5743,7 @@ function updateFP(dt) {
     fp.cupHand.position.copy(fp.cupReleasePos).add(new V3(0.12 * reach, 0.08 * reach - 0.3 * k * k, -0.24 * reach));
     fp.cupHand.quaternion.copy(fp.cupReleaseRot); fp.cupHand.rotation.x -= reach * 0.5;
   }
+  cookieReloadStep(dt);
 }
 
 // ---------------- Recarga em 1ª pessoa (tempo = WEAPONS[i].reload, sincronizado com a recarga de verdade) ----------------
@@ -5756,6 +5864,7 @@ function fpReload(p, w, dt) {
   }
   fp.sShell.visible = false; fp.sRound.visible = false; fp.loadRocket.visible = false;
   if (!on || w.melee || w.revolver) { fp.reloadKey = 0; return out; } // revólver: o tambor abre no viewmodel, sem o mergulho do pente
+  if (on && cookieReloadSkin(p) && !reducedAnims()) { fp.reloadKey = p.reloadStartT || 0; return out; } // Biscoito de Gengibre: recarga 'comer e desembalar', sem tirar o pente
   if (w.shellReload) { // Calibre 12: inclinada; cada cartucho sobe até a janela e entra quando o servidor/cliente conta +1
     out.dip = 0.35; out.tilt = 0.5;
     const cycle = w.reload, ph = clamp(1 - (p.reloadEnd - gameTime) / cycle, 0, 1);
@@ -8922,7 +9031,7 @@ function loop() {
   jetHum(!!(state === 'playing' && player && player.alive && player.jet && (spaceHold || padHold.jump)));
   try { tickAudio(); } catch (e) { /* áudio falho não trava o quadro */ }
   mgWhirr.set(state === 'playing' && player && player.alive && player.weapon === MINIGUN && !gunner ? player.mgSpin || 0 : 0, !!(player && player.mgFiring)); // giro da minigun (zera fora do jogo: nunca fica zumbindo)
-  if (state !== 'menu' && (state !== 'over' || (matchEnding && matchEnding.firstPerson && !victory.on)) && !emote.on && player && player.alive && !camO && !(hideS && player.hider)) { if (subidoOn) subidoBind(renderer); renderer.clearDepth(); renderer.render(fpScene, fpCam); } // no fim suave a arma continua na mão
+  if (state !== 'menu' && (state !== 'over' || (matchEnding && matchEnding.firstPerson && !victory.on)) && !emote.on && player && player.alive && !camO && !(hideS && player.hider)) { if (subidoOn) subidoBind(renderer); renderer.clearDepth(); renderer.render(fpScene, fpCam); } else if (cookieRl.active && !(online && state === 'paused')) cookieReloadReset(); // pausa/menu/morte: pacote some e a arma volta ao normal // no fim suave a arma continua na mão
   if (subidoOn) subidoPresent(renderer, gameTime, !subidoMotionOk());
 }
 mountUav();
@@ -11193,6 +11302,7 @@ function updateGraveView() {
   camera.position.set(player.pos.x + Math.sin(ang) * 3.3, player.pos.y + 1.6, player.pos.z + Math.cos(ang) * 3.3);
   camera.lookAt(player.pos.x, player.pos.y + 0.9, player.pos.z);
   if (fp.root) fp.root.visible = false;
+  cookieReloadReset();
   digView = true;
 }
 function invTick(dt) {
