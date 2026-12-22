@@ -1579,16 +1579,16 @@ function makeCookiePack() { // pacotinho natalino de biscoito: vermelho, faixa d
   add(new THREE.BoxGeometry(0.328, 0.012, 0.08), M(0xf2c14e), 0, 0.004, 0.0375, flapP);
   g.userData.flap = flapP; g.visible = false; fpScene.add(g); return g;
 }
-const cookieCrumbGeo = new THREE.BoxGeometry(0.016, 0.012, 0.014);
+const cookieCrumbGeo = new THREE.BoxGeometry(0.03, 0.022, 0.026);
 function cookieCrumbs(at, n, spread = 1) { // farelos de biscoito (marrom/caramelo) e glacê branco, na cena da câmera
   const cols = [0xb5713a, 0xc98a4b, 0x8a4f24, 0xfff8ee, 0xfff8ee, 0xe63946];
   for (let i = 0; i < n; i++) {
     let c = cookieRl.crumbs.find((q) => !q.m.visible);
-    if (!c) { if (cookieRl.crumbs.length >= 48) return; const m = new THREE.Mesh(cookieCrumbGeo, new THREE.MeshBasicMaterial({ color: 0xb5713a })); fpScene.add(m); c = { m, vel: new V3(), t: 0, life: 1 }; cookieRl.crumbs.push(c); }
+    if (!c) { if (cookieRl.crumbs.length >= 72) return; const m = new THREE.Mesh(cookieCrumbGeo, new THREE.MeshBasicMaterial({ color: 0xb5713a })); fpScene.add(m); c = { m, vel: new V3(), t: 0, life: 1 }; cookieRl.crumbs.push(c); }
     c.m.material.color.setHex(cols[Math.floor(Math.random() * cols.length)]);
-    c.m.position.copy(at).add(new V3(rand(-0.03, 0.03), rand(-0.02, 0.02), rand(-0.02, 0.02)));
-    c.m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); c.m.scale.setScalar(rand(0.6, 1.3)); c.m.visible = true;
-    c.vel.set(rand(-0.7, 0.7) * spread, rand(0.3, 1.1) * spread, rand(-0.2, 0.5) * spread); c.t = 0; c.life = rand(0.45, 0.8);
+    c.m.position.copy(at).add(new V3(rand(-0.04, 0.04), rand(-0.03, 0.03), rand(-0.02, 0.02)));
+    c.m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); c.m.scale.setScalar(rand(0.8, 1.6)); c.m.visible = true;
+    c.vel.set(rand(-0.9, 0.9) * spread, rand(0.4, 1.4) * spread, rand(0.1, 0.8) * spread); c.t = 0; c.life = rand(0.5, 0.9);
   }
 }
 function stepCookieCrumbs(dt) {
@@ -1611,6 +1611,11 @@ function cookieReloadReset() { // devolve a arma ao normal e esconde o pacote (t
   cookieRl.active = false;
   fp.root.scale.setScalar(cookieRl.base || 1);
   const g = fp.guns[SEMI]; if (g) g.scale.setScalar(cookieRl.gunScale || 1);
+  cookieReloadHands(true);
+}
+function cookieReloadHands(show) { // durante a recarga de biscoito as mãos saem de cena pra arma/pacote ficarem à vista; a pose normal devolve depois
+  const a = fp.fpRef && fp.fpRef.arms; if (a && !show) a.visible = false;
+  if (fp.pumpHand && !show) fp.pumpHand.visible = false;
 }
 function cookieReloadStep(dt) {
   const p = player, root = fp.root;
@@ -1624,41 +1629,43 @@ function cookieReloadStep(dt) {
     cookieRl.base = root.scale.x || 1; cookieRl.gunScale = (fp.guns[SEMI] && fp.guns[SEMI].scale.x) || 1;
     if (!cookieRl.pack) cookieRl.pack = makeCookiePack();
   }
+  cookieReloadHands(false);
   const k = clamp(1 - (p.reloadEnd - gameTime) / (w.reload || 1.4), 0, 1);
   const np = root.position.clone(), nr = root.rotation.clone(), pack = cookieRl.pack;
-  const mouth = new V3(-0.03, -0.31, -0.42); // perto da "boca", embaixo no meio da tela
+  const mouth = new V3(0.0, -0.14, -0.38); // perto da "boca", no centro-baixo da tela (bem visível)
   const biteAt = [0.13, 0.25, 0.37];
-  if (k < 0.48) { // Fase 1: leva a arma até a boca e dá 3 mordidas
+  if (k < 0.48) { // Fase 1: leva a arma até a boca, deitada de lado como uma bolacha grande, e dá 3 mordidas
     pack.visible = false;
     const a = sstep(0, 0.11, k);
     root.position.lerp(mouth, a);
-    root.rotation.x += (0.55 - root.rotation.x) * a; root.rotation.y += (-0.55 - root.rotation.y) * a; root.rotation.z += (0.95 - root.rotation.z) * a;
+    root.rotation.x += (0.2 - root.rotation.x) * a; root.rotation.y += (1.3 - root.rotation.y) * a; root.rotation.z += (1.35 - root.rotation.z) * a; // de lado, mostrando a lateral pintada de biscoito
     let eaten = 0, pulse = 0;
     biteAt.forEach((b, i) => {
       if (k >= b) eaten++;
-      const d = k - b; if (d >= 0 && d < 0.035) pulse = Math.max(pulse, Math.sin((d / 0.035) * Math.PI));
-      if (k >= b && cookieRl.bites === i) { cookieRl.bites = i + 1; cookieBiteSfx(); cookieCrumbs(root.position.clone().add(new V3(0, 0.03, -0.12)), 12, 1); }
+      const d = k - b; if (d >= 0 && d < 0.05) pulse = Math.max(pulse, Math.sin((d / 0.05) * Math.PI));
+      if (k >= b && cookieRl.bites === i) { cookieRl.bites = i + 1; cookieBiteSfx(); cookieCrumbs(root.position.clone().add(new V3(0.02, 0.02, 0.1)), 22, 1.2); }
     });
-    const steps = [1, 0.72, 0.46, 0.2], sc = steps[eaten] * (1 - pulse * 0.08);
+    const steps = [1, 0.72, 0.45, 0.22], sc = steps[eaten] * (1 - pulse * 0.1);
     root.scale.setScalar(cookieRl.base * sc);
-    root.position.z -= pulse * 0.05; root.rotation.x += pulse * 0.22; root.position.y += pulse * 0.015; // tranco da mordida
-    if (k > 0.43) root.scale.setScalar(cookieRl.base * 0.2 * (1 - sstep(0.43, 0.48, k)) + 0.0001); // o restinho some
+    root.position.z += pulse * 0.09; root.position.y += pulse * 0.045; root.rotation.z -= pulse * 0.3; root.rotation.x -= pulse * 0.12; // tranco da mordida: vai e volta na direção da câmera/boca
+    if (k > 0.43) root.scale.setScalar(cookieRl.base * 0.22 * (1 - sstep(0.43, 0.48, k)) + 0.0001); // o restinho some
     if (k >= 0.455) root.scale.setScalar(0.0001);
   } else { // Fase 2: o pacote sobe, é rasgado e a arma nova sai de dentro dele
     const rise = sstep(0.48, 0.60, k), fall = sstep(0.84, 0.98, k);
     pack.visible = k < 0.985;
-    pack.position.set(0.06, -0.78 + rise * 0.53 - fall * 0.75, -0.5);
-    pack.rotation.set(-0.12 + Math.sin(k * 30) * 0.02 * (1 - fall), 0.18, -0.08 + fall * 0.5);
+    pack.scale.setScalar(1.2);
+    pack.position.set(0.03, -0.72 + rise * 0.55 - fall * 0.7, -0.52); // no alto (-0.17) a etiqueta, os confeitos e a árvore ficam inteiros na tela
+    pack.rotation.set(-0.06 + Math.sin(k * 30) * 0.02 * (1 - fall), 0.1, -0.05 + fall * 0.5);
     pack.userData.flap.rotation.x = -sstep(0.58, 0.66, k) * 2.2;
-    if (k >= 0.585 && !cookieRl.torn) { cookieRl.torn = true; cookieTearSfx(); cookieCrumbs(pack.position.clone().add(new V3(0, 0.13, 0)), 14, 1.1); }
+    if (k >= 0.585 && !cookieRl.torn) { cookieRl.torn = true; cookieTearSfx(); cookieCrumbs(pack.position.clone().add(new V3(0, 0.16, 0.02)), 18, 1.1); }
     const out = sstep(0.64, 0.9, k), settle = sstep(0.88, 0.985, k);
     if (k >= 0.64 && !cookieRl.slid) { cookieRl.slid = true; cookieSlideSfx(); }
-    const fromPack = pack.position.clone().add(new V3(0, 0.02 + out * 0.2, 0.02));
+    const fromPack = pack.position.clone().add(new V3(0.1, 0.0 + out * 0.14, 0.06));
     const mid = new V3(fromPack.x + (np.x - fromPack.x) * settle, fromPack.y + (np.y - fromPack.y) * settle, fromPack.z + (np.z - fromPack.z) * settle);
     root.position.copy(mid);
     const tiltIn = (1 - settle);
-    root.rotation.set(nr.x + 0.35 * tiltIn, nr.y - 0.25 * tiltIn, nr.z + 0.3 * tiltIn);
-    root.scale.setScalar(cookieRl.base * (k < 0.63 ? 0.0001 : 1));
+    root.rotation.set(nr.x + 0.2 * tiltIn, nr.y - 0.15 * tiltIn, nr.z + 1.1 * tiltIn); // sai deitada, mostrando a pintura
+    root.scale.setScalar(cookieRl.base * (k < 0.63 ? 0.0001 : 0.8 + 0.2 * settle));
     if (k >= 0.985) { root.position.copy(np); root.rotation.copy(nr); root.scale.setScalar(cookieRl.base); pack.visible = false; }
   }
 }
