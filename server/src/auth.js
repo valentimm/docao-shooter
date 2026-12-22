@@ -23,7 +23,7 @@ const SESSION_TTL = 30 * 24 * 3600; // s
 // quem jogava em mais de um lugar, porque cada login novo abre sessão e o
 // dropSession do cliente não apaga a linha no D1.
 export const MAX_SESSIONS = 32;
-const LOGIN_WINDOW = 600, LOGIN_MAX_PAIR = 5, LOGIN_MAX_IP = 30; // 5 erros por (IP+apelido) e 30 por IP a cada 10 min
+const LOGIN_WINDOW = 60, LOGIN_MAX_PAIR = 5, LOGIN_MAX_IP = 30; // 5 erros por (IP+apelido) e 30 por IP a cada 1 min
 const REG_WINDOW = 3600;
 // "Esqueci minha senha": código de 6 dígitos (só o hash fica no D1), 15 min de validade, 5 tentativas, 3 pedidos/h por conta e 5/h por IP.
 const RESET_TTL = 15 * 60, RESET_TRIES = 5, RESET_WINDOW = 3600, RESET_MAX_ACCT = 3, RESET_MAX_IP = 5, RESET_FAIL_IP = 20;
@@ -381,7 +381,7 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
     if (p === '/api/auth/login' && m === 'POST') {
       const b = await readJson(req); if (!b || typeof b.nick !== 'string' || typeof b.password !== 'string' || b.password.length > 128 || b.nick.length > 64) return json({ error: GENERIC }, 401);
       const key = nickKey(b.nick), kPair = `lf:${ip}:${key}`, kIp = 'lf:ip:' + ip;
-      if (await rlCount(env, kPair, LOGIN_WINDOW) >= LOGIN_MAX_PAIR || await rlCount(env, kIp, LOGIN_WINDOW) >= LOGIN_MAX_IP) return json({ error: 'Muitas tentativas. Espere uns minutos e tente de novo.' }, 429);
+      if (await rlCount(env, kPair, LOGIN_WINDOW) >= LOGIN_MAX_PAIR || await rlCount(env, kIp, LOGIN_WINDOW) >= LOGIN_MAX_IP) return json({ error: 'Muitas tentativas. Espere 1 minuto e tente de novo.' }, 429);
       const acc = key ? await env.DB.prepare('SELECT id, nick, skin, pass_hash FROM accounts WHERE nick_key = ?').bind(key).first() : null;
       const ok = await verifyPassword(b.password, acc ? acc.pass_hash : await dummyHash());
       if (!acc || !ok) { await rlHit(env, kPair, LOGIN_WINDOW); await rlHit(env, kIp, LOGIN_WINDOW); return json({ error: GENERIC }, 401); }
@@ -477,7 +477,7 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
       const b = await readJson(req); if (!b || typeof b.password !== 'string' || typeof b.email !== 'string' || b.password.length > 128) return json({ error: 'Pedido inválido' }, 400);
       const email = cleanEmail(b.email), kPw = 'pe:' + a.id; // e-mail vazio = remover
       if (email && emailError(email)) return json({ error: emailError(email) }, 400);
-      if (await rlCount(env, kPw, LOGIN_WINDOW) >= LOGIN_MAX_PAIR) return json({ error: 'Muitas tentativas. Espere uns minutos e tente de novo.' }, 429);
+      if (await rlCount(env, kPw, LOGIN_WINDOW) >= LOGIN_MAX_PAIR) return json({ error: 'Muitas tentativas. Espere 1 minuto e tente de novo.' }, 429);
       const row = await env.DB.prepare('SELECT pass_hash FROM accounts WHERE id = ?').bind(a.id).first();
       if (!row || !(await verifyPassword(b.password, row.pass_hash))) { await rlHit(env, kPw, LOGIN_WINDOW); return json({ error: 'Senha atual incorreta' }, 403); }
       await rlClear(env, kPw);
