@@ -48,15 +48,21 @@ export const XP = {
 // ---------- bônus de XP por dia (fuso de Brasília) ----------
 // Dias com XP dobrado, no formato AAAA-MM-DD de Brasília. Vira 1× sozinho à 0h do dia seguinte ao último da lista, sem novo deploy.
 // Para outro evento, basta acrescentar a data aqui.
-export const DOUBLE_XP_DAYS = ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'];
+export const DOUBLE_XP_DAYS = ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'];
+// Natal na Pocilga: XP quadruplicado de 23/12 a 31/12/2026 (Brasília). Vira 4× à 0h de 23/12 e volta a 1× à 0h de 01/01/2027, sem novo deploy.
+export const QUAD_XP_DAYS = ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
 const SP_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
 // AAAA-MM-DD da data de Brasília (mesmo fuso que o dia dos desafios/login do Passe).
 export function spDateStr(at = Date.now()) {
   const o = {}; for (const p of SP_DATE.formatToParts(new Date(at))) o[p.type] = p.value;
   return `${o.year}-${o.month}-${o.day}`;
 }
-// Multiplicador de XP do Passe no instante dado: 2 nos dias de DOUBLE_XP_DAYS, 1 nos demais.
-export function xpMultiplier(at = Date.now()) { return DOUBLE_XP_DAYS.includes(typeof at === 'string' ? at : spDateStr(at)) ? 2 : 1; }
+// Multiplicador de XP do Passe no instante dado: 4 nos dias de QUAD_XP_DAYS, 2 nos dias de DOUBLE_XP_DAYS, 1 nos demais.
+export function xpMultiplier(at = Date.now()) {
+  const d = typeof at === 'string' ? at : spDateStr(at);
+  if (QUAD_XP_DAYS.includes(d)) return 4;
+  return DOUBLE_XP_DAYS.includes(d) ? 2 : 1;
+}
 // Aplica o multiplicador do dia a um ganho de XP (todas as fontes passam por aqui no servidor).
 export const withXpBonus = (xp, at = Date.now()) => Math.max(0, xp | 0) * xpMultiplier(at);
 

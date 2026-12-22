@@ -139,7 +139,7 @@ function render() {
   $('passHead').innerHTML = `<div class="pass-level"><small>NÍVEL</small><b>${pr.level}</b><small>de ${MAX_LEVEL}</small></div>`
     + `<div class="pass-xp"><div class="pass-xp-top"><b>${pr.level >= MAX_LEVEL ? 'Passe completo! 🎉' : `Nível ${pr.level + 1}: ${pr.into} / ${pr.need} XP`}</b><span>${p.active ? `Termina em ${left} dia${left === 1 ? '' : 's'}` : 'Temporada encerrada · ainda dá pra resgatar'}</span></div>`
     + `<div class="pass-bar"><i style="width:${pr.pct}%"></i></div>`
-    + `<small>XP total: <b>${pr.xp}</b> / ${MAX_LEVEL * 1000} · sem teto de XP${(p.today | 0) ? ` · partidas hoje: ${p.today | 0} XP` : ''}</small>${xpMult(p) > 1 ? `<div class="pass-2x">⚡ ${xpMult(p)}× XP ATÉ 23/12 · todo XP do Passe vale em dobro</div>` : ''}</div>`;
+    + `<small>XP total: <b>${pr.xp}</b> / ${MAX_LEVEL * 1000} · sem teto de XP${(p.today | 0) ? ` · partidas hoje: ${p.today | 0} XP` : ''}</small>${xpMult(p) > 1 ? `<div class="pass-2x${xpMult(p) >= 4 ? ' pass-4x' : ''}">${xpBanner(xpMult(p))}</div>` : ''}</div>`;
   const pend = REWARDS.filter((r) => r.level <= pr.level && !claimed.has(r.level)).length;
   $('passClaimAll').disabled = !pend; $('passClaimAll').textContent = pend ? `RESGATAR TUDO (${pend})` : 'NADA PARA RESGATAR';
   $('passTrack').innerHTML = REWARDS.map((r, i) => {
@@ -211,11 +211,16 @@ function paintGlobal(p) {
     + `<div class="pass-bar pass-global-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${k}"><i style="width:${pct}%"></i></div>`
     + `<div class="pass-global-bot"><b>${fmtN(k)} / ${fmtN(goal)}</b><small>Todo abate de player ou bot feito por qualquer jogador em partidas online soma junto. Treino e partidas offline não contam. Ao chegar em ${fmtN(goal)}, cada conta recebe +${fmtN(xp)} XP no Passe (valor fixo).</small></div>`;
 }
+// Faixa do bônus de XP do dia: 2× até 22/12 (avisando o 4× de amanhã) e 4× no Natal na Pocilga (23/12 a 31/12).
+function xpBanner(m) {
+  if (m >= 4) return '🎄 4× XP · NATAL NA POCILGA (até 31/12) · todo XP do Passe quadruplicado!';
+  return '⚡ 2× XP HOJE (22/12) · à 0h vira 4× XP no Natal na Pocilga!';
+}
 // "Como ganhar XP": valores já com o bônus do dia, para bater com o que o servidor credita.
 function paintHow(p) {
   const m = xpMult(p), x = (n) => `<b>+${n * m}</b>`;
   $('passHow').innerHTML = `<b>Como ganhar XP</b> (partidas <b>online com conta</b>; Treino não conta):<ul>`
-    + (m > 1 ? `<li class="pass-2x">⚡ <b>${m}× XP ATÉ 23/12</b>: os valores abaixo já estão dobrados.</li>` : '')
+    + (m > 1 ? `<li class="pass-2x${m >= 4 ? ' pass-4x' : ''}">${m >= 4 ? '🎄' : '⚡'} <b>${m}× XP ${m >= 4 ? '· NATAL NA POCILGA (até 31/12)' : 'HOJE (22/12)'}</b>: os valores abaixo já estão ${m >= 4 ? 'quadruplicados' : 'dobrados'}.</li>` : '')
     + `<li>Abate: ${x(XP.kill)} · fim de partida: ${x(XP.finish)} · vitória: ${x(XP.win)}</li>`
     + `<li>Invasão: waves também rendem XP · Pistoleiro: ${x(XP.pit)} por corrida válida</li>`
     + `<li>Desafio do dia completo: ${x(XP.chal)} · primeira entrada do dia: ${x(XP.login)}</li>`
@@ -283,12 +288,13 @@ export function initPass() {
   }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('passModal').classList.contains('hidden')) closePass(); });
   initPassNews();
+  initNatalPocilga();
 }
 function newsKey() { return `docao.pass.news.${SEASON_NEWS.id}`; }
 function newsSeen() { try { return localStorage.getItem(newsKey()) === '1'; } catch (e) { return true; } }
 function markNewsSeen() { try { localStorage.setItem(newsKey(), '1'); } catch (e) { /* sem storage */ } }
 function otherModalOpen() {
-  return ['promoModal', 'acctMailModal', 'acctModal', 'closetModal', 'passModal'].some((id) => {
+  return ['promoModal', 'acctMailModal', 'acctModal', 'closetModal', 'passModal', 'natalPocilgaModal'].some((id) => {
     const el = $(id); return el && !el.classList.contains('hidden');
   });
 }
@@ -317,4 +323,31 @@ function showPassNewsOnce() {
     const ok = $('passNewsOk'); if (ok) ok.focus();
   };
   setTimeout(tryOpen, 500);
+}
+
+// ---------- Pop-up "Natal na Pocilga" (4× XP, 23/12 a 31/12/2026 BRT): aparece 1 vez por navegador ----------
+const NATAL_KEY = 'docao_natal_pocilga_2026_seen';
+function natalSeen() { try { return localStorage.getItem(NATAL_KEY) === '1'; } catch (e) { return true; } }
+function markNatalSeen() { try { localStorage.setItem(NATAL_KEY, '1'); } catch (e) { /* sem storage */ } }
+function closeNatal() { const m = $('natalPocilgaModal'); if (m) m.classList.add('hidden'); }
+function natalBlocked() {
+  return ['promoModal', 'acctMailModal', 'acctModal', 'closetModal', 'passModal', 'passNewsModal'].some((id) => {
+    const el = $(id); return el && !el.classList.contains('hidden');
+  });
+}
+function initNatalPocilga() {
+  const modal = $('natalPocilgaModal'); if (!modal) return;
+  $('natalPocilgaOk').onclick = () => { closeNatal(); openPass(); };
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeNatal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeNatal(); });
+  if (natalSeen()) return;
+  const tryOpen = () => {
+    if (natalSeen()) return;
+    if (xpMultiplier() < 4) return; // só de 23/12 a 31/12 (Brasília); antes disso nem marca como visto
+    if (natalBlocked()) { setTimeout(tryOpen, 700); return; }
+    markNatalSeen();
+    modal.classList.remove('hidden');
+    $('natalPocilgaOk').focus();
+  };
+  setTimeout(tryOpen, 900);
 }

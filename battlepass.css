@@ -144,3 +144,8 @@ html.ui2.is-touch #menu .notice-board:has(> .menu-mission:not(.hidden)){margin-b
 @media (orientation:landscape){
 html.ui2.is-touch #menu .notice-board:has(> .menu-mission:not(.hidden)){padding-bottom:44px}
 }
+
+/* Natal na Pocilga: faixa 4× XP e pop-up */
+.pass-2x.pass-4x{background:linear-gradient(180deg,#ff8a8a,#d62828);border-color:#1f7a3a;color:#fff;box-shadow:0 2px 0 #14532d}
+#natalPocilgaModal{z-index:41;background:rgba(20,60,30,.55)}
+#natalPocilgaModal .natal-xp b{color:#d62828}
