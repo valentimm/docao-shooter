@@ -1,13 +1,16 @@
 // Interface dos prêmios por abates seguidos.
 // Módulo solto: não importa o jogo nem o three.js.
 
-const REWARDS = [
+const CLASSIC_REWARDS = [
   { need: 3, name: 'Olho da granja', icon: 'eye' },
   { need: 5, name: 'Míssil da granja', icon: 'missiles' },
   { need: 7, name: 'Gavião da granja', icon: 'heli' },
   { need: 10, name: 'Chopper da granja', icon: 'heli gunner' },
   { need: 13, name: 'Grelha da granja', icon: 'plane' },
 ];
+// cards da barra: por padrão o ciclo antigo (online); offline o main.js troca pelos 3 equipados (setStreakRewards)
+let REWARDS = CLASSIC_REWARDS;
+const ICON_BY_ID = { uav: 'eye', missile: 'missiles', heli: 'heli', gunner: 'heli gunner', ac130: 'plane' };
 
 const CSS = `
 #streakCount{
@@ -111,6 +114,12 @@ const CSS = `
 #streakBar .streak-glyph.heli.gunner{color:#9fe0ff}
 #streakBar .streak-glyph.heli.gunner{box-shadow:inset 0 -3px 0 -1px transparent}
 #streakBar .streak-glyph.heli.gunner::before{border-radius:2px 7px 2px 2px;box-shadow:-5px 6px 0 -3px currentColor}
+#streakBar .streak-glyph.ks{width:26px;height:20px}
+#streakBar .streak-glyph.ks::before{
+  content:"";position:absolute;left:5px;top:3px;width:16px;height:14px;box-sizing:border-box;
+  border:2px solid currentColor;border-radius:3px;
+}
+#streakBar .streak-glyph.ks{color:#ffe1b0}
 #streakBar .streak-glyph.plane{width:26px;height:16px}
 #streakBar .streak-glyph.plane i{
   display:block;position:absolute;left:0;top:6px;width:26px;height:3px;
@@ -255,6 +264,7 @@ function makeGlyph(icon) {
   return glyph;
 }
 
+function rewardsKey() { return REWARDS.map((r) => (r.id || '') + ':' + r.need).join(','); }
 function ensureBar() {
   let bar = byId('streakBar');
   if (!bar) {
@@ -262,13 +272,19 @@ function ensureBar() {
     bar.id = 'streakBar';
     document.body.appendChild(bar);
   }
+  if (bar.querySelector('.streak-card') && bar.dataset.rewards !== rewardsKey()) {
+    bar.querySelector('.streak-pips')?.remove(); // os pips moram dentro de um card
+    bar.querySelector('.streak-stack')?.remove();
+  }
   if (!bar.querySelector('.streak-card')) {
+    bar.dataset.rewards = rewardsKey();
     const stack = document.createElement('div');
     stack.className = 'streak-stack';
     for (const reward of REWARDS) {
       const card = document.createElement('div');
       card.className = 'streak-card locked';
       card.dataset.need = String(reward.need);
+      if (reward.id) card.dataset.id = reward.id;
       card.title = reward.name;
       const sq = document.createElement('div');
       sq.className = 'streak-sq';
@@ -407,7 +423,8 @@ function applyCycle(cycle) {
 const READY_ID = { 3: 'uav', 5: 'missile', 7: 'heli', 10: 'gunner', 13: 'ac130' };
 function applyReady(ids) {
   document.querySelectorAll('#streakBar .streak-card').forEach((card) => {
-    card.classList.toggle('ready', ids.includes(READY_ID[card.dataset.need]));
+    // com ids nos cards (escolha do menu), dois cards podem ter o mesmo custo; sem id, vale o mapa antigo por custo
+    card.classList.toggle('ready', ids.includes(card.dataset.id || READY_ID[card.dataset.need]));
   });
 }
 
@@ -617,6 +634,14 @@ export function setStreakCount(n) {
 export function setStreakCycle(cycle) {
   const value = Number(cycle);
   currentCycle = Number.isFinite(value) ? value : 0;
+  ensureDom();
+}
+
+// list = [{ id, need, name }] dos killstreaks equipados (null volta ao ciclo antigo de 5)
+export function setStreakRewards(list) {
+  const next = Array.isArray(list) && list.length ? list.map((r) => ({ id: r.id, need: Number(r.need), name: r.name, icon: ICON_BY_ID[r.id] || 'ks' })) : CLASSIC_REWARDS;
+  if (next.map((r) => (r.id || '') + ':' + r.need).join(',') === REWARDS.map((r) => (r.id || '') + ':' + r.need).join(',')) return;
+  REWARDS = next;
   ensureDom();
 }
 

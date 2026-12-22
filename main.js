@@ -31,7 +31,7 @@ import { resetFeedback, feedbackPoints, feedbackHit, feedbackKill, feedbackAward
 import { SMOKE, makeTacticalMesh, makeFlashMesh, makeSmokeCloud, inRadius, makeShockStake, makeShockArc } from './tactical-nades.js';
 import { SHOCK, stepShock, shockTop, shockReach, shockDmg, shockStun } from './shared/shock.js';
 import { mountUav, showUav, drawUav, tickUav, hideUav } from './uav.js';
-import { mountStreakUi, setStreakCount, setStreakCycle, setStreakReady, openStrikeMap, closeStrikeMap, showNukeCount, hideNuke, showNukeReady, hideNukeReady } from './killstreak-ui.js';
+import { mountStreakUi, setStreakCount, setStreakCycle, setStreakReady, setStreakRewards, openStrikeMap, closeStrikeMap, showNukeCount, hideNuke, showNukeReady, hideNukeReady } from './killstreak-ui.js';
 import { makeTablet, poseTablet, makeLaptop, poseLaptop, makeRadio, poseRadio } from './fp-gear.js';
 import { SKINS, getSkin, DEFAULT_SKIN, skinOk } from './skins.js';
 import './costumes.js';
@@ -84,7 +84,8 @@ import { GF, createGunfight, startRound as gfStartRound, stepGunfight, onKill as
 import { GF_MAP_POOL, gfSpawns } from './shared/gunfight-maps.js';
 import { COMP, isComp, normSide, armComp, mitigate, payKill, payObj, payRound, compEnterRound, buyWeapon, buyArmor, buyUtil, buyDefuseKit, applyBuy, isPistolRound, shopRows, armorLabel, cashLabel, fillGun, flashSeconds, deathGun, primaryGun, packGun, tossSpot, dropFromHand, takeGun, compWheel, utilCount } from './shared/comp.js';
 import { makeBotijao, makeSiteMark } from './bomb-gfx.js';
-import { KS_KILL_NAME, heliPos, GUNNER, heliOrbit, AC130 } from './shared/killstreaks.js';
+import { KS_KILL_NAME, heliPos, GUNNER, heliOrbit, AC130, ksInfo, streakRewardsFor, streakRewards } from './shared/killstreaks.js';
+import { mountKsMenu, getKsLoadout, onKsLoadoutChange } from './killstreak-menu.js';
 import { DISC, stepDisc } from './shared/disc.js';
 import { RAY as RAY_MOVE, stepRay, raySplash, rayImpactHead } from './shared/ray.js';
 import { traceShot } from './shared/penetration.js';
@@ -3276,6 +3277,15 @@ const HELI = { hp: 280, life: 30, height: 17, hit: 3.1, dmg: 16, rate: 0.22, poi
 function syncRewardHud() {
   setStreakCount(rewardKills);
   setStreakCycle(streakCycle(rewardKills));
+  syncStreakBarLoadout();
+}
+// barra de killstreaks: offline mostra os 3 equipados no menu; online continua com o ciclo antigo do servidor
+let streakBarKey = '';
+function syncStreakBarLoadout() {
+  const list = online ? null : getKsLoadout().map((id) => ({ id, need: ksInfo(id).cost, name: ksInfo(id).name }));
+  const key = list ? list.map((r) => r.id).join(',') : 'classic';
+  if (key === streakBarKey) return;
+  streakBarKey = key; setStreakRewards(list);
 }
 function resetRewards(keepBoom = false) {
   const pending = keepBoom && nukeAt > gameTime ? nukeAt : 0;
@@ -4186,6 +4196,7 @@ function updateHeli(dt) {
 }
 // Míssil da granja: o de 5. Abre o laptop e você pilota um míssil que desce do céu.
 const PREDATOR = { radius: 26, maxDmg: 460, selfMul: 0.4, knock: 20, lift: 14, speed: 28, boost: 1.85, life: 16, height: 98 };
+const streakPrompt = (id) => STREAK_PROMPT[id] || (ksInfo(id) ? 'F · ' + ksInfo(id).name.split(' · ')[0] : 'F · killstreak');
 const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', nuke: 'F · Fim da chapa' };
 let predator = null;
 function refreshStreakPrompt() {
@@ -4194,12 +4205,12 @@ function refreshStreakPrompt() {
   if (!id) { hideNukeReady(); return; }
   showNukeReady();
   const node = document.getElementById('nukeReady');
-  if (node) node.textContent = STREAK_PROMPT[id] || 'F · killstreak';
+  if (node) node.textContent = streakPrompt(id);
 }
 function bankStreak(id) {
   if (invMode() || eloMatch()) return;
   streakReady.push(id);
-  flashMsg(`${(STREAK_PROMPT[id] || id).replace('F · ', '')} pronto · aperte F`);
+  flashMsg(`${streakPrompt(id).replace('F · ', '')} pronto · aperte F`);
   refreshStreakPrompt();
 }
 function ensurePredatorHud() {
@@ -4356,6 +4367,7 @@ function useStreak() {
   const id = streakReady.shift();
   if (!id || !clientPower(id)) { refreshStreakPrompt(); return; }
   refreshStreakPrompt();
+  if (ksInfo(id) && !ksInfo(id).ready) { flashMsg(ksInfo(id).name.split(' · ')[0] + ' ainda não está disponível'); return; } // killstreak novo ainda sem efeito
   if (id === 'uav' || id === 'heli' || id === 'gunner' || id === 'ac130') { radioCall = { id, at: gameTime + RADIO_CALL }; radioWant = 1; sfx.radioCall(); flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : 'Chamando o Chopper...'); }
   else if (id === 'missile') grantPredator();
   else if (id === 'nuke') startNukeCountdown();
@@ -4383,11 +4395,9 @@ function onRewardKill() {
   rewardKills++;
   const cycle = streakCycle(rewardKills);
   syncRewardHud();
-  if (cycle === 3 && clientPower('uav')) bankStreak('uav');
-  else if (cycle === 5 && clientPower('missile')) bankStreak('missile');
-  else if (cycle === 7 && clientPower('heli')) bankStreak('heli');
-  else if (cycle === 10 && clientPower('gunner')) bankStreak('gunner');
-  else if (cycle === 13 && clientPower('ac130')) bankStreak('ac130');
+  // online: o servidor decide pelo ciclo antigo (shared/killstreaks.js streakRewards). Offline: os 3 equipados no menu.
+  const rewards = online ? streakRewards(rewardKills) : streakRewardsFor(rewardKills, getKsLoadout());
+  for (const id of rewards) if (id !== 'nuke' && clientPower(id)) bankStreak(id);
   if (rewardKills % STREAK_LAP === 0 && clientPower('nuke')) bankStreak('nuke');
 }
 function nukeFlash() {
@@ -8852,6 +8862,8 @@ function loop() {
 }
 mountUav();
 mountStreakUi();
+mountKsMenu();
+onKsLoadoutChange(() => { streakBarKey = ''; syncStreakBarLoadout(); });
 if (!$('fogVeil')) { const v = document.createElement('div'); v.id = 'fogVeil'; document.body.appendChild(v); } // Invasão: tela roxa fora da área segura
 if (!$('smokeVeil')) {
   const veil = document.createElement('div');
@@ -9013,7 +9025,7 @@ function activePowers() {
   return null;
 }
 function clientPower(id) {
-  if (['uav', 'missile', 'heli', 'gunner', 'ac130', 'nuke'].includes(id)) return !eloMatch() && !invMode() && powerOn(id, activePowers());
+  if (['uav', 'missile', 'heli', 'gunner', 'ac130', 'nuke'].includes(id) || ksInfo(id)) return !eloMatch() && !invMode() && powerOn(id, activePowers());
   if (gfLive()) return false; if (armsMode() && rulesLive && id !== 'ammo' && id !== 'health') return false; return powerOn(id, activePowers());
 }
 function weaponAllowed(i) { const w = activeWeapons(); return !w || w.includes(i); }

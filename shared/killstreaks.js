@@ -32,3 +32,55 @@ export const heliOrbit = (size) => Math.min(18, Math.max(10, Math.min(size[0] ||
 export function heliPos(h, T) { const a = h.ang + (h.spin ?? HELI.spin) * (T - h.born); return { x: Math.cos(a) * h.orbit, y: h.height ?? HELI.height, z: Math.sin(a) * h.orbit }; } // Chopper: spin/height próprios
 // nome no kill feed (evento 'k', ev[8])
 export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola' };
+
+// ---------- catálogo de killstreaks e escolha do jogador (menu) ----------
+// O jogador equipa sempre exatamente KS_SLOTS (3) killstreaks. A sequência de abates libera os 3 equipados, em ordem crescente de custo.
+// A Nuke (Fim da chapa) não entra na escolha: continua surpresa e sai a cada STREAK_LAP (15) abates.
+// cost = abates seguidos necessários. Os existentes mantêm o custo do ciclo antigo (UAV 3, míssil 5, Gavião 7, Chopper 10, Grelha 13).
+// ready = já tem efeito no jogo. Os novos ficam registrados com id estável; quem implementar o efeito troca ready pra true.
+export const KS_SLOTS = 3;
+export const KS_CATALOG = [
+  { id: 'rcxd', name: 'RCXD', cost: 2, ready: false },
+  { id: 'uav', name: 'UAV · Olho da granja', cost: 3, ready: true },
+  { id: 'carepackage', name: 'Care Package', cost: 4, ready: false },
+  { id: 'missile', name: 'Predator Missile · Míssil da granja', cost: 5, ready: true },
+  { id: 'morteiros', name: 'Morteiros', cost: 6, ready: false },
+  { id: 'heli', name: 'Ataque de Helicóptero · Gavião da granja', cost: 7, ready: true },
+  { id: 'dogs', name: 'Attack Dogs', cost: 8, ready: false },
+  { id: 'bombing', name: 'Bombing Run', cost: 9, ready: false },
+  { id: 'gunner', name: 'Chopper Gunner · Chopper da granja', cost: 10, ready: true },
+  { id: 'dragonfire', name: 'Dragonfire (drone)', cost: 11, ready: false },
+  { id: 'napalm', name: 'Napalm Strike', cost: 12, ready: false },
+  { id: 'ac130', name: 'AC-130 · Grelha da granja', cost: 13, ready: true },
+  { id: 'swarm', name: 'Swarm', cost: 14, ready: false },
+  { id: 'juggernaut', name: 'Juggernaut', cost: 14, ready: false },
+  { id: 'emp', name: 'EMP', cost: 14, ready: false },
+];
+export const KS_NUKE = { id: 'nuke', name: 'Nuke · Fim da chapa', cost: STREAK_LAP };
+export const KS_DEFAULT = ['uav', 'missile', 'heli']; // padrão: os 3 primeiros do ciclo antigo
+export const KS_STORE_KEY = 'docao.killstreaks';
+export const ksInfo = (id) => KS_CATALOG.find((k) => k.id === id) || null;
+// deixa a escolha válida: só ids do catálogo (nunca a nuke), sem repetir, exatamente 3 (completa com o padrão se faltar), em ordem de custo
+export function normalizeKsLoadout(list) {
+  const out = [];
+  if (Array.isArray(list)) for (const id of list) if (ksInfo(id) && !out.includes(id) && out.length < KS_SLOTS) out.push(id);
+  for (const id of [...KS_DEFAULT, ...KS_CATALOG.map((k) => k.id)]) if (out.length < KS_SLOTS && !out.includes(id)) out.push(id);
+  return out.sort((a, b) => ksInfo(a).cost - ksInfo(b).cost || KS_CATALOG.indexOf(ksInfo(a)) - KS_CATALOG.indexOf(ksInfo(b)));
+}
+// troca: põe 'id' no lugar de 'slotId' (se 'id' já está equipado em outro slot, os dois trocam de lugar). Sempre 3.
+export function swapKsLoadout(loadout, slotId, id) {
+  const cur = normalizeKsLoadout(loadout);
+  if (!ksInfo(id)) return cur;
+  const at = cur.indexOf(slotId); if (at < 0) return cur;
+  const other = cur.indexOf(id);
+  if (other >= 0) cur[other] = slotId;
+  cur[at] = id;
+  return normalizeKsLoadout(cur);
+}
+// o que a sequência 'kills' libera com os 3 equipados (a cada 15, a nuke)
+export function streakRewardsFor(kills, loadout) {
+  const out = [], c = streakCycle(kills);
+  for (const id of normalizeKsLoadout(loadout)) if (ksInfo(id).cost === c) out.push(id);
+  if (kills > 0 && kills % STREAK_LAP === 0) out.push('nuke');
+  return out;
+}
