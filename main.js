@@ -119,6 +119,7 @@ import { makeFPShield } from './shield-view.js';
 import { rounds, spendRound, drumsFull, drumsEmpty, refillDrums, resetDrums, setDrum, rollFumble, pickBotSecondary, akimboReady, ammoLow } from './shared/revolver.js';
 import { getAccount, getItems, getToken, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin } from './account.js';
 import { knifeKind, knifeFinish, sniperKind, itemById, gunPaint, GUN_EQUIP_KEYS, GUN_GROUPS } from './shared/closet.js';
+import { natalFx } from './shared/natal-fx.js';
 import { lootItems } from './shared/lootbox.js';
 import { deathSkinShow } from './shared/death-skin.js';
 import { createDeathSkinFx } from './death-skin-fx.js';
@@ -1483,15 +1484,76 @@ function nearBacon(b, maxD) { // bot com pouca vida: bacon dos outros por perto
 const effects = [];
 const FLASH = new THREE.Color(0xcc2222);
 const tracerMat = new THREE.LineBasicMaterial({ color: 0xfff27a, transparent: true });
-function tracer(a, b, beam = false) {
+function tracer(a, b, beam = false, fx = null) {
   if (beam) { // rastro grosso do sniper
     const len = a.distanceTo(b); const geo = new THREE.CylinderGeometry(0.018, 0.03, len, 6, 1, true);
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff6c0, transparent: true, depthWrite: false }));
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: fx ? fx.tracer : 0xfff6c0, transparent: true, depthWrite: false }));
     m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
     scene.add(m); effects.push({ obj: m, t: 0, life: 0.4, kind: 'beam' }); return;
   }
   const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
-  const l = new THREE.Line(geo, tracerMat.clone()); scene.add(l); effects.push({ obj: l, t: 0, life: 0.07, kind: 'line' });
+  const l = new THREE.Line(geo, tracerMat.clone()); if (fx) l.material.color.setHex(fx.tracer); scene.add(l); effects.push({ obj: l, t: 0, life: 0.07, kind: 'line' });
+}
+
+// ---------- Skins de Natal: efeitos no tiro e na recarga ----------
+const natalGeos = {};
+function natalGeo(shape) {
+  if (natalGeos[shape]) return natalGeos[shape];
+  let g;
+  if (shape === 'star') {
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 0.012 : 0.034; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
+    sh.closePath(); g = new THREE.ShapeGeometry(sh);
+  } else if (shape === 'ember' || shape === 'dot') g = new THREE.SphereGeometry(shape === 'dot' ? 0.014 : 0.017, 6, 5);
+  else g = new THREE.OctahedronGeometry(0.02, 0);
+  natalGeos[shape] = g; return g;
+}
+function natalFxFor(e, wIdx) {
+  const w = WEAPONS[wIdx]; if (!e || !w) return null;
+  let id = '';
+  if (w.key === 'sniper') id = e.sniper || (e === player && getAccount() ? getAccount().sniper || '' : '');
+  else if (GUN_EQUIP_KEYS.includes(w.key)) id = (e.guns && e.guns[w.key]) || (e === player && getAccount() && getAccount().guns ? getAccount().guns[w.key] || '' : '');
+  return natalFx(id);
+}
+let natalLive = 0;
+function natalParticle(fx, pos, vel, life, scale, shape) {
+  if (natalLive > 160) return;
+  const color = fx.colors[Math.floor(Math.random() * fx.colors.length)];
+  const m = new THREE.Mesh(natalGeo(shape || fx.shape), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  m.userData.keepGeo = true; m.position.copy(pos); m.scale.setScalar(scale);
+  scene.add(m); natalLive++;
+  particles.push({ mesh: m, vel, life, t: 0, kind: 'natal', s0: scale, spin: new V3(rand(-8, 8), rand(-8, 8), rand(-8, 8)), drift: Math.random() * 6.28 });
+}
+function natalShotFx(fx, muzzle, dir, mine) {
+  const n = mine ? 3 : 2;
+  for (let i = 0; i < n; i++) {
+    const v = dir.clone().multiplyScalar(rand(1.2, 2.6)).add(new V3(rand(-0.9, 0.9), rand(-0.2, 1.0), rand(-0.9, 0.9)));
+    natalParticle(fx, muzzle, v, rand(0.35, 0.6), mine ? 1 : 0.85);
+  }
+}
+function natalReloadPos(e) {
+  if (e === player && fp && fp.root && fp.root.visible) return camera.localToWorld(new V3(0.16, -0.2, -0.7));
+  return e.pos.clone().add(new V3(Math.sin(e.yaw || 0) * 0.6, 1.05, Math.cos(e.yaw || 0) * 0.6));
+}
+let natalBellAt = -99;
+function natalBell(v) {
+  if (!audioRunning() || gameTime - natalBellAt < 0.35) return;
+  natalBellAt = gameTime;
+  tone('sine', 2093, 1975, 0.55, 0.045 * v);
+  tone('sine', 3136, 3000, 0.35, 0.018 * v, 0.02);
+}
+function natalReloadFx(e, done) {
+  if (!e || !e.pos) return;
+  const fx = natalFxFor(e, e.weapon); if (!fx) return;
+  const at = natalReloadPos(e), mine = e === player;
+  const n = done ? (mine ? 14 : 9) : (mine ? 8 : 5);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = rand(0.5, done ? 1.8 : 1.2);
+    const v = new V3(Math.cos(a) * sp, rand(done ? 0.8 : 0.4, done ? 2.2 : 1.5), Math.sin(a) * sp);
+    natalParticle(fx, at.clone().add(new V3(rand(-0.08, 0.08), rand(-0.05, 0.08), rand(-0.08, 0.08))), v, rand(0.8, done ? 1.4 : 1.1), rand(0.9, 1.5), done && i % 3 === 0 ? 'star' : undefined);
+  }
+  if (mine && fp && fp.flash) { fp.flash.material.color.setHex(fx.flash); fp.flashT = Math.max(fp.flashT || 0, done ? 0.16 : 0.1); } // pulso de brilho natalino na ponta da arma
+  if (mine || (player && e.pos.distanceTo(player.pos) < 18)) natalBell(mine ? 1 : 0.5);
 }
 const puffGeo = new THREE.SphereGeometry(0.12, 8, 6);
 // furo de bala na parede (entrada e saída quando atravessa) + faísca na saída
@@ -2367,6 +2429,14 @@ function updateParticles(dt) {
     else if (p.kind === 'corn') { const g = groundAt(m.position.x, m.position.z, m.position.y) + 0.04; p.vel.y -= 12 * dt; m.position.addScaledVector(p.vel, dt); if (m.position.y <= g) { m.position.y = g; p.vel.y = Math.abs(p.vel.y) > 1.5 ? -p.vel.y * 0.35 : 0; p.vel.x *= 0.6; p.vel.z *= 0.6; p.spin.multiplyScalar(0.6); } m.rotation.x += p.spin.x * dt; m.rotation.z += p.spin.z * dt; m.material.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; } // pipoca quicando
     else if (p.kind === 'smoke') { p.vel.multiplyScalar(1 - 1.5 * dt); p.vel.y += 0.6 * dt; m.position.addScaledVector(p.vel, dt); m.scale.setScalar(p.s0 * (1 + k * 2.2)); m.material.opacity = 0.7 * (1 - k); }
     else if (p.kind === 'spark') { p.vel.y -= 6 * dt; m.position.addScaledVector(p.vel, dt); m.material.opacity = 0.55 * (1 - k); m.scale.setScalar(1 - k * 0.35); }
+    else if (p.kind === 'natal') {
+      p.vel.y -= 2.2 * dt; p.vel.multiplyScalar(1 - 1.8 * dt);
+      m.position.addScaledVector(p.vel, dt);
+      m.position.x += Math.sin(p.t * 6 + p.drift) * 0.25 * dt;
+      m.rotation.x += p.spin.x * dt; m.rotation.y += p.spin.y * dt; m.rotation.z += p.spin.z * dt;
+      m.material.opacity = k > 0.6 ? (1 - k) / 0.4 : 1;
+      m.scale.setScalar(p.s0 * (1 - k * 0.35));
+    }
     else if (p.kind === 'goldflake') {
       const g = groundAt(m.position.x, m.position.z, m.position.y) + 0.02;
       p.vel.y -= 10 * dt; p.vel.x *= 1 - 1.4 * dt; p.vel.z *= 1 - 1.4 * dt;
@@ -2378,7 +2448,7 @@ function updateParticles(dt) {
     }
     else if (p.kind === 'ray') { m.position.addScaledVector(p.vel, dt); const s = (p.flash ? 0.4 + k * 2.4 : p.ring ? 0.4 + k * (RAY_MOVE.radius / 0.2) : (p.s0 || 1) * (1 - k * 0.3)); m.scale.setScalar(s); if (m.material) m.material.opacity = (p.flash ? 0.95 : 0.8) * (1 - k); }
     else if (p.kind === 'raylight') { m.intensity = 12 * (1 - k); }
-    if (k >= 1) { scene.remove(m); if (m.material && m.material.dispose && !m.userData.keepMat) m.material.dispose(); if (m.geometry && !m.userData.keepGeo && (p.kind === 'flash' || p.kind === 'ring' || p.kind === 'ray')) m.geometry.dispose(); particles.splice(i, 1); }
+    if (k >= 1) { if (p.kind === 'natal') natalLive--; scene.remove(m); if (m.material && m.material.dispose && !m.userData.keepMat) m.material.dispose(); if (m.geometry && !m.userData.keepGeo && (p.kind === 'flash' || p.kind === 'ring' || p.kind === 'ray')) m.geometry.dispose(); particles.splice(i, 1); }
   }
 }
 // pré-visualização da trajetória
@@ -2820,6 +2890,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
   const helis = skies.map((sh) => ({ h: sh, c: sh.pos, r: heliR(sh) }));
   const shotW = isHistoria(mode) ? withEspeto(invMode() ? { ...w, pierce: 8, pierceMul: 0.82 } : w, shooter) : (invMode() ? { ...w, pierce: 8, pierceMul: 0.82 } : w); // Invasão: a bala segue na fila de zumbis (8 corpos, ×0,82 de dano). Espeto Furante soma só no Modo história.
   const shotWorld = currentMap && currentMap.glb ? importedShotWorld : PHYS;
+  const natalShot = natalFxFor(shooter, wIdx);
   for (let p = 0; p < w.pellets; p++) {
     const d = dir.clone(); d.x += (Math.random() - 0.5) * 2 * spread; d.y += (Math.random() - 0.5) * 2 * spread; d.z += (Math.random() - 0.5) * 2 * spread; d.normalize(); dirs.push(d);
     const tr = traceShot(shotWorld, origin, d, shotW, targets, helis, scale);
@@ -2831,7 +2902,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
       if (ph) { tr.end = ph.t; tr.stop = 'pit'; pitHit(ph.id, wIdx, { ox: origin.x, oy: origin.y, oz: origin.z, dx: d.x, dy: d.y, dz: d.z }); }
     }
     const end = origin.clone().addScaledVector(d, tr.end), vis = p < 4 || shooter.isPlayer;
-    if (vis) tracer(muzzle, end, !!w.beam);
+    if (vis) tracer(muzzle, end, !!w.beam, natalShot);
     if (vis && tr.stop === 'wall' && tr.wallNormal) bulletHole({ p: end, n: tr.wallNormal });
     for (const h of tr.holes) bulletHole(h, vis);
     if (tr.holes.length && vis) at3(shooter.isPlayer ? null : end, () => sfx.wallPen(shooter.isPlayer ? 0.8 : distVol(end) * 0.6));
@@ -2871,6 +2942,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
   if (w.knock) for (const [e, h] of hitsBy) { if (!e.alive || e.dummy || !hurt.has(e)) continue; const v = shotKnock(w, origin, e.pos, h.dmg, e.zt); if (!v) continue; e.vel.x += v.x; e.vel.z += v.z; e.vel.y = Math.max(e.vel.y, v.y); e.onGround = false; if (e.isPlayer) lastKnock = gameTime; } // Calibre 12: empurrão (mesma conta do servidor)
   if (shooter.isPlayer && res.kills >= 2) feedbackMedal('Collateral', `${res.kills} de uma bala só`);
   if (!online) for (const [c, dmg] of gasAcc) if (noteGasHit(c, dmg, shooter)) res.hit = true;
+  if (natalShot && muzzle) natalShotFx(natalShot, muzzle, dirs[0] || dir, shooter === player);
   return res;
 }
 
@@ -3021,6 +3093,7 @@ function startReload(e) {
   if (e.reloadEnd > gameTime || full || w.melee || w.shield || (!endlessReserve() && e.reserve[e.weapon] <= 0)) return;
   if (e.isPlayer && pitMode()) pitMarkReload();
   e.reloadStartT = gameTime;
+  natalReloadFx(e, false);
   if (e.isPlayer) fp.reloadVar = Math.random(); // só escolhe a variação visual; o tempo continua o de rules.js
   if (online && e.isPlayer) netEv(['rl', e.weapon]);
   if (w.shellReload) e.reloadEnd = gameTime + w.reloadStart + w.reload; // Calibre 12: cartucho por cartucho
@@ -3033,12 +3106,13 @@ function finishReload(e) {
   if (w.shellReload) {
     if ((inf || e.reserve[e.weapon] > 0) && e.mag[e.weapon] < w.mag) { e.mag[e.weapon]++; if (!inf) e.reserve[e.weapon]--; if (e.isPlayer) { sfx.shell(); fp.shellT = 0.18; } }
     if (e.mag[e.weapon] < w.mag && (inf || e.reserve[e.weapon] > 0)) e.reloadEnd += w.reload;
-    else { e.reloadEnd = 0; if (e.isPlayer) { sfx.pump(0.8); fp.actionT = 0.45; fp.actionLen = 0.45; } }
+    else { e.reloadEnd = 0; if (e.isPlayer) { sfx.pump(0.8); fp.actionT = 0.45; fp.actionLen = 0.45; } natalReloadFx(e, true); }
     return;
   }
   if (w.revolver) { refillDrums(e, e.weapon, inf); e.reloadEnd = 0; return; }
   const need = w.mag - e.mag[e.weapon]; const take = Math.min(need, inf ? need : e.reserve[e.weapon]);
   e.mag[e.weapon] += take; if (!inf) e.reserve[e.weapon] -= take; e.reloadEnd = 0;
+  natalReloadFx(e, true);
 }
 function setWeapon(e, idx) { if (e.weapon !== idx) resetRecoil(e); e.weapon = idx; if (e.model) e.model.guns.forEach((g, i) => { g.visible = i === idx; if (g.userData.twin) g.userData.twin.visible = g.visible; if (g.userData.extra) g.userData.extra.visible = g.visible; }); syncShieldWorn(e); } // twin: 2º sabre ou revólver da esquerda. extra: o da direita do par.
 // pinta as lâminas dos dois sabres (e do par do Sabre Duplo)
@@ -5523,7 +5597,8 @@ function updateFP(dt) {
   const revOn = !!w.revolver;
   const revK = p.reloadEnd > gameTime ? clamp(1 - (p.reloadEnd - gameTime) / (w.reload || 1), 0, 1) : -1;
   stepCapataz(dt, { time: gameTime, dual: revOn && !!w.akimbo, on: revOn, reload: revK, reloadKey: p.reloadStartT || 0, ads, inspect: revOn && fp.ins && !fp.ins.out ? Math.min(1, fp.ins.t / INSPECT_DUR) : -1 });
-  fp.flashT -= dt; fp.flash.visible = fp.flashT > 0 && !w.revolver && !w.gift; fp.flash.position.set(w.rocket ? 0.04 : 0, w.rocket ? 0.056 : 0.01, w.flashZ); fp.flash.scale.setScalar(w.rocket ? 2.2 : w.scope ? 1.6 : w.spin ? 1.4 : 1).z *= 2; fp.flash.rotation.z = Math.random() * 3;
+  fp.flashT -= dt; fp.flash.visible = fp.flashT > 0 && !w.revolver && !w.gift;
+  { const nfx = p ? natalFxFor(p, p.weapon) : null; fp.flash.material.color.setHex(nfx ? nfx.flash : 0xfff27a); } fp.flash.position.set(w.rocket ? 0.04 : 0, w.rocket ? 0.056 : 0.01, w.flashZ); fp.flash.scale.setScalar(w.rocket ? 2.2 : w.scope ? 1.6 : w.spin ? 1.4 : 1).z *= 2; fp.flash.rotation.z = Math.random() * 3;
   fp.root.visible = p.alive && !scoped() && !p.soul; // com a luneta a arma some; alma sugada: sem arma na mão
   sampleSaberTrail();
   tabletK += (tabletWant - tabletK) * Math.min(1, dt * 7);
@@ -10365,6 +10440,7 @@ function applySnapshot(s) {
     }
     e.invulnUntil = fl & 2 ? gameTime + 0.15 : 0; e.reloadEnd = fl & 8 ? gameTime + 0.15 : 0;
     if ((fl & 8) && !e.wasRl) { e.reloadStartT = gameTime; const W = WEAPONS[w]; if (W && !W.shellReload && !W.melee) at3(e.pos, () => reloadSfx(W, distVol(e.pos) * 0.5, e.pos.distanceTo(player.pos), stereoPan(e.pos))); } e.wasRl = !!(fl & 8);
+    if (e.wasRl !== !!e.natalRl) { natalReloadFx(e, !e.wasRl); e.natalRl = e.wasRl; }
     e.buf.push({ t: now, x, y, z, yaw, crouch: crouchAmount(crouch) });
     if (e.buf.length > 30) e.buf.shift();
   }

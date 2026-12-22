@@ -61,5 +61,12 @@ ok(r4.status === 200 && safraIds.has(r4.item.id), 'abrir sem coleção continua 
 const r5 = await openBox(env, 1, NATAL_BOX_ID);
 ok(r5.status === 409, 'sem caixote, a abertura é recusada');
 
+import { NATAL_FX, natalFx } from './shared/natal-fx.js';
+const gunNatal = natal.filter((i) => i.gun);
+ok(gunNatal.length === 14 && gunNatal.every((i) => natalFx(i.id)), 'as 14 skins de arma de Natal (12 novas + 2 Caixa de Presente) têm efeito de tiro/recarga');
+ok(Object.keys(NATAL_FX).every((id) => gunNatal.some((i) => i.id === id)), 'nenhum efeito de Natal aponta para skin fora do Caixote de Natal');
+ok(Object.values(NATAL_FX).every((f) => f.colors.length >= 3 && ['flake', 'star', 'ember', 'dot'].includes(f.shape)), 'cada efeito tem paleta e formato de partícula');
+ok(!safra.some((i) => natalFx(i.id)), 'skins do caixote normal não ganharam efeito de Natal');
+
 if (fails.length) { console.log('\n' + fails.length + ' FALHA(S)'); process.exit(1); }
 console.log('\nTUDO OK');
