@@ -6554,7 +6554,7 @@ function updatePlayer(dt) {
   }
   if (!p.alive) {
     if (ac130) endAc130(false);
-  if (ksDragonfire.isActive()) ksDragonfire.end(false); // o corpo no chão morreu: solta a mira da Grelha e mostra a câmera da morte (o avião continua no ar)
+  if (ksDragonfire.isActive()) ksDragonfire.end(false); if (ksGrupo1.isGuiding() || ksGrupo1.isPicking()) ksGrupo1.clear(true); // o corpo no chão morreu: solta a mira da Grelha e mostra a câmera da morte (o avião continua no ar)
     if (gunner) endGunner(false); // garantia: mira do Chopper nunca sobrevive à morte (resetRewards já solta; "guiando" trava o WASD)
     if (emote.on) stopEmote();
     saberSfx.hum(false);
@@ -8902,17 +8902,19 @@ document.addEventListener('keydown', (e) => {
       if (!emote.on && e.code === 'KeyI' && player.alive && !e.repeat) startInspect(player);
       if (!emote.on && !gfLive() && e.code === 'Digit4' && player.alive && !e.repeat) { if (compOn()) selectUtil('nade'); else selectUtil('smoke'); }
       if (!emote.on && !gfLive() && e.code === 'Digit5' && player.alive && !e.repeat) { if (compOn()) selectUtil('smoke'); else throwShock(); }
-      if (!online && !eloMatch() && !invMode() && !emote.on && player.alive && !e.repeat && (e.code === 'Digit7' || e.code === 'Digit8' || e.code === 'Digit9')) {
-        bankStreak(e.code === 'Digit7' ? 'dragonfire' : e.code === 'Digit8' ? 'swarm' : 'emp');
-      }
       if (!emote.on && e.code === 'Digit6' && player.alive && !e.repeat && compOn()) selectUtil('flash');
       if (!emote.on && e.code === 'KeyG' && player.alive && !e.repeat && compOn() && !compBuy && !bombPick) requestDropGun();
       if (!emote.on && e.code === 'KeyX' && player.alive && !e.repeat && compOn()) requestDropBomb();
       if (!emote.on && e.code === 'KeyF' && player.alive && !e.repeat && !invMode()) { if (brOn() && requestMoto()) { /* moto tem prioridade */ } else if (brOn() && brPowers && brPowers.near(player) && !nearestGround(player)) brPowers.grab(player); else if ((compOn() || brOn()) && nearestGround(player)) requestGrabGun(); else if (!brOn() || !(brPowers && brPowers.grab(player))) useStreak(); }
       if (!emote.on && !online && e.code === 'KeyE' && player.alive && !e.repeat && ksCarePackage.tryOpen(player)) { e.preventDefault(); return; }
-      if (training() && !online && player.alive && !emote.on && !e.repeat && (e.code === 'Digit7' || e.code === 'Digit8' || e.code === 'Digit9')) { bankStreak(e.code === 'Digit7' ? 'carepackage' : e.code === 'Digit8' ? 'juggernaut' : 'dogs'); return; }
+      // Treino offline: teclas 7, 8 e 9 liberam os 3 killstreaks equipados no menu; tecla 0 libera a Nuke
+      if (training() && !online && player.alive && !emote.on && !e.repeat && ['Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) {
+        const equipped = getKsLoadout();
+        const pick = e.code === 'Digit0' ? 'nuke' : equipped[Number(e.code.slice(5)) - 7];
+        if (pick) bankStreak(pick);
+        return;
+      }
       if (training() && player.alive && !emote.on && !e.repeat && (e.code === 'KeyB' || e.code === 'KeyN' || e.code === 'KeyM')) trainSwap(e.code);
-      if (training() && !online && player.alive && !emote.on && !e.repeat && ['Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) { const mapK = { Digit7: 'rcxd', Digit8: 'morteiros', Digit9: 'bombing', Digit0: 'napalm' }; bankStreak(mapK[e.code]); }
       else if (e.code === 'KeyB' && !e.repeat && player.alive && !invMode() && !invPick) startEmote(); // Invasão: B é só o painel de armas (invKey), nunca dança
       else if (e.code === 'KeyN' && !e.repeat && player.alive && isHistoria(mode) && !invPick && !player.down) startEmote(); // Modo história: N dança (o ritual do mictório)
       if (exploreMode() && player.alive && !emote.on && !e.repeat && (e.code === 'Comma' || e.code === 'Period' || e.code === 'BracketLeft' || e.code === 'BracketRight')) cycleExplorePrimary(e.code === 'Period' || e.code === 'BracketRight' ? 1 : -1);
@@ -10120,7 +10122,7 @@ $('respawnBtn').onclick = (ev) => { ev.stopPropagation(); requestRespawn(); };
 if ($('deathArmsBtn')) $('deathArmsBtn').onclick = (ev) => { ev.stopPropagation(); toggleDeathGuns(); };
 function onPlayerDeath(opts) { clearHitMarks(); noclipOn = false; paintNoclip(); if (player) { player.flinch = null; player.mgWant = false; player.mgSpin = 0; player.mgFiring = false; player.utilSel = ''; } rsSent = false; resetRewards(true); if (!(opts && opts.keepAim) && document.pointerLockElement) { deathUnlock = true; document.exitPointerLock(); } mouseDown = false; rightDown = false; utilArm = null; if (player) player.bowDraw = player.eggDraw = 0; }
 let lastRespawnMs = -1e9;
-function onPlayerRespawn() { if (player) resetRecoil(player); clearHitMarks(); rsSent = false; lastRespawnMs = performance.now(); if (gunner) endGunner(false); if (predator) clearPredator(); if (ksDragonfire.isActive()) ksDragonfire.end(false); closeBench(); // nada de mira guiada nem bancada sobrando da vida anterior (travava o andar)
+function onPlayerRespawn() { if (player) resetRecoil(player); clearHitMarks(); rsSent = false; lastRespawnMs = performance.now(); if (gunner) endGunner(false); if (predator) clearPredator(); if (ksDragonfire.isActive()) ksDragonfire.end(false); if (ksGrupo1.isGuiding() || ksGrupo1.isPicking()) ksGrupo1.clear(true); closeBench(); // nada de mira guiada nem bancada sobrando da vida anterior (travava o andar)
   deathCamState.on = false; deathCamState.killer = null; killcamGuns = false; compWatching = false; compSpec.id = null; compSpec.step = 0; { const watch = $('gfWatch'); if (watch && !gfLive()) watch.classList.add('hidden'); } tuckDeathMenu(); document.body.classList.remove('deadgray', 'dead', 'killcam'); if (!bombPick && !invPick && !pauseClassOpen()) document.body.classList.remove('cls-on'); if (ghost) ghost.model.group.visible = false;
   // o pointer lock é assíncrono: só avisa se ainda estiver sem mouse depois de um tempinho (o clique em RENASCER já pediu o lock)
   setTimeout(() => { if (!document.pointerLockElement && deathUnlock && state === 'playing' && player && player.alive) flashMsg(RELOCK_MSG); }, 600); }
@@ -10911,7 +10913,7 @@ function paintVoiceMarks() {
   });
 }
 initChat({
-  send: (m) => { if (online && online.net) online.net.send(m); else if (m && m.t === 'say' && state === 'playing') { if (!invMode() && !x1Mode() && !compOn() && !gfLive() && !armsMode()) { if (isPokeCode(m.text)) grantPokeball(); if (isMiniCode(m.text)) grantMinigun(); const g1 = ksGrupo1.matchChatCode(m.text); if (g1) bankStreak(g1); const _kt = String(m.text || '').trim().toLowerCase(); if (_kt === 'carepackage' || _kt === 'juggernaut' || _kt === 'dogs') bankStreak(_kt); } const msg = player && !compOn() && applyCheatText(player, m.text, gameTime); if (msg) flashMsg(msg); } }, // offline: o chat só serve pros códigos. Competitivo sempre vale Elo, então o código não entra. Online, a sala é que recusa quando está valendo Elo.
+  send: (m) => { if (online && online.net) online.net.send(m); else if (m && m.t === 'say' && state === 'playing') { if (!invMode() && !x1Mode() && !compOn() && !gfLive() && !armsMode()) { if (isPokeCode(m.text)) grantPokeball(); if (isMiniCode(m.text)) grantMinigun(); const g1 = ksGrupo1.matchChatCode(m.text); if (g1) bankStreak(g1); const _kt = String(m.text || '').trim().toLowerCase(); if (['carepackage', 'juggernaut', 'dogs', 'dragonfire', 'swarm', 'emp'].includes(_kt)) bankStreak(_kt); } const msg = player && !compOn() && applyCheatText(player, m.text, gameTime); if (msg) flashMsg(msg); } }, // offline: o chat só serve pros códigos. Competitivo sempre vale Elo, então o código não entra. Online, a sala é que recusa quando está valendo Elo.
   teamMode: () => socialTeam(),
   me: () => {
     if (!online) return player ? { id: 0, name: player.name, team: -1, dead: !player.alive } : null;
@@ -12987,7 +12989,6 @@ window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBr
   sniperHeard: (key, dist = 28) => { const vol = clamp(1 - dist / 60, 0.05, 1) * (dist > 0.5 ? 0.7 : 1); const shot = sniperSfx.shot(key, vol, dist, 0); if (shot) sniperSfx.bolt(key, vol * 0.7, dist, 0); return shot; },
   holdFire: (button, down) => { if (button === 2) { rightDown = !!down; if (down) { rightFired = false; rightStale = false; armUtil('right'); } else if (utilArm === 'right') releaseUtil('right'); else if (!rightFired) rightLatch = performance.now(); } else { mouseDown = !!down; if (down) { firedThisPress = false; armUtil('left'); } else if (utilArm === 'left') releaseUtil('left'); else if (!firedThisPress) clickLatch = performance.now(); } },
   forceFumble: () => { if (player) player.forceFumble = true; },
-  ksGrupo1, bankStreak: (id) => bankStreak(id), useStreak: () => useStreak(),
   rev: () => capatazRead(),
   revFrame: () => {
     const p = player; if (!p) return null;

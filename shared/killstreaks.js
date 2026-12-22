@@ -67,21 +67,21 @@ export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x:
 // ready = já tem efeito no jogo. Os novos ficam registrados com id estável; quem implementar o efeito troca ready pra true.
 export const KS_SLOTS = 3;
 export const KS_CATALOG = [
-  { id: 'rcxd', name: 'RCXD', cost: 2, ready: false },
+  { id: 'rcxd', name: 'RCXD', cost: 2, ready: true },
   { id: 'uav', name: 'UAV · Olho da granja', cost: 3, ready: true },
-  { id: 'carepackage', name: 'Care Package', cost: 4, ready: false },
+  { id: 'carepackage', name: 'Care Package', cost: 4, ready: true },
   { id: 'missile', name: 'Predator Missile · Míssil da granja', cost: 5, ready: true },
-  { id: 'morteiros', name: 'Morteiros', cost: 6, ready: false },
+  { id: 'morteiros', name: 'Morteiros', cost: 6, ready: true },
   { id: 'heli', name: 'Ataque de Helicóptero · Gavião da granja', cost: 7, ready: true },
-  { id: 'dogs', name: 'Attack Dogs', cost: 8, ready: false },
-  { id: 'bombing', name: 'Bombing Run', cost: 9, ready: false },
+  { id: 'dogs', name: 'Attack Dogs', cost: 8, ready: true },
+  { id: 'bombing', name: 'Bombing Run', cost: 9, ready: true },
   { id: 'gunner', name: 'Chopper Gunner · Chopper da granja', cost: 10, ready: true },
-  { id: 'dragonfire', name: 'Dragonfire (drone)', cost: 11, ready: false },
-  { id: 'napalm', name: 'Napalm Strike', cost: 12, ready: false },
+  { id: 'dragonfire', name: 'Dragonfire (drone)', cost: 11, ready: true },
+  { id: 'napalm', name: 'Napalm Strike', cost: 12, ready: true },
   { id: 'ac130', name: 'AC-130 · Grelha da granja', cost: 13, ready: true },
-  { id: 'swarm', name: 'Swarm', cost: 14, ready: false },
-  { id: 'juggernaut', name: 'Juggernaut', cost: 14, ready: false },
-  { id: 'emp', name: 'EMP', cost: 14, ready: false },
+  { id: 'swarm', name: 'Swarm', cost: 14, ready: true },
+  { id: 'juggernaut', name: 'Juggernaut', cost: 14, ready: true },
+  { id: 'emp', name: 'EMP', cost: 14, ready: true },
 ];
 export const KS_NUKE = { id: 'nuke', name: 'Nuke · Fim da chapa', cost: STREAK_LAP };
 export const KS_DEFAULT = ['uav', 'missile', 'heli']; // padrão: os 3 primeiros do ciclo antigo
