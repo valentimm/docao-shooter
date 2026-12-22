@@ -85,6 +85,9 @@ import { GF_MAP_POOL, gfSpawns } from './shared/gunfight-maps.js';
 import { COMP, isComp, normSide, armComp, mitigate, payKill, payObj, payRound, compEnterRound, buyWeapon, buyArmor, buyUtil, buyDefuseKit, applyBuy, isPistolRound, shopRows, armorLabel, cashLabel, fillGun, flashSeconds, deathGun, primaryGun, packGun, tossSpot, dropFromHand, takeGun, compWheel, utilCount } from './shared/comp.js';
 import { makeBotijao, makeSiteMark } from './bomb-gfx.js';
 import { KS_KILL_NAME, heliPos, GUNNER, heliOrbit, AC130 } from './shared/killstreaks.js';
+import { createDragonfire } from './ks-dragonfire.js';
+import { createSwarm } from './ks-swarm.js';
+import { createEmp } from './ks-emp.js';
 import { DISC, stepDisc } from './shared/disc.js';
 import { RAY as RAY_MOVE, stepRay, raySplash, rayImpactHead } from './shared/ray.js';
 import { traceShot } from './shared/penetration.js';
@@ -2850,6 +2853,13 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
     if (shooter.isPlayer) window.__lastTrace = { dir: d.toArray(), end: +tr.end.toFixed(3), stop: tr.stop, holes: tr.holes.length, hits: tr.hits.map((h) => ({ name: h.e.name, dmg: +h.dmg.toFixed(2), head: h.head, walls: h.walls, bodies: h.bodies })) };
   }
   for (const [sh, dmg] of heliDmg) { hurtHeli(dmg, sh); res.hit = true; if (shooter && shooter.isPlayer) sfx.hit(); }
+  if (!online && dirs.length) {
+    const d0 = dirs[0], dDmg = (w.dmg || 20) * (w.pellets || 1);
+    const dfHit = ksDragonfire.checkBulletHit(origin, d0, 140, shooter);
+    if (dfHit) { ksDragonfire.hurt(dDmg); puff(dfHit.point, 0x62f2ff); res.hit = true; if (shooter && shooter.isPlayer) sfx.hit(); }
+    const swHit = ksSwarm.checkBulletHit(origin, d0, 140, shooter);
+    if (swHit) { ksSwarm.hurtDrone(swHit.index, dDmg); puff(swHit.point, 0xffe066); res.hit = true; if (shooter && shooter.isPlayer) sfx.hit(); }
+  }
   const mine = !!(online && shooter.isPlayer);
   if (!mine) for (const [ent, n] of lids) applyShieldHurt(ent, n.shield, n.blocked);
   if (mine) { const ev = ['f', v3a(origin), dirs.map(v3a), wIdx, +(performance.now() / 1000).toFixed(3), +renderServerT().toFixed(3)]; if (wIdx === BOW) ev.push(+scale.toFixed(3)); else if (WEAPONS[wIdx] && WEAPONS[wIdx].akimbo) ev.push(hand === 1 ? 1 : 0); netEv(ev); return res; } // dano: servidor. O arco manda a força da puxada. Akimbo manda a mão (0 direita, 1 esquerda).
@@ -3287,6 +3297,8 @@ function resetRewards(keepBoom = false) {
   if (!keepBoom) streakReady = []; // morreu: a sequência zera, mas o que já foi ganho continua guardado pra usar depois de renascer
   tabletWant = 0; laptopWant = 0;
   clearPredator();
+  ksDragonfire.end(false);
+  if (!keepBoom) { ksSwarm.clear(); ksEmp.clear(); }
   if (!pending) { nukeAt = 0; radioWant = 0; hideNuke(); nukeRideFrom = -1; nukeRiderDone = false; }
   if (!nukeAt && !netNukeAt) dropNukeRider();
   hideUav(); syncRewardHud(); refreshStreakPrompt();
@@ -3444,7 +3456,7 @@ function removeHeli() {
   const hud = document.getElementById('heliHud');
   if (hud) hud.hidden = true;
 }
-function clearHeli() { removeHeli(); clearNetHelis(); netNukeAt = 0; if (!nukeAt) dropNukeRider(); }
+function clearHeli() { removeHeli(); clearNetHelis(); netNukeAt = 0; if (!nukeAt) dropNukeRider(); ksDragonfire.clear(); ksSwarm.clear(); ksEmp.clear(); }
 // ---------- killstreaks online: o servidor decide (eventos 'hl'/'hh'/'hx'/'hs', 'nk'/'nb', 'bm' tipo 'p'); aqui é só o visual ----------
 const netHelis = new Map(); let netNukeAt = 0;
 function clearNetHelis() { for (const h of netHelis.values()) scene.remove(h.mesh); netHelis.clear(); }
@@ -4186,7 +4198,7 @@ function updateHeli(dt) {
 }
 // Míssil da granja: o de 5. Abre o laptop e você pilota um míssil que desce do céu.
 const PREDATOR = { radius: 26, maxDmg: 460, selfMul: 0.4, knock: 20, lift: 14, speed: 28, boost: 1.85, life: 16, height: 98 };
-const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', nuke: 'F · Fim da chapa' };
+const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', dragonfire: 'F · Marimbondo (Dragonfire)', swarm: 'F · Enxame (Swarm)', emp: 'F · Curto-circuito (EMP)', nuke: 'F · Fim da chapa' };
 let predator = null;
 function refreshStreakPrompt() {
   setStreakReady(streakReady);
@@ -4349,15 +4361,103 @@ function startNukeCountdown() {
   if (online) netEv(['ks', 'x']);
   refreshStreakPrompt();
 }
+// ---------- Killstreaks Grupo 3: Dragonfire, Swarm e EMP (módulos isolados) ----------
+function ksRaycastShot(origin, dir, maxDist, owner) {
+  let bestT = maxDist, bestE = null, bestHead = false;
+  for (const e of entities) {
+    if (!e.alive || e === owner || friends(e, owner)) continue;
+    const base = e.pos;
+    const cx = base.x - origin.x, cy = (base.y + 1.0) - origin.y, cz = base.z - origin.z;
+    const t = cx * dir.x + cy * dir.y + cz * dir.z;
+    if (t < 0 || t >= bestT) continue;
+    const px = origin.x + dir.x * t, py = origin.y + dir.y * t, pz = origin.z + dir.z * t;
+    const r = Math.hypot(px - base.x, pz - base.z);
+    if (r <= 0.8 && py >= base.y - 0.1 && py <= base.y + 2.05) {
+      const hitPt = new V3(px, py, pz);
+      if (losClear(origin, hitPt)) {
+        bestT = t;
+        bestE = e;
+        bestHead = py >= base.y + 1.38;
+      }
+    }
+  }
+  const endPt = origin.clone().addScaledVector(dir, bestT);
+  return bestE ? { entity: bestE, head: bestHead, point: endPt, dist: bestT } : null;
+}
+function ksDamageEntity(t, dmg, owner, head, label, points) {
+  if (!t || !t.alive || gameTime < t.invulnUntil) return false;
+  t.hp -= dmg; t.lastAttacker = owner; t.flashUntil = gameTime + 0.12; noteHurt(t, owner, gameTime);
+  if (owner && owner.isPlayer) {
+    sfx.hit();
+    if (training()) dmgPopup(t, dmg, !!head);
+  }
+  if (t.hp > 0) { if (owner && owner.isPlayer) feedbackHit({ head }); return false; }
+  kill(t, owner, 0, head, false, true, label);
+  if (owner && owner.isPlayer && points) feedbackAward(points);
+  return true;
+}
+function ksBlastArea(pos, owner, radius, maxDmg, label, points) {
+  let kills = 0;
+  for (const e of entities) {
+    if (!e.alive || e === owner || friends(e, owner) || gameTime < e.invulnUntil) continue;
+    const d = center(e, 1.0).distanceTo(pos);
+    if (d > radius) continue;
+    const dmg = maxDmg * (0.35 + 0.65 * (1 - d / radius));
+    if (ksDamageEntity(e, dmg, owner, false, label, points)) kills++;
+  }
+  return kills;
+}
+function ksSpawnExplosionFx(pos, scale = 1.5, color = 0xff8a2b) {
+  puff(pos, color);
+  sfx.boom(clamp(0.45 * scale, 0.35, 1));
+  if (player && pos.distanceTo(player.pos) < 35) shake = Math.max(shake, 0.25 * scale);
+}
+function ksDestroyEnemyStreaks(caster) {
+  let count = 0;
+  const ally = (o) => caster && o && (o === caster || friends(o, caster));
+  if (heli && !ally(heli.owner || player)) { removeHeli(); count++; }
+  if (gunHeli && !ally(gunHeli.owner || player)) { endGunner(true); scene.remove(gunHeli.mesh); gunHeli = null; count++; }
+  if (ac130Ship && !ally(ac130Ship.owner || player)) { endAc130(true); scene.remove(ac130Ship.mesh); ac130Ship = null; count++; }
+  if (ksDragonfire.isActive() && !ally(ksDragonfire.getOwner())) { ksDragonfire.hurt(9999, true); count++; }
+  count += ksSwarm.destroyByEmp(caster);
+  if (uavLive && caster && !ally(player)) { hideUav(); uavLive = false; count++; }
+  return count;
+}
+const ksGrupo3Ctx = {
+  THREE, scene, camera, BASE_FOV,
+  getPlayer: () => player,
+  getEntities: () => entities,
+  getMap: () => currentMap,
+  getTime: () => gameTime,
+  isFriends: (a, b) => friends(a, b),
+  groundAt, collides, losClear, center, toon, sfx, fxLights, flashMsg, feedbackAward,
+  getKeys: () => keys,
+  isMouseDown: () => mouseDown,
+  isRightDown: () => rightDown,
+  getSens: () => sens,
+  setFov: (fov) => { if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } },
+  raycastShot: ksRaycastShot,
+  damageEntity: ksDamageEntity,
+  blastArea: ksBlastArea,
+  spawnExplosionFx: ksSpawnExplosionFx,
+  destroyEnemyStreaks: ksDestroyEnemyStreaks,
+  onLocalEmpChanged: (on) => { if (on && uavLive) { hideUav(); uavLive = false; } },
+};
+const ksDragonfire = createDragonfire(ksGrupo3Ctx);
+const ksSwarm = createSwarm(ksGrupo3Ctx);
+const ksEmp = createEmp(ksGrupo3Ctx);
+
 function useStreak() {
   if (invMode() || eloMatch()) return; // Invasão tem os poderes dela. Killstreak só sai quando a partida vale Elo.
-  if (!player || !player.alive || predator || nukeAt || radioCall || gunner || ac130) return;
+  if (!player || !player.alive || predator || nukeAt || radioCall || gunner || ac130 || ksDragonfire.isActive()) return;
+  if (ksEmp.isLocalJammed()) { if (streakReady.length) flashMsg('EMP inimigo · killstreaks fora do ar'); return; }
   if (isBomb() && bombFrozen(bombS)) { if (streakReady.length) flashMsg('Killstreak só depois da preparação'); return; } // Bomba: nada de streak na preparação
   const id = streakReady.shift();
   if (!id || !clientPower(id)) { refreshStreakPrompt(); return; }
   refreshStreakPrompt();
-  if (id === 'uav' || id === 'heli' || id === 'gunner' || id === 'ac130') { radioCall = { id, at: gameTime + RADIO_CALL }; radioWant = 1; sfx.radioCall(); flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : 'Chamando o Chopper...'); }
+  if (id === 'uav' || id === 'heli' || id === 'gunner' || id === 'ac130' || id === 'swarm' || id === 'emp') { radioCall = { id, at: gameTime + RADIO_CALL }; radioWant = 1; sfx.radioCall(); flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : id === 'swarm' ? 'Chamando o Enxame (Swarm)...' : id === 'emp' ? 'Disparando Curto-circuito (EMP)...' : 'Chamando o Chopper...'); }
   else if (id === 'missile') grantPredator();
+  else if (id === 'dragonfire') ksDragonfire.grant(player);
   else if (id === 'nuke') startNukeCountdown();
 }
 function finishRadioCall() {
@@ -4365,6 +4465,8 @@ function finishRadioCall() {
   if (id === 'uav') grantUav();
   else if (id === 'gunner') { if (online) { netEv(['ks', 'g']); flashMsg('Chopper a caminho'); } else grantGunner(); }
   else if (id === 'ac130') { if (online) { netEv(['ks', 'a']); flashMsg('Grelha a caminho'); } else grantAc130(); }
+  else if (id === 'swarm') ksSwarm.grant(player);
+  else if (id === 'emp') ksEmp.grant(player);
   else if (online) { netEv(['ks', 'h']); flashMsg('Gavião a caminho'); } else grantHeli();
 }
 function grantNuke() { bankStreak('nuke'); }
@@ -4428,7 +4530,7 @@ function updateRewards(dt) {
     drawUav({ player: { x: player.pos.x, z: player.pos.z, yaw: player.yaw }, enemies });
     if (!tickUav(dt)) uavLive = false;
   }
-  updateHeli(dt); updateGunHeli(dt); updateAc130Ship(dt); updateAc130Vis(dt); paintAc130Alert();
+  updateHeli(dt); updateGunHeli(dt); updateAc130Ship(dt); updateAc130Vis(dt); paintAc130Alert(); ksSwarm.update(dt); ksEmp.update(dt); if (!ksDragonfire.isActive()) ksDragonfire.update(dt);
   if (online) {
     updateNetHelis(dt); updateNetGunships(dt);
     if (netNukeAt && !nukeAt) { const l = Math.ceil(netNukeAt - gameTime); if (l > 0) showNukeCount(l); }
@@ -6378,7 +6480,8 @@ function updatePlayer(dt) {
     return;
   }
   if (!p.alive) {
-    if (ac130) endAc130(false); // o corpo no chão morreu: solta a mira da Grelha e mostra a câmera da morte (o avião continua no ar)
+    if (ac130) endAc130(false);
+  if (ksDragonfire.isActive()) ksDragonfire.end(false); // o corpo no chão morreu: solta a mira da Grelha e mostra a câmera da morte (o avião continua no ar)
     if (gunner) endGunner(false); // garantia: mira do Chopper nunca sobrevive à morte (resetRewards já solta; "guiando" trava o WASD)
     if (emote.on) stopEmote();
     saberSfx.hum(false);
@@ -6389,7 +6492,7 @@ function updatePlayer(dt) {
     return;
   }
   // mira com zoom: segura o botão direito (Shift agacha; com a faca o botão direito é a estocada). No ferrolho da sniper a luneta desce pra mão aparecer.
-  const guiding = !!predator || !!gunner || !!ac130;
+  const guiding = !!predator || !!gunner || !!ac130 || ksDragonfire.isActive();
   const ultOn = isHistoria(mode) && p.ultForm && p.ultUntil > gameTime;
   if (isHistoria(mode) && p.ultForm && !ultOn) { if (p.ultForm === 'vampiro') p.fly = 0; p.ultForm = ''; }
   const vamp = ultOn && p.ultForm === 'vampiro';
@@ -6479,6 +6582,7 @@ function updatePlayer(dt) {
   if (gunner || guiding || radioCall) p.bowDraw = p.eggDraw = 0; // killstreak/rádio no meio da puxada: solta o elástico sem atirar
   if (gunner) { updateGunnerMode(dt); return; }
   if (ac130) { updateAc130Mode(dt); return; }
+  if (ksDragonfire.isActive()) { ksDragonfire.update(dt); return; }
   if (guiding) { updatePredator(dt); if (predator) posePredatorCam(); return; }
   if (radioCall) { if (gameTime >= radioCall.at) finishRadioCall(); else return; } // chamando no rádio: sem tiro até terminar
   if (p.tank) { fireTank(p); return; }
@@ -6623,6 +6727,7 @@ function updateBot(b, dt) {
       const score = considerTarget(mind, d, { attacker: o === b.lastAttacker, player: !!o.isPlayer, hp: o.hp });
       if (score != null && score < bs && canSpot(b, o, gameTime) && losClear(eye, center(o, 1.2)) && !smoked(eye, center(o, 1.2))) { best = o; bs = score; }
     }
+    if (b.empUntil > gameTime) b.think = Math.max(b.think, 0.85);
     if (b.passive || b.stunUntil > gameTime || b.flashUntil > gameTime) best = null; // atordoado ou cego pela flash não trava alvo; fumaça continua cegando
     if (best !== b.target) { b.target = best; b.aim = 0; }
     if (best) {
@@ -8521,6 +8626,7 @@ document.addEventListener('mousemove', (e) => {
   if (e.touchLook) { touchAssist.lastLook = performance.now(); if (touchAssist.slow !== 1) e = { movementX: e.movementX * touchAssist.slow, movementY: e.movementY * touchAssist.slow }; } // celular: freio perto de inimigo
   if (gunner) { const k = sens * (gunner.fov / BASE_FOV) * 0.0015; gunner.yaw -= e.movementX * k; gunner.pitch = clamp(gunner.pitch - e.movementY * k, -1.5, -0.1); return; }
   if (ac130) { const k = sens * (camera.fov / BASE_FOV) * 0.0015; ac130.yaw -= e.movementX * k; ac130.pitch = clamp(ac130.pitch - e.movementY * k, -1.5, -0.18); return; }
+  if (ksDragonfire.isActive()) { ksDragonfire.onMouseMove(e.movementX, e.movementY); return; }
   if (predator && predator.phase === 'fly') {
     predator.yaw -= e.movementX * 0.0022;
     predator.pitch = clamp(predator.pitch - e.movementY * 0.002, -1.2, 0.22);
@@ -8672,6 +8778,13 @@ document.addEventListener('keydown', (e) => {
     if (e.code === 'Backquote') { e.preventDefault(); softPause(); }
     return;
   }
+  if (state === 'playing' && player && ksDragonfire.isActive()) {
+    if (ksDragonfire.onKeyDown(e.code, e.repeat)) return;
+    if (e.code === 'Tab') $('tabboard').classList.remove('hidden');
+    if (e.code === 'Escape' || e.code === 'KeyP') pause();
+    if (e.code === 'Backquote') { e.preventDefault(); softPause(); }
+    return;
+  }
   if (state === 'playing' && player && ac130) { // na Grelha: 1/2/3 trocam a arma, F sai (a mesma tecla do Chopper)
     if (e.code === 'Digit1' || e.code === 'Numpad1') setAc130Mode('espeto');
     if (e.code === 'Digit2' || e.code === 'Numpad2') setAc130Mode('panela');
@@ -8702,6 +8815,9 @@ document.addEventListener('keydown', (e) => {
       if (!emote.on && e.code === 'KeyI' && player.alive && !e.repeat) startInspect(player);
       if (!emote.on && !gfLive() && e.code === 'Digit4' && player.alive && !e.repeat) { if (compOn()) selectUtil('nade'); else selectUtil('smoke'); }
       if (!emote.on && !gfLive() && e.code === 'Digit5' && player.alive && !e.repeat) { if (compOn()) selectUtil('smoke'); else throwShock(); }
+      if (!online && !eloMatch() && !invMode() && !emote.on && player.alive && !e.repeat && (e.code === 'Digit7' || e.code === 'Digit8' || e.code === 'Digit9')) {
+        bankStreak(e.code === 'Digit7' ? 'dragonfire' : e.code === 'Digit8' ? 'swarm' : 'emp');
+      }
       if (!emote.on && e.code === 'Digit6' && player.alive && !e.repeat && compOn()) selectUtil('flash');
       if (!emote.on && e.code === 'KeyG' && player.alive && !e.repeat && compOn() && !compBuy && !bombPick) requestDropGun();
       if (!emote.on && e.code === 'KeyX' && player.alive && !e.repeat && compOn()) requestDropBomb();
@@ -8842,7 +8958,7 @@ function loop() {
     if (subidoOn) subidoBind(renderer);
     if (!subidoOn && postFxOn()) { if (!postFx) postFx = createPostFx(renderer); postFx.render(scene, camera); } else if (!subidoOn) renderAA(scene, camera); else renderer.render(scene, camera);
   }
-  poseGunnerRig(dt); if (fp.root && (gunner || ac130 || (player && player.tank))) fp.root.visible = false; // só esconde no tanque/Chopper/Grelha; na luneta a arma já some mais acima
+  poseGunnerRig(dt); if (fp.root && (gunner || ac130 || ksDragonfire.isActive() || (player && player.tank))) fp.root.visible = false; // só esconde no tanque/Chopper/Grelha; na luneta a arma já some mais acima
   if (state === 'playing' && player) poseLocal(player, scene);
   jetHum(!!(state === 'playing' && player && player.alive && player.jet && (spaceHold || padHold.jump)));
   try { tickAudio(); } catch (e) { /* áudio falho não trava o quadro */ }
@@ -9013,7 +9129,7 @@ function activePowers() {
   return null;
 }
 function clientPower(id) {
-  if (['uav', 'missile', 'heli', 'gunner', 'ac130', 'nuke'].includes(id)) return !eloMatch() && !invMode() && powerOn(id, activePowers());
+  if (['uav', 'missile', 'heli', 'gunner', 'ac130', 'dragonfire', 'swarm', 'emp', 'nuke'].includes(id)) return !eloMatch() && !invMode() && powerOn(id, activePowers());
   if (gfLive()) return false; if (armsMode() && rulesLive && id !== 'ammo' && id !== 'health') return false; return powerOn(id, activePowers());
 }
 function weaponAllowed(i) { const w = activeWeapons(); return !w || w.includes(i); }
@@ -9905,7 +10021,7 @@ $('respawnBtn').onclick = (ev) => { ev.stopPropagation(); requestRespawn(); };
 if ($('deathArmsBtn')) $('deathArmsBtn').onclick = (ev) => { ev.stopPropagation(); toggleDeathGuns(); };
 function onPlayerDeath(opts) { clearHitMarks(); noclipOn = false; paintNoclip(); if (player) { player.flinch = null; player.mgWant = false; player.mgSpin = 0; player.mgFiring = false; player.utilSel = ''; } rsSent = false; resetRewards(true); if (!(opts && opts.keepAim) && document.pointerLockElement) { deathUnlock = true; document.exitPointerLock(); } mouseDown = false; rightDown = false; utilArm = null; if (player) player.bowDraw = player.eggDraw = 0; }
 let lastRespawnMs = -1e9;
-function onPlayerRespawn() { if (player) resetRecoil(player); clearHitMarks(); rsSent = false; lastRespawnMs = performance.now(); if (gunner) endGunner(false); if (predator) clearPredator(); closeBench(); // nada de mira guiada nem bancada sobrando da vida anterior (travava o andar)
+function onPlayerRespawn() { if (player) resetRecoil(player); clearHitMarks(); rsSent = false; lastRespawnMs = performance.now(); if (gunner) endGunner(false); if (predator) clearPredator(); if (ksDragonfire.isActive()) ksDragonfire.end(false); closeBench(); // nada de mira guiada nem bancada sobrando da vida anterior (travava o andar)
   deathCamState.on = false; deathCamState.killer = null; killcamGuns = false; compWatching = false; compSpec.id = null; compSpec.step = 0; { const watch = $('gfWatch'); if (watch && !gfLive()) watch.classList.add('hidden'); } tuckDeathMenu(); document.body.classList.remove('deadgray', 'dead', 'killcam'); if (!bombPick && !invPick && !pauseClassOpen()) document.body.classList.remove('cls-on'); if (ghost) ghost.model.group.visible = false;
   // o pointer lock é assíncrono: só avisa se ainda estiver sem mouse depois de um tempinho (o clique em RENASCER já pediu o lock)
   setTimeout(() => { if (!document.pointerLockElement && deathUnlock && state === 'playing' && player && player.alive) flashMsg(RELOCK_MSG); }, 600); }
@@ -10150,7 +10266,7 @@ function paintEloPick() {
   refreshLockedSummary($('roomLimits'), roomOn);
   refreshLockedSummary($('lobbyLimits'), lobbyOn);
 }
-const STREAK_POWERS = ['uav', 'missile', 'heli', 'gunner', 'ac130', 'nuke'];
+const STREAK_POWERS = ['uav', 'missile', 'heli', 'gunner', 'ac130', 'dragonfire', 'swarm', 'emp', 'nuke'];
 function lockStreakLimits(root, elo) {
   if (!root) return;
   root.querySelectorAll('[data-pow]').forEach((el) => {
@@ -12759,7 +12875,10 @@ window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBr
   blastAt: (x, y, z, kind = 'r', owner) => blast(new V3(x, y, z), owner || player, kind === 'n' ? { radius: NADE.radius, maxDmg: NADE.maxDmg, selfMul: NADE.selfMul, knock: NADE.knock, lift: NADE.lift, wIdx: W_NADE } : { ...WEAPONS[3].rocket, wIdx: 3 }),
   rocketAt: (o, d, owner) => launchRocket(owner || player, new V3(...o), new V3(...d).normalize()),
   cornAt: (o, d, owner) => launchCorn(owner || player, new V3(...o), new V3(...d).normalize()), get corns() { return corns; }, get cornPopsQ() { return cornPops; }, giftAt: (o, d, owner) => launchGift(owner || player, new V3(...o), new V3(...d).normalize()), get gifts() { return gifts; }, fpGift: () => ({ vis: fp.guns[GIFT_W] && fp.guns[GIFT_W].visible, toss: fp.giftTossT, loaded: !!(fp.giftLoaded && fp.giftLoaded.visible) }), fpCorn: () => ({ vis: fp.guns[CORN_W].visible, cobY: fp.cornCob.position.y, cobVis: fp.cornCob.visible, crank: fp.cornCrank.rotation.x, kernels: fp.cornKernels.filter((g) => g.visible).length, cobScr: (() => { fp.root.updateMatrixWorld(true); const v = fp.cornCob.localToWorld(new V3(0, 0.1, 0)).project(fpCam); return [v.x, v.y]; })() }), setWeaponOf: (e, i) => setWeapon(e, i),
-  rewardKill: () => onRewardKill(), endAc130, grantAc130, setAc130Mode, aimAc130: (yaw, pitch) => { if (!ac130) return; if (yaw != null) ac130.yaw = yaw; if (pitch != null) ac130.pitch = pitch; }, ac130Fire: () => { if (ac130) ac130Shot(ac130); }, get ac130On() { return !!ac130; }, get ac130State() { return ac130 ? { mode: ac130.mode, fov: camera.fov, yaw: ac130.yaw, pitch: ac130.pitch, hp: ac130.h.hp, until: ac130.h.until, shots: window.__ac130Shots || 0, booms: window.__ac130Booms || 0, jobs: ac130Jobs.length } : null; }, get rewardKills() { return rewardKills; }, useStreak, get streakReady() { return streakReady.slice(); }, callNuke, get nukeReady() { return nukeReady || streakReady.includes('nuke'); }, get nukeAt() { return nukeAt; }, spawnHeli: () => grantHeli(), get heli() { return heli; }, get netHelis() { return [...netHelis.values()].map((h) => ({ id: h.id, owner: h.owner ? h.owner.name : '', hp: h.hp, alive: h.alive, pos: h.pos.toArray() })); }, get netNukeAt() { return netNukeAt; }, hurtHeli, get predator() { return predator; }, throwSmoke: () => throwTactical(), throwStun: () => throwShock(), throwShock: () => throwShock(), spawnShock: (owner, pos, vel) => spawnShock({ owner, pos: new V3(...pos), vel: new V3(...vel) }), get shocks() { return shocks; }, SHOCK, get smokes() { return smokes; }, get tacticals() { return tacticals; }, strikeAt: (x, z) => spawnSkyMissile({ x, z }, player), get strikes() { return strikes; }, STRIKE, PREDATOR, get gunKills() { return player ? player.gunKills : null; }, addWeaponKills: (w, n = 1) => { for (let i = 0; i < n; i++) noteWeaponKill(player, w); }, camoLevel,
+  rewardKill: () => onRewardKill(), bankStreak, endAc130, grantAc130,
+  grantDragonfire: () => ksDragonfire.grant(player), endDragonfire: (exp = false) => ksDragonfire.end(exp), aimDragonfire: (y, p) => ksDragonfire.aim(y, p), dragonfireFire: () => ksDragonfire.fireGun(), dragonfireRocket: () => ksDragonfire.fireRocket(), get dragonfireOn() { return ksDragonfire.isActive(); }, get dragonfireState() { return ksDragonfire.getState(); },
+  grantSwarm: () => ksSwarm.grant(player), get swarmState() { return ksSwarm.getState(); },
+  grantEmp: () => ksEmp.grant(player), testEnemyEmp: (s) => ksEmp.triggerEnemyEmpOnLocal(s), get empState() { return ksEmp.getState(); }, setAc130Mode, aimAc130: (yaw, pitch) => { if (!ac130) return; if (yaw != null) ac130.yaw = yaw; if (pitch != null) ac130.pitch = pitch; }, ac130Fire: () => { if (ac130) ac130Shot(ac130); }, get ac130On() { return !!ac130; }, get ac130State() { return ac130 ? { mode: ac130.mode, fov: camera.fov, yaw: ac130.yaw, pitch: ac130.pitch, hp: ac130.h.hp, until: ac130.h.until, shots: window.__ac130Shots || 0, booms: window.__ac130Booms || 0, jobs: ac130Jobs.length } : null; }, get rewardKills() { return rewardKills; }, useStreak, get streakReady() { return streakReady.slice(); }, callNuke, get nukeReady() { return nukeReady || streakReady.includes('nuke'); }, get nukeAt() { return nukeAt; }, spawnHeli: () => grantHeli(), get heli() { return heli; }, get netHelis() { return [...netHelis.values()].map((h) => ({ id: h.id, owner: h.owner ? h.owner.name : '', hp: h.hp, alive: h.alive, pos: h.pos.toArray() })); }, get netNukeAt() { return netNukeAt; }, hurtHeli, get predator() { return predator; }, throwSmoke: () => throwTactical(), throwStun: () => throwShock(), throwShock: () => throwShock(), spawnShock: (owner, pos, vel) => spawnShock({ owner, pos: new V3(...pos), vel: new V3(...vel) }), get shocks() { return shocks; }, SHOCK, get smokes() { return smokes; }, get tacticals() { return tacticals; }, strikeAt: (x, z) => spawnSkyMissile({ x, z }, player), get strikes() { return strikes; }, STRIKE, PREDATOR, get gunKills() { return player ? player.gunKills : null; }, addWeaponKills: (w, n = 1) => { for (let i = 0; i < n; i++) noteWeaponKill(player, w); }, camoLevel,
   swingSaber: () => swingSaber(player), saberDash: () => saberDash(player), saberSpecial: () => saberSpecial(player),
   holdMove: (on) => { if (player) player.demoForward = !!on; keys.KeyW = !!on; },
   holdBlock: (on) => { if (player) player.demoBlock = !!on; rightDown = !!on; },

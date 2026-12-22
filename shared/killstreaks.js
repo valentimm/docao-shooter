@@ -31,4 +31,17 @@ export const AC130 = { life: 40, height: 62, spin: 0.16, orbit: 1.45, hp: 420, h
 export const heliOrbit = (size) => Math.min(18, Math.max(10, Math.min(size[0] || 24, size[1] || 24) * 0.42));
 export function heliPos(h, T) { const a = h.ang + (h.spin ?? HELI.spin) * (T - h.born); return { x: Math.cos(a) * h.orbit, y: h.height ?? HELI.height, z: Math.sin(a) * h.orbit }; } // Chopper: spin/height próprios
 // nome no kill feed (evento 'k', ev[8])
-export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola' };
+// Marimbondo (Dragonfire): drone pilotado pelo jogador com metralhadora e minifoguetes.
+export const DRAGONFIRE = {
+  hp: 120, life: 35, speed: 14, vertSpeed: 8.5, minHeight: 1.1, maxHeight: 28, hit: 0.95, points: 20,
+  gun: { dmg: 26, headMul: 1.3, rate: 0.14, spread: 0.014, range: 130 },
+  rocket: { dmg: 145, radius: 7.5, rate: 2.2, speed: 46, maxAmmo: 6 },
+};
+// Enxame da granja (Swarm): vários drones pequenos aliados que procuram inimigos e explodem no alvo.
+export const SWARM = {
+  count: 7, maxTotal: 14, life: 25, hp: 45, hit: 0.65,
+  speed: 19, diveSpeed: 28, turnRate: 5.5, dmg: 135, radius: 5.5, seekRange: 95, points: 15,
+};
+// Curto-circuito (EMP): pulso que desativa HUD, mira e eletrônicos/killstreaks inimigos por 18 s.
+export const EMP = { life: 18, botStun: 1.4, points: 15 };
+export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', df: 'Marimbondo (Dragonfire)', sw: 'Enxame (Swarm)', em: 'Curto-circuito (EMP)' };
