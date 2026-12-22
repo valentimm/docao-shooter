@@ -144,6 +144,7 @@ body.br-on #timer,body.br-on #leader{display:none!important}
     const mid = V.mateOf(V.myId), mate = mid ? ctx.entOf(mid) : null;
     if (mate && mate.alive && mate.pos && mate.pos.y < BR.GULAG.y - 20 && (V.st(mid) === 'ground' || V.st(mid) === 'air')) { mx.fillStyle = mate.down ? '#ff8a5a' : '#7dff7a'; mx.strokeStyle = '#0a2a12'; mx.lineWidth = 2; mx.beginPath(); mx.arc(X(mate.pos.x), Y(mate.pos.z), 4.5, 0, 7); mx.fill(); mx.stroke(); }
     const w = ctx.watch; if (w && w.alive && w.pos && w !== mate) { mx.save(); mx.translate(X(w.pos.x), Y(w.pos.z)); mx.rotate(-(w.yaw || 0)); mx.fillStyle = '#ffffff'; mx.beginPath(); mx.moveTo(0, -6); mx.lineTo(4, 4); mx.lineTo(-4, 4); mx.closePath(); mx.fill(); mx.restore(); }
+    for (const bike of ctx.motos || []) { if (!bike.alive) continue; mx.fillStyle = bike.rider ? '#ffb347' : '#ff5a4a'; mx.beginPath(); mx.arc(X(bike.x), Y(bike.z), 3.4, 0, 7); mx.fill(); }
     const p = ctx.me; if (p && p.alive && p.pos.y < BR.GULAG.y - 20) { mx.save(); mx.translate(X(p.pos.x), Y(p.pos.z)); mx.rotate(-p.yaw); mx.fillStyle = '#ffd27a'; mx.beginPath(); mx.moveTo(0, -6); mx.lineTo(4, 4); mx.lineTo(-4, 4); mx.closePath(); mx.fill(); mx.restore(); }
   }
   return V;

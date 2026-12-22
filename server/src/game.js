@@ -25,6 +25,7 @@ import { ARMS_RACE, ARMS_STAGES, ARMS_LAST, isArmsRace, armsStage, armsScore, re
 import { isKnife } from '../../shared/rules.js';
 import { X1, isX1, rollX1Weapon, x1SpawnSide } from '../../shared/x1.js';
 import { BR, isBR, createBR, addPlayer as brAddPlayer, onDeath as brOnDeath, onLeave as brOnLeave, stepBR, canHurt as brCanHurt, packBR, zoneAt, zoneDamage, planeAt, planeCanJump, routeDist, jumpPoint, airVertical, autoChute, wallGunSpots, stockWallGuns, gulagSpawn, standSeat, stepRock, rockHits, rockDamage, outsideZone, W_ZONE, planeEndT, normSquad, pairSquads, mateOf as brMateOf } from '../../shared/battle-royale.js';
+import { MOTO, W_MOTO, pickMotoSpawns, createMotos, packMotos, nearestMoto, motoOfRider, stepMoto, dismountSpot, ramVictims, ramDamage, ramKnock, rayMoto, motoCenter, motoFwd, drainMotoFuel, motoHasFuel } from '../../shared/br-moto.js';
 import { GF_MODE, GF_LIVE, normFormat } from '../../gunfight-hud.js';
 import { buildNav } from '../../nav.js';
 import { SKINS, skinOk } from '../../skins.js';
@@ -221,6 +222,7 @@ export class Game {
     if (this.state === 'lobby') this.ents.delete(id);
     else this.events.push(['l', id]);
     if (this.br && this.state === 'playing') for (const bev of brOnLeave(this.br, id, this.T)) this.brApply(bev); // BR: saiu = eliminado
+    if (this.brMotos) { const bike = this.motoOf(e); if (bike) { bike.rider = 0; e.motoIn = null; } }
     this.syncBots(); this.sendLobby();
     if (!bot) this.postChat({ sys: 1, text: `${name} saiu` });
     this.sendVoices();
@@ -410,6 +412,7 @@ export class Game {
     this.downMem = { allDownAt: 0 };
     this.stations = null; this.boxState = null;
     this.br = this.brMode ? this.makeBR() : null; // antes dos spawns: todo mundo nasce no avião
+    this.brMotos = this.br ? createMotos(pickMotoSpawns(this.map, this.P)) : null;
     if (this.x1Mode) {
       this.x1Gun = rollX1Weapon(-1, (i) => weaponOn(i, this.cfg.weapons));
       const duelists = [...this.ents.values()].filter((e) => e.bot || e.connected).sort((a, b) => a.id - b.id);
@@ -437,7 +440,7 @@ export class Game {
   zoneArr() { const z = this.zone; return z ? [r2(z.x), r2(z.y), r2(z.z), +z.progress.toFixed(3), z.team, z.contested ? 1 : 0, z.counts[0], z.counts[1], this.teamScore[0], this.teamScore[1]] : null; }
 startMsg() {
     const doors = this.surv ? { open: [...this.surv.open], areas: [...this.surv.areas] } : undefined;
-    return { t: 'start', mode: this.cfg.mode, variant: this.cfg.variant || undefined, surv: this.survival ? 1 : 0, stations: this.stations || undefined, doors, iv: this.inv ? this.inv.stateArr() : undefined, drops: this.inv ? this.inv.drops.map((d) => [d.id, DROP_KEYS.indexOf(d.kind), [r2(d.x), r2(d.y), r2(d.z)]]) : undefined, zone: this.zoneArr(), bomb: this.bomb ? { sites: this.bombL.sites.map((s) => [r2(s.x), r2(s.y), r2(s.z)]), atk: this.bombL.atk, def: this.bombL.def, pts: this.bombL.pts ? this.bombL.pts.map((p) => [r2(p.x), r2(p.y), r2(p.z)]) : undefined, s: packBomb(this.bomb) } : undefined, gf: this.gf ? { format: this.gf.format, s: packGunfight(this.gf) } : undefined, win: DOM.WIN_CAPS, map: this.mapId, gas: this.gas ? this.gas.pack() : undefined, T: r2(this.T), limit: Number.isFinite(this.timeLimit) ? this.timeLimit : 0, gg: (this.ground || []).map((g) => [g.id, g.w, g.skin || '', g.mag | 0, g.reserve | 0, g.x, g.y, g.z]), kills: this.x1Mode ? X1.KILLS : KILL_LIMIT, gun: this.x1Mode ? this.x1Gun : undefined, hostId: this.hostId, ents: [...this.ents.values()].filter((e) => e.bot || e.connected).map((e) => this.entInfo(e)), pk: this.pickups.map((p) => (p.active ? 1 : 0)), br: this.br ? packBR(this.br, this.T) : undefined };
+    return { t: 'start', mode: this.cfg.mode, variant: this.cfg.variant || undefined, surv: this.survival ? 1 : 0, stations: this.stations || undefined, doors, iv: this.inv ? this.inv.stateArr() : undefined, drops: this.inv ? this.inv.drops.map((d) => [d.id, DROP_KEYS.indexOf(d.kind), [r2(d.x), r2(d.y), r2(d.z)]]) : undefined, zone: this.zoneArr(), bomb: this.bomb ? { sites: this.bombL.sites.map((s) => [r2(s.x), r2(s.y), r2(s.z)]), atk: this.bombL.atk, def: this.bombL.def, pts: this.bombL.pts ? this.bombL.pts.map((p) => [r2(p.x), r2(p.y), r2(p.z)]) : undefined, s: packBomb(this.bomb) } : undefined, gf: this.gf ? { format: this.gf.format, s: packGunfight(this.gf) } : undefined, win: DOM.WIN_CAPS, map: this.mapId, gas: this.gas ? this.gas.pack() : undefined, T: r2(this.T), limit: Number.isFinite(this.timeLimit) ? this.timeLimit : 0, gg: (this.ground || []).map((g) => [g.id, g.w, g.skin || '', g.mag | 0, g.reserve | 0, g.x, g.y, g.z]), kills: this.x1Mode ? X1.KILLS : KILL_LIMIT, gun: this.x1Mode ? this.x1Gun : undefined, hostId: this.hostId, ents: [...this.ents.values()].filter((e) => e.bot || e.connected).map((e) => this.entInfo(e)), pk: this.pickups.map((p) => (p.active ? 1 : 0)), br: this.br ? packBR(this.br, this.T) : undefined, mo: this.brMotos ? packMotos(this.brMotos) : undefined };
   }
   // ranking: soma abates/mortes (e partida/vitória no fim) das contas. Treino não conta. Falha de gravação nunca derruba a sala.
   // Docoins (moeda do jogo): o SERVIDOR calcula tudo aqui. Abates contam na hora (e.ck); fim de partida/vitória/waves só no flush final ou na saída.
@@ -711,7 +714,11 @@ startMsg() {
     }
     if (m.sq === e.sq && e.alive) {
       const p = obj3(m.p), v = obj3(m.v); const brSt = this.br ? this.brSt(e) : '';
-        if (p && brSt === 'plane' && !(this.test && m.tp)) { e.lastUpd = t; } // BR: no avião quem manda na posição é o servidor
+        if (p && this.motoOf(e) && !(this.test && m.tp)) { // BR: na moto quem manda é o servidor
+          if (Array.isArray(m.mt)) e.motoIn = { throttle: clamp(+m.mt[0] || 0, -1, 1), steer: clamp(+m.mt[1] || 0, -1, 1) };
+          e.lastUpd = t;
+        }
+        else if (p && brSt === 'plane' && !(this.test && m.tp)) { e.lastUpd = t; } // BR: no avião quem manda na posição é o servidor
         else if (p && gunfightFrozen(this.gf) && !(this.test && m.tp)) { e.vel.x = 0; e.vel.z = 0; this.toMe(e, ['pos', arr3(e.pos)]); e.lastUpd = t; }
         else if (p) {
         const digX = e.pos.x, digZ = e.pos.z;
@@ -773,7 +780,7 @@ startMsg() {
     const [k] = ev;
     if (gunfightFrozen(this.gf) && k !== 'pr' && k !== 'px') return; // Gunfight: preparação e intervalo, ninguém atira nem usa poder
     if (k === 'pr' || k === 'px') { if (this.gfMode) return; } // Gunfight: a classe é imposta
-    if (this.br && (k === 'brj' || k === 'brr' || k === 'brc')) return this.brEvent(e, ev); // BR: saltar, pedra, paraquedas
+    if (this.br && (k === 'brj' || k === 'brr' || k === 'brc' || k === 'mtv')) return this.brEvent(e, ev); // BR: saltar, pedra, paraquedas, moto
     if (this.br && (k === 'bpg' || k === 'bpu')) return k === 'bpg' ? this.brGrabPower(e, ev[1] | 0) : this.brUsePower(e, ev[1], ev[2]); // BR: pegar/usar poder raro
     if (k === 'pr') { if (this.x1Mode || this.armsMode || this.compMode || this.brMode) return; this.applyLoadout(e, ev[1], ev[2], ev[3], false, ev[4]); if ((this.training || bombFrozen(this.bomb) || (this.inv && (this.inv.phase === 'break' || this.inv.phase === 'prep'))) && e.alive) this.equipNow(e); return; } // Treino, preparação da Bomba e pausas da Invasão: troca na hora. X1 e Competitivo ignoram o arsenal.
     // pausa: troca o loadout. Treino equipa na hora. Invasão: só como o 'pr' do main (preparação/pausa entre waves, sem matar nem gastar vida).
@@ -1456,7 +1463,7 @@ startMsg() {
       this.P.setMovers(movers);
     }
     this.hearGunshot(o, shooter);
-    const W = this.resolvedW(shooter, w), hits = new Map(), ends = [], holes = [], heliDmg = new Map(); const heliT = this.T - (shooter.bot ? 0 : clamp(shooter.ping / 1000, 0, 0.4));
+    const W = this.resolvedW(shooter, w), hits = new Map(), ends = [], holes = [], heliDmg = new Map(), motoDmg = new Map(); const heliT = this.T - (shooter.bot ? 0 : clamp(shooter.ping / 1000, 0, 0.4));
     const scale = W.key === 'arco' ? clamp(Number(mul) || 1, 0.35, 1.3) : 1;
     const targets = [...this.ents.values()].filter((t) => t !== shooter && t.alive && (t.bot || t.connected) && !this.friends(t, shooter)).map((t) => ({ e: t, p: rewindT < this.T ? this.posAt(t, rewindT) : t.pos, crouch: this.crouchAt(t, rewindT), size: t.zt ? t.size : 1, prone: !!t.down, yaw: this.yawAt(t, rewindT), spheres: t.hitSpheres || null })); // agachado achata; caído usa a hitbox deitada; BIG/tanque mandam as esferas já escaladas
     const helis = []; for (const hl of this.helis) if (hl.alive && this.heliFoe(hl, shooter)) helis.push({ h: hl, c: this.heliAt(hl, heliT), r: this.heliR(hl) }, { h: hl, c: this.heliAt(hl, rewindT), r: this.heliR(hl) }); // o cliente desenha o Gavião sem atraso: vale o ping ou o rewind
@@ -1468,7 +1475,15 @@ startMsg() {
       const tr = traceShot(this.P, o, d, shotW, targets, helis, scale);
       const gHit = this.gas ? this.gas.ray(o, d, tr.end) : null;
       if (gHit) { clipTrace(tr, o, d, gHit); gasAcc.set(gHit.c, (gasAcc.get(gHit.c) || 0) + pelletOnGas(W, gHit.t, scale)); }
-      ends.push([r2(o.x + d.x * tr.end), r2(o.y + d.y * tr.end), r2(o.z + d.z * tr.end), tr.hits.length ? 1 : 0]);
+      if (this.brMotos && !tr.hits.length) { // moto: o porco em cima continua acertável; a lataria só leva tiro se a bala não pegou ninguém
+        let bike = null, bikeT = Infinity;
+        for (const m of this.brMotos) {
+          if (!m.alive || m.rider === shooter.id) continue;
+          const tHit = rayMoto(o, d, m, tr.end); if (tHit != null && tHit < bikeT) { bikeT = tHit; bike = m; }
+        }
+        if (bike) { motoDmg.set(bike, (motoDmg.get(bike) || 0) + (W.dmg || 20) * scale); tr.end = bikeT; tr.moto = bike; }
+      }
+      ends.push([r2(o.x + d.x * tr.end), r2(o.y + d.y * tr.end), r2(o.z + d.z * tr.end), tr.hits.length || tr.moto ? 1 : 0]);
       for (const h of tr.holes) if (holes.length < 12) holes.push([r2(h.p.x), r2(h.p.y), r2(h.p.z), h.n.x, h.n.y, h.n.z, h.out ? 1 : 0]);
       if (tr.heli) heliDmg.set(tr.heli.h, (heliDmg.get(tr.heli.h) || 0) + tr.heli.dmg);
       let stopped = false;
@@ -1491,6 +1506,7 @@ startMsg() {
     }
     this.events.push(holes.length ? ['sh', shooter.id, w, arr3(o), ends, holes] : ['sh', shooter.id, w, arr3(o), ends]); // [5] = furos [x,y,z,nx,ny,nz,saída]
     for (const [hl, dmg] of heliDmg) this.hurtHeli(hl, dmg, shooter);
+    for (const [bike, dmg] of motoDmg) this.hurtMoto(bike, dmg, shooter);
     for (const [ent, n] of lids) this.payShield(ent, n.shield, n.blocked);
     let kills = 0; const hurt = new Set(); for (const [t, h] of hits) { if (!(h.dmg > 0)) continue; const hp0 = t.hp; if (this.damage(t, h.dmg, shooter, w, h.head, false, null, h.fx)) kills++; if (t.hp < hp0) hurt.add(t); }
     for (const b of bounced) if (shooter && shooter.alive && shooter !== b.t) this.damage(shooter, b.dmg, b.t, isSaber(b.t.weapon) ? b.t.weapon : SABER, false);
@@ -1593,6 +1609,7 @@ startMsg() {
     if (this.brDuo && t.down) { t.down = false; t.downFinal = true; t.revP = 0; t.revBy = 0; t.revHold = false; } // BR duo: finalizado (ou sangrou) no chão
     if (this.survival && !t.bot && !t.zt && !t.downFinal) t.loadSnap = snapshotLoadout(t);
     if (this.inv && t.zt) return this.killZombie(t, a, w, head, back, ks);
+    if (this.brMotos) { const bike = this.motoOf(t); if (bike) { bike.rider = 0; t.motoIn = null; } } // morreu na moto: ela fica no chão
     t.alive = false; t.hp = 0; t.deaths++; if (t.acct) t.sd++; t.respawnAt = (this.compMode || this.gfMode) ? Infinity : this.T + (t.dummy ? TRAIN.respawn : this.armsMode ? ARMS_RACE.respawnTime : RESPAWN_TIME); if (!t.bot) { t.needRs = !this.compMode && !this.gfMode && !this.brMode; t.rsReq = false; } if (this.brMode) t.respawnAt = Infinity; // humano: só renasce clicando em Renascer. Competitivo e Gunfight esperam a próxima rodada.
     if (this.compMode) { t.armor = 0; t.helmet = false; t.keepKit = false; this.dropDeath(t); }
     if (this.br && this.brIsland(t) && deathGun(t) >= 0 && deathGun(t) !== PISTOL) this.dropDeath(t); // BR: a arma boa cai no chão (a Pistolinha não)
@@ -1642,6 +1659,10 @@ startMsg() {
     for (const hl of this.gunships) { // a Grelha também leva explosão (a vida dela deixa de ser só número)
       if (!hl.alive || !this.heliFoe(hl, owner)) continue;
       const d = dist(c, this.heliAt(hl)), reach = o.radius + AC130.hit * 0.4; if (d < reach) this.hurtHeli(hl, o.maxDmg * (0.35 + 0.65 * (1 - d / reach)), owner);
+    }
+    if (this.brMotos) for (const bike of this.brMotos) {
+      if (!bike.alive) continue;
+      const d = dist(c, motoCenter(bike)), reach = o.radius + MOTO.hitR; if (d < reach) this.hurtMoto(bike, o.maxDmg * (0.35 + 0.65 * (1 - d / reach)), owner);
     }
     const hits = explosionHits(c, o, this.invasion ? this.live().filter((x) => x.zt || x === owner) : this.live(), (a, b) => this.P.losClear(a, b), owner, this.teamMode, direct);
     for (const h of hits) {
@@ -2180,6 +2201,70 @@ startMsg() {
       return;
     }
     if (k === 'brr') { const d = obj3(ev[1]); if (d) this.brThrow(e, p, d); }
+    if (k === 'mtv') this.brMotoUse(e, ev[1] | 0);
+  }
+  motoOf(e) { return e && this.brMotos ? motoOfRider(this.brMotos, e.id) : null; }
+  brMotoUse(e, id) {
+    if (!this.brMotos || !e.alive || this.brSt(e) !== 'ground') return;
+    const cur = this.motoOf(e);
+    if (cur) { this.brMotoDrop(e, cur); return; }
+    const m = id ? this.brMotos.find((x) => x.id === id) : nearestMoto(this.brMotos, e.pos);
+    if (!m || !m.alive || m.rider) return;
+    if (!motoHasFuel(m)) { this.toMe(e, ['mo', m.id, e.id, 2]); return; }
+    if (Math.hypot(m.x - e.pos.x, m.z - e.pos.z) > MOTO.mountR + 0.4) return;
+    m.rider = e.id; m.spd = 0; e.motoIn = { throttle: 0, steer: 0 };
+    e.pos = { x: m.x, y: m.y, z: m.z }; e.vel = { x: 0, y: 0, z: 0 }; e.onGround = true;
+    this.toMe(e, ['pos', arr3(e.pos)]); this.events.push(['mo', m.id, e.id, 1]);
+  }
+  brMotoDrop(e, m = this.motoOf(e)) {
+    if (!m || !e) return;
+    m.rider = 0; m.spd *= 0.3; e.motoIn = null;
+    const spot = dismountSpot(m, this.P);
+    e.pos = { x: spot.x, y: spot.y, z: spot.z }; e.vel = { x: 0, y: 0, z: 0 };
+    this.toMe(e, ['pos', arr3(e.pos)]); this.events.push(['mo', m.id, e.id, 0]);
+  }
+  hurtMoto(m, amount, by) {
+    if (!m || !m.alive || !(amount > 0)) return;
+    m.hp -= amount; this.events.push(['mh', m.id, Math.max(0, Math.round(m.hp)), by ? by.id : 0]);
+    if (m.hp > 0) return;
+    m.hp = 0; m.alive = false; m.spd = 0;
+    const rider = m.rider ? this.ents.get(m.rider) : null;
+    m.rider = 0;
+    const c = motoCenter(m);
+    this.events.push(['bm', 0, 'm', arr3(c)]);
+    if (rider && rider.alive) {
+      rider.motoIn = null; rider.lastKnock = this.T;
+      const killer = by && by !== rider && !this.friends(rider, by) ? by : rider; // a explosão fere o piloto mesmo se o tiro veio da dupla
+      this.damage(rider, MOTO.boomDmg, killer, W_MOTO, false, false, null, 0, c);
+      if (rider.alive) { const spot = dismountSpot(m, this.P); rider.pos = { x: spot.x, y: spot.y, z: spot.z }; rider.vel = { x: 0, y: 0, z: 0 }; this.toMe(rider, ['pos', arr3(rider.pos)]); }
+    }
+    for (const t of this.live()) {
+      if (!t.alive || t === rider) continue;
+      const d = Math.hypot(t.pos.x - m.x, t.pos.z - m.z); if (d > MOTO.boomRadius) continue;
+      this.damage(t, MOTO.boomNear * (1 - d / MOTO.boomRadius), by || rider, W_MOTO, false, false, null, 0, c);
+    }
+  }
+  stepBRMotos(dt) {
+    if (!this.brMotos) return;
+    for (const m of this.brMotos) {
+      if (!m.alive) continue;
+      const rider = m.rider ? this.ents.get(m.rider) : null;
+      if (m.rider && (!rider || !rider.alive || this.brSt(rider) !== 'ground')) { if (rider) this.brMotoDrop(rider, m); else m.rider = 0; }
+      if (m.rider && rider) {
+        drainMotoFuel(m, dt);
+        const input = rider.bot ? { throttle: 0, steer: 0 } : (rider.motoIn || { throttle: 0, steer: 0 });
+        stepMoto(m, motoHasFuel(m) ? input : { throttle: 0, steer: input.steer || 0 }, dt, this.P);
+        const f = motoFwd(m.yaw); rider.pos = { x: m.x, y: m.y, z: m.z }; rider.vel = { x: f.x * m.spd, y: 0, z: f.z * m.spd }; rider.onGround = true; rider.yaw = m.yaw + Math.PI;
+        for (const v of ramVictims(m, this.live(), this.T)) {
+          if (this.friends(rider, v) || !this.brVulnerable(v)) continue;
+          if (this.motoOf(v)) this.brMotoDrop(v);
+          m.hitAt[v.id] = this.T;
+          const kn = ramKnock(m, v); v.lastKnock = this.T;
+          if (v.bot) { v.vel.x += kn.x; v.vel.z += kn.z; v.vel.y = Math.max(v.vel.y, kn.y); v.onGround = false; } else this.toMe(v, ['kn', arr3(kn)]);
+          this.damage(v, ramDamage(v.hpCap), rider, W_MOTO, false, false, null, 0, motoCenter(m));
+        }
+      } else if (Math.abs(m.spd) > 0.05) { m.spd *= Math.max(0, 1 - 3 * dt); stepMoto(m, { throttle: 0, steer: 0 }, dt, this.P); }
+    }
   }
   brThrow(e, p, d) {
     const f = this.br.gulag.fight, G = BR.GULAG;
@@ -2297,7 +2382,7 @@ startMsg() {
       e.brGasAcc = (e.brGasAcc || 0) + d;
       if (e.brGasAcc >= 1) { const n = Math.floor(e.brGasAcc); e.brGasAcc -= n; this.damage(e, n, null, W_ZONE, false); }
     }
-    this.stepBRRocks(dt); this.brBotRocks(); this.stepBRDown(dt);
+    this.stepBRRocks(dt); this.brBotRocks(); this.stepBRDown(dt); this.stepBRMotos(dt);
     for (const ev of stepBR(S, T, z, (id) => { const x = this.ents.get(id); return x && x.alive ? x.hp : 0; })) this.brApply(ev);
     if (this.brDirty || T - this.brSentT >= 1) { this.events.push(['br', packBR(S, T)]); this.brSentT = T; this.brDirty = false; }
     if (S.over && this.brOverAt && T - this.brOverAt >= 4) this.pendingEnd = true; // 4 s de festa antes do placar
@@ -2417,7 +2502,7 @@ startMsg() {
     for (const e of this.ents.values()) if (e.bot && !e.zt) bots.push(e);
     if (!bots.length) return;
     for (const e of this.ents.values()) {
-      if (!takeFootstep(e, dt)) continue;
+      if (this.motoOf(e) || !takeFootstep(e, dt)) continue;
       noteFootstep(bots, e, this.T, (b, w) => !this.friends(b, w));
     }
   }
@@ -2451,7 +2536,7 @@ startMsg() {
     if (this.gf) this.updateGf(clamp(this.T - (this.lastGfT ?? this.T), 0, 0.25)); this.lastGfT = this.T;
     if (this.survival) { this.stepBox(); this.stepDown(frameDt); }
     for (const e of this.ents.values()) { const jet = !!e.jet, big = !!e.big; stepCheats(e, this.T, e.onGround); if (jet && !e.jet) this.toMe(e, ['gtam', e.jetGlide ? 'Jetpack acabou · descendo devagar' : 'Jetpack acabou']); if (big && !e.big) this.toMe(e, ['gtam', 'Voltou ao tamanho normal']); }
-    const snap = { t: 's', T: r2(this.T), d: this.zoneArr() || undefined, iv: this.inv ? this.inv.stateArr() : undefined, b: this.bomb ? packBomb(this.bomb) : undefined, g: this.gf ? packGunfight(this.gf) : undefined, e: [...this.ents.values()].filter((e) => e.bot || e.connected).map((e) => { const [gf, jl, bl] = packCheats(e, this.T); return [e.id, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.pitch), e.down ? DOWN.pistol : e.weapon,
+    const snap = { t: 's', T: r2(this.T), d: this.zoneArr() || undefined, iv: this.inv ? this.inv.stateArr() : undefined, b: this.bomb ? packBomb(this.bomb) : undefined, g: this.gf ? packGunfight(this.gf) : undefined, mo: this.brMotos ? packMotos(this.brMotos) : undefined, e: [...this.ents.values()].filter((e) => e.bot || e.connected).map((e) => { const [gf, jl, bl] = packCheats(e, this.T); return [e.id, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.pitch), e.down ? DOWN.pistol : e.weapon,
       (e.alive ? 1 : 0) | (this.T < e.invulnUntil ? 2 : 0) | (e.onGround ? 4 : 0) | ((e.bot ? e.reloadEnd > this.T : !!e.reload) ? 8 : 0) | (e.regenOn ? 16 : 0), Math.round(e.hp), e.ping, r2(e.crouch), isShieldW(e.slots[0]) ? (e.shieldBroken ? 0 : Math.round(e.shieldHp ?? SHIELD.hp)) : -1, e.down ? 1 : 0, e.down ? r2(e.revP || 0) : 0, e.down ? (e.revBy | 0) : 0, gf, r2(jl), r2(bl)]; }), ev: this.events };
     this.events = [];
     this.io.broadcast(snap);
