@@ -18,6 +18,7 @@ import { Game } from './game.js';
 import { SKINS } from '../../skins.js';
 import { addGlobalKills } from './battlepass.js';
 import { handleAccountRoute, accountFromToken, nickRegistered, saveSkin, recordStats, recordCompElo, myElo } from './auth.js';
+import { handleFriendsRoute } from './friends.js';
 import { eloTier, eloMode, ELO_START } from '../../shared/elo.js';
 import { equipKnife, equipSniper, equipGun } from './shop.js';
 import { knifeKind, sniperKind } from '../../shared/closet.js';
@@ -119,6 +120,7 @@ export default {
       return json({ error: 'Não deu pra gerar um código de sala' }, 503);
     }
     const acctRes = await handleAccountRoute(req, env, url, json, ctx); if (acctRes) return acctRes;
+    const friendsRes = await handleFriendsRoute(req, env, url, json); if (friendsRes) return friendsRes;
     const m = url.pathname.match(/^\/(api\/rooms|ws)\/([A-Za-z]{4})\/?$/);
     if (m) {
       const code = m[2].toUpperCase(); const stub = env.ROOMS.get(env.ROOMS.idFromName(code));

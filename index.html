@@ -45,6 +45,7 @@
 <link rel="stylesheet" href="ui2.css?v=fix1">
 <link rel="stylesheet" href="recap.css?v=1">
 <link rel="stylesheet" href="home-v1.css?v=1">
+<link rel="stylesheet" href="friends.css?v=1">
 <link rel="stylesheet" href="hud-v3.css?v=1">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -228,6 +229,7 @@
         <button type="button" data-menu-view="arsenal" aria-controls="menu-arsenal" aria-expanded="false">Arsenal</button>
         <button type="button" data-v1-click="closetBtn">Brechó</button>
         <button type="button" data-v1-click="rankBtn">Ranking</button>
+        <button type="button" id="friendsNavBtn" aria-expanded="false" aria-controls="friendsDrawer">Amigos<span id="friendsBadge" class="friends-badge" hidden>0</span></button>
         <button type="button" data-v1-click="acctBtn">Conta</button>
       </nav>
       <a class="hub-link" href="./hub.html">Ver outros jogos</a>
@@ -1074,6 +1076,17 @@
     </div>
   </div>
 </div>
+<aside id="friendsDrawer" class="friends-drawer" aria-hidden="true" aria-label="Amigos e Party">
+  <div class="friends-head">
+    <div class="friends-head-title">
+      <h3>Amigos</h3>
+      <span id="friendsOnlinePill" class="friends-online-pill" hidden>0 online</span>
+    </div>
+    <button type="button" id="friendsCloseBtn" class="friends-close" aria-label="Fechar painel de amigos">×</button>
+  </div>
+  <div id="friendsDrawerBody" class="friends-body"></div>
+</aside>
+<div id="friendsToastHost" class="friends-toast-host" aria-live="polite"></div>
 <script type="module" src="main.js?v=moto-fuel"></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="ui2.js?v=fix1"></script>

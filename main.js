@@ -124,6 +124,7 @@ import { deathSkinShow } from './shared/death-skin.js';
 import { createDeathSkinFx } from './death-skin-fx.js';
 import { applyGunPaint } from './gun-paint.js';
 import { initAccountUI } from './account-ui.js?v=email-popup';
+import { initFriendsUI, syncPartyRoom, notifyPresenceNow } from './friends-ui.js?v=1';
 import { initCloset, refreshWardrobeLook, setLootThumbSource } from './closet-ui.js';
 import { createCrateSfx } from './crate-sfx.js';
 import { initPass, setPassThumbSource } from './battlepass-ui.js';
@@ -9955,7 +9956,20 @@ function applyAccount(a) {
   else { if (selectedSkin.startsWith('x1.')) setPreview(DEFAULT_SKIN); /* visual personalizado é só de conta */ applyHeldKnife(''); let n = ''; try { n = localStorage.getItem('docao.name') || ''; } catch (e) { /* sem storage */ } for (const id of NAME_FIELDS) $(id).value = cleanName(n || 'Docão'); }
 }
 setLootThumbSource(lootItemThumb); setPassThumbSource(lootItemThumb);
-onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); initAccountUI(); initCloset(prepareCrateAudio, lootPreviewModel); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
+onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); initAccountUI(); initFriendsUI({
+  openAcct: () => $('acctBtn')?.click(),
+  joinRoom,
+  getStatus: () => {
+    const mode = online ? ((online.lobby && online.lobby.cfg && online.lobby.cfg.mode) || (online.cfg && online.cfg.mode) || null) : null;
+    const modalOpen = !!document.querySelector('#acctModal:not(.hidden), #rankModal:not(.hidden), #passModal:not(.hidden), #closetModal:not(.hidden), #onlineModal:not(.hidden)');
+    return {
+      status: online ? (online.inMatch ? 'playing' : 'lobby') : 'menu',
+      room_code: online ? online.code : null,
+      mode,
+      onHome: !online && state === 'menu' && !$('menu').classList.contains('hidden') && !modalOpen,
+    };
+  },
+}); initCloset(prepareCrateAudio, lootPreviewModel); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
 const roomLink = (code) => { const u = new URL(location.href); u.search = ''; const sv = new URLSearchParams(location.search).get('server'); if (sv) u.searchParams.set('server', sv); u.searchParams.set('sala', code); return u.toString(); };
 function socialTeam() { if (!online) return false; const cfg = (online.lobby && online.lobby.cfg) || online.cfg; return !!(cfg && (cfg.mode === 'dom' || isArmsRace(cfg.mode) || cfg.mode === 'bomb' || isComp(cfg.mode))); }
 // Competitivo: microfone e áudio só do time (sem "Todos" na sala).
@@ -9995,11 +10009,13 @@ function joinRoom(code) {
   $('lobbyPlayers').innerHTML = ''; $('lobbyStatus').textContent = 'Conectando…'; $('lobbyInfo').textContent = '';
   $('hostCtl').classList.add('hidden'); $('lobbyWait').classList.add('hidden');
   ['menu', 'onlineModal', 'gameover', 'pause'].forEach((id) => $(id).classList.add('hidden')); $('lobby').classList.remove('hidden');
+  notifyPresenceNow();
 }
 function leaveOnline(silent) {
   const o = online; if (!o) return; if (brView) brView.stop(); if (brPowers) brPowers.stop(); if (motoView) motoView.stop(); motoEngine.stop(); voiceReset(); chatClear(); online = null; o.net.close();
   const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u.toString());
   $('lobby').classList.add('hidden'); $('netbar').classList.add('hidden'); $('socialHud').classList.add('hidden'); $('overChat').classList.add('hidden');
+  syncPartyRoom(null, null); notifyPresenceNow();
   if (!silent && state !== 'menu') toMenu(); else if (!silent) $('menu').classList.remove('hidden');
   if (getAccount()) setTimeout(() => { if (!online && getAccount()) loadMe(); }, 3000); // saiu no meio: o servidor grava o que contou ao sair; o painel de desafios e o saldo atualizam (antes ficavam velhos até recarregar)
 }
@@ -10027,8 +10043,8 @@ function flashMenuErr(msg) { $('onlineErr').textContent = msg; $('onlineModal').
 function onNetMessage(m) {
   const o = online; if (!o) return;
   switch (m.t) {
-    case 'welcome': o.myId = m.id; o.hostId = m.hostId; o.cfg = m.cfg; voiceReset(); chatSeed(m.chat); chatSetRoom(!m.cfg || m.cfg.chat !== false); chatSetTeam(socialTeam()); sendLoadout(); break;
-    case 'lobby': o.lobby = m; o.hostId = m.hostId; o.cfg = m.cfg; renderLobby(); if (o.autoStart && o.myId && o.myId === m.hostId && m.state !== 'playing') { o.autoStart = false; o.net.send({ t: 'start', map: BR.MAP }); } break;
+    case 'welcome': o.myId = m.id; o.hostId = m.hostId; o.cfg = m.cfg; voiceReset(); chatSeed(m.chat); chatSetRoom(!m.cfg || m.cfg.chat !== false); chatSetTeam(socialTeam()); sendLoadout(); syncPartyRoom(o.code, o.cfg && o.cfg.mode); notifyPresenceNow(); break;
+    case 'lobby': o.lobby = m; o.hostId = m.hostId; o.cfg = m.cfg; renderLobby(); syncPartyRoom(o.code, o.cfg && o.cfg.mode); if (o.autoStart && o.myId && o.myId === m.hostId && m.state !== 'playing') { o.autoStart = false; o.net.send({ t: 'start', map: BR.MAP }); } break;
     case 'chat': chatPush(m); break;
     case 'voices': voiceRoster(m.list); break;
     case 'sig': voiceSignal(m.from, m.kind, m.data); break;
@@ -10250,6 +10266,7 @@ function startOnlineMatch(m) {
     return;
   }
   closeBench();
+  setTimeout(() => notifyPresenceNow(), 50);
   const o = online; stopInspect(true);
   if (o.inMatch && o.mapId === m.map && state !== 'over' && player) { // reconexão no meio da partida: só ressincroniza
     for (const info of m.ents) if (!o.ents.has(info.id) && info.id !== o.myId) remoteEnt(info);
