@@ -12,8 +12,8 @@
   --t3-fg2:rgba(255,255,255,.78);
   --t3-fg3:rgba(255,255,255,.55);
   --t3-sh:0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.45);
-  --t3-chip:rgba(9,15,34,.46);
-  --t3-slot:rgba(9,15,34,.42);
+  --t3-chip:rgba(74,46,30,.46);
+  --t3-slot:rgba(74,46,30,.42);
   --t3-slot-brd:rgba(255,255,255,.28);
   --t3-accent:#ffd23f;
   --t3-kill:#ff5a5f;
@@ -39,7 +39,7 @@ html #hud #tl, html.ui2 #hud #tl{
   width:144px;
   padding:4px 8px;
   transform:none;
-  background:linear-gradient(90deg,rgba(9,15,34,.28),rgba(9,15,34,0));
+  background:linear-gradient(90deg,rgba(74,46,30,.28),rgba(74,46,30,0));
   border:0;
 }
 html #hud #tl > *, html.ui2 #hud #tl > *{transform:none}
@@ -205,7 +205,7 @@ html body #streakBar .streak-card.ready, html.ui2 body #streakBar .streak-card.r
 }
 html body #streakBar .streak-sq, html.ui2 body #streakBar .streak-sq{
   width:44px; height:38px;
-  background:rgba(9,15,34,.42);
+  background:rgba(74,46,30,.42);
   border:1.5px solid rgba(255,255,255,.72);
   border-radius:0;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.3);
@@ -674,7 +674,7 @@ html body #uav canvas, html.ui2 body #uav canvas{
   border-radius:0;
   border:1px solid rgba(255,255,255,.18);
   box-shadow:none;
-  background:rgba(6,10,20,.88);
+  background:rgba(46,28,17,.88);
 }
 
 /* ======================= OCULTAR TIMER DO KILLSTREAK (Gavião) ======================= */
@@ -688,7 +688,7 @@ html.ui2 :is(body.killcam,body.armsmode.deadgray) #hud #deathpick .death-top,
 html #hud #deathpick.x1 .death-top, html.ui2 #hud #deathpick.x1 .death-top,
 html #hud #deathpick.comp .death-top, html.ui2 #hud #deathpick.comp .death-top{
   padding:14px 16px 15px !important;
-  background:rgba(9,15,34,.78) !important;
+  background:rgba(74,46,30,.78) !important;
   border:1px solid rgba(255,255,255,.22) !important;
   border-left:3px solid var(--t3-accent) !important;
   border-radius:0 !important;
@@ -747,8 +747,8 @@ html.ui2 #hud #deathpick.cls-screen #respawnBtn small{
   font:800 11px/1 var(--t3-display) !important;
   letter-spacing:1.4px;
   text-transform:uppercase;
-  color:rgba(12,19,36,.72) !important;
-  -webkit-text-fill-color:rgba(12,19,36,.72) !important;
+  color:rgba(58,35,22,.72) !important;
+  -webkit-text-fill-color:rgba(58,35,22,.72) !important;
   text-shadow:none !important;
 }
 /* Botão Nasce (contagem regressiva) */
@@ -814,7 +814,7 @@ html.ui2 #hud #deathpick #deathArmsBtn kbd{
 /* ======================= TELA DE PAUSA (#pause) ======================= */
 /* Visual HUD 4 — Dinâmico: ardósia escura translúcida, cantos retos, filetes dourados. */
 html #pause, html.ui2 #pause{
-  background:rgba(4,7,16,.55) !important;
+  background:rgba(30,18,11,.55) !important;
   -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
   color:#ffffff;
   font-family:var(--t3-display);
@@ -828,7 +828,7 @@ html #pause .panel.small, html.ui2 #pause .panel.small{
 
 /* ---- Barra lateral esquerda ---- */
 html #pause .pause-side, html.ui2 #pause .pause-side{
-  background:rgba(9,15,34,.86) !important;
+  background:rgba(74,46,30,.86) !important;
   border-right:1px solid rgba(255,255,255,.16) !important;
   box-shadow:12px 0 32px rgba(0,0,0,.35) !important;
   -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
@@ -987,7 +987,7 @@ html #pause .pause-options, html #pause .pause-brief,
 html #pause .pause-loadout-gun, html #pause .pause-arms,
 html.ui2 #pause :is(.pause-options,.pause-brief,.pause-loadout),
 html.ui2 #pause .pause-loadout-gun, html.ui2 #pause .pause-arms{
-  background:rgba(9,15,34,.82) !important;
+  background:rgba(74,46,30,.82) !important;
   border:1px solid rgba(255,255,255,.18) !important;
   border-left:3px solid var(--t3-accent) !important;
   border-radius:0 !important;
@@ -1155,7 +1155,7 @@ html #pause .gfx-pause, html.ui2 #pause .gfx-pause{
   color:#ffffff !important;
 }
 html #pause .gfx-pause select, html.ui2 #pause .gfx-pause select{
-  background:rgba(9,15,34,.9) !important;
+  background:rgba(74,46,30,.9) !important;
   color:#ffffff !important;
   border:1px solid rgba(255,255,255,.28) !important;
   border-radius:0 !important;
@@ -1236,7 +1236,7 @@ html #pause .pause-back:hover, html.ui2 #pause .pause-back:hover{color:var(--t3-
 html #pause .pause-loadout .gs-head b, html.ui2 #pause .gs-head b{color:#ffffff !important;font-family:var(--t3-display) !important}
 html #pause .pause-loadout .gs-head small, html.ui2 #pause .gs-head small{color:rgba(255,255,255,.62) !important}
 html #pause .pause-loadout .gs-stage, html.ui2 #pause .gs-stage{
-  background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.08),rgba(6,10,20,.6)) !important;
+  background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.08),rgba(46,28,17,.6)) !important;
   border:1px solid rgba(255,255,255,.18) !important;
   border-radius:0 !important;
   box-shadow:none !important;

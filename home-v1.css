@@ -15,20 +15,20 @@ html #menu,
 html.ui2 #menu{
   --v1-display:'Barlow Condensed','Oswald','Arial Narrow',sans-serif;
   --v1-body:'Space Grotesk','Barlow Condensed',sans-serif;
-  --v1-glass:rgba(12,20,42,.66);
-  --v1-glass-strong:rgba(10,16,36,.84);
-  --v1-glass-input:rgba(8,14,30,.78);
-  --v1-border:rgba(255,255,255,.15);
-  --v1-border-strong:rgba(255,255,255,.30);
-  --v1-text:#f8fafc;
-  --v1-text-2:rgba(226,232,240,.84);
-  --v1-accent:#9fc3ff;
+  --v1-glass:rgba(58,36,23,0.91);
+  --v1-glass-strong:rgba(45,27,17,0.96);
+  --v1-glass-input:rgba(31,19,12,0.94);
+  --v1-border:rgba(201,162,107,.38);
+  --v1-border-strong:rgba(201,162,107,.60);
+  --v1-text:#f6e7c8;
+  --v1-text-2:rgba(217,190,150,.90);
+  --v1-accent:#f2b33d;
   --v1-gold:#ffd76a;
-  --v1-ink:#0d1426;
+  --v1-ink:#3a2314;
   --v1-top:64px;
   --v1-left:296px;
   --v1-right:332px;
-  --v1-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%23e2e8f0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --v1-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%23d9be96' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 /* ---------- Palco: cenário 3D e Docão livres ---------- */
@@ -63,7 +63,7 @@ html #menu:not([data-crate-state]) .menu-header,
 html.ui2 #menu:not([data-crate-state]) .menu-header{
   position:fixed;left:0;right:0;top:0;height:var(--v1-top);z-index:20;
   display:flex;align-items:center;gap:0;padding:0 112px 0 18px;margin:0;
-  background:linear-gradient(180deg,rgba(8,14,32,.84),rgba(8,14,32,.46) 72%,rgba(8,14,32,0));
+  background:linear-gradient(180deg,rgba(58,35,22,0.96),rgba(58,35,22,0.85) 72%,rgba(58,35,22,0));
   pointer-events:none;
 }
 html #menu:not([data-crate-state]) .menu-header>*,
@@ -85,34 +85,34 @@ html #menu .v1-nav button,
 html.ui2 #menu .v1-nav button{
   width:auto;margin:0;padding:6px 14px 5px;border:0;border-radius:4px;background:transparent;box-shadow:none;transform:none;
   font-family:var(--v1-display);font-weight:800;font-size:21px;line-height:1;letter-spacing:1.2px;text-transform:uppercase;
-  color:rgba(255,255,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer;
+  color:rgba(246,231,200,.92);text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer;
   transition:background .12s ease,color .12s ease;
 }
 html #menu .v1-nav button:hover,
-html.ui2 #menu .v1-nav button:hover{background:rgba(255,255,255,.15);transform:none;color:#fff;box-shadow:none}
+html.ui2 #menu .v1-nav button:hover{background:rgba(246,231,200,.15);transform:none;color:#f6e7c8;box-shadow:none}
 html #menu .v1-nav button:active,
 html.ui2 #menu .v1-nav button:active{transform:none;box-shadow:none}
 html #menu .v1-nav button[aria-expanded="true"],
 html.ui2 #menu .v1-nav button[aria-expanded="true"],
 html #menu:not([data-view]) .v1-nav button[data-menu-view="match"],
 html.ui2 #menu:not([data-view]) .v1-nav button[data-menu-view="match"]{
-  background:#fff;color:var(--v1-ink);text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.18);
+  background:#f6e7c8;color:var(--v1-ink);text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.18);
 }
 
 /* Links à direita da barra superior (Recap + Outros Jogos) */
 html #menu:not([data-crate-state]) .hub-link,
 html.ui2 #menu:not([data-crate-state]) .hub-link{
   order:4;margin:0 0 0 6px;padding:6px 10px 5px;background:transparent;border:0;border-radius:4px;box-shadow:none;transform:none;
-  font-family:var(--v1-display);font-weight:800;font-size:18px;letter-spacing:1.1px;text-transform:uppercase;color:#fff;
+  font-family:var(--v1-display);font-weight:800;font-size:18px;letter-spacing:1.1px;text-transform:uppercase;color:#f6e7c8;
   text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;
 }
 html #menu:not([data-crate-state]) .hub-link:hover,
-html.ui2 #menu:not([data-crate-state]) .hub-link:hover{background:rgba(255,255,255,.15);transform:none;box-shadow:none}
+html.ui2 #menu:not([data-crate-state]) .hub-link:hover{background:rgba(246,231,200,.15);transform:none;box-shadow:none}
 
 html #menu:not([data-crate-state]) #recapBtn,
 html.ui2 #menu:not([data-crate-state]) #recapBtn{
   order:3;margin:0 0 0 auto;width:auto;padding:6px 10px 5px;background:transparent;border:0;border-radius:4px;box-shadow:none;transform:none;
-  font-family:var(--v1-display);font-weight:800;font-size:18px;letter-spacing:1.1px;text-transform:uppercase;color:#fff;
+  font-family:var(--v1-display);font-weight:800;font-size:18px;letter-spacing:1.1px;text-transform:uppercase;color:#f6e7c8;
   text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
 }
 html #menu:not([data-crate-state]) #recapBtn[hidden],
@@ -120,7 +120,7 @@ html.ui2 #menu:not([data-crate-state]) #recapBtn[hidden]{display:none}
 html #menu:not([data-crate-state]) .menu-header:has(#recapBtn[hidden]) .hub-link,
 html.ui2 #menu:not([data-crate-state]) .menu-header:has(#recapBtn[hidden]) .hub-link{margin-left:auto}
 html #menu:not([data-crate-state]) #recapBtn:hover,
-html.ui2 #menu:not([data-crate-state]) #recapBtn:hover{background:rgba(255,255,255,.15);transform:none;box-shadow:none}
+html.ui2 #menu:not([data-crate-state]) #recapBtn:hover{background:rgba(246,231,200,.15);transform:none;box-shadow:none}
 
 /* Som e Ajustes: canto superior direito */
 html #menu:not([data-crate-state]) .menu-top-bar,
@@ -136,26 +136,26 @@ html.ui2 #menu:not([data-crate-state]) .menu-tools>button,
 html #menu:not([data-crate-state]) .menu-tools .settings-cap,
 html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap{
   width:34px;height:34px;min-width:34px;min-height:34px;margin:0;padding:7px;border-radius:50%;transform:none;
-  background:rgba(6,10,24,.62);border:1px solid var(--v1-border);box-shadow:none;color:#fff;
+  background:rgba(41,25,15,0.90);border:1px solid var(--v1-border);box-shadow:none;color:#f6e7c8;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
 }
 html #menu:not([data-crate-state]) .menu-tools>button:hover,
-html.ui2 #menu:not([data-crate-state]) .menu-tools>button:hover{background:rgba(255,255,255,.22);transform:none;box-shadow:none}
+html.ui2 #menu:not([data-crate-state]) .menu-tools>button:hover{background:rgba(246,231,200,.22);transform:none;box-shadow:none}
 html #menu:not([data-crate-state]) .menu-tools>button::before,
 html #menu:not([data-crate-state]) .menu-tools>button::after{display:none}
 html #menu:not([data-crate-state]) .menu-tools svg,
 html.ui2 #menu:not([data-crate-state]) .menu-tools svg,
 html.ui2 #menu:not([data-crate-state]) .menu-tools .settings-cap svg path{
-  width:18px;height:18px;fill:#fff;stroke:none;color:#fff;
+  width:18px;height:18px;fill:#f6e7c8;stroke:none;color:#f6e7c8;
 }
 html #menu:not([data-crate-state]) .menu-tools .sound-waves,
-html.ui2 #menu:not([data-crate-state]) .menu-tools .sound-waves{fill:none;stroke:#fff;stroke-width:2}
+html.ui2 #menu:not([data-crate-state]) .menu-tools .sound-waves{fill:none;stroke:#f6e7c8;stroke-width:2}
 html #menu:not([data-crate-state]) .settings-cap>span,
 html.ui2 #menu:not([data-crate-state]) .settings-cap>span{
-  width:18px;height:18px;background:none;border:0;outline:0;box-shadow:none;border-radius:0;color:#fff;
+  width:18px;height:18px;background:none;border:0;outline:0;box-shadow:none;border-radius:0;color:#f6e7c8;
 }
 html #menu:not([data-crate-state]) .settings-cap[aria-expanded="true"],
-html.ui2 #menu:not([data-crate-state]) .settings-cap[aria-expanded="true"]{background:#fff;color:var(--v1-ink)}
+html.ui2 #menu:not([data-crate-state]) .settings-cap[aria-expanded="true"]{background:#f6e7c8;color:var(--v1-ink)}
 html.ui2 #menu:not([data-crate-state]) .settings-cap[aria-expanded="true"] svg path{fill:var(--v1-ink)}
 html #menu:not([data-crate-state]) .sound-toggle[aria-pressed="true"]{opacity:.55}
 
@@ -167,7 +167,7 @@ html.ui2 #menu:not([data-crate-state])[data-board-art=scene] #menuSideRail{
   position:fixed;left:26px;right:auto;top:calc(var(--v1-top) + 16px);bottom:148px;width:var(--v1-left);max-height:none;z-index:6;
   display:flex;flex-direction:column;gap:9px;padding:0 2px 4px 0;margin:0;
   background:none;border:0;box-shadow:none;filter:none;color:var(--v1-text);
-  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(246,231,200,.22) transparent;
   pointer-events:auto;
 }
 
@@ -181,7 +181,7 @@ html.ui2 #menu:not([data-crate-state]) #profileDock{
   padding:10px 12px;margin:0;
   background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
   -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
-  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
+  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(246,231,200,.08);
 }
 html #menu:not([data-crate-state]) #profileDock .acct-strip,
 html.ui2 #menu:not([data-crate-state]) #profileDock .acct-strip{
@@ -191,11 +191,11 @@ html.ui2 #menu:not([data-crate-state]) #profileDock .acct-strip{
 html #menu:not([data-crate-state]) #profileDock #acctBtn,
 html.ui2 #menu:not([data-crate-state]) #profileDock #acctBtn{
   order:2;flex:none;width:auto;min-height:0;margin:0;padding:6px 11px 5px;transform:none;
-  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.32);border-radius:4px;box-shadow:none;
-  color:#fff;text-shadow:none;font-family:var(--v1-display);font-weight:800;font-size:14px;line-height:1.1;letter-spacing:1.2px;text-transform:uppercase;
+  background:rgba(246,231,200,.12);border:1px solid rgba(246,231,200,.32);border-radius:4px;box-shadow:none;
+  color:#f6e7c8;text-shadow:none;font-family:var(--v1-display);font-weight:800;font-size:14px;line-height:1.1;letter-spacing:1.2px;text-transform:uppercase;
 }
 html #menu:not([data-crate-state]) #profileDock #acctBtn:hover,
-html.ui2 #menu:not([data-crate-state]) #profileDock #acctBtn:hover{background:#fff;color:var(--v1-ink);border-color:#fff;transform:none}
+html.ui2 #menu:not([data-crate-state]) #profileDock #acctBtn:hover{background:#f6e7c8;color:var(--v1-ink);border-color:#f6e7c8;transform:none}
 html #menu:not([data-crate-state]) #profileDock .acct-txt,
 html.ui2 #menu:not([data-crate-state]) #profileDock .acct-txt{
   order:1;flex:1;min-width:0;padding:0;margin:0;text-align:left;background:none;border:0;box-shadow:none;
@@ -203,7 +203,7 @@ html.ui2 #menu:not([data-crate-state]) #profileDock .acct-txt{
 }
 html #menu:not([data-crate-state]) #profileDock .acct-txt b,
 html.ui2 #menu:not([data-crate-state]) #profileDock .acct-txt b{
-  display:block;color:#fff;font-family:var(--v1-display);font-weight:900;font-size:24px;line-height:1.05;letter-spacing:.4px;
+  display:block;color:#f6e7c8;font-family:var(--v1-display);font-weight:900;font-size:24px;line-height:1.05;letter-spacing:.4px;
 }
 
 /* Card 2: Elo Competitivo */
@@ -215,12 +215,12 @@ html.ui2 #menu:not([data-crate-state]) #compEloBtn{
   width:100%;margin:0;padding:10px 12px;transform:none;
   background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
   -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
-  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
-  color:#fff;text-align:left;
+  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(246,231,200,.08);
+  color:#f6e7c8;text-align:left;
 }
 html #menu:not([data-crate-state]) #compEloBtn:hover,
 html.ui2 #menu:not([data-crate-state]) #compEloBtn:hover{
-  background:rgba(20,32,64,.76);border-color:rgba(255,255,255,.32);transform:none;filter:none;
+  background:rgba(96,60,36,0.93);border-color:rgba(246,231,200,.32);transform:none;filter:none;
 }
 html #menu:not([data-crate-state]) #compEloBtn .elo-brasao,
 html.ui2 #menu:not([data-crate-state]) #compEloBtn .elo-brasao{width:46px;height:46px}
@@ -230,7 +230,7 @@ html.ui2 #menu:not([data-crate-state]) #compEloBtn .elo-kicker{
 }
 html #menu:not([data-crate-state]) #compEloBtn .comp-elo-text b,
 html.ui2 #menu:not([data-crate-state]) #compEloBtn .comp-elo-text b{
-  color:#fff;font-family:var(--v1-display);font-weight:900;font-size:24px;line-height:1;letter-spacing:.5px;text-transform:uppercase;
+  color:#f6e7c8;font-family:var(--v1-display);font-weight:900;font-size:24px;line-height:1;letter-spacing:.5px;text-transform:uppercase;
 }
 html #menu:not([data-crate-state]) #compEloBtn .comp-elo-text small,
 html.ui2 #menu:not([data-crate-state]) #compEloBtn .comp-elo-text small{
@@ -238,8 +238,8 @@ html.ui2 #menu:not([data-crate-state]) #compEloBtn .comp-elo-text small{
 }
 html #menu:not([data-crate-state]) #compEloBtn .comp-elo-go,
 html.ui2 #menu:not([data-crate-state]) #compEloBtn .comp-elo-go{
-  display:inline-flex;padding:4px 9px 3px;border:1px solid rgba(255,255,255,.32);border-radius:4px;
-  background:rgba(255,255,255,.08);color:#fff;box-shadow:none;
+  display:inline-flex;padding:4px 9px 3px;border:1px solid rgba(246,231,200,.32);border-radius:4px;
+  background:rgba(246,231,200,.08);color:#f6e7c8;box-shadow:none;
   font-family:var(--v1-display);font-weight:800;font-size:13px;letter-spacing:1px;text-transform:uppercase;
 }
 
@@ -250,14 +250,14 @@ html.ui2 #menu:not([data-crate-state]) #dailyPanel{
   padding:10px 12px;
   background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
   -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
-  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
-  color:#fff;font-family:var(--v1-display);
+  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(246,231,200,.08);
+  color:#f6e7c8;font-family:var(--v1-display);
 }
 html #menu:not([data-crate-state]) #dailyPanel:empty,
 html.ui2 #menu:not([data-crate-state]) #dailyPanel:empty{display:none}
 html #menu:not([data-crate-state]) .daily-head>b,
 html.ui2 #menu:not([data-crate-state]) .daily-head>b{
-  color:#fff;font-family:var(--v1-display);font-weight:800;font-size:20px;line-height:1;letter-spacing:.6px;text-transform:uppercase;
+  color:#f6e7c8;font-family:var(--v1-display);font-weight:800;font-size:20px;line-height:1;letter-spacing:.6px;text-transform:uppercase;
 }
 html #menu:not([data-crate-state]) .daily-head em,
 html.ui2 #menu:not([data-crate-state]) .daily-head em,
@@ -267,21 +267,21 @@ html #menu:not([data-crate-state]) .daily-head span,
 html.ui2 #menu:not([data-crate-state]) .daily-head span{color:var(--v1-text-2);font-family:var(--v1-display);font-weight:700;font-size:14px}
 html #menu:not([data-crate-state]) button.daily-row,
 html.ui2 #menu:not([data-crate-state]) button.daily-row{
-  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--v1-accent);
-  border-radius:4px;box-shadow:none;color:#fff;padding:5px 8px;margin:0 0 5px;text-shadow:none;
+  background:rgba(246,231,200,.07);border:1px solid rgba(246,231,200,.12);border-left:3px solid var(--v1-accent);
+  border-radius:4px;box-shadow:none;color:#f6e7c8;padding:5px 8px;margin:0 0 5px;text-shadow:none;
 }
 html #menu:not([data-crate-state]) button.daily-row:hover,
-html.ui2 #menu:not([data-crate-state]) button.daily-row:hover{background:rgba(255,255,255,.14)}
+html.ui2 #menu:not([data-crate-state]) button.daily-row:hover{background:rgba(246,231,200,.14)}
 html #menu:not([data-crate-state]) button.daily-row.done,
-html.ui2 #menu:not([data-crate-state]) button.daily-row.done{background:rgba(62,207,106,.18);border-left-color:#3ecf6a;color:#fff}
+html.ui2 #menu:not([data-crate-state]) button.daily-row.done{background:rgba(62,207,106,.18);border-left-color:#3ecf6a;color:#f6e7c8}
 html #menu:not([data-crate-state]) .daily-text,
-html.ui2 #menu:not([data-crate-state]) .daily-text{font-family:var(--v1-body);font-weight:500;font-size:11.5px;color:#f8fafc}
+html.ui2 #menu:not([data-crate-state]) .daily-text{font-family:var(--v1-body);font-weight:500;font-size:11.5px;color:#f6e7c8}
 html #menu:not([data-crate-state]) .daily-prog,
 html.ui2 #menu:not([data-crate-state]) .daily-prog{font-family:var(--v1-display);font-weight:700;font-size:13px;color:var(--v1-text-2)}
 html #menu:not([data-crate-state]) .daily-prize,
 html.ui2 #menu:not([data-crate-state]) .daily-prize{font-family:var(--v1-display);font-weight:800;font-size:13px;color:var(--v1-gold)}
 html #menu:not([data-crate-state]) .daily-bar,
-html.ui2 #menu:not([data-crate-state]) .daily-bar{background:rgba(255,255,255,.16);height:5px;border-radius:3px}
+html.ui2 #menu:not([data-crate-state]) .daily-bar{background:rgba(246,231,200,.16);height:5px;border-radius:3px}
 html #menu:not([data-crate-state]) .daily-bar i,
 html.ui2 #menu:not([data-crate-state]) .daily-bar i{background:linear-gradient(90deg,#ffd76a,#ffb52e)}
 html #menu:not([data-crate-state]) .daily-guest,
@@ -291,8 +291,8 @@ html.ui2 #menu:not([data-crate-state]) .daily-note{color:var(--v1-text-2);font-f
 html #menu:not([data-crate-state]) button.daily-enter,
 html.ui2 #menu:not([data-crate-state]) button.daily-enter,
 html.ui2 #menu:not([data-crate-state]) .daily-note button{
-  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.32);border-radius:4px;box-shadow:none;
-  color:#fff;font-family:var(--v1-display);font-weight:800;font-size:13px;letter-spacing:1px;padding:4px 10px;
+  background:rgba(246,231,200,.12);border:1px solid rgba(246,231,200,.32);border-radius:4px;box-shadow:none;
+  color:#f6e7c8;font-family:var(--v1-display);font-weight:800;font-size:13px;letter-spacing:1px;padding:4px 10px;
 }
 
 /* Card 4: Missão Global */
@@ -301,14 +301,14 @@ html.ui2 #menu:not([data-crate-state]) #menuMission{
   width:100%;margin:0;padding:10px 12px;transform:none;text-align:left;
   background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
   -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
-  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
-  color:#fff;
+  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(246,231,200,.08);
+  color:#f6e7c8;
 }
-html #menu:not([data-crate-state]) #menuMission .menu-mission-title{font-family:var(--v1-display);font-weight:800;font-size:16px;letter-spacing:1px;color:#fff}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-title{font-family:var(--v1-display);font-weight:800;font-size:16px;letter-spacing:1px;color:#f6e7c8}
 html #menu:not([data-crate-state]) #menuMission .menu-mission-status{font-family:var(--v1-display);font-weight:800;font-size:14px;color:var(--v1-gold)}
-html #menu:not([data-crate-state]) #menuMission .menu-mission-count b{font-family:var(--v1-display);font-weight:900;font-size:20px;color:#fff}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-count b{font-family:var(--v1-display);font-weight:900;font-size:20px;color:#f6e7c8}
 html #menu:not([data-crate-state]) #menuMission .menu-mission-count small{font-family:var(--v1-body);color:var(--v1-text-2)}
-html #menu:not([data-crate-state]) #menuMission .menu-mission-bar{background:rgba(255,255,255,.16);border-radius:4px;height:6px}
+html #menu:not([data-crate-state]) #menuMission .menu-mission-bar{background:rgba(246,231,200,.16);border-radius:4px;height:6px}
 html #menu:not([data-crate-state]) #menuMission .menu-mission-bar i{background:linear-gradient(90deg,#ffd76a,#ffb52e)}
 
 /* ---------- Canto inferior esquerdo: Arma padrão (#loadoutDock) ---------- */
@@ -320,18 +320,18 @@ html.ui2 #menu:not([data-crate-state]) .loadout-dock{
 html #menu:not([data-crate-state]) .loadout-dock .dock-title,
 html.ui2 #menu:not([data-crate-state]) .loadout-dock .dock-title{
   position:absolute;bottom:calc(100% + 6px);left:0;margin:0;padding:3px 8px;
-  background:rgba(6,10,24,.68);border:1px solid var(--v1-border);border-radius:4px;box-shadow:none;transform:none;
+  background:rgba(41,25,15,0.91);border:1px solid var(--v1-border);border-radius:4px;box-shadow:none;transform:none;
   color:var(--v1-accent);font-family:var(--v1-display);font-weight:700;font-size:12px;line-height:1.1;letter-spacing:1.6px;text-transform:uppercase;
 }
 html #menu:not([data-crate-state]) .gun-card,
 html.ui2 #menu:not([data-crate-state]) .gun-card{
   flex:1;min-width:0;background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:5px;
-  box-shadow:0 6px 16px rgba(0,0,0,.28);color:#fff;animation:none;
+  box-shadow:0 6px 16px rgba(0,0,0,.28);color:#f6e7c8;animation:none;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
 }
 html #menu:not([data-crate-state]) .gun-card.in-hand,
 html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand{
-  background:#fff;color:var(--v1-ink);border-color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.22);animation:none;
+  background:#f6e7c8;color:var(--v1-ink);border-color:#f6e7c8;box-shadow:0 3px 0 rgba(0,0,0,.22);animation:none;
 }
 html #menu:not([data-crate-state]) .gun-face,
 html.ui2 #menu:not([data-crate-state]) .gun-face{padding:6px 6px 7px;gap:3px}
@@ -346,18 +346,18 @@ html.ui2 #menu:not([data-crate-state]) .gun-face small{
 html #menu:not([data-crate-state]) .gun-card.in-hand .gun-face small,
 html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand .gun-face small{color:#5a6a8a}
 html #menu:not([data-crate-state]) .loadout-dock .wthumb,
-html.ui2 #menu:not([data-crate-state]) .loadout-dock .wthumb{background-color:rgba(255,255,255,.07);box-shadow:none;height:36px;border-radius:3px}
+html.ui2 #menu:not([data-crate-state]) .loadout-dock .wthumb{background-color:rgba(246,231,200,.07);box-shadow:none;height:36px;border-radius:3px}
 html #menu:not([data-crate-state]) .gun-card.in-hand .wthumb,
-html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand .wthumb{background-color:rgba(13,20,38,.08)}
+html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand .wthumb{background-color:rgba(46,28,17,.08)}
 html #menu:not([data-crate-state]) .gun-step,
 html.ui2 #menu:not([data-crate-state]) .gun-step{
   top:13px;width:19px;height:19px;font-size:13px;line-height:15px;
-  background:rgba(6,10,24,.75);border:1px solid rgba(255,255,255,.32);color:#fff;box-shadow:none;
+  background:rgba(41,25,15,0.93);border:1px solid rgba(246,231,200,.32);color:#f6e7c8;box-shadow:none;
 }
 html #menu:not([data-crate-state]) .gun-step[data-dir="-1"]{left:4px}
 html #menu:not([data-crate-state]) .gun-step[data-dir="1"]{right:4px}
 html #menu:not([data-crate-state]) .gun-card.in-hand .gun-step,
-html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand .gun-step{background:#0d1426;border-color:#0d1426;color:#fff}
+html.ui2 #menu:not([data-crate-state]) .gun-card.in-hand .gun-step{background:#2e1c11;border-color:#2e1c11;color:#f6e7c8}
 
 /* ---------- Coluna direita (V1): Configurar partida + Regras + JOGAR! + JUNTAR A PORCADA ---------- */
 html #menu:not([data-crate-state]) .ticket-board,
@@ -375,19 +375,19 @@ html #menu:not([data-crate-state]) .ticket-board .menu-content,
 html.ui2 #menu:not([data-crate-state]) .ticket-board .menu-content{
   flex:0 1 auto;min-height:0;padding:0;
   overflow-y:auto;overflow-x:hidden;background:none;border:0;box-shadow:none;
-  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.24) transparent;
+  scrollbar-width:thin;scrollbar-color:rgba(246,231,200,.24) transparent;
 }
 html #menu:not([data-crate-state]) .ticket-board .menu-content::before{display:none}
 
 html #menu:not([data-crate-state]) .ticket-board .ticket-back,
 html.ui2 #menu:not([data-crate-state]) .ticket-board .ticket-back{
   margin:0;padding:8px 14px;border:1px solid var(--v1-border);border-radius:6px;
-  background:var(--v1-glass-strong);color:#fff;box-shadow:none;text-shadow:none;transform:none;
+  background:var(--v1-glass-strong);color:#f6e7c8;box-shadow:none;text-shadow:none;transform:none;
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   font-family:var(--v1-display);font-weight:800;font-size:15px;letter-spacing:1.2px;text-transform:uppercase;
 }
 html #menu:not([data-crate-state]) .ticket-board .ticket-back:hover,
-html.ui2 #menu:not([data-crate-state]) .ticket-board .ticket-back:hover{background:rgba(255,255,255,.16)}
+html.ui2 #menu:not([data-crate-state]) .ticket-board .ticket-back:hover{background:rgba(246,231,200,.16)}
 
 /* Esconde cabeçalho cartoon "Bora pra chapa" na tela Match */
 html #menu:not([data-crate-state]) #menu-match .section-heading,
@@ -406,15 +406,15 @@ html.ui2 #menu:not([data-crate-state]) #gameSwitch{
 html #menu:not([data-crate-state]) #gameSwitch button,
 html.ui2 #menu:not([data-crate-state]) #gameSwitch button{
   flex:1;min-width:0;margin:0;padding:6px 6px 5px;border:0;border-radius:4px;background:transparent;box-shadow:none;transform:none;
-  color:rgba(255,255,255,.86);text-shadow:none;
+  color:rgba(246,231,200,.86);text-shadow:none;
   font-family:var(--v1-display);font-weight:800;font-size:15px;line-height:1;letter-spacing:.9px;text-transform:uppercase;
   white-space:nowrap;
 }
 html #menu:not([data-crate-state]) #gameSwitch button:hover,
-html.ui2 #menu:not([data-crate-state]) #gameSwitch button:hover{background:rgba(255,255,255,.12);color:#fff}
+html.ui2 #menu:not([data-crate-state]) #gameSwitch button:hover{background:rgba(246,231,200,.12);color:#f6e7c8}
 html #menu:not([data-crate-state]) #gameSwitch button.on,
 html.ui2 #menu:not([data-crate-state]) #gameSwitch button.on{
-  background:#fff;color:var(--v1-ink);box-shadow:0 2px 0 rgba(0,0,0,.15);
+  background:#f6e7c8;color:var(--v1-ink);box-shadow:0 2px 0 rgba(0,0,0,.15);
 }
 
 /* Stack de cards de configuração da partida */
@@ -440,15 +440,15 @@ html #menu:not([data-crate-state]) #nameInput,
 html.ui2 #menu:not([data-crate-state]) #nameInput{
   flex:1;min-width:0;width:100%;margin:0;min-height:32px;padding:4px 10px;
   background:var(--v1-glass-input);background-image:none;
-  border:1px solid rgba(255,255,255,.18);border-radius:4px;box-shadow:none;
-  color:#f8fafc;font-family:var(--v1-body);font-style:normal;font-weight:600;font-size:14px;line-height:1.2;
+  border:1px solid rgba(246,231,200,.18);border-radius:4px;box-shadow:none;
+  color:#f6e7c8;font-family:var(--v1-body);font-style:normal;font-weight:600;font-size:14px;line-height:1.2;
 }
 html #menu:not([data-crate-state]) #nameInput:hover,
-html.ui2 #menu:not([data-crate-state]) #nameInput:hover{border-color:rgba(255,255,255,.35);background:rgba(12,20,42,.9)}
+html.ui2 #menu:not([data-crate-state]) #nameInput:hover{border-color:rgba(246,231,200,.35);background:rgba(58,36,23,0.97)}
 html #menu:not([data-crate-state]) .account-name,
 html.ui2 #menu:not([data-crate-state]) .account-name{
   margin:0;padding:8px 11px;background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
-  color:#fff;font-family:var(--v1-body);font-size:12px;
+  color:#f6e7c8;font-family:var(--v1-body);font-size:12px;
 }
 
 /* Card de Mapa — sem sobreposição do TROCAR */
@@ -457,21 +457,21 @@ html.ui2 #menu:not([data-crate-state]) .mappick{
   margin:0;padding:8px 11px;
   background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
   -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
-  box-shadow:0 6px 18px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.07);
+  box-shadow:0 6px 18px rgba(0,0,0,.26),inset 0 1px 0 rgba(246,231,200,.07);
 }
 html #menu:not([data-crate-state]) .mappick>.label2,
 html.ui2 #menu:not([data-crate-state]) .mappick>.label2{display:none}
 html #menu:not([data-crate-state]) button.mapcard,
 html.ui2 #menu:not([data-crate-state]) button.mapcard{
   position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:0;margin:0;padding:0;
-  background:transparent;border:0;border-radius:4px;box-shadow:none;transform:none;color:#fff;text-align:left;overflow:visible;
+  background:transparent;border:0;border-radius:4px;box-shadow:none;transform:none;color:#f6e7c8;text-align:left;overflow:visible;
 }
 html #menu:not([data-crate-state]) button.mapcard:hover,
-html.ui2 #menu:not([data-crate-state]) button.mapcard:hover{background:rgba(255,255,255,.07);transform:none;box-shadow:none}
+html.ui2 #menu:not([data-crate-state]) button.mapcard:hover{background:rgba(246,231,200,.07);transform:none;box-shadow:none}
 html #menu:not([data-crate-state]) button.mapcard .thumb,
 html.ui2 #menu:not([data-crate-state]) button.mapcard .thumb{
   width:78px;height:52px;flex:none;align-self:center;
-  border:1px solid rgba(255,255,255,.24);border-radius:4px;box-shadow:none;
+  border:1px solid rgba(246,231,200,.24);border-radius:4px;box-shadow:none;
 }
 html #menu:not([data-crate-state]) button.mapcard .mtxt,
 html.ui2 #menu:not([data-crate-state]) button.mapcard .mtxt{
@@ -480,19 +480,19 @@ html.ui2 #menu:not([data-crate-state]) button.mapcard .mtxt{
 html #menu:not([data-crate-state]) button.mapcard b,
 html.ui2 #menu:not([data-crate-state]) button.mapcard b{
   display:block;font-family:var(--v1-display);font-weight:900;font-size:21px;line-height:1.05;letter-spacing:.4px;
-  color:#fff;-webkit-text-stroke:0;text-shadow:none;text-transform:uppercase;
+  color:#f6e7c8;-webkit-text-stroke:0;text-shadow:none;text-transform:uppercase;
 }
 html #menu:not([data-crate-state]) button.mapcard .mchange,
 html.ui2 #menu:not([data-crate-state]) button.mapcard .mchange{
   position:static;left:auto;right:auto;bottom:auto;top:auto;flex:none;margin:0;
-  padding:5px 9px 4px;border:1.5px solid rgba(255,255,255,.5);border-radius:4px;
-  background:rgba(8,14,30,.58);box-shadow:none;color:#fff;
+  padding:5px 9px 4px;border:1.5px solid rgba(246,231,200,.5);border-radius:4px;
+  background:rgba(34,20,13,0.88);box-shadow:none;color:#f6e7c8;
   font-family:var(--v1-display);font-weight:800;font-size:13px;line-height:1;letter-spacing:1.1px;text-transform:uppercase;
   white-space:nowrap;
 }
 html #menu:not([data-crate-state]) button.mapcard .mchange::after{content:none;display:none}
 html #menu:not([data-crate-state]) button.mapcard:hover .mchange,
-html.ui2 #menu:not([data-crate-state]) button.mapcard:hover .mchange{background:#fff;color:var(--v1-ink);border-color:#fff}
+html.ui2 #menu:not([data-crate-state]) button.mapcard:hover .mchange{background:#f6e7c8;color:var(--v1-ink);border-color:#f6e7c8}
 
 /* Opções da partida: grid 2×2 limpo */
 html #menu:not([data-crate-state]) .match-options,
@@ -500,7 +500,7 @@ html.ui2 #menu:not([data-crate-state]) .match-options{
   display:grid;grid-template-columns:1fr 1fr;gap:7px 9px;margin:0;padding:8px 11px;
   background:var(--v1-glass);border:1px solid var(--v1-border);border-radius:6px;
   -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
-  box-shadow:0 6px 18px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.07);
+  box-shadow:0 6px 18px rgba(0,0,0,.26),inset 0 1px 0 rgba(246,231,200,.07);
 }
 html #menu:not([data-crate-state]) .match-options label,
 html.ui2 #menu:not([data-crate-state]) .match-options label,
@@ -520,14 +520,14 @@ html.ui2 #menu:not([data-crate-state]) .ticket-board select{
   width:100%;margin:0;min-height:32px;padding:5px 24px 5px 8px;
   background-color:var(--v1-glass-input);
   background-image:var(--v1-chevron);background-repeat:no-repeat;background-position:right 6px center;background-size:14px 14px;
-  border:1px solid rgba(255,255,255,.18);border-radius:4px;box-shadow:none;
-  color:#f8fafc;font-family:var(--v1-body);font-weight:600;font-size:12px;line-height:1.2;
+  border:1px solid rgba(246,231,200,.18);border-radius:4px;box-shadow:none;
+  color:#f6e7c8;font-family:var(--v1-body);font-weight:600;font-size:12px;line-height:1.2;
   text-overflow:ellipsis;
 }
 html #menu:not([data-crate-state]) .ticket-board select:hover,
-html.ui2 #menu:not([data-crate-state]) .ticket-board select:hover{border-color:rgba(255,255,255,.36);background-color:rgba(12,20,42,.92)}
+html.ui2 #menu:not([data-crate-state]) .ticket-board select:hover{border-color:rgba(246,231,200,.36);background-color:rgba(58,36,23,0.97)}
 html #menu:not([data-crate-state]) .ticket-board select option,
-html.ui2 #menu:not([data-crate-state]) .ticket-board select option{background:#0c142a;color:#f8fafc}
+html.ui2 #menu:not([data-crate-state]) .ticket-board select option{background:#2e1c11;color:#f6e7c8}
 
 /* Notas compactas (dificuldade, treino, compPanel, time) */
 html #menu:not([data-crate-state]) .diffnote,
@@ -539,12 +539,12 @@ html.ui2 #menu:not([data-crate-state]) .teampick,
 html #menu:not([data-crate-state]) #compPanel,
 html.ui2 #menu:not([data-crate-state]) #compPanel{
   margin:0;padding:7px 11px;
-  background:rgba(10,16,36,.64);border:1px solid var(--v1-border);border-radius:6px;
+  background:rgba(53,32,20,0.90);border:1px solid var(--v1-border);border-radius:6px;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   color:var(--v1-text-2);font-family:var(--v1-body);font-weight:500;font-size:11px;line-height:1.35;text-transform:none;letter-spacing:0;
 }
 html #menu:not([data-crate-state]) .trainnote b,
-html.ui2 #menu:not([data-crate-state]) .trainnote b{color:#fff}
+html.ui2 #menu:not([data-crate-state]) .trainnote b{color:#f6e7c8}
 
 /* Ajustes, Truco e UNO em vidro escuro */
 html #menu:not([data-crate-state]) #menu-settings,
@@ -555,12 +555,12 @@ html #menu:not([data-crate-state]) #unoPanel,
 html.ui2 #menu:not([data-crate-state]) #unoPanel{
   padding:12px;background:var(--v1-glass-strong);border:1px solid var(--v1-border);border-radius:6px;
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-  box-shadow:0 8px 24px rgba(0,0,0,.32);color:#fff;
+  box-shadow:0 8px 24px rgba(0,0,0,.32);color:#f6e7c8;
 }
 html #menu:not([data-crate-state]) .section-heading{margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--v1-border)}
 html #menu:not([data-crate-state]) .section-heading h2,
 html.ui2 #menu:not([data-crate-state]) .section-heading h2{
-  color:#fff;font-family:var(--v1-display);font-weight:900;font-size:26px;line-height:1;letter-spacing:.6px;
+  color:#f6e7c8;font-family:var(--v1-display);font-weight:900;font-size:26px;line-height:1;letter-spacing:.6px;
   text-transform:uppercase;text-shadow:none;-webkit-text-stroke:0;margin:0 0 4px;
 }
 html #menu:not([data-crate-state]) .section-heading p,
@@ -568,7 +568,7 @@ html.ui2 #menu:not([data-crate-state]) .section-heading p{color:var(--v1-text-2)
 html #menu:not([data-crate-state]) .section-heading>span:not(.ticket-stamp),
 html.ui2 #menu:not([data-crate-state]) .section-heading>span:not(.ticket-stamp){color:var(--v1-accent);font-family:var(--v1-display);font-size:12px;letter-spacing:1.6px}
 html #menu:not([data-crate-state]) .range-ticket,
-html.ui2 #menu:not([data-crate-state]) .range-ticket{background:rgba(255,255,255,.06);border:1px solid var(--v1-border);border-radius:5px;box-shadow:none;padding:9px}
+html.ui2 #menu:not([data-crate-state]) .range-ticket{background:rgba(246,231,200,.06);border:1px solid var(--v1-border);border-radius:5px;box-shadow:none;padding:9px}
 html #menu:not([data-crate-state]) .range-ticket .field-caption,
 html.ui2 #menu:not([data-crate-state]) .range-ticket .field-caption{color:var(--v1-accent);font-family:var(--v1-display);font-size:13px}
 html #menu:not([data-crate-state]) .range-ticket output,
@@ -577,7 +577,7 @@ html #menu:not([data-crate-state]) .controls,
 html.ui2 #menu:not([data-crate-state]) .controls{color:var(--v1-text-2);font-family:var(--v1-body);font-size:11.5px}
 html #menu:not([data-crate-state]) .controls b,
 html.ui2 #menu:not([data-crate-state]) .controls b{color:var(--v1-gold);font-family:var(--v1-display);font-size:15px}
-html #menu:not([data-crate-state]) .controls>div{border-bottom-color:rgba(255,255,255,.12)}
+html #menu:not([data-crate-state]) .controls>div{border-bottom-color:rgba(246,231,200,.12)}
 
 /* ---------- Rodapé da coluna direita: Regras + JOGAR! + JUNTAR A PORCADA ---------- */
 html #menu:not([data-crate-state]) .ticket-board .menu-footer,
@@ -603,7 +603,7 @@ html.ui2 #menu:not([data-crate-state]) #menuRulesPreview{color:var(--v1-text-2);
 html #menu:not([data-crate-state]) .details-toggle,
 html.ui2 #menu:not([data-crate-state]) .details-toggle{color:var(--v1-accent);font-family:var(--v1-display);font-weight:800;font-size:12px;letter-spacing:.8px;text-transform:uppercase}
 html #menu:not([data-crate-state]) #menuDetails .rules,
-html.ui2 #menu:not([data-crate-state]) #menuDetails .rules{color:var(--v1-text-2);font-family:var(--v1-body);font-size:11.5px;border-top-color:rgba(255,255,255,.14)}
+html.ui2 #menu:not([data-crate-state]) #menuDetails .rules{color:var(--v1-text-2);font-family:var(--v1-body);font-size:11.5px;border-top-color:rgba(246,231,200,.14)}
 
 html #menu:not([data-crate-state]) .playrow,
 html.ui2 #menu:not([data-crate-state]) .playrow{display:flex;flex-direction:column;gap:8px;margin:0}
@@ -641,20 +641,20 @@ html #menu:not([data-crate-state]) #onlineBtn,
 html.ui2 #menu:not([data-crate-state]) #onlineBtn{
   flex:none;width:100%;height:48px;min-height:48px;align-self:stretch;margin:0;padding:6px 14px;border-radius:6px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  background:rgba(12,20,42,.74);border:1px solid rgba(255,255,255,.26);box-shadow:0 6px 18px rgba(0,0,0,.30);
-  color:#fff;text-shadow:none;transform:none;
+  background:rgba(46,29,19,0.93);border:1px solid rgba(246,231,200,.26);box-shadow:0 6px 18px rgba(0,0,0,.30);
+  color:#f6e7c8;text-shadow:none;transform:none;
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
 }
 html #menu:not([data-crate-state]) #onlineBtn:hover,
-html.ui2 #menu:not([data-crate-state]) #onlineBtn:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.5);transform:none}
+html.ui2 #menu:not([data-crate-state]) #onlineBtn:hover{background:rgba(246,231,200,.16);border-color:rgba(246,231,200,.5);transform:none}
 html #menu:not([data-crate-state]) #onlineBtn img.menu-lettering{display:none}
 html #menu:not([data-crate-state]) #onlineBtn:has(img.menu-lettering)::before{
   content:'JUNTAR A PORCADA';display:block;
-  font-family:var(--v1-display);font-weight:800;font-size:21px;line-height:1.05;letter-spacing:1.5px;text-transform:uppercase;color:#fff;
+  font-family:var(--v1-display);font-weight:800;font-size:21px;line-height:1.05;letter-spacing:1.5px;text-transform:uppercase;color:#f6e7c8;
 }
 html.ui2 #menu:not([data-crate-state]) #onlineBtn .u2-lettering{
   display:block;font-family:var(--v1-display);font-weight:800;font-size:21px;line-height:1.05;letter-spacing:1.5px;
-  text-transform:uppercase;color:#fff;text-shadow:none;
+  text-transform:uppercase;color:#f6e7c8;text-shadow:none;
 }
 html #menu:not([data-crate-state]) #onlineBtn small,
 html.ui2 #menu:not([data-crate-state]) #onlineBtn small{
@@ -670,19 +670,19 @@ html.ui2 #menu:not([data-crate-state]) .showcase-actions{display:none}
 html #menu:not([data-crate-state]) .menu-key-hints,
 html.ui2 #menu:not([data-crate-state]) .menu-key-hints{
   left:50%;bottom:14px;transform:translateX(-50%);gap:14px;
-  color:rgba(255,255,255,.82);text-shadow:0 1px 2px rgba(0,0,0,.65);
+  color:rgba(246,231,200,.82);text-shadow:0 1px 2px rgba(0,0,0,.65);
   font-family:var(--v1-display);font-weight:600;font-size:13px;letter-spacing:1px;text-transform:uppercase;
   white-space:nowrap;
 }
 html #menu:not([data-crate-state]) .menu-key-hints kbd,
 html.ui2 #menu:not([data-crate-state]) .menu-key-hints kbd{
-  background:rgba(6,10,24,.62);border:1px solid rgba(255,255,255,.28);border-radius:3px;box-shadow:none;
-  padding:2px 6px;color:#fff;font-family:var(--v1-display);font-weight:700;font-size:12px;letter-spacing:.8px;
+  background:rgba(41,25,15,0.90);border:1px solid rgba(246,231,200,.28);border-radius:3px;box-shadow:none;
+  padding:2px 6px;color:#f6e7c8;font-family:var(--v1-display);font-weight:700;font-size:12px;letter-spacing:.8px;
 }
 html #menu:not([data-crate-state]) .menu-key-hints button,
 html.ui2 #menu:not([data-crate-state]) .menu-key-hints button{
-  background:none;border:0;border-left:1px solid rgba(255,255,255,.3);border-radius:0;box-shadow:none;padding:0 0 0 14px;
-  color:#fff;font-family:var(--v1-display);font-weight:800;font-size:12px;letter-spacing:1.2px;
+  background:none;border:0;border-left:1px solid rgba(246,231,200,.3);border-radius:0;box-shadow:none;padding:0 0 0 14px;
+  color:#f6e7c8;font-family:var(--v1-display);font-weight:800;font-size:12px;letter-spacing:1.2px;
 }
 
 /* ---------- Telas menores ---------- */
