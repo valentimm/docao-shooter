@@ -1579,7 +1579,7 @@ function makeCookiePack() { // pacotinho natalino de biscoito: vermelho, faixa d
   add(new THREE.BoxGeometry(0.328, 0.012, 0.08), M(0xf2c14e), 0, 0.004, 0.0375, flapP);
   g.userData.flap = flapP; g.visible = false; fpScene.add(g); return g;
 }
-const cookieCrumbGeo = new THREE.BoxGeometry(0.03, 0.022, 0.026);
+const cookieCrumbGeo = new THREE.BoxGeometry(0.011, 0.008, 0.009);
 function cookieCrumbs(at, n, spread = 1) { // farelos de biscoito (marrom/caramelo) e glacê branco, na cena da câmera
   const cols = [0xb5713a, 0xc98a4b, 0x8a4f24, 0xfff8ee, 0xfff8ee, 0xe63946];
   for (let i = 0; i < n; i++) {
@@ -1587,8 +1587,8 @@ function cookieCrumbs(at, n, spread = 1) { // farelos de biscoito (marrom/carame
     if (!c) { if (cookieRl.crumbs.length >= 72) return; const m = new THREE.Mesh(cookieCrumbGeo, new THREE.MeshBasicMaterial({ color: 0xb5713a })); fpScene.add(m); c = { m, vel: new V3(), t: 0, life: 1 }; cookieRl.crumbs.push(c); }
     c.m.material.color.setHex(cols[Math.floor(Math.random() * cols.length)]);
     c.m.position.copy(at).add(new V3(rand(-0.04, 0.04), rand(-0.03, 0.03), rand(-0.02, 0.02)));
-    c.m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); c.m.scale.setScalar(rand(0.8, 1.6)); c.m.visible = true;
-    c.vel.set(rand(-0.9, 0.9) * spread, rand(0.4, 1.4) * spread, rand(0.1, 0.8) * spread); c.t = 0; c.life = rand(0.5, 0.9);
+    c.m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); c.m.scale.setScalar(rand(0.55, 1.05)); c.m.visible = true;
+    c.vel.set(rand(-0.75, 0.75) * spread, rand(0.25, 0.95) * spread, rand(-0.45, -0.05) * spread); c.t = 0; c.life = rand(0.35, 0.6);
   }
 }
 function stepCookieCrumbs(dt) {
@@ -1643,7 +1643,7 @@ function cookieReloadStep(dt) {
     biteAt.forEach((b, i) => {
       if (k >= b) eaten++;
       const d = k - b; if (d >= 0 && d < 0.05) pulse = Math.max(pulse, Math.sin((d / 0.05) * Math.PI));
-      if (k >= b && cookieRl.bites === i) { cookieRl.bites = i + 1; cookieBiteSfx(); cookieCrumbs(root.position.clone().add(new V3(0.02, 0.02, 0.1)), 22, 1.2); }
+      if (k >= b && cookieRl.bites === i) { cookieRl.bites = i + 1; cookieBiteSfx(); cookieCrumbs(root.position.clone().add(new V3(0.0, 0.02, -0.04)), 12, 1.0); }
     });
     const steps = [1, 0.72, 0.45, 0.22], sc = steps[eaten] * (1 - pulse * 0.1);
     root.scale.setScalar(cookieRl.base * sc);
@@ -1657,7 +1657,7 @@ function cookieReloadStep(dt) {
     pack.position.set(0.03, -0.72 + rise * 0.55 - fall * 0.7, -0.52); // no alto (-0.17) a etiqueta, os confeitos e a árvore ficam inteiros na tela
     pack.rotation.set(-0.06 + Math.sin(k * 30) * 0.02 * (1 - fall), 0.1, -0.05 + fall * 0.5);
     pack.userData.flap.rotation.x = -sstep(0.58, 0.66, k) * 2.2;
-    if (k >= 0.585 && !cookieRl.torn) { cookieRl.torn = true; cookieTearSfx(); cookieCrumbs(pack.position.clone().add(new V3(0, 0.16, 0.02)), 18, 1.1); }
+    if (k >= 0.585 && !cookieRl.torn) { cookieRl.torn = true; cookieTearSfx(); cookieCrumbs(pack.position.clone().add(new V3(0, 0.15, -0.02)), 12, 0.95); }
     const out = sstep(0.64, 0.9, k), settle = sstep(0.88, 0.985, k);
     if (k >= 0.64 && !cookieRl.slid) { cookieRl.slid = true; cookieSlideSfx(); }
     const fromPack = pack.position.clone().add(new V3(0.1, 0.0 + out * 0.14, 0.06));
