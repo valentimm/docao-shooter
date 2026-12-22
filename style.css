@@ -2590,3 +2590,12 @@ html.is-touch #menu input[data-vol]::-moz-range-thumb{width:28px;height:28px}
 .pad-sens input{flex:1;min-width:120px}
 .pad-map{display:grid;grid-template-columns:max-content 1fr;gap:3px 10px}
 .pad-map b{color:#ffd27a;white-space:nowrap}
+
+/* Countdown de início de partida: tela em preto e branco voltando à cor, só o número no meio */
+body.match-cd #game{filter:grayscale(var(--cd-gray,1)) !important;transition:none !important}
+body.match-cd #streakBar,body.match-cd #hud,body.match-cd #tui,body.match-cd #tFsMenu,body.match-cd #ac130Vig,body.match-cd #ac130Alert,body.match-cd #mgHud,body.match-cd #fogVeil,body.match-cd #smokeVeil,body.match-cd #friendsToastHost{visibility:hidden !important}
+#matchCd{display:none}
+body.match-cd #matchCd{display:flex;position:fixed;inset:0;align-items:center;justify-content:center;pointer-events:none;z-index:40}
+#matchCd span{font:900 clamp(120px,26vh,280px)/1 "Arial Black",Impact,system-ui,sans-serif;color:#fff;-webkit-text-stroke:3px rgba(0,0,0,.55);text-shadow:0 6px 0 rgba(0,0,0,.45),0 0 40px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+#matchCd span.pop{animation:matchCdPop .9s ease-out both}
+@keyframes matchCdPop{0%{transform:scale(1.45);opacity:.2}25%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.9}}

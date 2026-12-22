@@ -107,6 +107,7 @@ import { W_TANK, TANK, JET, SUBIDO, applyCheatText, clearCheats, stepCheats, unp
 import { poseRemote, poseLocal, hideGta } from './gta-view.js';
 import { subidoBind, subidoPresent, subidoMotionOk } from './subido-view.js';
 import { createPostFx, postFxAllowed, createFxaa, fxaaAllowed } from './post-fx.js';
+import { countdownWanted, startCountdown, cancelCountdown, tickCountdown, countdownActive } from './match-countdown.js';
 import { setMapDetail, mapStyleOn } from './map-style.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { ARMS_RACE, ARMS_STAGES, ARMS_LAST, isArmsRace, armsStage, armsScore, resetArmsRace, equipArmsRace, armsRaceKill } from './shared/arms-race.js';
@@ -8288,6 +8289,7 @@ function startGame(mapId) {
   applyHeldGuns(getAccount() && getAccount().guns);
   camera.clearViewOffset(); state = 'playing'; lockPointer();
   prewarmShaders();
+  if (countdownWanted(mode, false)) startCountdown(); else cancelCountdown(); // countdown de 5 s em preto e branco
 }
 let podiumStage = null;
 function podiumRows() {
@@ -8465,6 +8467,7 @@ function softPause() { if (state !== 'playing') return; state = 'paused'; softPa
 function resume() { closePauseClass(); showPauseLoadout(false); softPauseOn = false; $('pause').classList.add('hidden'); state = 'playing'; if (!document.body.classList.contains('dead') && !bombPick && !invPick) document.body.classList.remove('cls-on'); const storyMouse = isHistoria(mode) && (($('hOffer') && !$('hOffer').classList.contains('hidden')) || ($('hMap') && !$('hMap').classList.contains('hidden'))); if (!storyMouse) lockPointer(); }
 function updateDeathSkinFx(dt) { deathSkinFx.update(dt); }
 function toMenu() {
+  cancelCountdown();
   clearCourse();
   stopStoryNarrator();
   storyDoorOn = false;
@@ -8618,6 +8621,12 @@ function tryOpenChat(e) {
 }
 document.addEventListener('keydown', (e) => {
   const tag = e.target && e.target.tagName;
+  if (countdownActive() && !(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')) { // durante a contagem: só andar/pular/agachar/pausa; sem trocar arma, recarregar, streak etc.
+    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'playing') pause(); else if (state === 'paused') resume(); return; }
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'KeyC'].includes(e.code)) { if (e.code !== 'Space' || !e.repeat) keys[e.code] = true; if (e.code === 'Space') spaceHold = true; }
+    return;
+  }
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (chatTyping()) { if (e.code === 'Escape') { e.preventDefault(); closeChat(true); } return; }
   if (pitEscQuiet() && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); return; }
@@ -8733,8 +8742,15 @@ function loop() {
   const realDt = clock.getDelta();
   stepGfxResolution(realDt);
   let dt = Math.min(realDt, 0.05);
+  if (countdownActive()) { // countdown de início: tempo de jogo parado, só a câmera acompanha o olhar
+    tickCountdown(Math.min(realDt, 0.25), state === 'playing');
+    if (player && player.alive) { camera.position.set(player.pos.x, player.pos.y + eyeHeight(player), player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0); try { updateFP(0); } catch (e) { /* arma na mão */ } }
+    if (countdownActive()) dt = 0; // ainda contando: tempo de jogo parado
+    else { mouseDown = false; clickLatch = 0; rightDown = false; rightLatch = 0; } // clique dado durante a contagem não dispara no começo
+  }
+  const cdHold = countdownActive();
   if (window.__stopAt != null) dt = Math.max(0, Math.min(dt, window.__stopAt - gameTime)); // testes/screenshots: congela o tempo de jogo num instante exato
-  if (state === 'playing' || (online && state === 'paused' && player)) { // online o jogo não pausa
+  if (!cdHold && (state === 'playing' || (online && state === 'paused' && player))) { // online o jogo não pausa · countdown de início segura a simulação
     gameTime += dt;
     syncNevasca(gameTime);
     if (exploreMode() && player && player.alive) refillExplore(player);
