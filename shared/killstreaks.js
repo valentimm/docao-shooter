@@ -31,6 +31,9 @@ export const AC130 = { life: 40, height: 62, spin: 0.16, orbit: 1.45, hp: 420, h
 export const heliOrbit = (size) => Math.min(18, Math.max(10, Math.min(size[0] || 24, size[1] || 24) * 0.42));
 export function heliPos(h, T) { const a = h.ang + (h.spin ?? HELI.spin) * (T - h.born); return { x: Math.cos(a) * h.orbit, y: h.height ?? HELI.height, z: Math.sin(a) * h.orbit }; } // Chopper: spin/height próprios
 // nome no kill feed (evento 'k', ev[8])
+export const CARE_PACKAGE = { dropHeight: 34, fallSpeed: 10.5, life: 45, grabRadius: 3.4, enemyStealRadius: 2.8, enemyStealTime: 1.5, dropAhead: 5.5 };
+export const JUGGERNAUT = { hp: 400, life: 45, speedMul: 0.72, dmgMul: 0.75 };
+export const DOGS = { count: 4, hp: 75, life: 30, speed: 9.0, biteRange: 1.9, biteDmg: 45, biteRate: 0.65 };
 // Grupo 1 de killstreaks novos (ids estáveis: rcxd, morteiros, bombing, napalm)
 export const RCXD = { cost: 4, life: 20, speed: 15.5, boostSpeed: 23, turnRate: 2.8, radius: 11, maxDmg: 360, selfMul: 0.35, knock: 18, lift: 12, proxRadius: 1.7, hp: 90, hopVel: 6.5 };
 export const MORTEIROS = { cost: 6, count: 3, salvos: 3, scatter: 4.5, delay: 0.45, interval: 0.35, radius: 8.5, maxDmg: 280, selfMul: 0.25, knock: 14, lift: 10, fallSpeed: 46, startHeight: 54 };
@@ -42,7 +45,7 @@ export const KS_GRUPO1_META = [
   { id: 'bombing', name: 'Voo do Galinheiro (Bombing Run)', shortName: 'Bombing Run', cost: BOMBING.cost, desc: 'Avião solta fileira de bombas numa linha' },
   { id: 'napalm', name: 'Churrasco Aéreo (Napalm Strike)', shortName: 'Napalm Strike', cost: NAPALM.cost, desc: 'Avião solta napalm que queima o chão ao longo do tempo' },
 ];
-export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja (RC-XD)', morteiros: 'Morteiros do Celeiro (Morteiros)', bombing: 'Voo do Galinheiro (Bombing Run)', napalm: 'Churrasco Aéreo (Napalm Strike)' };
+export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja (RC-XD)', morteiros: 'Morteiros do Celeiro (Morteiros)', bombing: 'Voo do Galinheiro (Bombing Run)', napalm: 'Churrasco Aéreo (Napalm Strike)' , cp: 'Caixa da granja (Care Package)', jg: 'Docão Blindado (Juggernaut)', dg: 'Matilha da granja (Attack Dogs)' };
 
 // ---------- catálogo de killstreaks e escolha do jogador (menu) ----------
 // O jogador equipa sempre exatamente KS_SLOTS (3) killstreaks. A sequência de abates libera os 3 equipados, em ordem crescente de custo.
