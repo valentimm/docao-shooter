@@ -85,6 +85,9 @@ import { GF_MAP_POOL, gfSpawns } from './shared/gunfight-maps.js';
 import { COMP, isComp, normSide, armComp, mitigate, payKill, payObj, payRound, compEnterRound, buyWeapon, buyArmor, buyUtil, buyDefuseKit, applyBuy, isPistolRound, shopRows, armorLabel, cashLabel, fillGun, flashSeconds, deathGun, primaryGun, packGun, tossSpot, dropFromHand, takeGun, compWheel, utilCount } from './shared/comp.js';
 import { makeBotijao, makeSiteMark } from './bomb-gfx.js';
 import { KS_KILL_NAME, heliPos, GUNNER, heliOrbit, AC130 } from './shared/killstreaks.js';
+import { createCarePackageSystem } from './ks-carepackage.js';
+import { createJuggernautSystem } from './ks-juggernaut.js';
+import { createDogsSystem } from './ks-dogs.js';
 import { DISC, stepDisc } from './shared/disc.js';
 import { RAY as RAY_MOVE, stepRay, raySplash, rayImpactHead } from './shared/ray.js';
 import { traceShot } from './shared/penetration.js';
@@ -1537,6 +1540,26 @@ function updateShafts(dt) {
 
 // ---------------- Morte = BACON (ver bacon.js) ----------------
 initBacon(scene, { groundAt, collides: (x, y, z) => collides(x, y, z), pop: (v) => sfx.pop(v), sizzle: (v, d) => sfx.sizzle(v, d) });
+const ksCarePackage = createCarePackageSystem({
+  scene, groundAt, getMap: () => currentMap, getEntities: () => entities, getPlayer: () => player,
+  friends, bankStreak: (id) => bankStreak(id), flashMsg, sfx, getTime: () => gameTime,
+  grantSupplyBonus: (p) => { p.hp = Math.max(p.hp, p.hpCap > 0 ? p.hpCap : 100); for (const wi of p.slots) { const w = WEAPONS[wi]; if (w && w.mag) { p.mag[wi] = w.mag; p.reserve[wi] = w.reserve; } } },
+});
+const ksJuggernaut = createJuggernautSystem({
+  getPlayer: () => player, getTime: () => gameTime, flashMsg, sfx,
+  equipHeavyWeapon: (p) => { p.slots[0] = MINIGUN; p.mag[MINIGUN] = WEAPONS[MINIGUN].mag; p.reserve[MINIGUN] = WEAPONS[MINIGUN].reserve; p.mgSpin = 0; p.mgHeat = 0; p.mgHot = false; p.mgWant = false; if (p.weapon !== MINIGUN) switchWeapon(p, MINIGUN); else setWeapon(p, MINIGUN); },
+  restoreWeapon: (p, slot0, prevW) => { p.slots[0] = slot0; const targetW = p.slots.includes(prevW) ? prevW : slot0; switchWeapon(p, targetW); },
+});
+const ksDogs = createDogsSystem({
+  scene, groundAt, collides: (x, y, z) => collides(x, y, z), getMap: () => currentMap, getEntities: () => entities, getPlayer: () => player,
+  friends, flashMsg, sfx, getTime: () => gameTime,
+  damageEnemy: (target, dmg, owner) => {
+    if (!target || !target.alive || gameTime < target.invulnUntil) return false;
+    if (target.hp <= dmg) { target.hp = 0; kill(target, owner, W_NADE, false, false, true, KS_KILL_NAME.dg); return true; }
+    damage(target, dmg, owner, W_NADE, false, false, 0, target.pos);
+    return !target.alive;
+  },
+});
 const DEATHCAM_HOLD = 1.1; // s de câmera em 3ª pessoa no seu bacon antes dos cartões de arma
 let ghost = null; // Docão do jogador local (ele não tem modelo em 1ª pessoa) só pra animação de morte
 const deathCamState = { on: false, dist: 0, target: null };
@@ -2892,6 +2915,7 @@ function damage(t, amount, attacker, wIdx, head, back = false, fx = 0, origin = 
   }
   if (!online && compOn()) amount = mitigate(t, amount, head);
   if (!online) amount = subidoTaken(t, amount);
+  if (!online) amount *= ksJuggernaut.damageMul(t);
   if (invMode() && !t.zt && attacker && !attacker.zt && !attacker.fog && !(wIdx === RAY && t === attacker) && !(isHistoria(mode) && (t.soul || attacker.soul))) return false; // Invasão: jogador não machuca jogador. A Ray Gun é a exceção leve: o splash pega em quem atirou. Na história, quem está com a alma sugada toma o tiro dos outros.
   if (!online) amount = frenzyTaken(amount, t, gameTime);
   t.hp -= amount; t.lastAttacker = attacker; t.flashUntil = gameTime + 0.12; noteHurt(t, attacker, gameTime); if (!online && attacker && attacker !== t && attacker.fun) notePodiumHurt(attacker.fun, amount); // regen só com dano de outro
@@ -3284,7 +3308,8 @@ function resetRewards(keepBoom = false) {
   endAc130(true); if (!keepBoom && ac130Ship) { scene.remove(ac130Ship.mesh); ac130Ship = null; }
   if (radioCall && keepBoom) streakReady.unshift(radioCall.id);
   radioCall = null;
-  if (!keepBoom) streakReady = []; // morreu: a sequência zera, mas o que já foi ganho continua guardado pra usar depois de renascer
+  ksJuggernaut.deactivate(false);
+  if (!keepBoom) { streakReady = []; ksCarePackage.reset(); ksJuggernaut.reset(); ksDogs.reset(); } // morreu: a sequência zera, mas o que já foi ganho continua guardado pra usar depois de renascer
   tabletWant = 0; laptopWant = 0;
   clearPredator();
   if (!pending) { nukeAt = 0; radioWant = 0; hideNuke(); nukeRideFrom = -1; nukeRiderDone = false; }
@@ -4186,7 +4211,7 @@ function updateHeli(dt) {
 }
 // Míssil da granja: o de 5. Abre o laptop e você pilota um míssil que desce do céu.
 const PREDATOR = { radius: 26, maxDmg: 460, selfMul: 0.4, knock: 20, lift: 14, speed: 28, boost: 1.85, life: 16, height: 98 };
-const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', nuke: 'F · Fim da chapa' };
+const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', carepackage: 'F · Caixa da granja (Care Package)', juggernaut: 'F · Docão Blindado (Juggernaut)', dogs: 'F · Matilha da granja (Attack Dogs)', nuke: 'F · Fim da chapa' };
 let predator = null;
 function refreshStreakPrompt() {
   setStreakReady(streakReady);
@@ -4356,13 +4381,19 @@ function useStreak() {
   const id = streakReady.shift();
   if (!id || !clientPower(id)) { refreshStreakPrompt(); return; }
   refreshStreakPrompt();
-  if (id === 'uav' || id === 'heli' || id === 'gunner' || id === 'ac130') { radioCall = { id, at: gameTime + RADIO_CALL }; radioWant = 1; sfx.radioCall(); flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : 'Chamando o Chopper...'); }
+  if (id === 'uav' || id === 'heli' || id === 'gunner' || id === 'ac130' || id === 'carepackage' || id === 'juggernaut' || id === 'dogs') {
+    radioCall = { id, at: gameTime + RADIO_CALL }; radioWant = 1; sfx.radioCall();
+    flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : id === 'carepackage' ? 'Chamando Caixa da granja (Care Package)...' : id === 'juggernaut' ? 'Vestindo Docão Blindado (Juggernaut)...' : id === 'dogs' ? 'Soltando Matilha da granja (Attack Dogs)...' : 'Chamando o Chopper...');
+  }
   else if (id === 'missile') grantPredator();
   else if (id === 'nuke') startNukeCountdown();
 }
 function finishRadioCall() {
   const id = radioCall.id; radioCall = null; radioWant = 0; sfx.radioOk();
   if (id === 'uav') grantUav();
+  else if (id === 'carepackage') { if (online) flashMsg('Care Package ainda é só offline'); else ksCarePackage.spawn(player); }
+  else if (id === 'juggernaut') { if (online) flashMsg('Juggernaut ainda é só offline'); else ksJuggernaut.activate(player); }
+  else if (id === 'dogs') { if (online) flashMsg('Attack Dogs ainda é só offline'); else ksDogs.spawnPack(player); }
   else if (id === 'gunner') { if (online) { netEv(['ks', 'g']); flashMsg('Chopper a caminho'); } else grantGunner(); }
   else if (id === 'ac130') { if (online) { netEv(['ks', 'a']); flashMsg('Grelha a caminho'); } else grantAc130(); }
   else if (online) { netEv(['ks', 'h']); flashMsg('Gavião a caminho'); } else grantHeli();
@@ -4429,6 +4460,7 @@ function updateRewards(dt) {
     if (!tickUav(dt)) uavLive = false;
   }
   updateHeli(dt); updateGunHeli(dt); updateAc130Ship(dt); updateAc130Vis(dt); paintAc130Alert();
+  if (!online) { ksCarePackage.update(dt); ksJuggernaut.update(dt); ksDogs.update(dt); }
   if (online) {
     updateNetHelis(dt); updateNetGunships(dt);
     if (netNukeAt && !nukeAt) { const l = Math.ceil(netNukeAt - gameTime); if (l > 0) showNukeCount(l); }
@@ -6422,6 +6454,7 @@ function updatePlayer(dt) {
   if (hideFrozen(hideS, p)) wish.set(0, 0, 0); else if (hideS && p.hider) wish.multiplyScalar(p.propLock ? 0 : HIDE.SPEED); // Docão Escondido: Caçador preso na preparação · Escondido mais lento
   if (!online) { const wasJet = !!p.jet, wasBig = !!p.big; stepCheats(p, gameTime, p.onGround); if (wasJet && !p.jet) flashMsg(p.jetGlide ? 'Jetpack acabou · descendo devagar' : 'Jetpack acabou'); if (wasBig && !p.big) flashMsg('Voltou ao tamanho normal'); }
   if (p.tank && wish.lengthSq()) wish.multiplyScalar(TANK.speed / SPEED);
+  if (!online && wish.lengthSq()) wish.multiplyScalar(ksJuggernaut.speedMul(p));
   else if (p.jet && wish.lengthSq()) { const len = wish.length(); if (len > 0.01) wish.multiplyScalar(JET.horiz / len); }
   if (p.shieldDashUntil > gameTime && !bombLock(p)) wish.copy(fwd).multiplyScalar(SHIELD.charge.speed); // investida curta, na direção da mira
   const acc = p.onGround ? 14 : 4;
@@ -8706,6 +8739,8 @@ document.addEventListener('keydown', (e) => {
       if (!emote.on && e.code === 'KeyG' && player.alive && !e.repeat && compOn() && !compBuy && !bombPick) requestDropGun();
       if (!emote.on && e.code === 'KeyX' && player.alive && !e.repeat && compOn()) requestDropBomb();
       if (!emote.on && e.code === 'KeyF' && player.alive && !e.repeat && !invMode()) { if (brOn() && requestMoto()) { /* moto tem prioridade */ } else if (brOn() && brPowers && brPowers.near(player) && !nearestGround(player)) brPowers.grab(player); else if ((compOn() || brOn()) && nearestGround(player)) requestGrabGun(); else if (!brOn() || !(brPowers && brPowers.grab(player))) useStreak(); }
+      if (!emote.on && !online && e.code === 'KeyE' && player.alive && !e.repeat && ksCarePackage.tryOpen(player)) { e.preventDefault(); return; }
+      if (training() && !online && player.alive && !emote.on && !e.repeat && (e.code === 'Digit7' || e.code === 'Digit8' || e.code === 'Digit9')) { bankStreak(e.code === 'Digit7' ? 'carepackage' : e.code === 'Digit8' ? 'juggernaut' : 'dogs'); return; }
       if (training() && player.alive && !emote.on && !e.repeat && (e.code === 'KeyB' || e.code === 'KeyN' || e.code === 'KeyM')) trainSwap(e.code);
       else if (e.code === 'KeyB' && !e.repeat && player.alive && !invMode() && !invPick) startEmote(); // Invasão: B é só o painel de armas (invKey), nunca dança
       else if (e.code === 'KeyN' && !e.repeat && player.alive && isHistoria(mode) && !invPick && !player.down) startEmote(); // Modo história: N dança (o ritual do mictório)
@@ -9013,7 +9048,7 @@ function activePowers() {
   return null;
 }
 function clientPower(id) {
-  if (['uav', 'missile', 'heli', 'gunner', 'ac130', 'nuke'].includes(id)) return !eloMatch() && !invMode() && powerOn(id, activePowers());
+  if (['uav', 'missile', 'heli', 'gunner', 'ac130', 'carepackage', 'juggernaut', 'dogs', 'nuke'].includes(id)) return !eloMatch() && !invMode() && powerOn(id, activePowers());
   if (gfLive()) return false; if (armsMode() && rulesLive && id !== 'ammo' && id !== 'health') return false; return powerOn(id, activePowers());
 }
 function weaponAllowed(i) { const w = activeWeapons(); return !w || w.includes(i); }
@@ -10696,7 +10731,7 @@ function paintVoiceMarks() {
   });
 }
 initChat({
-  send: (m) => { if (online && online.net) online.net.send(m); else if (m && m.t === 'say' && state === 'playing') { if (!invMode() && !x1Mode() && !compOn() && !gfLive() && !armsMode()) { if (isPokeCode(m.text)) grantPokeball(); if (isMiniCode(m.text)) grantMinigun(); } const msg = player && !compOn() && applyCheatText(player, m.text, gameTime); if (msg) flashMsg(msg); } }, // offline: o chat só serve pros códigos. Competitivo sempre vale Elo, então o código não entra. Online, a sala é que recusa quando está valendo Elo.
+  send: (m) => { if (online && online.net) online.net.send(m); else if (m && m.t === 'say' && state === 'playing') { if (!invMode() && !x1Mode() && !compOn() && !gfLive() && !armsMode()) { if (isPokeCode(m.text)) grantPokeball(); if (isMiniCode(m.text)) grantMinigun(); const _kt = String(m.text || '').trim().toLowerCase(); if (_kt === 'carepackage' || _kt === 'juggernaut' || _kt === 'dogs') bankStreak(_kt); } const msg = player && !compOn() && applyCheatText(player, m.text, gameTime); if (msg) flashMsg(msg); } }, // offline: o chat só serve pros códigos. Competitivo sempre vale Elo, então o código não entra. Online, a sala é que recusa quando está valendo Elo.
   teamMode: () => socialTeam(),
   me: () => {
     if (!online) return player ? { id: 0, name: player.name, team: -1, dead: !player.alive } : null;
@@ -12759,7 +12794,7 @@ window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBr
   blastAt: (x, y, z, kind = 'r', owner) => blast(new V3(x, y, z), owner || player, kind === 'n' ? { radius: NADE.radius, maxDmg: NADE.maxDmg, selfMul: NADE.selfMul, knock: NADE.knock, lift: NADE.lift, wIdx: W_NADE } : { ...WEAPONS[3].rocket, wIdx: 3 }),
   rocketAt: (o, d, owner) => launchRocket(owner || player, new V3(...o), new V3(...d).normalize()),
   cornAt: (o, d, owner) => launchCorn(owner || player, new V3(...o), new V3(...d).normalize()), get corns() { return corns; }, get cornPopsQ() { return cornPops; }, giftAt: (o, d, owner) => launchGift(owner || player, new V3(...o), new V3(...d).normalize()), get gifts() { return gifts; }, fpGift: () => ({ vis: fp.guns[GIFT_W] && fp.guns[GIFT_W].visible, toss: fp.giftTossT, loaded: !!(fp.giftLoaded && fp.giftLoaded.visible) }), fpCorn: () => ({ vis: fp.guns[CORN_W].visible, cobY: fp.cornCob.position.y, cobVis: fp.cornCob.visible, crank: fp.cornCrank.rotation.x, kernels: fp.cornKernels.filter((g) => g.visible).length, cobScr: (() => { fp.root.updateMatrixWorld(true); const v = fp.cornCob.localToWorld(new V3(0, 0.1, 0)).project(fpCam); return [v.x, v.y]; })() }), setWeaponOf: (e, i) => setWeapon(e, i),
-  rewardKill: () => onRewardKill(), endAc130, grantAc130, setAc130Mode, aimAc130: (yaw, pitch) => { if (!ac130) return; if (yaw != null) ac130.yaw = yaw; if (pitch != null) ac130.pitch = pitch; }, ac130Fire: () => { if (ac130) ac130Shot(ac130); }, get ac130On() { return !!ac130; }, get ac130State() { return ac130 ? { mode: ac130.mode, fov: camera.fov, yaw: ac130.yaw, pitch: ac130.pitch, hp: ac130.h.hp, until: ac130.h.until, shots: window.__ac130Shots || 0, booms: window.__ac130Booms || 0, jobs: ac130Jobs.length } : null; }, get rewardKills() { return rewardKills; }, useStreak, get streakReady() { return streakReady.slice(); }, callNuke, get nukeReady() { return nukeReady || streakReady.includes('nuke'); }, get nukeAt() { return nukeAt; }, spawnHeli: () => grantHeli(), get heli() { return heli; }, get netHelis() { return [...netHelis.values()].map((h) => ({ id: h.id, owner: h.owner ? h.owner.name : '', hp: h.hp, alive: h.alive, pos: h.pos.toArray() })); }, get netNukeAt() { return netNukeAt; }, hurtHeli, get predator() { return predator; }, throwSmoke: () => throwTactical(), throwStun: () => throwShock(), throwShock: () => throwShock(), spawnShock: (owner, pos, vel) => spawnShock({ owner, pos: new V3(...pos), vel: new V3(...vel) }), get shocks() { return shocks; }, SHOCK, get smokes() { return smokes; }, get tacticals() { return tacticals; }, strikeAt: (x, z) => spawnSkyMissile({ x, z }, player), get strikes() { return strikes; }, STRIKE, PREDATOR, get gunKills() { return player ? player.gunKills : null; }, addWeaponKills: (w, n = 1) => { for (let i = 0; i < n; i++) noteWeaponKill(player, w); }, camoLevel,
+  rewardKill: () => onRewardKill(), grantStreak: (id) => bankStreak(id), carePackage: ksCarePackage, juggernaut: ksJuggernaut, dogs: ksDogs, endAc130, grantAc130, setAc130Mode, aimAc130: (yaw, pitch) => { if (!ac130) return; if (yaw != null) ac130.yaw = yaw; if (pitch != null) ac130.pitch = pitch; }, ac130Fire: () => { if (ac130) ac130Shot(ac130); }, get ac130On() { return !!ac130; }, get ac130State() { return ac130 ? { mode: ac130.mode, fov: camera.fov, yaw: ac130.yaw, pitch: ac130.pitch, hp: ac130.h.hp, until: ac130.h.until, shots: window.__ac130Shots || 0, booms: window.__ac130Booms || 0, jobs: ac130Jobs.length } : null; }, get rewardKills() { return rewardKills; }, useStreak, get streakReady() { return streakReady.slice(); }, callNuke, get nukeReady() { return nukeReady || streakReady.includes('nuke'); }, get nukeAt() { return nukeAt; }, spawnHeli: () => grantHeli(), get heli() { return heli; }, get netHelis() { return [...netHelis.values()].map((h) => ({ id: h.id, owner: h.owner ? h.owner.name : '', hp: h.hp, alive: h.alive, pos: h.pos.toArray() })); }, get netNukeAt() { return netNukeAt; }, hurtHeli, get predator() { return predator; }, throwSmoke: () => throwTactical(), throwStun: () => throwShock(), throwShock: () => throwShock(), spawnShock: (owner, pos, vel) => spawnShock({ owner, pos: new V3(...pos), vel: new V3(...vel) }), get shocks() { return shocks; }, SHOCK, get smokes() { return smokes; }, get tacticals() { return tacticals; }, strikeAt: (x, z) => spawnSkyMissile({ x, z }, player), get strikes() { return strikes; }, STRIKE, PREDATOR, get gunKills() { return player ? player.gunKills : null; }, addWeaponKills: (w, n = 1) => { for (let i = 0; i < n; i++) noteWeaponKill(player, w); }, camoLevel,
   swingSaber: () => swingSaber(player), saberDash: () => saberDash(player), saberSpecial: () => saberSpecial(player),
   holdMove: (on) => { if (player) player.demoForward = !!on; keys.KeyW = !!on; },
   holdBlock: (on) => { if (player) player.demoBlock = !!on; rightDown = !!on; },

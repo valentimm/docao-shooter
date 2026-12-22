@@ -31,4 +31,7 @@ export const AC130 = { life: 40, height: 62, spin: 0.16, orbit: 1.45, hp: 420, h
 export const heliOrbit = (size) => Math.min(18, Math.max(10, Math.min(size[0] || 24, size[1] || 24) * 0.42));
 export function heliPos(h, T) { const a = h.ang + (h.spin ?? HELI.spin) * (T - h.born); return { x: Math.cos(a) * h.orbit, y: h.height ?? HELI.height, z: Math.sin(a) * h.orbit }; } // Chopper: spin/height próprios
 // nome no kill feed (evento 'k', ev[8])
-export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola' };
+export const CARE_PACKAGE = { dropHeight: 34, fallSpeed: 10.5, life: 45, grabRadius: 3.4, enemyStealRadius: 2.8, enemyStealTime: 1.5, dropAhead: 5.5 };
+export const JUGGERNAUT = { hp: 400, life: 45, speedMul: 0.72, dmgMul: 0.75 };
+export const DOGS = { count: 4, hp: 75, life: 30, speed: 9.0, biteRange: 1.9, biteDmg: 45, biteRate: 0.65 };
+export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', cp: 'Caixa da granja (Care Package)', jg: 'Docão Blindado (Juggernaut)', dg: 'Matilha da granja (Attack Dogs)' };
