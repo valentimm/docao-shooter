@@ -5,9 +5,9 @@
 // (copa da árvore da esquerda, telhado do celeiro, telhado/varanda da casa da direita),
 // com a versão de dia e a de noite (a de noite aparece por cima quando <html data-home-theme="noite">),
 // esticado igual ao fundo (o fundo é esticado para a tela toda), para o avião passar atrás deles.
-// Passa em 7 s e volta a passar a cada 10 s (do início de uma passagem ao início da próxima).
-const CYCLE_MS = 10000;
-const PASS_MS = 7000;
+// Passa em 9 s e volta a passar a cada 12 s (do início de uma passagem ao início da próxima).
+const CYCLE_MS = 12000;
+const PASS_MS = 9000;
 const FIRST_DELAY_MS = 1000;
 
 const SVG = `<svg class="aviao-arte" viewBox="0 0 340 96" aria-hidden="true" focusable="false">
