@@ -1,18 +1,18 @@
 // ============================================================
 //  Killstreak: Porquinhos da Granja — id: 'dogs'
-//  Módulo autocontido. Solta até 4 porquinhos aliados (modelo do Docão, menor)
+//  Módulo autocontido. Solta até 4 porquinhos aliados low-poly de quatro patas (estilo dos antigos attack dogs)
 //  que perseguem e atacam inimigos pelo mapa por tempo limitado.
 // ============================================================
 import * as THREE from 'three';
 import { DOGS } from './shared/killstreaks.js';
 import { MELEE } from './shared/rules.js';
-import { makeDocao } from './docao.js';
 
-const PIGLET_SCALE = 0.55; // porquinho menor que os bots, mas com a mesma cara do Docão
 const PIGLET_NAME = 'Porquinhos da Granja';
 
-// Área de acerto do porquinho: duas esferas (corpo e cabeça), proporcionais ao modelo menor (PIGLET_SCALE).
-const HIT_SPHERES = [[0.42, 0.40], [0.82, 0.34]];
+// Área de acerto do porquinho de quatro patas: três esferas ao longo do corpo (traseira, tronco, cabeça),
+// no eixo do porquinho (local +Z = frente), giradas pelo yaw dele. Cada item: [altura, raio, avanço em Z].
+const HIT_SPHERES = [[0.36, 0.33, -0.30], [0.37, 0.35, 0.06], [0.44, 0.30, 0.50], [0.48, 0.19, 0.80]];
+
 const puffGeo = new THREE.SphereGeometry(0.09, 6, 5);
 
 function raySphereT(o, d, c, r) {
@@ -26,30 +26,72 @@ function raySphereT(o, d, c, r) {
 }
 
 
-// Porquinho aliado: reaproveita o modelo do Docão (o mesmo dos bots), menor e sem arma.
+// Porquinho aliado de quatro patas: animal low-poly feito de caixas, no estilo dos antigos attack dogs.
+// Rosa de porco, focinho achatado com narinas, orelhas de porco, rabinho enrolado e lenço verde de aliado no pescoço.
+// Sem presas: é porquinho, nunca javali. +Z é a frente.
 function makePigletMesh() {
-  const model = makeDocao('classico', { withGun: false, pose: 'idle' });
   const g = new THREE.Group();
-  const pig = model.group;
-  pig.scale.setScalar(PIGLET_SCALE);
-  g.add(pig);
+  const pink = new THREE.MeshLambertMaterial({ color: 0xf7a8b8 });
+  const pinkDark = new THREE.MeshLambertMaterial({ color: 0xe68ba0 }); // patas e rabinho, um tom abaixo
+  const snoutM = new THREE.MeshLambertMaterial({ color: 0xee8aa0 });
+  const earIn = new THREE.MeshLambertMaterial({ color: 0xd9708a });
+  const nostrilM = new THREE.MeshLambertMaterial({ color: 0x6e2a3c });
+  const hoofM = new THREE.MeshLambertMaterial({ color: 0x8a4a5a });
+  const scarf = new THREE.MeshBasicMaterial({ color: 0x4de880 }); // verde de aliado
+  const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const box = (w, h, d, m, x, y, z, parent = g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); parent.add(o); return o; };
 
-  // sem armas na mão
-  for (const gun of model.guns || []) {
-    gun.visible = false;
-    if (gun.userData && gun.userData.twin) gun.userData.twin.visible = false;
+  // Tronco gordinho e comprido
+  box(0.52, 0.42, 0.86, pink, 0, 0.43, -0.02);
+
+  // Pescoço curto ligando tronco e cabeça
+  box(0.40, 0.34, 0.18, pink, 0, 0.46, 0.42);
+
+  // Lenço/bandana verde de aliado no pescoço + ponta pendurada no peito
+  box(0.56, 0.12, 0.16, scarf, 0, 0.50, 0.40);
+  box(0.12, 0.18, 0.04, scarf, 0, 0.36, 0.485);
+
+  // Cabeça (+Z é a frente)
+  const head = box(0.44, 0.38, 0.40, pink, 0, 0.55, 0.62);
+
+  // Focinho achatado (disco curto e largo) com duas narinas
+  box(0.26, 0.19, 0.12, snoutM, 0, 0.50, 0.87);
+  for (const sx of [-0.06, 0.06]) box(0.045, 0.065, 0.02, nostrilM, sx, 0.50, 0.935);
+
+  // Olhos e orelhas de porco (triangulares, caídas pra frente)
+  for (const sx of [-1, 1]) {
+    box(0.055, 0.06, 0.03, eye, sx * 0.14, 0.62, 0.815);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.25, 4), pink);
+    ear.position.set(sx * 0.15, 0.77, 0.58);
+    ear.rotation.set(0.75, Math.PI / 4, -sx * 0.35);
+    ear.scale.set(1, 1, 0.45);
+    g.add(ear);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.14, 4), earIn);
+    inner.position.set(sx * 0.15, 0.765, 0.605);
+    inner.rotation.copy(ear.rotation);
+    inner.scale.set(1, 1, 0.45);
+    g.add(inner);
   }
 
-  // Faixa verde de aliado na testa/cabeça, pra diferenciar dos inimigos
-  const band = new THREE.Mesh(
-    new THREE.TorusGeometry(0.5, 0.06, 6, 18),
-    new THREE.MeshBasicMaterial({ color: 0x4de880 }),
-  );
-  band.rotation.x = Math.PI / 2;
-  band.position.set(0, 1.62, 0);
-  pig.add(band);
+  // Rabinho enrolado (espiral low-poly de bloquinhos, subindo e voltando pra frente)
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.50, -0.45);
+  g.add(tail);
+  const curl = [[0.00, -0.04], [0.05, -0.09], [0.11, -0.11], [0.16, -0.08], [0.18, -0.02], [0.15, 0.02], [0.10, 0.01]];
+  for (const [ty, tz] of curl) box(0.07, 0.07, 0.07, pinkDark, 0, ty, tz, tail);
 
-  g.userData = { legs: model.legs || [], tail: model.tail || null, model, pig };
+  // 4 patas articuladas no quadril (curtas e grossas, com casquinho)
+  const legs = [];
+  for (const [lx, lz] of [[-0.16, 0.28], [0.16, 0.28], [-0.16, -0.30], [0.16, -0.30]]) {
+    const hip = new THREE.Group();
+    hip.position.set(lx, 0.26, lz);
+    g.add(hip);
+    box(0.14, 0.26, 0.15, pinkDark, 0, -0.13, 0, hip);
+    box(0.145, 0.05, 0.155, hoofM, 0, -0.235, 0.002, hip);
+    legs.push(hip);
+  }
+
+  g.userData = { legs, tail, head };
   return g;
 }
 
@@ -157,7 +199,7 @@ export function createDogsSystem(deps) {
     for (let i = 0; i < 12; i++) {
       const m = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true }));
       const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
-      m.position.set(Math.cos(a) * 0.15, 0.35 + Math.random() * 0.4, Math.sin(a) * 0.15);
+      m.position.set(Math.cos(a) * 0.2, 0.22 + Math.random() * 0.3, Math.sin(a) * 0.3);
       group.add(m);
       parts.push({ m, v: new THREE.Vector3(Math.cos(a) * (1.4 + Math.random()), 1.6 + Math.random() * 1.4, Math.sin(a) * (1.4 + Math.random())) });
     }
@@ -209,8 +251,8 @@ export function createDogsSystem(deps) {
     let best = null;
     for (const d of dogs) {
       if (!d.alive || !hostile(d, shooter)) continue;
-      for (const [y, r] of HIT_SPHERES) {
-        const c = { x: d.pos.x, y: d.pos.y + y, z: d.pos.z };
+      for (const [y, r, f] of HIT_SPHERES) {
+        const c = { x: d.pos.x + Math.sin(d.yaw) * f, y: d.pos.y + y, z: d.pos.z + Math.cos(d.yaw) * f };
         const t = raySphereT(origin, dir, c, r);
         if (t === null || t > maxDist) continue;
         if (!best || t < best.dist) best = { dog: d, dist: t, point: new THREE.Vector3(origin.x + dir.x * t, origin.y + dir.y * t, origin.z + dir.z * t) };
@@ -226,8 +268,8 @@ export function createDogsSystem(deps) {
     let best = null;
     for (const d of dogs) {
       if (!d.alive || !hostile(d, attacker)) continue;
-      const c = new THREE.Vector3(d.pos.x, d.pos.y + 0.5, d.pos.z);
-      const dist = Math.max(0, eye.distanceTo(c) - 0.4);
+      const c = new THREE.Vector3(d.pos.x + Math.sin(d.yaw) * 0.06, d.pos.y + 0.38, d.pos.z + Math.cos(d.yaw) * 0.06);
+      const dist = Math.max(0, eye.distanceTo(c) - 0.5);
       if (dist > K.range) continue;
       const v = c.clone().sub(eye), L = v.length();
       if (L > 0.3 && v.divideScalar(L).dot(dir) < Math.cos(Math.min(1.4, K.cone + 0.45))) continue;
@@ -243,9 +285,9 @@ export function createDogsSystem(deps) {
     let killed = 0;
     for (const d of dogs.slice()) {
       if (!d.alive || !hostile(d, owner)) continue;
-      const dist = Math.hypot(d.pos.x - c.x, d.pos.y + 0.4 - c.y, d.pos.z - c.z);
+      const dist = Math.hypot(d.pos.x - c.x, d.pos.y + 0.36 - c.y, d.pos.z - c.z);
       if (dist >= o.radius) continue;
-      if (deps.los && !deps.los(c, new THREE.Vector3(d.pos.x, d.pos.y + 0.4, d.pos.z))) continue;
+      if (deps.los && !deps.los(c, new THREE.Vector3(d.pos.x, d.pos.y + 0.36, d.pos.z))) continue;
       const dmg = o.maxDmg * (0.35 + 0.65 * (1 - dist / o.radius));
       if (hurt(d, dmg, owner)) killed++;
     }
@@ -342,20 +384,23 @@ export function createDogsSystem(deps) {
         }
       }
 
-      // Animação de galope, rabo e bote
-      d.phase += dt * (moving ? 16 : 5);
+      // Animação de trote das quatro patas, rabinho e bote
+      d.phase += dt * (moving ? 14 : 4);
       d.lunge = Math.max(0, d.lunge - dt);
-      const { legs, tail } = d.mesh.userData;
+      const { legs, tail, head } = d.mesh.userData;
       if (legs && legs.length === 4) {
-        const amp = moving ? 0.65 : 0.06;
+        const amp = moving ? 0.6 : 0.04;
+        // diagonal: dianteira esquerda + traseira direita juntas, e o outro par em oposição
         legs[0].rotation.x = Math.sin(d.phase) * amp;
+        legs[3].rotation.x = Math.sin(d.phase) * amp;
         legs[1].rotation.x = Math.sin(d.phase + Math.PI) * amp;
         legs[2].rotation.x = Math.sin(d.phase + Math.PI) * amp;
-        legs[3].rotation.x = Math.sin(d.phase) * amp;
       }
-      if (tail) tail.rotation.z = Math.sin(d.phase * 1.3) * 0.5;
-
-      const hop = d.lunge > 0 ? Math.sin((d.lunge / 0.22) * Math.PI) * 0.35 : (moving ? Math.abs(Math.sin(d.phase)) * 0.08 : 0);
+      if (tail) { tail.rotation.z = Math.sin(d.phase * 0.9) * 0.35; tail.rotation.y = Math.sin(d.phase * 0.6) * 0.25; }
+      // bote: a cabeça abaixa e o corpo avança um pouco; trote: balanço curto
+      if (head) head.rotation.x = d.lunge > 0 ? Math.sin((d.lunge / 0.22) * Math.PI) * 0.35 : 0;
+      d.mesh.rotation.x = d.lunge > 0 ? -Math.sin((d.lunge / 0.22) * Math.PI) * 0.12 : 0;
+      const hop = d.lunge > 0 ? Math.sin((d.lunge / 0.22) * Math.PI) * 0.12 : (moving ? Math.abs(Math.sin(d.phase)) * 0.035 : 0);
       d.mesh.position.set(d.pos.x, d.pos.y + hop, d.pos.z);
       d.mesh.rotation.y = d.yaw;
     }
