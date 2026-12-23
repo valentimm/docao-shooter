@@ -1,17 +1,48 @@
-// Integração do modelo 3D oficial (docao-cheers.glb + docao-anims.glb) atrás da flag D1 game_config.docao_default_model.
+// Integração dos modelos 3D oficiais (docao-cheers.glb + 57 skins em assets/models/skins/<id>.glb + docao-anims.glb)
+// atrás da flag D1 game_config.docao_default_model.
 // Quando o valor ativo for 'legacy', nenhum GLB é baixado (zero impacto em banda/performance).
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
+import { isLookCode, parseLook } from './shared/closet.js';
 
 const CHEERS_MODEL_URL = './assets/models/docao-cheers.glb';
 const CHEERS_ANIMS_URL = './assets/models/docao-anims.glb';
-const BASE_SCALE = 1.10; // docao-cheers.glb tem 1.90m; 1.04 ≈ 1.98m (igual ao Docão procedural)
+const CHEERS_SKINS_BASE = './assets/models/skins/';
+const BASE_SCALE = 1.10; // modelos 3D têm 1.90m; 1.10 ≈ 2.09m (escala consistente com o Docão no jogo)
+
+// Manifest das 45 fantasias (c1–c45) + 12 skins 3D extras de skins.js
+const COSTUME_IDS = new Set(Array.from({ length: 45 }, (_, i) => `c${i + 1}`));
+const EXTRA_SKIN_IDS = new Set([
+  'rei-do-pop',
+  'rapper',
+  'bruxinho',
+  'kung-fu',
+  'pescador',
+  'choquinho',
+  'bone',
+  'fantasminha',
+  'esqueletao',
+  'cavaleiro-galactico',
+  'nomade-do-deserto',
+  'boi-caprichoso',
+]);
+const SKIN_ALIASES = {
+  'faixa-presidencial': 'c9',
+  'docao-matheus': 'c15',
+  'docao-felipe': 'c16',
+  'cabeludo': 'c17',
+};
+const DEFAULT_SHIRT_COLORS = new Set(['#d8261c', '#d81e2a', '#c9231a']);
 
 let activeMode = 'legacy'; // 'legacy' | 'cheers_3d'
+let configResolved = false;
 let configPromise = null;
-let assetsPromise = null;
-let cachedAssets = null; // { scene, clips }
+let sharedLoader = null;
+let animsPromise = null;
+let cachedClips = null; // THREE.AnimationClip[] | null
+const skinSceneCache = new Map(); // url -> Promise<THREE.Object3D | null>
+const skinSceneReady = new Map(); // url -> THREE.Object3D
 const pendingModels = new Set();
 
 const _axisX = new THREE.Vector3(1, 0, 0);
@@ -25,15 +56,73 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const DEG = Math.PI / 180;
 
+function getLoader() {
+  if (!sharedLoader) sharedLoader = new GLTFLoader();
+  return sharedLoader;
+}
+
 export function getDocaoDefaultModel() {
   return activeMode;
 }
 
 export function isDefaultDocaoSkin(skin) {
   if (!skin) return true;
-  const id = String(skin.id || '').trim().toLowerCase();
-  if (id !== 'classico' && id !== 'default' && id !== 'docao') return false;
-  return true;
+  const id = String(typeof skin === 'string' ? skin : (skin.id || '')).trim().toLowerCase();
+  return !id || id === 'classico' || id === 'default' || id === 'docao';
+}
+
+export function resolveCheers3DSkin(skin) {
+  if (!skin) return { url: CHEERS_MODEL_URL };
+  const rawId = String(typeof skin === 'string' ? skin : (skin.id || '')).trim();
+  const id = rawId.toLowerCase();
+
+  if (!id || id === 'classico' || id === 'default' || id === 'docao') {
+    return { url: CHEERS_MODEL_URL };
+  }
+
+  if (id === 'clube') {
+    return {
+      url: CHEERS_MODEL_URL,
+      tint: { shirt: '#7DF9FF', pants: '#12233a' },
+    };
+  }
+
+  if (SKIN_ALIASES[id]) {
+    return { url: `${CHEERS_SKINS_BASE}${SKIN_ALIASES[id]}.glb` };
+  }
+
+  if (COSTUME_IDS.has(id) || EXTRA_SKIN_IDS.has(id)) {
+    return { url: `${CHEERS_SKINS_BASE}${id}.glb` };
+  }
+
+  // Códigos de look do Brechó (ex.: "x1.0.c.c15.h18")
+  if (isLookCode(rawId)) {
+    const parsed = parseLook(rawId);
+    const cidRaw = (parsed && parsed.items && parsed.items.costume) ||
+      ((rawId.match(/(?:^|\.)c\.(c\d+)(?:\.|$)/i) || [])[1] || '');
+    const cid = String(cidRaw).toLowerCase();
+    if (cid && COSTUME_IDS.has(cid)) {
+      return { url: `${CHEERS_SKINS_BASE}${cid}.glb` };
+    }
+    if (parsed) {
+      const shirtColor = typeof skin === 'object' && skin.shirt && skin.shirt.color
+        ? String(skin.shirt.color).toLowerCase()
+        : '';
+      const pantsColor = typeof skin === 'object' && skin.pants
+        ? String(skin.pants).toLowerCase()
+        : '';
+      const tint = {};
+      if (shirtColor && !DEFAULT_SHIRT_COLORS.has(shirtColor)) tint.shirt = shirtColor;
+      if (pantsColor) tint.pants = pantsColor;
+      return {
+        url: CHEERS_MODEL_URL,
+        tint: (tint.shirt || tint.pants) ? tint : undefined,
+      };
+    }
+  }
+
+  // ID desconhecido / futuro fora do manifest: cai com segurança no procedural legacy
+  return null;
 }
 
 function normalizeMode(raw) {
@@ -52,27 +141,97 @@ function localOverrideMode() {
   }
 }
 
-export function preloadCheers3D() {
-  if (cachedAssets) return Promise.resolve(cachedAssets);
-  if (assetsPromise) return assetsPromise;
-  const loader = new GLTFLoader();
-  const load = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
-  assetsPromise = Promise.all([
-    load(CHEERS_MODEL_URL),
-    load(CHEERS_ANIMS_URL).catch((e) => { console.warn('[docao-3d] animações indisponíveis:', e); return null; })
-  ]).then(([modelGltf, animsGltf]) => {
-    cachedAssets = {
-      scene: modelGltf.scene,
-      clips: (animsGltf && animsGltf.animations) ? animsGltf.animations : []
-    };
-    flushPendingModels();
-    return cachedAssets;
-  }).catch((e) => {
-    console.warn('[docao-3d] falha ao carregar GLB, mantendo legacy:', e);
-    assetsPromise = null;
-    return null;
+function loadCheersAnims() {
+  if (cachedClips !== null) return Promise.resolve(cachedClips);
+  if (animsPromise) return animsPromise;
+  const loader = getLoader();
+  animsPromise = new Promise((res) => {
+    loader.load(
+      CHEERS_ANIMS_URL,
+      (gltf) => {
+        cachedClips = (gltf && gltf.animations) ? gltf.animations : [];
+        res(cachedClips);
+      },
+      undefined,
+      (e) => {
+        console.warn('[docao-3d] animações indisponíveis:', e);
+        cachedClips = [];
+        res(cachedClips);
+      }
+    );
   });
-  return assetsPromise;
+  return animsPromise;
+}
+
+function loadCheersSkinScene(url) {
+  if (skinSceneReady.has(url)) return Promise.resolve(skinSceneReady.get(url));
+  if (skinSceneCache.has(url)) return skinSceneCache.get(url);
+  const loader = getLoader();
+  const p = new Promise((res) => {
+    loader.load(
+      url,
+      (gltf) => {
+        if (gltf && gltf.scene) {
+          skinSceneReady.set(url, gltf.scene);
+          res(gltf.scene);
+        } else {
+          skinSceneCache.delete(url);
+          res(null);
+        }
+      },
+      undefined,
+      (e) => {
+        console.warn(`[docao-3d] falha ao carregar ${url}, mantendo legacy:`, e);
+        skinSceneCache.delete(url);
+        res(null);
+      }
+    );
+  });
+  skinSceneCache.set(url, p);
+  return p;
+}
+
+export function preloadCheers3D(skin) {
+  const resolved = resolveCheers3DSkin(skin);
+  if (!resolved) return Promise.resolve(null);
+  return Promise.all([
+    loadCheersSkinScene(resolved.url),
+    loadCheersAnims(),
+  ]).then(([scene, clips]) => (scene ? { scene, clips } : null));
+}
+
+function mountOrLoadCheers3D(entry) {
+  const { model, resolved } = entry;
+  if (!model || !model.group || model.disposed || model.cheers3d || !resolved) return;
+
+  if (cachedClips !== null && skinSceneReady.has(resolved.url)) {
+    mountCheers3D(entry, skinSceneReady.get(resolved.url), cachedClips);
+    return;
+  }
+
+  Promise.all([
+    loadCheersSkinScene(resolved.url),
+    loadCheersAnims(),
+  ]).then(([scene, clips]) => {
+    if (!scene || !model || !model.group || model.disposed || model.cheers3d) return;
+    try {
+      mountCheers3D(entry, scene, clips || []);
+    } catch (e) {
+      console.warn('[docao-3d] erro ao montar modelo 3D:', e);
+    }
+  });
+}
+
+function finishConfigInit() {
+  configResolved = true;
+  if (activeMode === 'cheers_3d') {
+    loadCheersAnims();
+    for (const entry of pendingModels) {
+      mountOrLoadCheers3D(entry);
+    }
+  }
+  pendingModels.clear();
+  return activeMode;
 }
 
 export function initDocaoConfig(httpUrl) {
@@ -80,12 +239,13 @@ export function initDocaoConfig(httpUrl) {
   const override = localOverrideMode();
   if (override) {
     activeMode = override;
-    if (activeMode === 'cheers_3d') preloadCheers3D();
+    finishConfigInit();
     configPromise = Promise.resolve(activeMode);
     return configPromise;
   }
   const base = String(httpUrl || '').replace(/\/+$/, '');
   if (!base) {
+    finishConfigInit();
     configPromise = Promise.resolve(activeMode);
     return configPromise;
   }
@@ -106,24 +266,9 @@ export function initDocaoConfig(httpUrl) {
     } finally {
       if (timer) clearTimeout(timer);
     }
-    if (activeMode === 'cheers_3d') {
-      preloadCheers3D();
-    }
-    return activeMode;
+    return finishConfigInit();
   })();
   return configPromise;
-}
-
-function flushPendingModels() {
-  if (!cachedAssets || activeMode !== 'cheers_3d') return;
-  for (const entry of pendingModels) {
-    try {
-      mountCheers3D(entry);
-    } catch (e) {
-      console.warn('[docao-3d] erro ao montar modelo 3D:', e);
-    }
-  }
-  pendingModels.clear();
 }
 
 function buildBoneMap(root) {
@@ -161,14 +306,15 @@ function emoteToClipName(emote) {
   return 'silly_twist';
 }
 
-function mountCheers3D(entry) {
-  const { model, parts } = entry;
-  if (!model || !model.group || model.cheers3d || !cachedAssets) return;
+function mountCheers3D(entry, sourceScene, clips) {
+  const { model, parts, resolved } = entry;
+  if (!model || !model.group || model.disposed || model.cheers3d || !sourceScene) return;
 
-  const root = cloneSkeleton(cachedAssets.scene);
+  const root = cloneSkeleton(sourceScene);
   root.name = 'docao-cheers-3d';
   root.scale.setScalar(BASE_SCALE);
 
+  const tint = resolved && resolved.tint;
   const mats = [];
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -184,6 +330,17 @@ function mountCheers3D(entry) {
       for (const m of arr) {
         m.side = THREE.FrontSide;
         if (m.map) m.map.anisotropy = 4;
+        if (tint) {
+          const matName = String(m.name || '');
+          if (tint.shirt && matName === 'Skin_Camiseta_Cheers_Mat') {
+            m.map = null;
+            if (m.color) m.color.set(tint.shirt);
+            m.needsUpdate = true;
+          } else if (tint.pants && matName === 'Skin_Bermuda_Mat') {
+            if (m.color) m.color.set(tint.pants);
+            m.needsUpdate = true;
+          }
+        }
         if (m.emissive) {
           m.userData.baseEmissive = m.emissive.clone();
           mats.push(m);
@@ -204,7 +361,7 @@ function mountCheers3D(entry) {
   // Animações Mixamo via AnimationMixer
   const mixer = new THREE.AnimationMixer(root);
   const actions = {};
-  for (const clip of cachedAssets.clips) {
+  for (const clip of (clips || [])) {
     const ok = clip.tracks.every((t) => {
       const nodeName = THREE.PropertyBinding.parseTrackName(t.name).nodeName;
       return !!root.getObjectByName(nodeName);
@@ -282,6 +439,7 @@ function mountCheers3D(entry) {
 
   model.cheers3d = {
     root,
+    url: resolved.url,
     mixer,
     actions,
     bones,
@@ -304,17 +462,18 @@ function mountCheers3D(entry) {
 }
 
 export function attachCheers3DIfEnabled(model, parts) {
-  if (!model || !isDefaultDocaoSkin(model.skin)) return;
-  const entry = { model, parts };
-  if (activeMode === 'cheers_3d' && cachedAssets) {
-    mountCheers3D(entry);
+  if (!model) return;
+  if (configResolved && activeMode !== 'cheers_3d') return;
+  const resolved = resolveCheers3DSkin(model.skin);
+  if (!resolved) return;
+
+  const entry = { model, parts, resolved };
+  if (!configResolved) {
+    // Guarda na fila para atualizar ao vivo caso /api/config ainda esteja resolvendo
+    pendingModels.add(entry);
     return;
   }
-  // Guarda na fila para atualizar ao vivo caso /api/config ainda esteja resolvendo
-  pendingModels.add(entry);
-  if (activeMode === 'cheers_3d') {
-    preloadCheers3D();
-  }
+  mountOrLoadCheers3D(entry);
 }
 
 export function setCheers3DCrouch(model, amount) {

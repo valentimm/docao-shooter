@@ -7822,7 +7822,7 @@ function paintPreview(id, persist) {
     try { localStorage.setItem('docao.skin', selectedSkin); } catch (e) { /* sem storage */ }
     saveAcctSkin(selectedSkin);
   } else wardrobeDraft = true;
-  if (preview) showcase.remove(preview.group);
+  if (preview) { preview.disposed = true; showcase.remove(preview.group); }
   preview = makeDocao(shown, { withGun: false, pose: 'idle', hd: gfxPixelRatio() >= 1.5 }); showcase.add(preview.group); // vitrine do menu: rosto e camiseta em 2× quando a tela é densa
   $('skinName').textContent = skin.name;
   $('wardrobePreview').setAttribute('aria-label', `Prévia do visual ${skin.name}`);
