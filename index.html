@@ -263,6 +263,7 @@
       <div class="label2">Mapa</div>
       <button id="mapBtn" class="mapcard current" title="Escolher mapa"><span class="thumb"></span><span class="mtxt"><b id="mapName">Arena da Fazendinha</b><small id="mapDesc"></small></span><span class="mchange">↻ TROCAR</span></button>
     </div>
+    <button type="button" id="roomCfgBtn" class="room-cfg" aria-expanded="false" aria-controls="modeSel"><span class="room-cfg-txt"><span class="room-cfg-lbl">Configurações da sala</span><span class="room-cfg-sum" id="roomCfgSum">Mata-mata · 5 bots · Padrão · Ceva · normal</span></span><span class="room-cfg-chev" aria-hidden="true">›</span></button>
     <div class="row match-options">
       <label><span class="field-caption">Modo de jogo</span><select id="modeSel"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação (times)</option><option value="explore">Exploração</option><option value="treino">Treino · Estande do Docão</option><option value="pocilga">Pistoleiro</option><option value="inv">Invasão 🎃 (co-op zumbi)</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale · Ilha Pururuca</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp" hidden>Competitivo</option><option value="hide">Docão Escondido · estilo Prop Hunt (protótipo, offline)</option></select>      </label>
       <label id="gfSideLabel" class="hidden"><span class="field-caption">Formato</span>
@@ -1098,6 +1099,46 @@
   <div id="friendsDrawerBody" class="friends-body"></div>
 </aside>
 <div id="friendsToastHost" class="friends-toast-host" aria-live="polite"></div>
+<script>
+// Home C4: "Configurações da sala" abre/fecha as opções da partida; o resumo acompanha o que foi escolhido.
+(function () {
+  var btn = document.getElementById('roomCfgBtn'), host = document.getElementById('menu-match'), sum = document.getElementById('roomCfgSum');
+  if (!btn || !host || !sum) return;
+  btn.addEventListener('click', function () {
+    var open = host.classList.toggle('cfg-open');
+    btn.setAttribute('aria-expanded', String(open));
+  });
+  function txt(id) {
+    var el = document.getElementById(id);
+    if (!el || el.tagName !== 'SELECT') return '';
+    var lab = el.closest('label');
+    if (lab && (lab.classList.contains('hidden') || lab.hidden)) return '';
+    var o = el.options[el.selectedIndex];
+    return o ? o.textContent.trim() : '';
+  }
+  function update() {
+    var parts = [], mode = txt('modeSel');
+    if (mode) parts.push(mode);
+    var gf = txt('gfSide'); if (gf) parts.push(gf);
+    var br = txt('brSquadSel'); if (br) parts.push(br);
+    var sv = txt('survSel'); if (sv) parts.push(sv);
+    var bots = txt('botCount'); if (bots) parts.push(/^\d+$/.test(bots) ? bots + (bots === '1' ? ' bot' : ' bots') : bots);
+    var time = txt('timeSel'); if (time) parts.push(time);
+    var diff = txt('botDiff');
+    var t = parts.join(' · ');
+    // como no C4: a dificuldade vai para a segunda linha
+    if (diff) t += (t ? ' ·' : '') + '\n' + diff;
+    if (t && sum.textContent !== t) sum.textContent = t;
+  }
+  host.addEventListener('change', function () { setTimeout(update, 0); });
+  document.addEventListener('click', function () { setTimeout(update, 0); });
+  if (window.MutationObserver) {
+    new MutationObserver(update).observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'selected'] });
+  }
+  update();
+  setTimeout(update, 1500);
+})();
+</script>
 <script type="module" src="main.js?v=cheers-3d-skins"></script>
 <script src="hud-jarvis.js?v=2" defer></script>
 <script type="module" src="mobile.js"></script>
