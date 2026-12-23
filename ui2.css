@@ -1304,3 +1304,9 @@ html.ui2 body *{scrollbar-width:thin;scrollbar-color:var(--r-ink) #ecd3a0}
   html.ui2 ::-webkit-scrollbar-thumb{background:var(--r-ink);border-radius:6px;border:2px solid #ecd3a0}
   html.ui2 ::-webkit-scrollbar-corner{background:#ecd3a0}
 }
+
+/* Esqueleto das miniaturas de armas e mapas enquanto ainda não foram geradas (elas agora só começam depois da tela de carregamento). */
+.thumb-wait{position:relative;overflow:hidden}
+.thumb-wait::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,rgba(255,246,214,0) 30%,rgba(255,246,214,.38) 50%,rgba(255,246,214,0) 70%) 0 0/250% 100% no-repeat,rgba(122,78,38,.10);animation:thumbWait 1.4s ease-in-out infinite}
+@keyframes thumbWait{from{background-position:120% 0,0 0}to{background-position:-60% 0,0 0}}
+@media (prefers-reduced-motion:reduce){.thumb-wait::after{animation:none}}

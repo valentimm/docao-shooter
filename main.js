@@ -8076,6 +8076,25 @@ function buildSkinPicker() {
   $('skinPrev').onclick = () => step(-1); $('skinNext').onclick = () => step(1);
 }
 const weaponThumbs = [];
+// Miniaturas adiadas: as miniaturas de armas e mapas só começam depois que a tela "Carregando a fazendinha…" saiu
+// (antes elas travavam a animação dela). Enquanto uma miniatura não fica pronta, o lugar dela mostra um esqueleto (classe thumb-wait).
+let thumbsReleased = false; const thumbsReleaseWaiters = [];
+const weaponThumbPending = new Set(), mapThumbPending = new Set();
+const weaponThumbPriority = [], mapThumbPriority = []; let thumbsDeferredAt = 0;
+function releaseThumbs() { if (thumbsReleased) return; thumbsReleased = true; for (const f of thumbsReleaseWaiters.splice(0)) f(); }
+function afterBootScreen(fn) { // chama fn quando a tela de carregamento já saiu (ou logo, se ela não existe)
+  if (thumbsReleased) { fn(); return; }
+  thumbsReleaseWaiters.push(fn);
+  if (thumbsReleaseWaiters.length > 1) return;
+  thumbsDeferredAt = performance.now();
+  const chk = () => {
+    const b = document.getElementById('u2Boot');
+    const gone = !b || !b.isConnected || getComputedStyle(b).display === 'none';
+    if (gone || performance.now() - thumbsDeferredAt > 15000) { requestAnimationFrame(() => requestAnimationFrame(releaseThumbs)); return; }
+    setTimeout(chk, 80);
+  };
+  chk();
+}
 const arsenalKnifeModels = new Map(), arsenalFactoryThumbs = new Map();
 function arsenalModel(i, skinId = '') {
   if (i !== KNIFE) return fp.guns[i];
@@ -8152,17 +8171,30 @@ function paintWeaponThumbs() {
     const url = weaponThumbs[+el.dataset.w];
     if (url) el.style.backgroundImage = `url("${url}")`;
   });
+  // Arsenal: fotos de fábrica (.ar-photo com data-w) montadas antes da miniatura ficar pronta
+  document.querySelectorAll('.ar-photo[data-w]').forEach((el) => {
+    const url = weaponThumbs[+el.dataset.w];
+    if (url && !el.style.backgroundImage) el.style.backgroundImage = `url("${url}")`;
+  });
 }
 function makeWeaponThumbs() {
   let i = 0;
   const next = () => {
-    if (i >= fp.guns.length) { paintWeaponThumbs(); paintClassSurfaces(); window.__gunThumbs = weaponThumbs.length; warmLootThumbs(); return; }
-    try { weaponThumbs[i] = renderWeaponThumb(fp.guns[i]); } catch (e) { console.warn('miniatura da arma', i, e); }
-    i++; requestAnimationFrame(next);
+    if (!weaponThumbPending.size) { paintWeaponThumbs(); paintClassSurfaces(); window.__gunThumbs = weaponThumbs.length; syncThumbWaits(); warmLootThumbs(); return; }
+    if (state !== 'menu') { setTimeout(next, 500); return; } // miniatura só no menu, como as dos mapas
+    let k = null;
+    while (weaponThumbPriority.length && !weaponThumbPending.has(weaponThumbPriority[0])) weaponThumbPriority.shift();
+    if (weaponThumbPriority.length) k = weaponThumbPriority.shift(); else { while (i < fp.guns.length && !weaponThumbPending.has(i)) i++; k = i < fp.guns.length ? i : weaponThumbPending.values().next().value; }
+    if (k == null) { setTimeout(next, 200); return; }
+    weaponThumbPending.delete(k);
+    try { weaponThumbs[k] = renderWeaponThumb(fp.guns[k]); } catch (e) { console.warn('miniatura da arma', k, e); }
+    paintWeaponThumbs(); syncThumbWaits();
+    requestAnimationFrame(next);
   };
   requestAnimationFrame(next);
 }
-makeWeaponThumbs();
+for (let k = 0; k < fp.guns.length; k++) weaponThumbPending.add(k);
+afterBootScreen(makeWeaponThumbs);
 
 // ---------------- Mapas ----------------
 let navMs = 0, showBaseY = 3, menuPreviewX = 0, showCamYaw = 0;
@@ -8572,12 +8604,65 @@ function invThumbs() { // Rodízio/Fazenda: renderiza a miniatura só quando o m
 function buildMapGrid() { if (invMenu()) invThumbs(); const g = $('mapGrid'); g.innerHTML = ''; for (const m of mapPool()) g.appendChild(mapCard(m.id)); if (!historiaMenu()) g.appendChild(mapCard('random')); refreshMapUI(); }
 function makeThumbs() { // miniaturas renderizadas da vista aérea, uma por quadro pra não travar o menu
   const L = MAPS.filter((m) => !m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))); // mapa GLB usa a foto (thumbUrl). HOTMILK à Noite e os mapas só da Invasão: miniatura sob demanda
+  const order = L.filter((m) => m.id !== 'hotmilk').concat(L.filter((m) => m.id === 'hotmilk')); // HOTMILK é a mais pesada: fica por último
   let i = 0; const next = () => {
-    if (i >= L.length) { buildMapGrid(); window.__thumbsReady = true; return; }
+    if (!mapThumbPending.size) { buildMapGrid(); window.__thumbsReady = true; syncThumbWaits(); return; }
     if (state !== 'menu') { setTimeout(next, 500); return; } // miniatura só no menu: no meio da partida ela montava o mapa inteiro num 2º WebGL e travava o quadro
-    const m = L[i++]; try { thumbs[m.id] = renderThumb(m); } catch (e) { console.warn('miniatura', m.id, e); }
-    refreshMapUI(); requestAnimationFrame(next);
+    let m = null;
+    while (mapThumbPriority.length && !mapThumbPending.has(mapThumbPriority[0])) mapThumbPriority.shift();
+    if (mapThumbPriority.length) { const pid = mapThumbPriority.shift(); m = order.find((x) => x.id === pid); }
+    if (!m) { while (i < order.length && !mapThumbPending.has(order[i].id)) i++; m = i < order.length ? order[i++] : order.find((x) => mapThumbPending.has(x.id)); }
+    mapThumbPending.delete(m.id); try { thumbs[m.id] = renderThumb(m); } catch (e) { console.warn('miniatura', m.id, e); }
+    refreshMapUI(); syncThumbWaits(); requestAnimationFrame(next);
   }; requestAnimationFrame(next);
+}
+
+// ---- esqueleto das miniaturas ainda não geradas ----
+function weaponThumbWaiting(i) { return !weaponThumbs[i] && weaponThumbPending.has(i); }
+function mapThumbWaiting(id) {
+  if (!id || id === 'random' || thumbs[id]) return false;
+  if (mapThumbPending.has(id)) return true;
+  return !thumbsReleased && INV_MAPS.some((m) => m.id === id && !m.thumbUrl); // Invasão: miniatura sob demanda, mas ainda vai existir
+}
+function setThumbWait(el, on) { if (el && el.classList.contains('thumb-wait') !== !!on) el.classList.toggle('thumb-wait', !!on); }
+function syncThumbWaits() {
+  document.querySelectorAll('.wthumb[data-w], .ar-photo[data-w]').forEach((el) => setThumbWait(el, !el.style.backgroundImage && weaponThumbWaiting(+el.dataset.w)));
+  document.querySelectorAll('#mapGrid .mapcard').forEach((c) => {
+    const th0 = c.querySelector('.thumb'); // a grade só era repintada no fim; agora cada miniatura entra quando fica pronta
+    if (th0 && !th0.style.backgroundImage && c.dataset.map !== 'random' && thumbs[c.dataset.map]) th0.style.backgroundImage = `url(${thumbs[c.dataset.map]})`;
+    const th = c.querySelector('.thumb'); setThumbWait(th, th && !th.style.backgroundImage && !c.classList.contains('random') && mapThumbWaiting(c.dataset.map)); });
+  const mb = $('mapBtn') && $('mapBtn').querySelector('.thumb');
+  if (mb) setThumbWait(mb, !mb.style.backgroundImage && !mb.classList.contains('rnd') && !x1Menu() && selectedMap !== 'random' && mapThumbWaiting(selectedMap));
+  const lt = $('lobbyMapThumb');
+  if (lt && $('lobby') && !$('lobby').classList.contains('hidden')) {
+    const id = (online && online.lobby && online.lobby.cfg ? online.lobby.cfg.map : ($('lobbyMap') ? $('lobbyMap').value : selectedMap));
+    setThumbWait(lt, !lt.style.backgroundImage && mapThumbWaiting(id));
+  }
+}
+function prioritizeWeaponThumb(i) {
+  if (!weaponThumbWaiting(i) || state !== 'menu') return;
+  if (!weaponThumbPriority.includes(i)) weaponThumbPriority.push(i);
+  releaseThumbs(); // não espera a tela de carregamento sair
+}
+function prioritizeMapThumb(id) {
+  if (state !== 'menu' || !id || thumbs[id]) return;
+  if (!mapThumbPending.has(id)) return;
+  if (!mapThumbPriority.includes(id)) mapThumbPriority.push(id);
+  releaseThumbs(); // não espera a tela de carregamento sair
+}
+{
+  let queued = false;
+  new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; syncThumbWaits(); }); })
+    .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'data-w'] });
+  // prioridade: abrir uma tela que mostra miniaturas ainda não prontas
+  document.addEventListener('click', (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('#mapBtn, [data-menu-view="arsenal"], .arsenal-crate, [data-slot]') : null;
+    if (!t) return;
+    setTimeout(() => {
+      if (t.id === 'mapBtn') { prioritizeMapThumb(selectedMap); document.querySelectorAll('#mapGrid .mapcard').forEach((c) => { if (!thumbs[c.dataset.map]) prioritizeMapThumb(c.dataset.map); }); }
+      else document.querySelectorAll('.wthumb[data-w], .ar-photo[data-w]').forEach((el) => { if (el.offsetParent && !el.style.backgroundImage) prioritizeWeaponThumb(+el.dataset.w); });
+    }, 0);
+  }, true);
 }
 function nextOfflineMap() {
   if (isHistoria(mode) || historiaMenu()) return HISTORIA.map;
@@ -8598,7 +8683,9 @@ function pickMapForMatch() {
 }
 $('mapBtn').onclick = () => { if (historiaMenu() || pitMenu() || isBR($('modeSel').value)) return; buildMapGrid(); $('mapModal').classList.remove('hidden'); };
 $('mapClose').onclick = () => $('mapModal').classList.add('hidden');
-loadMap(selectedMap === 'random' || !mapReady(selectedMap) ? MAPS[0].id : selectedMap); if (selectedMap !== 'random' && !mapReady(selectedMap)) previewSelectedMap(); buildMapGrid(); makeThumbs();
+loadMap(selectedMap === 'random' || !mapReady(selectedMap) ? MAPS[0].id : selectedMap); if (selectedMap !== 'random' && !mapReady(selectedMap)) previewSelectedMap(); buildMapGrid();
+for (const m of MAPS) if (!m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))) mapThumbPending.add(m.id); // esqueleto já sabe quais miniaturas vêm
+afterBootScreen(makeThumbs);
 
 function clearBots() {
   for (const e of entities) if (e.model) scene.remove(e.model.group); entities = [];
