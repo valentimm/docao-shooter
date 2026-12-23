@@ -88,7 +88,7 @@ import { GF_MAP_POOL, gfSpawns } from './shared/gunfight-maps.js';
 import { COMP, isComp, normSide, armComp, mitigate, payKill, payObj, payRound, compEnterRound, buyWeapon, buyArmor, buyUtil, buyDefuseKit, applyBuy, isPistolRound, shopRows, armorLabel, cashLabel, fillGun, flashSeconds, deathGun, primaryGun, packGun, tossSpot, dropFromHand, takeGun, compWheel, utilCount } from './shared/comp.js';
 import { makeBotijao, makeSiteMark } from './bomb-gfx.js';
 import { KS_KILL_NAME, heliPos, GUNNER, heliOrbit, AC130, ksInfo, streakRewardsFor, streakRewards } from './shared/killstreaks.js';
-import { mountKsMenu, getKsLoadout, onKsLoadoutChange } from './killstreak-menu.js';
+import { mountKsMenu, mountPauseKsMenu, getKsLoadout, onKsLoadoutChange } from './killstreak-menu.js';
 import { createKillstreaksGrupo1, KS_GRUPO1_IDS, KS_GRUPO1_PROMPTS } from './killstreaks/grupo1.js';
 import { createCarePackageSystem } from './ks-carepackage.js';
 import { createJuggernautSystem } from './ks-juggernaut.js';
@@ -8815,11 +8815,26 @@ buildPauseGuns();
 function releaseLook() { mouseDown = false; rightDown = false; utilArm = null; keys.Space = keys.ShiftLeft = keys.ShiftRight = false; resetAds(); if (player) { player.charging = false; player.bowDraw = 0; player.eggDraw = 0; arcLine.visible = arcMark.visible = false; } if (pickingStrike) { pickingStrike = false; closeStrikeMap(); } }
 function tuckDeathMenu() { const el = $('deathpick'); if (el) el.classList.add('hidden'); killcamGuns = false; }
 function pauseClassesAllowed() { return !(invMode() || x1Mode() || armsMode() || gfLive()); }
+// Pausa: "Opções da chapa" começa fechado e só aparece pelo botão Opções (abre/fecha). O quadro "A partida" fica escondido.
+function setPauseOptions(on) {
+  const root = $('pause'); if (!root) return;
+  root.classList.toggle('options-on', !!on);
+  const btn = $('pauseOptBtn'); if (btn) btn.setAttribute('aria-expanded', String(!!on));
+}
+// Killstreaks na pausa: só offline (online segue o ciclo do servidor) e só onde killstreak existe (fora da Invasão/Survival e de partida valendo Elo).
+function pauseKsAllowed() { return !online && !invMode() && !eloMatch(); }
+function syncPauseKs() {
+  const ok = pauseKsAllowed();
+  const btn = $('pauseKsBtn'); if (btn) btn.classList.toggle('hidden', !ok);
+  const box = $('pauseKs'); if (box) box.hidden = !ok;
+  if (btn) btn.classList.toggle('is-on', ok && !$('pause').classList.contains('options-on'));
+}
 function showPauseLoadout(on) {
   const root = $('pause'); if (!root) return;
   const show = !!on && pauseClassesAllowed() && !root.classList.contains('hidden');
   root.classList.toggle('loadout-on', show);
   const view = $('pauseLoadoutView'); if (view) view.classList.toggle('hidden', !show);
+  syncPauseKs();
 }
 function pauseActs() {
   const nav = [...document.querySelectorAll('#pauseNav [data-pause-act]')].filter((b) => !b.classList.contains('hidden'));
@@ -8875,10 +8890,10 @@ function fillPauseBrief() {
   else if (armsMode() && p) score = `Etapa ${p.armsStage + 1}/${ARMS_STAGES.length} · ${p.armsKills | 0}/2`;
   set('pauseScore', score);
 }
-function pause() { if (state !== 'playing') return; softPauseOn = false; state = 'paused'; const saveBtn = $('saveAdvBtn'); if (saveBtn) saveBtn.classList.toggle('hidden', !isHistoria(mode) || !!(online && online.myId !== online.hostId)); releaseLook(); closePauseClass(); tuckDeathMenu(); if (player && player.alive) document.body.classList.remove('dead', 'deadgray', 'cls-on', 'killcam'); $('pauseInvite').classList.toggle('hidden', !online); $('pauseVoice').classList.toggle('hidden', !online); const note = $('pauseClassNote'); if (note) note.textContent = x1Mode() ? 'No X1 a arma é sortida e igual pra todo mundo. Não dá pra trocar.' : survOn() ? 'No Survival a arma se compra na partida, na loja.' : invMode() ? 'Na Invasão a classe entra no painel B, entre as waves.' : training() ? 'No estande a classe entra agora e o pente não enche sozinho.' : 'A classe escolhida entra na próxima vida. Não derruba.'; const swap = $('pauseClassBtn'); if (swap) swap.classList.add('hidden'); const again = $('pauseRestartBtn'); if (again) again.classList.toggle('hidden', !pitMode()); const classBox = $('pauseClasses'); if (classBox) classBox.classList.toggle('hidden', !pauseClassesAllowed()); buildPauseGuns(); $('pauseDance').classList.toggle('hidden', invMode()); fillPauseBrief(); showPauseLoadout(false); pauseFocus = 0; paintPauseFocus(); const opt = $('pauseOptions'); if (opt) opt.classList.remove('is-hot'); $('pause').classList.remove('hidden'); showPauseLoadout(false); if (document.pointerLockElement) document.exitPointerLock(); }
+function pause() { if (state !== 'playing') return; softPauseOn = false; state = 'paused'; const saveBtn = $('saveAdvBtn'); if (saveBtn) saveBtn.classList.toggle('hidden', !isHistoria(mode) || !!(online && online.myId !== online.hostId)); releaseLook(); closePauseClass(); tuckDeathMenu(); if (player && player.alive) document.body.classList.remove('dead', 'deadgray', 'cls-on', 'killcam'); $('pauseInvite').classList.toggle('hidden', !online); $('pauseVoice').classList.toggle('hidden', !online); const note = $('pauseClassNote'); if (note) note.textContent = x1Mode() ? 'No X1 a arma é sortida e igual pra todo mundo. Não dá pra trocar.' : survOn() ? 'No Survival a arma se compra na partida, na loja.' : invMode() ? 'Na Invasão a classe entra no painel B, entre as waves.' : training() ? 'No estande a classe entra agora e o pente não enche sozinho.' : 'A classe escolhida entra na próxima vida. Não derruba.'; const swap = $('pauseClassBtn'); if (swap) swap.classList.add('hidden'); const again = $('pauseRestartBtn'); if (again) again.classList.toggle('hidden', !pitMode()); const classBox = $('pauseClasses'); if (classBox) classBox.classList.toggle('hidden', !pauseClassesAllowed()); buildPauseGuns(); $('pauseDance').classList.toggle('hidden', invMode()); fillPauseBrief(); showPauseLoadout(false); pauseFocus = 0; paintPauseFocus(); const opt = $('pauseOptions'); if (opt) opt.classList.remove('is-hot'); setPauseOptions(false); syncPauseKs(); $('pause').classList.remove('hidden'); showPauseLoadout(false); if (document.pointerLockElement) document.exitPointerLock(); }
 // ` solta o mouse como o Esc, sem a pausa na chapa: o HUD fica como estava. Clique ou ` de novo volta a mirar.
 function softPause() { if (state !== 'playing') return; state = 'paused'; softPauseOn = true; releaseLook(); if (document.pointerLockElement) document.exitPointerLock(); }
-function resume() { closePauseClass(); showPauseLoadout(false); softPauseOn = false; $('pause').classList.add('hidden'); state = 'playing'; if (!document.body.classList.contains('dead') && !bombPick && !invPick) document.body.classList.remove('cls-on'); const storyMouse = isHistoria(mode) && (($('hOffer') && !$('hOffer').classList.contains('hidden')) || ($('hMap') && !$('hMap').classList.contains('hidden'))); if (!storyMouse) lockPointer(); }
+function resume() { closePauseClass(); showPauseLoadout(false); setPauseOptions(false); softPauseOn = false; $('pause').classList.add('hidden'); state = 'playing'; if (!document.body.classList.contains('dead') && !bombPick && !invPick) document.body.classList.remove('cls-on'); const storyMouse = isHistoria(mode) && (($('hOffer') && !$('hOffer').classList.contains('hidden')) || ($('hMap') && !$('hMap').classList.contains('hidden'))); if (!storyMouse) lockPointer(); }
 function updateDeathSkinFx(dt) { deathSkinFx.update(dt); }
 function toMenu() {
   cancelCountdown();
@@ -8910,7 +8925,8 @@ if ($('saveAdvBtn')) $('saveAdvBtn').onclick = () => { saveStoryAdventure(); res
 if ($('dropAdvBtn')) $('dropAdvBtn').onclick = () => { if (online) online.net.send({ t: 'dropAdv' }); else { clearAdventureLocal(); flashMsg('Jogo salvo apagado'); } };
 if ($('pauseClassBtn')) $('pauseClassBtn').onclick = () => { if (pauseClassesAllowed()) showPauseLoadout(true); else openPauseClass(); };
 if ($('pauseLoadoutBack')) $('pauseLoadoutBack').onclick = () => showPauseLoadout(false);
-if ($('pauseOptBtn')) $('pauseOptBtn').onclick = () => { const box = $('pauseOptions'); if (!box) return; box.classList.add('is-hot'); try { box.focus({ preventScroll: true }); } catch (e) { /* sem focus */ } };
+if ($('pauseOptBtn')) $('pauseOptBtn').onclick = () => { const root = $('pause'); if (!root) return; showPauseLoadout(false); const open = !root.classList.contains('options-on'); setPauseOptions(open); syncPauseKs(); const box = $('pauseOptions'); if (open && box) { try { box.focus({ preventScroll: true }); } catch (e) { /* sem focus */ } } };
+if ($('pauseKsBtn')) $('pauseKsBtn').onclick = () => { showPauseLoadout(false); setPauseOptions(false); syncPauseKs(); };
 const pauseNav = $('pauseNav');
 if (pauseNav) pauseNav.addEventListener('mouseover', (ev) => {
   const b = ev.target.closest('[data-pause-act]');
@@ -9303,6 +9319,7 @@ function loop() {
 mountUav();
 mountStreakUi();
 mountKsMenu();
+mountPauseKsMenu();
 onKsLoadoutChange(() => { streakBarKey = ''; syncStreakBarLoadout(); });
 if (!$('fogVeil')) { const v = document.createElement('div'); v.id = 'fogVeil'; document.body.appendChild(v); } // Invasão: tela roxa fora da área segura
 if (!$('smokeVeil')) {

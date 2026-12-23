@@ -888,7 +888,8 @@
         <button type="button" id="pauseRestartBtn" class="pause-act hidden" data-pause-act>Reiniciar</button>
         <button type="button" id="saveAdvBtn" class="pause-act hidden" data-pause-act>Salvar aventura</button>
         <button type="button" id="pauseClassBtn" class="pause-act hidden" data-pause-act>Trocar classe</button>
-        <button type="button" id="pauseOptBtn" class="pause-act" data-pause-act>Opções</button>
+        <button type="button" id="pauseOptBtn" class="pause-act" data-pause-act aria-expanded="false" aria-controls="pauseOptions">Opções</button>
+        <button type="button" id="pauseKsBtn" class="pause-act" data-pause-act aria-controls="pauseKs">Killstreaks</button>
         <div id="pauseClasses" class="pause-classes">
           <p class="pause-kicker">Classes</p>
           <div id="pauseGuns" class="pause-class-list"></div>
@@ -951,7 +952,7 @@
     </aside>
     <div id="pauseLoadoutView" class="pause-loadout hidden">
       <div class="pause-loadout-gun">
-        <button type="button" id="pauseLoadoutBack" class="pause-back">← A partida</button>
+        <button type="button" id="pauseLoadoutBack" class="pause-back">← Voltar</button>
         <div id="pauseGun" class="cls-gun"></div>
       </div>
       <div id="pauseArms" class="pause-arms" aria-label="Arsenal"></div>
