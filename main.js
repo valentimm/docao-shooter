@@ -7570,6 +7570,45 @@ const menuSun = new THREE.DirectionalLight(0xffd292, 2.4);
 menuSun.position.set(-3, 7, 5); menuScene.add(menuSun);
 const menuStage = new THREE.Group(); menuScene.add(menuStage);
 const menuActorRoot = new THREE.Group(); menuScene.add(menuActorRoot);
+// Sala com o fundo novo (imagem da varanda): o lobby cobre o canvas principal, então o Docão 3D da vitrine
+// é redesenhado, sozinho e com fundo transparente, num canvas dentro do lobby, atrás dos painéis.
+let lobbyPigRenderer = null, lobbyPigCanvas = null, lobbyPigFailed = false;
+function renderLobbyPig() {
+  const lobby = $('lobby');
+  const on = !!lobby && !lobby.classList.contains('hidden');
+  if (!on || lobbyPigFailed) { if (lobbyPigCanvas && lobbyPigCanvas.style.display !== 'none') lobbyPigCanvas.style.display = 'none'; return; }
+  if (!lobbyPigRenderer) {
+    try {
+      lobbyPigCanvas = document.createElement('canvas');
+      lobbyPigCanvas.id = 'lobbyPig';
+      lobbyPigCanvas.setAttribute('aria-hidden', 'true');
+      lobby.insertBefore(lobbyPigCanvas, lobby.firstChild);
+      lobbyPigRenderer = new THREE.WebGLRenderer({ canvas: lobbyPigCanvas, alpha: true, antialias: true });
+      lobbyPigRenderer.setClearColor(0x000000, 0);
+      lobbyPigRenderer.outputColorSpace = renderer.outputColorSpace;
+      lobbyPigRenderer.toneMapping = renderer.toneMapping;
+      lobbyPigRenderer.toneMappingExposure = renderer.toneMappingExposure;
+    } catch (e) { lobbyPigFailed = true; if (lobbyPigCanvas) lobbyPigCanvas.remove(); lobbyPigCanvas = null; return; }
+  }
+  lobbyPigCanvas.style.display = 'block';
+  const pr = renderer.getPixelRatio();
+  if (lobbyPigRenderer.getPixelRatio() !== pr) lobbyPigRenderer.setPixelRatio(pr);
+  const cv = lobbyPigRenderer.domElement;
+  if (cv.width !== Math.floor(innerWidth * pr) || cv.height !== Math.floor(innerHeight * pr)) lobbyPigRenderer.setSize(innerWidth, innerHeight, false);
+  const hidden = [];
+  for (const child of menuScene.children) {
+    if (child !== menuActorRoot && child !== menuStage && !child.isLight && child.visible) { child.visible = false; hidden.push(child); }
+  }
+  const bg = menuScene.background;
+  menuScene.background = null;
+  try {
+    lobbyPigRenderer.clear();
+    lobbyPigRenderer.render(menuScene, camera);
+  } finally {
+    menuScene.background = bg;
+    for (const c of hidden) c.visible = true;
+  }
+}
 const crateLid = new THREE.Group(); crateLid.position.set(0, -.02, -.53); menuStage.add(crateLid);
 function onCrateLid(mesh) { crateLid.attach(mesh); return mesh; }
 // Pinceladas largas e veios quentes aproximam a caixa do assoalho ilustrado.
@@ -9461,6 +9500,7 @@ function loop() {
     }
     renderAA(menuScene, camera);
     renderWardrobePreview();
+    renderLobbyPig(); // sala: o Docão 3D por cima do fundo novo da varanda
   } else {
     if (showcase.parent !== scene) scene.add(showcase);
     if (predator && !camO) renderMissileScreen();
@@ -14228,3 +14268,4 @@ if (TOUCH_MODE) window.__touchAssist = touchAssist;
   paintSens();
   if (pad.connected) document.querySelectorAll('[data-pad-status]').forEach((el) => { el.textContent = '🎮 Controle conectado'; });
 }
+

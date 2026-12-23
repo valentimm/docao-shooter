@@ -1,12 +1,19 @@
 /* ==========================================================================
    Lobby v4 — tela unificada (criar sala + aguardando + times + convidado)
-   Deixa o centro livre para a cena 3D da fazenda e o Docão.
+   Fundo: imagem da varanda coberta com vista do lago (assets/menu/sala-varanda.webp).
    ========================================================================== */
 
 html #lobby.lobby-v4 {
   display: block;
   padding: 0;
-  background: radial-gradient(ellipse at 50% 52%, rgba(0, 0, 0, 0) 34%, rgba(16, 10, 6, 0.32) 100%);
+  /* Fundo da sala: varanda coberta com vista do lago (cobre a cena 3D da fazenda). */
+  background-color: #1c110a;
+  background-image:
+    radial-gradient(ellipse at 50% 52%, rgba(0, 0, 0, 0) 34%, rgba(16, 10, 6, 0.32) 100%),
+    url("assets/menu/sala-varanda.webp?v=sala-bg1");
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
   color: #f6e7c8;
   font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
   text-align: left;
@@ -1025,3 +1032,6 @@ html #lobby.lobby-v4 #hostCtl.comp-setup .row > label:has(#lobbyMode) {
   }
   html #lobby.lobby-v4 .lv4-players-wrap { max-height: none; margin-bottom: 10px; }
 }
+
+#lobbyPig { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+html #lobby.lobby-v4 .lobby-side, html #lobby.lobby-v4 .lobby-right { z-index: 1; }
