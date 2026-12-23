@@ -66,7 +66,7 @@ export function createEmp(ctx) {
       el = document.createElement('div');
       el.id = 'empHud';
       el.hidden = true;
-      el.innerHTML = '<b>CURTO-CIRCUITO · EMP</b><small data-emp-time>18s</small>';
+      el.innerHTML = '<b>CURTO-CIRCUITO</b><small data-emp-time>18s</small>';
       document.body.appendChild(el);
     }
     return el;
@@ -79,7 +79,7 @@ export function createEmp(ctx) {
       el = document.createElement('div');
       el.id = 'empJamOverlay';
       el.hidden = true;
-      el.innerHTML = '<div class="emp-jam-tag">EMP INIMIGO · HUD E ELETRÔNICOS FORA DO AR (<span data-emp-jam>18s</span>)</div>';
+      el.innerHTML = '<div class="emp-jam-tag">CURTO-CIRCUITO INIMIGO · HUD E ELETRÔNICOS FORA DO AR (<span data-emp-jam>18s</span>)</div>';
       document.body.appendChild(el);
     }
     return el;
@@ -192,14 +192,14 @@ export function createEmp(ctx) {
       // Quem usou o EMP NUNCA tem HUD/mira travados — vê só o badge amigo
       friendlyUntil = now + EMP.life;
       const extra = destroyed > 0 ? ` · ${destroyed} eletrônico${destroyed > 1 ? 's' : ''} destruído${destroyed > 1 ? 's' : ''}` : '';
-      ctx.flashMsg(`Curto-circuito (EMP) ativado!${extra}`);
+      ctx.flashMsg(`Curto-circuito ativado!${extra}`);
       if (destroyed > 0 && ctx.feedbackAward) ctx.feedbackAward(destroyed * EMP.points);
     } else if (localPlayer && (!p || !ctx.isFriends(localPlayer, p))) {
       // EMP inimigo atingiu o jogador local
       localJamUntil = now + EMP.life;
       localPlayer.empUntil = localJamUntil;
       setLocalJam(true);
-      ctx.flashMsg('EMP inimigo · HUD e eletrônicos fora do ar!');
+      ctx.flashMsg('Curto-circuito inimigo · HUD e eletrônicos fora do ar!');
     }
 
     paintHud();

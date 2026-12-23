@@ -16,7 +16,7 @@ export const POWER_UPS = [
   { id: 'dogs', title: 'Porquinhos da Granja' },
   { id: 'dragonfire', title: 'Marimbondo' },
   { id: 'swarm', title: 'Enxame da granja' },
-  { id: 'emp', title: 'EMP' },
+  { id: 'emp', title: 'Curto-circuito' },
   { id: 'nuke', title: 'Fim da chapa' },
   { id: 'rcxd', title: 'Carrinho da Granja' },
   { id: 'morteiros', title: 'Morteiros do Celeiro' },

@@ -11,13 +11,13 @@ import { CARE_PACKAGE } from './shared/killstreaks.js';
 import { makeFPForearm, poseFPForearm } from './docao.js';
 
 const REWARD_TABLE = [
-  { id: 'uav', weight: 22, label: 'Olho da granja (UAV)' },
-  { id: 'missile', weight: 18, label: 'Míssil da granja (Predator)' },
+  { id: 'uav', weight: 22, label: 'Olho da granja' },
+  { id: 'missile', weight: 18, label: 'Míssil da granja' },
   { id: 'heli', weight: 15, label: 'Gavião da granja (Helicóptero)' },
   { id: 'juggernaut', weight: 13, label: 'Docão Blindado' },
   { id: 'dogs', weight: 13, label: 'Porquinhos da Granja' },
-  { id: 'gunner', weight: 6, label: 'Chopper da granja (Chopper Gunner)' },
-  { id: 'ac130', weight: 5, label: 'Grelha da granja (AC-130)' },
+  { id: 'gunner', weight: 6, label: 'Chopper da granja' },
+  { id: 'ac130', weight: 5, label: 'Grelha da granja' },
   { id: 'bonus_supply', weight: 8, label: 'Bônus da Granja (Vida + Munição)' },
 ];
 

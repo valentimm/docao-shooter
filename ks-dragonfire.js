@@ -355,7 +355,7 @@ export function createDragonfire(ctx) {
     if (!active) return false;
     active.hp -= amount;
     if (active.hp <= 0) {
-      end(true, byEmp ? 'Marimbondo derrubado por EMP!' : 'Marimbondo destruído!');
+      end(true, byEmp ? 'Marimbondo derrubado por Curto-circuito!' : 'Marimbondo destruído!');
       return true;
     }
     paintHud();

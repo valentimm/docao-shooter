@@ -58,7 +58,7 @@ export const KS_GRUPO1_META = [
   { id: 'bombing', name: 'Voo do Galinheiro', shortName: 'Voo do Galinheiro', cost: BOMBING.cost, desc: 'Avião solta fileira de bombas numa linha' },
   { id: 'napalm', name: 'Churrasco Aéreo', shortName: 'Churrasco Aéreo', cost: NAPALM.cost, desc: 'Avião solta napalm que queima o chão ao longo do tempo' },
 ];
-export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja', morteiros: 'Morteiros do Celeiro', bombing: 'Voo do Galinheiro', napalm: 'Churrasco Aéreo' , cp: 'Caixa da granja', jg: 'Docão Blindado', dg: 'Porquinhos da Granja' , df: 'Marimbondo', sw: 'Enxame da granja', em: 'Curto-circuito (EMP)' };
+export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja', morteiros: 'Morteiros do Celeiro', bombing: 'Voo do Galinheiro', napalm: 'Churrasco Aéreo' , cp: 'Caixa da granja', jg: 'Docão Blindado', dg: 'Porquinhos da Granja' , df: 'Marimbondo', sw: 'Enxame da granja', em: 'Curto-circuito' };
 
 // ---------- catálogo de killstreaks e escolha do jogador (menu) ----------
 // O jogador equipa sempre exatamente KS_SLOTS (3) killstreaks. A sequência de abates libera os 3 equipados, em ordem crescente de custo.
@@ -68,20 +68,20 @@ export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x:
 export const KS_SLOTS = 3;
 export const KS_CATALOG = [
   { id: 'rcxd', name: 'Carrinho da Granja', cost: 2, ready: true },
-  { id: 'uav', name: 'UAV · Olho da granja', cost: 3, ready: true },
+  { id: 'uav', name: 'Olho da granja', cost: 3, ready: true },
   { id: 'carepackage', name: 'Caixa da granja', cost: 4, ready: true },
-  { id: 'missile', name: 'Predator Missile · Míssil da granja', cost: 5, ready: true },
+  { id: 'missile', name: 'Míssil da granja', cost: 5, ready: true },
   { id: 'morteiros', name: 'Morteiros do Celeiro', cost: 6, ready: true },
   { id: 'heli', name: 'Ataque de Helicóptero · Gavião da granja', cost: 7, ready: true },
   { id: 'dogs', name: 'Porquinhos da Granja', cost: 8, ready: true },
   { id: 'bombing', name: 'Voo do Galinheiro', cost: 9, ready: true },
-  { id: 'gunner', name: 'Chopper Gunner · Chopper da granja', cost: 10, ready: true },
+  { id: 'gunner', name: 'Chopper da granja', cost: 10, ready: true },
   { id: 'dragonfire', name: 'Marimbondo', cost: 11, ready: true },
   { id: 'napalm', name: 'Churrasco Aéreo', cost: 12, ready: true },
-  { id: 'ac130', name: 'AC-130 · Grelha da granja', cost: 13, ready: true },
+  { id: 'ac130', name: 'Grelha da granja', cost: 13, ready: true },
   { id: 'swarm', name: 'Enxame da granja', cost: 14, ready: true },
   { id: 'juggernaut', name: 'Docão Blindado', cost: 14, ready: true },
-  { id: 'emp', name: 'EMP', cost: 14, ready: true },
+  { id: 'emp', name: 'Curto-circuito', cost: 14, ready: true },
 ];
 export const KS_NUKE = { id: 'nuke', name: 'Nuke · Fim da chapa', cost: STREAK_LAP };
 export const KS_DEFAULT = ['uav', 'missile', 'heli']; // padrão: os 3 primeiros do ciclo antigo

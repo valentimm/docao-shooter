@@ -83,7 +83,7 @@ export function mountKsMenu() {
   root.innerHTML = '<div class="ksm-head"><span class="ksm-title">Killstreaks · 3</span><button type="button" class="ksm-toggle" aria-expanded="false">↻ TROCAR</button></div>' +
     '<div class="ksm-slots" role="group" aria-label="Killstreaks equipados"></div><p class="ksm-hint"></p>' +
     '<div class="ksm-list" role="group" aria-label="Lista de killstreaks" hidden></div>' +
-    '<p class="ksm-nuke">☠ Nuke · Fim da chapa: surpresa, a cada 15 abates seguidos.</p>';
+    '<p class="ksm-nuke">☠ Fim da chapa: surpresa, a cada 15 abates seguidos.</p>';
   const team = document.getElementById('menuTeam');
   if (team && team.parentElement === host) team.after(root); else host.appendChild(root);
   root.addEventListener('click', (ev) => {
