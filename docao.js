@@ -13,6 +13,8 @@ import { polishModel, polishOn, eyeGradMat, nostrilMat, localGradY } from './pol
 import { sculptOn, snoutGeo, earShapes, cupEar, earZf, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo } from './sculpt.js';
 import { caraOn, caraBump, headGeoCara, headUV, lidGeo, pupilLashGeo, glintGeo, browGeo, snoutGeoCara, earGeosCara, tuftCara, roundShoulder, sleeveGeoCara, armGeoCara, sleeveLongCara } from './cara.js';
 import { vinylModel, vinylOn, vinylNostrilMat, vinylIrisMat, tagFinish, costumeFinish, finishScope, dropGloveSparkles } from './vinyl.js';
+import { attachCheers3DIfEnabled, updateCheers3D, setCheers3DCrouch, applyCheers3DRotten, initDocaoConfig, getDocaoDefaultModel } from './docao-3d.js';
+export { initDocaoConfig, getDocaoDefaultModel, updateCheers3D };
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2;
 const TAU = Math.PI * 2;
@@ -831,7 +833,9 @@ export function makeDocao(skinOrId, opts = {}) {
   polishModel(g);
   vinylModel(g, { skin, skinM, faceM, snoutM, shirtM, earInM, keepEyeOutlines: true });
   if (SHADOW_PROXY.on) addShadowProxy(g);
-  return { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
+  const model = { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
+  if (!opts.forceLegacy) attachCheers3DIfEnabled(model, { body, head, arms, guns, withGun, pose });
+  return model;
 }
 
 // Docão corrompido: a roupa, o chapéu e a arma ficam; pele, focinho e cara viram zumbi.
@@ -844,6 +848,7 @@ function corpseGlow(mat, color, glow) {
   }
 }
 export function rottenCast(model) {
+  applyCheers3DRotten(model);
   const f = model && model.face; if (!f || !model.flashMats) return;
   const [, beard, paint] = f.tex;
   const map = headTexture('#8d9478', beard, paint, 'rotten');
@@ -875,6 +880,7 @@ export function rottenCast(model) {
 // Pose cartunesca: abaixa o corpo e dobra as pernas, mantendo os cascos no chão.
 // amount é a mesma transição usada pelas hitboxes, inclusive no multiplayer.
 export function setCrouchPose(model, amount) {
+  if (model && model.cheers3d) { setCheers3DCrouch(model, amount); return; }
   const c = crouchAmount(amount), bend = c * 0.7;
   model.group.scale.y = stanceScale(c);
   model.legs.forEach((leg, i) => {
@@ -1724,6 +1730,7 @@ export function setBlink(model, k) {
   f.blinkK = k;
 }
 export function blinkTick(model, dt) {
+  if (model && model.cheers3d) return;
   const f = model && model.face; if (!f || !f.blinkOn || f.rotten) return;
   let b = f.blink; if (!b) b = f.blink = { wait: 0.6 + Math.random() * 3.2, t: -1, dbl: false };
   if (b.t < 0) {

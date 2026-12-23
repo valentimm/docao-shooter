@@ -8,7 +8,9 @@ import { setPolishQuality } from './polish.js';
 import { setVinylQuality } from './vinyl.js';
 import { createFxLights } from './fx-lights.js';
 import { createDynRes } from './dynres.js';
-import { bindShadowProxies, setShadowProxyQuality } from './docao.js';
+import { bindShadowProxies, setShadowProxyQuality, initDocaoConfig, updateCheers3D } from './docao.js';
+import { HTTP_URL as DOCAO_CONFIG_HTTP_URL } from './config.js';
+initDocaoConfig(DOCAO_CONFIG_HTTP_URL);
 import { makeDocao, rottenCast, makeFPArms, makeFPForearm, poseFPForearm, setPose, setCrouchPose, setDownPose, poseDig, clearDigPose, poseHistoria, clearHistoriaPose, fpHistoriaPose, toon, outline, makeCup, makeRocket, drawLogo, makeKnife, applyKnifeSkin, poseButterfly, setExpression, updateExpression, blinkTick, makeNukeRider, gloveMat, gloveSparkles, KARAMBIT_RING_Z, SKELETON_HOLE } from './docao.js';
 import { DANCES, PAID_DANCE_LIST, isPaidDance, normDance, poseVictory, makeShadowDancer, hideVictoryGuns, resetVictoryPose } from './victory-dance.js';
 import { DANCE_TIME, danceId } from './shared/emote.js';
@@ -6958,7 +6960,7 @@ function animateBot(b, dt) { // visual: andar, flutuar, piscar ao levar dano, bo
       if (!m._gunsHidden) hideVictoryGuns(m);
       const lift = b.float ? 0.14 + Math.sin(gameTime * 2.6 + (b.floatPh || 0)) * 0.07 : 0;
       m.danceBase = { x: b.pos.x, y: b.pos.y + lift, z: b.pos.z, yaw: b.yaw };
-      poseVictory(m, b.emote, b.emoteT);
+      if (m.cheers3d) { m.group.position.set(b.pos.x, b.pos.y + lift, b.pos.z); m.group.rotation.set(0, b.yaw, 0); updateCheers3D(m, dt, { speed: 0, onGround: true, emote: b.emote }); } else poseVictory(m, b.emote, b.emoteT);
       if (b.emote === XIEXIE_DANCE) xiexieShow(b, b.emoteT, m.danceBase);
       const flashing = gameTime < b.flashUntil;
       for (const mat of m.flashMats) mat.emissive.copy(flashing ? FLASH : mat.userData.baseEmissive);
@@ -7001,10 +7003,11 @@ function animateBot(b, dt) { // visual: andar, flutuar, piscar ao levar dano, bo
   if (b.float) { // Fantasminha: flutua de leve e deixa um rastro fraquinho
     m.group.position.set(b.pos.x, b.pos.y + 0.14 + Math.sin(gameTime * 2.6 + b.floatPh) * 0.07, b.pos.z);
     if (gameTime > b.nextWisp && speed > 1) { b.nextWisp = gameTime + 0.12; wisp(b.pos); }
-  } else m.group.position.set(b.pos.x, b.pos.y + (b.onGround ? Math.abs(Math.sin(b.walk)) * 0.07 : 0), b.pos.z);
+  } else m.group.position.set(b.pos.x, b.pos.y + (!m.cheers3d && b.onGround ? Math.abs(Math.sin(b.walk)) * 0.07 : 0), b.pos.z);
   m.group.rotation.y = b.yaw;
-  m.legs[0].rotation.x = Math.sin(b.walk) * 0.6 * Math.min(1, speed); m.legs[1].rotation.x = -m.legs[0].rotation.x;
+  if (!m.cheers3d) { m.legs[0].rotation.x = Math.sin(b.walk) * 0.6 * Math.min(1, speed); m.legs[1].rotation.x = -m.legs[0].rotation.x; }
   setCrouchPose(m, b.crouch);
+  if (m.cheers3d) updateCheers3D(m, dt, { speed, onGround: b.onGround, emote: '' });
   const sw = b.swingT ?? 9; if (sw < 0.05 && !b.swingFaced) { setExpression(m, 'angry', 0.55); b.swingFaced = true; } else if (sw >= 0.05) b.swingFaced = false; // faca/sabre (local ou online)
   updateExpression(m, dt);
   const flashing = gameTime < b.flashUntil;
@@ -8965,8 +8968,8 @@ function loop() {
     if (!camera.view || !camera.view.enabled || Math.abs(camera.view.offsetX - offX) > 0.5 || camera.view.fullWidth !== innerWidth || camera.view.fullHeight !== innerHeight) camera.setViewOffset(innerWidth, innerHeight, offX, 0, innerWidth, innerHeight);
     if (!showDrag) { showSpin += showSpinVel * dt; showSpinVel *= Math.exp(-6 * dt); if (Math.abs(showSpinVel) < 0.02) showSpinVel = 0; }
     const showIdle = showDrag || Math.abs(showSpinVel) > 0.05 ? 0 : Math.sin(menuT * 1.8) * 0.12;
-    showcase.rotation.y = showCamYaw + 0.15 + showSpin + showIdle; showcase.position.y = showBaseY + (getSkin(selectedSkin).float ? 0.1 + Math.sin(menuT * 10) * 0.06 : Math.abs(Math.sin(menuT * 6)) * 0.06);
-    if (preview) blinkTick(preview, dt); // vitrine do menu: Docão pisca de tempos em tempos
+    showcase.rotation.y = showCamYaw + 0.15 + showSpin + showIdle; showcase.position.y = showBaseY + (preview && preview.cheers3d ? 0 : (getSkin(selectedSkin).float ? 0.1 + Math.sin(menuT * 10) * 0.06 : Math.abs(Math.sin(menuT * 6)) * 0.06));
+    if (preview) { if (preview.cheers3d) updateCheers3D(preview, dt, { speed: 0, onGround: true }); else blinkTick(preview, dt); } // vitrine do menu: anima 3D ou pisca
     for (const p of pickups) p.mesh.rotation.y += dt;
     updateDeathSkinFx(dt);
     renderDanceShadows(danceT);
