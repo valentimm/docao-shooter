@@ -6,7 +6,7 @@
 // ============================================================
 export const AUTO_DOOR = {
   openDist: 2.5,   // m: distância da abertura que dispara a contagem pra abrir
-  openDelay: 1.0,  // s: espera antes de abrir depois que alguém chega a <= openDist
+  openDelay: 0.15,  // s: espera antes de abrir depois que alguém chega a <= openDist
   closeDist: 3.0,  // m: ninguém a <= closeDist (nem na abertura) pra começar a fechar
   closeDelay: 2.0, // s: espera sem ninguém por perto antes de fechar
   clearPad: 0.55,  // m: folga de corpo na abertura pra não fechar em cima de ninguém

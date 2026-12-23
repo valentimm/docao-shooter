@@ -44,7 +44,7 @@ import { INV, INV_AMMO, DROP_KEYS, invRefillAmmo, isInvasion, isHistoria, HISTOR
 import { HUPS, historiaSpot } from './shared/historia-ups.js';
 import { HPASS, RANKS, passLv, passoMul, molaMul, portaTime, cascaTime, pimentaDmg, coveiroScale, passHp, caldoTune, estaloRoll, ESTALO_R, withEspeto, platePoints, stretchDur, tokenMul, tokenNote, blessCost } from './shared/historia-pass.js';
 import { createEgg, eggPrompt, eggCap, EGG_SPOTS, LINK_ROOM, linkDoorSolid } from './shared/historia-egg.js';
-import { createAutoDoors } from './shared/auto-doors.js?v=galpao-chiqueiro-1';
+import { createAutoDoors } from './shared/auto-doors.js?v=galpao-portas-1';
 import { packAdventure, applyAdventure, adventureExpired } from './shared/historia-save.js';
 import { breadBlocks } from './shared/historia-finale.js';
 import { storyLine } from './shared/historia-narrador.js';
@@ -375,7 +375,7 @@ function snapAutoDoorVisuals() {
 function stepAutoDoors(dt) {
   if (!autoDoors) return;
   if (!online) autoDoors.step(entities, dt);
-  const rate = dt > 0 ? Math.min(1, dt / 0.35) : 1;
+  const rate = dt > 0 ? Math.min(1, dt / 0.15) : 1;
   for (const d of autoDoors.doors) {
     const g = autoDoorGroups.get(d.id); if (!g) continue;
     const want = d.open ? 1 : 0, cur = g.userData.openFrac || 0;
