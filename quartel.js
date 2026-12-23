@@ -14,6 +14,7 @@ import { QUARTEL_ZONES as MAP_ZONES, QUARTEL_BOUNDS } from './maps-quartel.js';
 import { makeDocao } from './docao.js';
 import { SKINS } from './skins.js';
 import { loadRank } from './account.js';
+import { initBingoVila, bingoOpen, bingoKey, bingoVilaStop } from './bingo-vila.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,7 +23,7 @@ const COMBAT_KEYS = new Set(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', '
 let H = null; // ganchos do main.js
 const Q = { on: false, label: '', code: '', avoid: [], members: [], launch: null, myReady: '', pick: 'dm', zone: null, panel: '', npcs: [], telao: null, telaoTex: null, mapT: 0, rankT: 0, entering: false, openedModal: '', zones: MAP_ZONES };
 export const quartelOn = () => Q.on;
-export const quartelPanelOpen = () => !!Q.panel;
+export const quartelPanelOpen = () => !!Q.panel || bingoOpen();
 
 // ---------- montagem (uma vez) ----------
 function el(tag, attrs = {}, html = '') { const n = document.createElement(tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (html) n.innerHTML = html; return n; }
@@ -82,7 +83,7 @@ function buildOverButton() {
   b.addEventListener('click', () => { try { sessionStorage.removeItem(FROM_KEY); } catch (e) { /* */ } H.leave(true); enterQuartel(); });
 }
 export function initQuartel(hooks) {
-  H = hooks; buildMenuCard(); buildHud(); buildOverButton();
+  H = hooks; buildMenuCard(); buildHud(); buildOverButton(); initBingoVila(hooks);
   window.__quartel = Q; // testes e depuração
   // tela de fim de partida: quem veio do Quartel ganha o botão de voltar
   const over = $('gameover');
@@ -123,7 +124,7 @@ export function quartelStart() {
   H.flash('Bem-vindo ao ' + (Q.label || 'Quartel') + ' · ande até uma barraca e aperte E');
 }
 export function quartelStop() {
-  if (!Q.on) return; Q.on = false; closePanel(false);
+  if (!Q.on) return; Q.on = false; closePanel(false); bingoVilaStop();
   document.body.classList.remove('quartel-on', 'quartel-modal'); const hud = $('quartelHud'); if (hud) hud.classList.add('hidden');
   for (const n of Q.npcs) { H.scene.remove(n.model.group); disposeTree(n.model.group); } Q.npcs = [];
   if (Q.telao && Q.telao.parent) Q.telao.parent.remove(Q.telao); if (Q.telao && Q.telao.userData.own) disposeTree(Q.telao); Q.telao = null; Q.telaoTex = null;
@@ -248,6 +249,7 @@ function act(zone) {
 // teclado no Quartel: true = tecla tratada/engolida (o main.js não usa)
 export function quartelKey(e) {
   if (!Q.on) return false;
+  if (bingoOpen()) return bingoKey(e);
   if (Q.panel) { if (e.code === 'Escape') { closePanel(); return true; } return e.code !== 'Tab'; }
   if (e.code === 'KeyE' && !e.repeat) { if (Q.zone) act(Q.zone); return true; }
   if (e.code === 'KeyQ' && !e.repeat) { openPanel('embarque'); return true; }
