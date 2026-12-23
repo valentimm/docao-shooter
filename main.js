@@ -1549,6 +1549,9 @@ initBacon(scene, { groundAt, collides: (x, y, z) => collides(x, y, z), pop: (v) 
 const ksCarePackage = createCarePackageSystem({
   scene, groundAt, getMap: () => currentMap, getEntities: () => entities, getPlayer: () => player,
   friends, bankStreak: (id) => bankStreak(id), flashMsg, sfx, getTime: () => gameTime,
+  camera, fpScene, getSkin: () => getSkin(), rayWorld: (o, d, far) => PHYS.rayWorld(o, d, far), isActive: () => state === 'playing',
+  isThrowing: () => (fp.cupThrowT > 0 ? 1 - fp.cupThrowT / 0.25 : 0),
+  playThrowAnim: () => { fp.cupThrowFrom = 0.25; fp.cupThrowT = 0.25; },
   grantSupplyBonus: (p) => { p.hp = Math.max(p.hp, p.hpCap > 0 ? p.hpCap : 100); for (const wi of p.slots) { const w = WEAPONS[wi]; if (w && w.mag) { p.mag[wi] = w.mag; p.reserve[wi] = w.reserve; } } },
 });
 const ksJuggernaut = createJuggernautSystem({
@@ -4240,7 +4243,7 @@ function updateHeli(dt) {
 // Míssil da granja: o de 5. Abre o laptop e você pilota um míssil que desce do céu.
 const PREDATOR = { radius: 26, maxDmg: 460, selfMul: 0.4, knock: 20, lift: 14, speed: 28, boost: 1.85, life: 16, height: 98 };
 const streakPrompt = (id) => STREAK_PROMPT[id] || (ksInfo(id) ? 'F · ' + ksInfo(id).name.split(' · ')[0] : 'F · killstreak');
-const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', carepackage: 'F · Caixa da granja (Care Package)', juggernaut: 'F · Docão Blindado (Juggernaut)', dogs: 'F · Porquinhos da Granja', dragonfire: 'F · Marimbondo (Dragonfire)', swarm: 'F · Enxame (Swarm)', emp: 'F · Curto-circuito (EMP)', nuke: 'F · Fim da chapa', ...KS_GRUPO1_PROMPTS };
+const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', carepackage: 'F · Caixa da granja', juggernaut: 'F · Docão Blindado (Juggernaut)', dogs: 'F · Porquinhos da Granja', dragonfire: 'F · Marimbondo (Dragonfire)', swarm: 'F · Enxame (Swarm)', emp: 'F · Curto-circuito (EMP)', nuke: 'F · Fim da chapa', ...KS_GRUPO1_PROMPTS };
 const ksGrupo1 = createKillstreaksGrupo1({
   THREE, V3, scene, camera, toon, outline,
   getPlayer: () => player,
@@ -4527,7 +4530,7 @@ function useStreak() {
   if (ksInfo(id) && !ksInfo(id).ready) { flashMsg(ksInfo(id).name.split(' · ')[0] + ' ainda não está disponível'); return; } // killstreak novo ainda sem efeito
   if (id === 'uav' || id === 'heli' || id === 'gunner' || id === 'ac130' || id === 'carepackage' || id === 'juggernaut' || id === 'dogs' || id === 'swarm' || id === 'emp') {
     radioCall = { id, at: gameTime + RADIO_CALL }; radioWant = 1; sfx.radioCall();
-    flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : id === 'carepackage' ? 'Chamando Caixa da granja (Care Package)...' : id === 'juggernaut' ? 'Vestindo Docão Blindado (Juggernaut)...' : id === 'dogs' ? 'Soltando os Porquinhos da Granja...' : id === 'swarm' ? 'Chamando o Enxame (Swarm)...' : id === 'emp' ? 'Disparando Curto-circuito (EMP)...' : 'Chamando o Chopper...');
+    flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : id === 'carepackage' ? 'Chamando a Caixa da granja...' : id === 'juggernaut' ? 'Vestindo Docão Blindado (Juggernaut)...' : id === 'dogs' ? 'Soltando os Porquinhos da Granja...' : id === 'swarm' ? 'Chamando o Enxame (Swarm)...' : id === 'emp' ? 'Disparando Curto-circuito (EMP)...' : 'Chamando o Chopper...');
   }
   else if (id === 'missile') grantPredator();
   else if (id === 'dragonfire') ksDragonfire.grant(player);
@@ -4537,7 +4540,7 @@ function useStreak() {
 function finishRadioCall() {
   const id = radioCall.id; radioCall = null; radioWant = 0; sfx.radioOk();
   if (id === 'uav') grantUav();
-  else if (id === 'carepackage') { if (online) flashMsg('Care Package ainda é só offline'); else ksCarePackage.spawn(player); }
+  else if (id === 'carepackage') { if (online) flashMsg('Caixa da granja ainda é só offline'); else ksCarePackage.spawn(player); }
   else if (id === 'juggernaut') { if (online) flashMsg('Juggernaut ainda é só offline'); else ksJuggernaut.activate(player); }
   else if (id === 'dogs') { if (online) flashMsg('Porquinhos da Granja ainda é só offline'); else ksDogs.spawnPack(player); }
   else if (id === 'gunner') { if (online) { netEv(['ks', 'g']); flashMsg('Chopper a caminho'); } else grantGunner(); }
@@ -5712,7 +5715,7 @@ function updateFP(dt) {
   laptopScreenLive(!!predator); // a tela já mostra o míssil enquanto o laptop abre
   poseTablet(fp.tablet, tabletK); poseRadio(fp.radio, radioK); poseLaptop(fp.laptop, laptopK, laptopBig);
   if (radioCall) { const talk = clamp((gameTime - radioCall.at + RADIO_CALL - 0.25) / 0.6, 0, 1) * (1 - clamp((gameTime - radioCall.at + 0.15) / 0.15, 0, 1)); fp.radio.rotation.z += Math.sin(gameTime * 26) * 0.04 * talk; fp.radio.position.y += Math.sin(gameTime * 13) * 0.006 * talk; } // falando: o rádio treme de leve perto da boca
-  if (tabletK > 0.2 || radioK > 0.2 || laptopK > 0.2 || p.utilSel || ksGrupo1.isGuiding()) fp.root.visible = false; // guarda a arma para o tablet, o rádio ou a granada na mão
+  if (tabletK > 0.2 || radioK > 0.2 || laptopK > 0.2 || p.utilSel || ksGrupo1.isGuiding() || ksCarePackage.isBusy()) fp.root.visible = false; // guarda a arma para o tablet, o rádio ou a granada na mão
   fp.cupThrowT = Math.max(0, fp.cupThrowT - dt);
   const held = !!(p.alive && p.utilSel);
   const flick = fp.cupThrowT > 0;
