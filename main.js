@@ -35,7 +35,7 @@ import { SHOCK, stepShock, shockTop, shockReach, shockDmg, shockStun } from './s
 import { mountUav, showUav, drawUav, tickUav, hideUav } from './uav.js';
 import { mountStreakUi, setStreakCount, setStreakCycle, setStreakReady, setStreakRewards, openStrikeMap, closeStrikeMap, showNukeCount, hideNuke, showNukeReady, hideNukeReady } from './killstreak-ui.js';
 import { makeTablet, poseTablet, makeLaptop, poseLaptop, makeRadio, poseRadio } from './fp-gear.js';
-import { setLaptopScreenRectProvider, isTacticalTargetOpen } from './killstreaks/tactical-map.js';
+import { setLaptopScreenRectProvider, isTacticalTargetOpen } from './killstreaks/tactical-map.js?v=notebook-mapa';
 import { syncLaptopHud } from './laptop-hud.js';
 import { SKINS, getSkin, DEFAULT_SKIN, skinOk } from './skins.js';
 import './costumes.js';
@@ -90,7 +90,7 @@ import { COMP, isComp, normSide, armComp, mitigate, payKill, payObj, payRound, c
 import { makeBotijao, makeSiteMark } from './bomb-gfx.js';
 import { KS_KILL_NAME, heliPos, GUNNER, heliOrbit, AC130, ksInfo, streakRewardsFor, streakRewards } from './shared/killstreaks.js';
 import { mountKsMenu, mountPauseKsMenu, getKsLoadout, onKsLoadoutChange } from './killstreak-menu.js';
-import { createKillstreaksGrupo1, KS_GRUPO1_IDS, KS_GRUPO1_PROMPTS } from './killstreaks/grupo1.js';
+import { createKillstreaksGrupo1, KS_GRUPO1_IDS, KS_GRUPO1_PROMPTS } from './killstreaks/grupo1.js?v=notebook-mapa';
 import { createCarePackageSystem } from './ks-carepackage.js';
 import { createJuggernautSystem } from './ks-juggernaut.js';
 import { createDogsSystem } from './ks-dogs.js';

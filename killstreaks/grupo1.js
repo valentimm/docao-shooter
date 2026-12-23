@@ -3,11 +3,11 @@
 //  rcxd · morteiros · bombing · napalm
 // ============================================================
 import { KS_KILL_NAME } from '../shared/killstreaks.js';
-import { isTacticalTargetOpen, closeTacticalTarget, handleTacticalKey, quickTargetFromPlayer } from './tactical-map.js';
+import { isTacticalTargetOpen, closeTacticalTarget, handleTacticalKey, quickTargetFromPlayer } from './tactical-map.js?v=notebook-mapa';
 import { createRcxdController } from './rcxd.js';
-import { createMorteirosController } from './morteiros.js';
-import { createBombingController } from './bombing.js';
-import { createNapalmController } from './napalm.js';
+import { createMorteirosController } from './morteiros.js?v=notebook-mapa';
+import { createBombingController } from './bombing.js?v=notebook-mapa';
+import { createNapalmController } from './napalm.js?v=notebook-mapa';
 
 export const KS_GRUPO1_IDS = ['rcxd', 'morteiros', 'bombing', 'napalm'];
 

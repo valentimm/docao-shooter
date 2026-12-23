@@ -3,7 +3,7 @@
 //  Sequência de morteiros caindo em 3 áreas apontadas no mapa.
 // ============================================================
 import { MORTEIROS, KS_KILL_NAME } from '../shared/killstreaks.js';
-import { openTacticalTarget } from './tactical-map.js';
+import { openTacticalTarget } from './tactical-map.js?v=notebook-mapa';
 
 function makeMortarShell(THREE, toon, outline) {
   const g = new THREE.Group();

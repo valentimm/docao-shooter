@@ -4,8 +4,8 @@
 //  causa dano contínuo (DoT) a quem passa.
 // ============================================================
 import { NAPALM, KS_KILL_NAME } from '../shared/killstreaks.js';
-import { openTacticalTarget } from './tactical-map.js';
-import { makeFarmPlane } from './bombing.js';
+import { openTacticalTarget } from './tactical-map.js?v=notebook-mapa';
+import { makeFarmPlane } from './bombing.js?v=notebook-mapa';
 
 function makeCanister(THREE, toon, outline) {
   const g = new THREE.Group();

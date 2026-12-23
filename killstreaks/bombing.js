@@ -4,7 +4,7 @@
 //  e solta uma fileira pesada de bombas ao longo dela.
 // ============================================================
 import { BOMBING, KS_KILL_NAME } from '../shared/killstreaks.js';
-import { openTacticalTarget } from './tactical-map.js';
+import { openTacticalTarget } from './tactical-map.js?v=notebook-mapa';
 
 export function makeFarmPlane(THREE, toon, outline, palette) {
   const g = new THREE.Group();
