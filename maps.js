@@ -1,4 +1,4 @@
-import { addPatioFerrugem } from './maps-patio-ferrugem.js?v=patio-junk-flea-1';
+import { addPatioFerrugem } from './maps-patio-ferrugem.js?v=patio-junk-flea-escala-1';
 import { addHotmilkNoite } from './maps-hotmilk-noite.js';
 import { addIlhaPururuca } from './maps-ilha-pururuca.js';
 import { addBattleRoyaleMap } from './maps-br.js';
