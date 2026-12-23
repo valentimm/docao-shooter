@@ -1,5 +1,5 @@
 // ============================================================
-//  Killstreak: Carrinho da Granja (RC-XD) · id: 'rcxd'
+//  Killstreak: Carrinho da Granja · id: 'rcxd'
 //  Carrinho explosivo de controle remoto dirigido pelo chão.
 // ============================================================
 import { RCXD, KS_KILL_NAME } from '../shared/killstreaks.js';
@@ -15,25 +15,30 @@ function ensureHud() {
     st.textContent = `
 #${HUD_ID}{
   position:fixed;inset:0;z-index:25;pointer-events:none;user-select:none;
-  font-family:var(--font, system-ui, sans-serif);color:#ffe8c2;
+  font-family:var(--font, system-ui, sans-serif);color:#F6E7C8;
   box-shadow:inset 0 0 0 10px rgba(24,18,14,.55), inset 0 0 60px rgba(0,0,0,.38);
 }
 #${HUD_ID}[hidden]{display:none!important}
-#${HUD_ID} .rc-top{
-  position:absolute;top:24px;left:50%;transform:translateX(-50%);
+#${HUD_ID} .rcxd-top{
+  position:absolute;top:14px;left:50%;transform:translateX(-50%);
   display:flex;flex-direction:column;align-items:center;gap:5px;
-  background:rgba(18,14,12,.76);padding:7px 16px;border-radius:8px;
-  border:1px solid rgba(255,210,122,.4);
+  background:rgba(74,46,30,.92);padding:6px 20px 7px;border-radius:4px;
+  border:2px solid #C9A26B;border-bottom:3px solid #F2B33D;
+  box-shadow:0 2px 0 rgba(0,0,0,.35);
 }
-#${HUD_ID} .rc-top b{font-size:16px;letter-spacing:1px;color:#ffd27a;text-shadow:0 1px 0 #000}
-#${HUD_ID} .rc-bar{width:200px;height:7px;background:rgba(0,0,0,.65);border-radius:4px;overflow:hidden;border:1px solid rgba(255,210,122,.45)}
-#${HUD_ID} .rc-bar span{display:block;height:100%;width:100%;background:#ff9f3a;transition:width .06s linear}
-#${HUD_ID} .rc-bot{
-  position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
-  background:rgba(18,14,12,.78);padding:6px 14px;border-radius:7px;
-  border:1px solid rgba(255,210,122,.35);font-size:13px;font-weight:700;
+#${HUD_ID} .rcxd-top b{font-size:16px;letter-spacing:1.5px;color:#F2B33D;text-shadow:0 1px 0 #000}
+#${HUD_ID} .rcxd-bar{width:200px;height:7px;background:rgba(0,0,0,.55);border-radius:4px;overflow:hidden;border:1px solid #C9A26B}
+#${HUD_ID} .rcxd-bar span{display:block;height:100%;width:100%;background:#F2B33D;transition:width .06s linear}
+#${HUD_ID} .rcxd-bot{
+  position:absolute;bottom:22px;left:50%;transform:translateX(-50%);
+  background:rgba(74,46,30,.92);padding:6px 16px;border-radius:4px;
+  border:2px solid #C9A26B;border-top:3px solid #F2B33D;color:#F6E7C8;
+  box-shadow:0 2px 0 rgba(0,0,0,.35);
+  font-size:13px;font-weight:700;
   text-shadow:0 1px 0 #000;white-space:nowrap;
 }
+/* Enquanto o carrinho está ativo, o banner do modo (topo) e o placar de abates (embaixo) saem pra não se sobrepor ao HUD do carrinho */
+body.in-rcxd #topbar,body.in-rcxd #score{visibility:hidden}
 body.in-rcxd #crosshair,body.in-rcxd #bottomright,body.in-rcxd #streakBar,body.in-rcxd #nukeReady{visibility:hidden}
 `;
     document.head.appendChild(st);
@@ -44,11 +49,11 @@ body.in-rcxd #crosshair,body.in-rcxd #bottomright,body.in-rcxd #streakBar,body.i
     el.id = HUD_ID;
     el.hidden = true;
     el.innerHTML = `
-      <div class="rc-top">
-        <b>CARRINHO DA GRANJA · RC-XD</b>
-        <div class="rc-bar"><span></span></div>
+      <div class="rcxd-top">
+        <b>CARRINHO DA GRANJA</b>
+        <div class="rcxd-bar"><span></span></div>
       </div>
-      <div class="rc-bot">WASD dirigir · Mouse/A-D virar · Shift turbo · Espaço pulo · Clique / F detonar</div>
+      <div class="rcxd-bot">WASD dirigir · Mouse/A-D virar · Shift turbo · Espaço pulo · Clique / F detonar</div>
     `;
     document.body.appendChild(el);
   }
@@ -109,6 +114,7 @@ function makeRcxdMesh(THREE, toon, outline) {
 export function createRcxdController(ctx) {
   let car = null;
   let detonations = 0;
+  let hopQueued = false; // Espaço apertado: o main.js zera keys.Space antes do carrinho atualizar, então guardamos o toque aqui
 
   function showHud(on) {
     const el = ensureHud();
@@ -121,6 +127,7 @@ export function createRcxdController(ctx) {
     ctx.scene.remove(car.mesh);
     car = null;
     showHud(false);
+    hopQueued = false;
     ctx.restoreCameraFov();
   }
 
@@ -158,7 +165,7 @@ export function createRcxdController(ctx) {
       steerMouse: 0,
     };
     showHud(true);
-    ctx.flashMsg('Carrinho da Granja (RC-XD) ativo · Clique ou F para detonar');
+    ctx.flashMsg('Carrinho da Granja ativo · Clique ou F para detonar');
     ctx.playTone('square', 420, 660, 0.08, 0.12);
     return true;
   }
@@ -179,7 +186,7 @@ export function createRcxdController(ctx) {
       label: KS_KILL_NAME.rcxd,
       noReward: true,
     });
-    if (reason === 'proximity') ctx.flashMsg('RC-XD detonou no alvo!');
+    if (reason === 'proximity') ctx.flashMsg('Carrinho da Granja detonou no alvo!');
     return true;
   }
 
@@ -220,8 +227,10 @@ export function createRcxdController(ctx) {
     car.yaw += (steerKey * RCXD.turnRate * dt + car.steerMouse) * turnScale;
     car.steerMouse = 0;
 
-    // Pulo curto
-    if (keys.Space && car.onGround) {
+    // Pulo curto (Espaço). Usa o toque guardado no keydown; keys.Space fica só como reserva.
+    const wantHop = hopQueued || !!keys.Space;
+    hopQueued = false;
+    if (wantHop && car.onGround) {
       car.velY = RCXD.hopVel;
       car.onGround = false;
       ctx.playTone('triangle', 220, 420, 0.09, 0.08);
@@ -275,7 +284,7 @@ export function createRcxdController(ctx) {
     }
 
     // HUD bateria
-    const bar = document.querySelector(`#${HUD_ID} .rc-bar span`);
+    const bar = document.querySelector(`#${HUD_ID} .rcxd-bar span`);
     if (bar) {
       const pct = Math.max(0, Math.min(100, (left / RCXD.life) * 100));
       bar.style.width = pct.toFixed(1) + '%';
@@ -311,6 +320,7 @@ export function createRcxdController(ctx) {
 
   function onKeyDown(e) {
     if (!car) return false;
+    if (e.code === 'Space' && !e.repeat) hopQueued = true;
     if ((e.code === 'KeyF' || e.code === 'KeyE') && !e.repeat) {
       e.preventDefault();
       detonate('manual');
