@@ -62,14 +62,14 @@ export function hfSteep(s, x, z) {
   const gx = ((b - a) * (1 - v) + (d - c) * v) / w, gz = ((c - a) * (1 - u) + (d - b) * u) / l;
   return gx * gx + gz * gz > HF_MAX_SLOPE * HF_MAX_SLOPE;
 }
-const box = (x0, y0, z0, x1, y1, z1, ramp = null) => ({ min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 }, ramp });
+const box = (x0, y0, z0, x1, y1, z1, ramp = null, cover = false) => ({ min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 }, ramp, ...(cover ? { cover: true } : {}) });
 
 export function mapSolids(map) {
   const out = [], [hx, hz] = map.size, wh = map.wallH || 4;
-  const add = (x0, y0, z0, x1, y1, z1, ramp = null, top = null) => out.push(box(x0, y0, z0, x1, top ?? y1, z1, ramp));
+  const add = (x0, y0, z0, x1, y1, z1, ramp = null, top = null, cover = false) => out.push(box(x0, y0, z0, x1, top ?? y1, z1, ramp, cover));
   add(-hx - 1, 0, -hz - 1, hx + 1, wh, -hz, null, WALL_COLLIDE_H); add(-hx - 1, 0, hz, hx + 1, wh, hz + 1, null, WALL_COLLIDE_H);
   add(-hx - 1, 0, -hz, -hx, wh, hz, null, WALL_COLLIDE_H); add(hx, 0, -hz, hx + 1, wh, hz, null, WALL_COLLIDE_H);
-  for (const o of map.boxes) { const [x0, y0, z0, x1, y1, z1] = o.b; if (x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01) continue; add(x0, y0, z0, x1, y1, z1, o.ramp || null); }
+  for (const o of map.boxes) { const [x0, y0, z0, x1, y1, z1] = o.b; if (x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01) continue; add(x0, y0, z0, x1, y1, z1, o.ramp || null, null, !!o.cover); }
   for (const p of map.props || []) {
     const y = p.y || 0;
     switch (p.t) {

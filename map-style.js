@@ -40,7 +40,7 @@ export const MAP_LOOKS = {
   'fazenda-assombrada': { outside: '#3f4a2e', ground: 'dirt', wall: 'fence', gray: 'stone', decor: 'spooky' },
   hotmilk: { outside: '#8fc262', wall: 'concrete', gray: 'concrete', boxes: { cfc6b8: 'concrete', d7c4a4: 'plaster', e7e1d6: 'plaster', d5cfc4: 'concrete' }, decor: 'city' },
   'patio-ferrugem': { ground: 'dirt', outside: '#d9c48c', outsideLook: 'dirt', wall: 'rust', gray: 'metal', boxes: { c4a574: 'crate', c4783a: 'rust', '5a626a': 'metal', '4a4038': 'rust' }, decor: 'industrial' },
-  'galpao-assalto': { outside: '#a9b48a', wall: 'fence', boxes: { b23a32: 'metal', '8e302a': 'metal', '6a2c28': 'metal', c4a574: 'crate', e4d2b0: 'plaster' }, decor: 'industrial' },
+  'galpao-assalto': { ground: 'dirt', outside: '#8ea367', wall: 'fence', boxes: { b58a52: 'plank', '8a6a45': 'wood', '9c6b3a': 'crate', b9a894: 'plaster', a39584: 'plaster', a89174: 'wood', '9a8872': 'plank', '8d9499': 'metal', '7d8a86': 'metal', c4a574: 'hay' }, decor: 'farm' },
   estande: { outside: '#8fc262', wall: 'fence', gray: 'stone', decor: 'farm', barn: true },
   'x1-curral': { ...FARM_X1, boxes: { '9c6b3a': 'crate', c4a574: 'hay' }, tufts: true, barn: true },
   'x1-pinguela': { ...FARM_X1, boxes: { '9c6b3a': 'plank', c4a574: 'hay' }, tufts: true, barn: true },
