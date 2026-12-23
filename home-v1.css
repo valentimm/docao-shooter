@@ -903,10 +903,36 @@ html.ui2 #menu:not([data-crate-state]) #menu-match.cfg-open>.match-options{margi
 html #menu:not([data-crate-state]) .ticket-board .menu-content,
 html.ui2 #menu:not([data-crate-state]) .ticket-board .menu-content{margin-bottom:0}
 
-/* Vão visível JOGAR ↔ JUNTAR A PORCADA = 8px: o JOGAR tem borda sólida de 4px embaixo (box-shadow 0 4px 0), então o gap de layout vira 12px */
+/* Vãos visíveis iguais (8px) na .playrow: JOGAR tem borda sólida de 4px embaixo (box-shadow 0 4px 0), compensada por margin-bottom:4px; IR PRO QUARTEL e JUNTAR A PORCADA não têm borda extra, então gap:8px mantém todos os vãos em 8px visíveis */
 html #menu:not([data-crate-state]) .playrow,
 html.ui2 #menu:not([data-crate-state]) .playrow,
-html.ui2:not(.is-touch) #menu:not([data-crate-state]) .playrow{gap:12px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state]) .playrow{gap:8px}
+html #menu:not([data-crate-state]) #playBtn,
+html.ui2 #menu:not([data-crate-state]) #playBtn{margin-bottom:4px}
+
+/* Botão IR PRO QUARTEL — mesmo visual do JUNTAR A PORCADA */
+html #menu:not([data-crate-state]) #quartelBtn,
+html.ui2 #menu:not([data-crate-state]) #quartelBtn{
+  flex:none;width:100%;height:48px;min-height:48px;align-self:stretch;margin:0;padding:6px 14px;border-radius:6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  background:rgba(46,29,19,0.93);border:1px solid rgba(246,231,200,.26);box-shadow:0 6px 18px rgba(0,0,0,.30);
+  color:#f6e7c8;text-shadow:none;transform:none;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+html #menu:not([data-crate-state]) #quartelBtn:hover,
+html.ui2 #menu:not([data-crate-state]) #quartelBtn:hover{background:rgba(246,231,200,.16);border-color:rgba(246,231,200,.5);transform:none}
+html #menu:not([data-crate-state]) #quartelBtn::before,
+html.ui2 #menu:not([data-crate-state]) #quartelBtn::before,
+html #menu:not([data-crate-state]) #quartelBtn::after,
+html.ui2 #menu:not([data-crate-state]) #quartelBtn::after{content:none;display:none}
+html #menu:not([data-crate-state]) #quartelBtn .quartel-title,
+html.ui2 #menu:not([data-crate-state]) #quartelBtn .quartel-title{
+  display:block;font-family:var(--v1-display);font-weight:800;font-size:21px;line-height:1.05;letter-spacing:1.5px;text-transform:uppercase;color:#f6e7c8;text-shadow:none;
+}
+html #menu:not([data-crate-state]) #quartelBtn small,
+html.ui2 #menu:not([data-crate-state]) #quartelBtn small{
+  margin:0;font-family:var(--v1-display);font-weight:700;font-size:11px;line-height:1;letter-spacing:1.4px;text-transform:uppercase;color:var(--v1-accent);opacity:1;
+}
 
 /* Abas TIROTEIO / COMPETITIVO / TRUCO / UNO: sem o pontilhado interno do ui2.css (o foco de teclado dos botões continua pelo box-shadow de :focus-visible) */
 html.ui2 #menu:not([data-crate-state=inside]):not([data-crate-state]) #gameSwitch,

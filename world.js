@@ -109,6 +109,16 @@ function buildProp(p, ctx) {
       if (mapStyleOn()) { group.add(signBoard(m, p, p.w, p.h, '#6b4423')); break; }
       m.position.set(p.x, p.y, p.z); m.rotation.y = p.rot || 0; group.add(m); break;
     }
+    case 'screen': { // tela/quadro com NOME (Quartel: telão, mural, partidas): outro sistema pega com getObjectByName(p.name) e troca material.map
+      const m = textPlane(p.w, p.h, (x, w, h) => {
+        x.fillStyle = p.bg || '#12202a'; x.fillRect(0, 0, w, h); x.lineWidth = 10; x.strokeStyle = '#2a1410'; x.strokeRect(5, 5, w - 10, h - 10);
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = p.fg || '#ffffff';
+        fitFont(x, p.text || '', w * 0.84, h * (p.sub ? 0.34 : 0.6)); const ty = h * (p.sub ? 0.42 : 0.53);
+        if (p.stroke) { x.lineWidth = 8; x.strokeStyle = p.stroke; x.strokeText(p.text || '', w / 2, ty); } x.fillText(p.text || '', w / 2, ty);
+        if (p.sub) { fitFont(x, p.sub, w * 0.8, h * 0.13, '700'); x.globalAlpha = 0.8; x.fillText(p.sub, w / 2, h * 0.7); x.globalAlpha = 1; }
+      });
+      m.name = p.name || 'tela'; m.userData.screen = true; m.position.set(p.x, p.y, p.z); m.rotation.y = p.rot || 0; group.add(m); break;
+    }
     case 'neon': { // letreiro neon: texto com brilho, não é afetado pela neblina
       const back = new THREE.Mesh(new THREE.PlaneGeometry(p.w + 0.4, p.h + 0.3), new THREE.MeshBasicMaterial({ color: 0x120c1c }));
       const m = textPlane(p.w, p.h, (x, w, h) => {

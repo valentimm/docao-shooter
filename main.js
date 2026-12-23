@@ -150,6 +150,9 @@ try { document.fonts?.load('700 32px Fredoka'); } catch {}
 import { CLASS_COUNT, clampClassIndex, clampKit, classLoad, compare, defaultKit, familyOf, kitIsDefault, normalizeClasses, pieceBlurb, pieceInfo, piecesOf, resolveWeapon, slotsOf, statBars } from './shared/attachments.js';
 import { fillBench, fillChips, fillSheet } from './classes-ui.js';
 import { createArsenal } from './arsenal-ui.js?v=knife-models';
+import { initQuartel, quartelOn, quartelStart, quartelStop, quartelTick, quartelKey, quartelNet, quartelRetry } from './quartel.js';
+import { QUARTEL, isQuartel } from './shared/quartel.js';
+import { QUARTEL_SPAWNS } from './maps-quartel.js';
 import { skinChannel, ownedWeaponSkins, equippedWeaponSkin, unlockedKnifeModels } from './shared/arsenal-skins.js?v=knife-models';
 
 const V3 = THREE.Vector3;
@@ -1166,7 +1169,7 @@ let mode = 'dm', teamScore = [0, 0], zone = null, zoneT = 0; // modo de jogo: 'd
 let botDiff = 'ceva'; // dificuldade dos bots (shared/bot-difficulty.js); a preferência entra mais abaixo, quando o menu existe
 let hideS = null, hideBlindEl = null; // Docão Escondido (shared/hide.js): estado da rodada · tela preta dos Caçadores na preparação
 let bombS = null, bombL = null; // Modo Bomba: estado da rodada (shared/bomb.js) e layout do mapa (sites A/B, lados)
-const MODE_OK = (m) => (isHide(m) || m === 'dom' || isArmsRace(m) || m === 'bomb' || isComp(m) || m === 'explore' || m === TRAIN.mode || m === PIT.mode || m === INV.mode || isHistoria(m) || m === 'survival' || isX1(m) || m === GF_MODE || isBR(m) ? m : 'dm');
+const MODE_OK = (m) => (isHide(m) || m === 'dom' || isArmsRace(m) || m === 'bomb' || isComp(m) || m === 'explore' || m === TRAIN.mode || m === PIT.mode || m === INV.mode || isHistoria(m) || m === 'survival' || isX1(m) || m === GF_MODE || isBR(m) || isQuartel(m) ? m : 'dm');
 const brOn = () => isBR(mode) && !!online; // Battle Royale (DOC-17): só online (o solo cria uma sala com bots)
 let brView = null;
 let brPowers = null; // BR: poderes raros dos baús (slot próprio: 1 arma + 1 poder)
@@ -1987,6 +1990,7 @@ function stepEmote(dt) {
     if (d > bestD) { bestD = d; bx = camTmp.x; by = camTmp.y; bz = camTmp.z; }
     if (d >= 3.2) break;
   }
+  if (quartelOn()) return; // Quartel: a dança aparece no próprio Docão, mas a câmera continua atrás (3ª pessoa)
   camera.position.set(bx, by, bz); camera.lookAt(camTgt);
 }
 
@@ -5926,7 +5930,7 @@ function updateFP(dt) {
   stepCapataz(dt, { time: gameTime, dual: revOn && !!w.akimbo, on: revOn, reload: revK, reloadKey: p.reloadStartT || 0, ads, inspect: revOn && fp.ins && !fp.ins.out ? Math.min(1, fp.ins.t / INSPECT_DUR) : -1 });
   fp.flashT -= dt; fp.flash.visible = fp.flashT > 0 && !w.revolver && !w.gift;
   { const nfx = p ? natalFxFor(p, p.weapon) : null; fp.flash.material.color.setHex(nfx ? nfx.flash : 0xfff27a); } fp.flash.position.set(w.rocket ? 0.04 : 0, w.rocket ? 0.056 : 0.01, w.flashZ); fp.flash.scale.setScalar(w.rocket ? 2.2 : w.scope ? 1.6 : w.spin ? 1.4 : 1).z *= 2; fp.flash.rotation.z = Math.random() * 3;
-  fp.root.visible = p.alive && !scoped() && !p.soul; // com a luneta a arma some; alma sugada: sem arma na mão
+  fp.root.visible = p.alive && !scoped() && !p.soul && !quartelOn(); // Quartel: mão livre, sem arma // com a luneta a arma some; alma sugada: sem arma na mão
   sampleSaberTrail();
   tabletK += (tabletWant - tabletK) * Math.min(1, dt * 7);
   radioK += (radioWant - radioK) * Math.min(1, dt * 7);
@@ -6775,6 +6779,7 @@ function steerHistoriaAim(p, dt) {
 }
 function updatePlayer(dt) {
   const p = player;
+  if (quartelOn()) { mouseDown = false; rightDown = false; utilArm = null; } // Quartel: ninguém atira, mira nem saca granada
   if (p && p.demoForward) keys.KeyW = true;
   if (p && p.demoBlock) rightDown = true;
   // Consome o toque mesmo no ar: segurar Espaço não rearma o pulo ao aterrissar.
@@ -6876,6 +6881,7 @@ function updatePlayer(dt) {
   if (gfLock(p)) return;
   if (p.down) { downShoot(p); return; }
   if (hideS && p.hider) hideThirdPerson(p); // Escondido: câmera em 3ª pessoa pra ver o próprio disfarce
+  if (quartelOn() && p.alive) quartelThirdPerson(p, dt); else quartelHideSelf(); // Quartel: 3ª pessoa, vê o próprio Docão
   if (p.alive && p.stunUntil > gameTime && !(p.flashUntil > gameTime)) { camera.rotation.x += rand(-1, 1) * 0.012; camera.rotation.y += rand(-1, 1) * 0.012; } // levou choque: mira tremendo. Flashbang só tapa a tela.
   if (shake > 0) {
     if (!guiding) { camera.position.add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(shake * 0.25)); camera.rotation.z += rand(-1, 1) * shake * 0.05; }
@@ -8119,6 +8125,21 @@ arsenalUi = createArsenal($('arsenalApp'), {
   truco: () => { $('modeTruco').click(); openMenuView('match'); },
 });
 arsenalUi.render();
+initQuartel({ // Quartel (hub social): ganchos pro quartel.js
+  get scene() { return scene; },
+  startLocal: () => startQuartelLocal(),
+  isOnline: () => !!online,
+  joinRoom: (code, opts) => joinRoom(code, opts),
+  leave: (silent) => { if (online) leaveOnline(silent); else if (!silent) toMenu(); },
+  freeMouse: () => { deathUnlock = true; releaseLook(); if (document.pointerLockElement) document.exitPointerLock(); },
+  relock: () => { deathUnlock = false; if (state === 'playing') lockPointer(); },
+  flash: (msg) => flashMsg(msg), toast: (msg) => flashMsg(msg),
+  myId: () => (online ? online.myId : (player ? player.id : 1)), myName: () => profile().name,
+  player: () => player, entities: () => entities, currentMap: () => currentMap,
+  startEmote: () => { if (player && player.alive && !emote.on) startEmote(); },
+  send: (o) => { if (online && online.net) online.net.send(o); },
+  groundAt: (x, z) => { try { return groundAt(x, z, 3); } catch (e) { return 0; } },
+});
 buildSkinPicker(); setPreview(selectedSkin); buildPrimaryPickers(); buildSaberColors();
 function paintWeaponThumbs() {
   document.querySelectorAll('.wthumb').forEach((el) => {
@@ -8543,7 +8564,7 @@ function invThumbs() { // Rodízio/Fazenda: renderiza a miniatura só quando o m
 }
 function buildMapGrid() { if (invMenu()) invThumbs(); const g = $('mapGrid'); g.innerHTML = ''; for (const m of mapPool()) g.appendChild(mapCard(m.id)); if (!historiaMenu()) g.appendChild(mapCard('random')); refreshMapUI(); }
 function makeThumbs() { // miniaturas renderizadas da vista aérea, uma por quadro pra não travar o menu
-  const L = MAPS.filter((m) => !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))); // mapa GLB usa a foto (thumbUrl). HOTMILK à Noite e os mapas só da Invasão: miniatura sob demanda
+  const L = MAPS.filter((m) => !m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))); // mapa GLB usa a foto (thumbUrl). HOTMILK à Noite e os mapas só da Invasão: miniatura sob demanda
   let i = 0; const next = () => {
     if (i >= L.length) { buildMapGrid(); window.__thumbsReady = true; return; }
     if (state !== 'menu') { setTimeout(next, 500); return; } // miniatura só no menu: no meio da partida ela montava o mapa inteiro num 2º WebGL e travava o quadro
@@ -8615,6 +8636,37 @@ function prewarmShaders() {
     try { jobs.push(go(scene, camera), go(fxKeepScene, camera, scene)); } finally { renderer.setRenderTarget(prev); }
     for (const j of jobs) if (j && j.catch) j.catch(() => {});
   } catch (e) { console.warn('aquecimento de shaders', e); }
+}
+function startQuartelLocal() {
+  commitMenuSkin();
+  clearMatchEnding(); closeBench();
+  endVictory(); stopEmote();
+  resetAds(); stopInspect(true);
+  initAudio();
+  loadMap(QUARTEL.MAP, false);
+  const name = myName(); saveName(name);
+  sens = parseFloat($('sens').value) || 1.4; sensAds = parseFloat($('sensAds').value) || 1;
+  try { localStorage.setItem('docao.sens', String(sens)); localStorage.setItem('docao.sensAds', String(sensAds)); } catch (e) { /* sem storage */ }
+  revengeName = null; resetNemesis(); resetFeedback(); resetRewards(); resetMatchCamos();
+  clearBots(); gameTime = 0; inv = null; invNet = null; survClear();
+  mode = QUARTEL.mode; matchVariant = ''; survLive = false; armsWinner = null; teamScore = [0, 0]; zone = null; window.__capLog = [];
+  noclipOn = false; noclipSpeed = 22; paintNoclip();
+  matchLimits = { weapons: null, powers: null }; rulesLive = false;
+  player = makeEntity(name, true, selectedSkin, '#ffd27a'); entities.push(player); fp.setSkin(selectedSkin);
+  endBomb(); endHide(); player.id = 1; applyTeam(player, -1);
+  player.caps = 0; player.alive = false;
+  respawn(player);
+  const sp0 = QUARTEL_SPAWNS[0];
+  if (sp0) { player.pos.set(sp0.pos[0], groundAt(sp0.pos[0], sp0.pos[2], 3), sp0.pos[2]); player.yaw = sp0.yaw; player.pitch = -0.05; }
+  pickups.forEach((p) => { p.active = false; p.mesh.visible = false; p.respawnAt = Infinity; });
+  invApplyLook(false); showcase.visible = false; $('killfeed').innerHTML = ''; clearGunfight();
+  refreshModeHud();
+  $('menu').classList.add('hidden'); $('gameover').classList.add('hidden'); $('pause').classList.add('hidden');
+  $('hud').classList.remove('hidden'); $('socialHud').classList.remove('hidden'); $('voiceHud').classList.add('hidden'); chatSetRoom(true);
+  camera.clearViewOffset(); state = 'playing'; cancelCountdown();
+  quartelStart();
+  lockPointer();
+  prewarmShaders();
 }
 function startGame(mapId) {
   const pickedRaw = $('modeSel').value;
@@ -8914,7 +8966,7 @@ function toMenu() {
   storyDoorOn = false;
   clearMatchEnding(); deathSkinFx.clear();
   if (online) leaveOnline();
-  endVictory(); stopEmote(); document.body.classList.remove('deadgray');
+  quartelStop(); endVictory(); stopEmote(); quartelHideSelf(); document.body.classList.remove('deadgray');
   zone = null; mode = 'dm'; document.body.classList.remove('armsmode'); clearGunfight(); endBomb(); $('domhud').classList.add('hidden'); $('zoneMark').classList.add('hidden'); $('teamPick').classList.add('hidden');
   state = 'menu'; rulesLive = false; survLive = false; matchVariant = ''; surv = null; survClear(); nightAmb.stop(); clearBots(); inv = null; invNet = null; noclipOn = false; paintNoclip(); resetRewards(); if (selectedMap !== 'random') loadMap(selectedMap); invApplyLook(false); showcase.visible = true; pickups.forEach((p) => (p.mesh.visible = false)); camera.clearViewOffset(); refreshSurvPts();
   closePauseClass(); ['pause', 'pauseClass', 'gameover', 'hud'].forEach((id) => { const el = $(id); if (el) el.classList.add('hidden'); }); document.body.classList.remove('cls-on', 'dead', 'killcam'); $('menu').classList.remove('hidden');
@@ -9075,6 +9127,7 @@ document.addEventListener('keydown', (e) => {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (chatTyping()) { if (e.code === 'Escape') { e.preventDefault(); closeChat(true); } return; }
   if (pitEscQuiet() && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); return; }
+  if (state === 'playing' && quartelOn() && quartelKey(e)) { e.preventDefault(); return; } // Quartel: E usa a barraca, Q abre o embarque; teclas de combate não fazem nada
   // Pistoleiro: T recomeça pelo mesmo caminho do botão Reiniciar e do R da chegada.
   // Ctrl/Cmd/Alt ficam com o navegador. Fora do Pistoleiro o T continua abrindo o chat.
   if ((state === 'playing' || state === 'paused') && pitMode() && e.code === 'KeyT') {
@@ -9219,6 +9272,7 @@ function loop() {
     markDiggers();
     if (state === 'playing') { updatePlayer(dt); if (TOUCH_MODE) stepTouchAssist(dt); } else if (player.alive) { stepCrouch(player, 0, dt, PHYS); player.vel.x = player.vel.z = 0; moveEntity(player, dt); }
     if (emote.on && state === 'playing') stepEmote(dt);
+    if (quartelOn()) quartelTick(dt);
     xiexieSweep();
     if (online) netTick(dt);
     for (const e of entities) if (!e.isPlayer) updateBot(e, dt);
@@ -13292,6 +13346,45 @@ function hideSyncProp(e) {
   if (e.model && want) e.model.group.visible = false; // o Docão some; só o objeto fica
 }
 function hideSeen(e) { e.hideSeenUntil = gameTime + 2.5; } // trocou/girou o objeto: Caçador bot nota de mais longe por um tempinho
+// ---------------- Quartel: câmera em 3ª pessoa (por cima do ombro) ----------------
+const qCam = { on: false, walk: 0, dist: 0, want: 0, vis: false };
+const QC = { dist: 4.0, shoulder: 0.55, pivotY: 1.5, lift: 0.2, margin: 0.3 };
+const qPivot = new V3(), qWant = new V3(), qDir = new V3();
+function quartelThirdPerson(p, dt) {
+  const g = ensureGhost(p.skinId), m = g.model;
+  qCam.on = true;
+  if (!emote.on) {
+    if (m._qDance) { resetVictoryPose(m); m._qDance = false; }
+    hideVictoryGuns(m);
+    const speed = Math.hypot(p.vel.x, p.vel.z), k = Math.min(1, speed);
+    qCam.walk += dt * speed * 2.2;
+    m.group.visible = true; m.group.scale.set(1, 1, 1);
+    m.group.rotation.order = 'XYZ'; m.group.rotation.set(0, p.yaw + Math.PI, 0);
+    m.group.position.set(p.pos.x, p.pos.y + (p.onGround ? Math.abs(Math.sin(qCam.walk)) * 0.07 * k : 0), p.pos.z);
+    if (m.legs && m.legs.length >= 2) { m.legs[0].rotation.x = Math.sin(qCam.walk) * 0.6 * k; m.legs[1].rotation.x = -m.legs[0].rotation.x; }
+  } else { m._qDance = true; m.group.visible = true; }
+  if (m.guns) for (const gun of m.guns) if (gun) { gun.visible = false; if (gun.userData.twin) gun.userData.twin.visible = false; }
+  const cp = Math.cos(p.pitch), sp = Math.sin(p.pitch);
+  const fx = -Math.sin(p.yaw) * cp, fy = sp, fz = -Math.cos(p.yaw) * cp;
+  const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+  qPivot.set(p.pos.x + rx * QC.shoulder * 0.6, p.pos.y + QC.pivotY, p.pos.z + rz * QC.shoulder * 0.6);
+  qWant.set(qPivot.x - fx * QC.dist + rx * QC.shoulder, qPivot.y - fy * QC.dist + QC.lift, qPivot.z - fz * QC.dist + rz * QC.shoulder);
+  qDir.copy(qWant).sub(qPivot); const len = qDir.length() || 1; qDir.multiplyScalar(1 / len);
+  let d = len;
+  const hit = wallDistance(qPivot, qDir, len + QC.margin);
+  if (hit) d = Math.max(0.05, Math.min(len, hit.distance - QC.margin));
+  qWant.copy(qPivot).addScaledVector(qDir, d);
+  if (!hit) { const gy = groundAt(qWant.x, qWant.z, qWant.y + 0.2); if (qWant.y < gy + 0.3) qWant.y = gy + 0.3; }
+  if (!qCam.dist || d < qCam.dist) qCam.dist = d; else qCam.dist += (d - qCam.dist) * Math.min(1, dt * 6);
+  camera.position.copy(qPivot).addScaledVector(qDir, Math.min(d, qCam.dist));
+  camera.rotation.set(p.pitch, p.yaw, 0);
+  if (Math.min(d, qCam.dist) < 1.3) m.group.visible = false;
+  qCam.want = d; qCam.vis = m.group.visible;
+}
+function quartelHideSelf() {
+  if (!qCam.on) return; qCam.on = false; qCam.dist = 0;
+  if (ghost && ghost.model && !emote.on && !victory.on && !deathCamState.on && !digView) { if (ghost.model._qDance) { resetVictoryPose(ghost.model); ghost.model._qDance = false; } ghost.model.group.visible = false; }
+}
 function hidePlaceBot(b) { // Escondido bot: escolhe um canto do mapa longe do spawn e vira objeto parado
   let best = null, bd = -1;
   for (let i = 0; i < 12; i++) { const n = nav && nav.randomNode(); if (!n) break; const d = Math.min(...SPAWNS.map((s) => Math.hypot(s.x - n.x, s.z - n.z))); if (d > bd) { bd = d; best = n; } }
