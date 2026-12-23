@@ -1,7 +1,7 @@
 // A ilustração é projetada no cenário em duas profundidades. No enquadramento
 // inicial ela permanece igual; no mergulho o assoalho e a paisagem têm paralaxe.
 export function makeMenuBackdrop(THREE, scene, camera) {
-  const texture = new THREE.TextureLoader().load('./assets/menu/fazendinha-entardecer.webp?v=natal');
+  const texture = new THREE.TextureLoader().load('./assets/menu/fazendinha-entardecer.webp?v=fazenda-dia');
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   const backdropMaterial = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
@@ -9,7 +9,7 @@ export function makeMenuBackdrop(THREE, scene, camera) {
   // O quadro faz parte da arte. Os controles HTML usam a mesma projeção da imagem.
   // Em telas compactas, a paisagem original evita um segundo quadro atrás do menu empilhado.
   let boardReady = false, usingBoard = false;
-  const boardTexture = new THREE.TextureLoader().load('./assets/menu/fazendinha-quadro.png', () => {
+  const boardTexture = new THREE.TextureLoader().load('./assets/menu/fazendinha-quadro.webp?v=fazenda-dia', () => {
     boardReady = true;
     syncArtwork();
   });

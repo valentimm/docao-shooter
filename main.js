@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { kickRecoil, stepRecoil, resetRecoil, cancelRecoilReturn } from './shared/recoil.js';
 import { makeWardrobeCase } from './menu-wardrobe.js';
-import { makeMenuBackdrop } from './menu-backdrop.js?v=quadro-cenario';
+import { makeMenuBackdrop } from './menu-backdrop.js?v=fazenda-dia';
 import { startMenuSnow } from './menu-neve.js?v=natal';
 import { setPolishQuality } from './polish.js';
 import { setVinylQuality } from './vinyl.js';
