@@ -36,6 +36,7 @@ import { mountUav, showUav, drawUav, tickUav, hideUav } from './uav.js';
 import { mountStreakUi, setStreakCount, setStreakCycle, setStreakReady, setStreakRewards, openStrikeMap, closeStrikeMap, showNukeCount, hideNuke, showNukeReady, hideNukeReady } from './killstreak-ui.js';
 import { makeTablet, poseTablet, makeLaptop, poseLaptop, makeRadio, poseRadio } from './fp-gear.js';
 import { setLaptopScreenRectProvider, isTacticalTargetOpen } from './killstreaks/tactical-map.js';
+import { syncLaptopHud } from './laptop-hud.js';
 import { SKINS, getSkin, DEFAULT_SKIN, skinOk } from './skins.js';
 import './costumes.js';
 import { MAPS, PLAY_MAPS, INV_MAPS, BOMB_MAPS, X1_MAPS, SURVIVAL_PLAY_MAPS, getMap, BOMB_MAP } from './maps.js';
@@ -5940,6 +5941,7 @@ function updateFP(dt) {
   laptopBig += ((laptopNear ? 1 : 0) - laptopBig) * Math.min(1, dt * 6); // pilotando: o laptop chega perto e a tela ocupa o meio da visão
   laptopScreenLive(!!predator); // a tela já mostra o míssil enquanto o laptop abre
   poseTablet(fp.tablet, tabletK); poseRadio(fp.radio, radioK); poseLaptop(fp.laptop, laptopK, laptopBig);
+  syncLaptopHud(laptopWant > 0 || laptopK > 0.04); // notebook na mão: HUD em volta fica minimalista
   if (radioCall) { const talk = clamp((gameTime - radioCall.at + RADIO_CALL - 0.25) / 0.6, 0, 1) * (1 - clamp((gameTime - radioCall.at + 0.15) / 0.15, 0, 1)); fp.radio.rotation.z += Math.sin(gameTime * 26) * 0.04 * talk; fp.radio.position.y += Math.sin(gameTime * 13) * 0.006 * talk; } // falando: o rádio treme de leve perto da boca
   if (tabletK > 0.2 || radioK > 0.2 || laptopK > 0.2 || p.utilSel || ksGrupo1.isGuiding() || ksCarePackage.isBusy()) fp.root.visible = false; // guarda a arma para o tablet, o rádio ou a granada na mão
   fp.cupThrowT = Math.max(0, fp.cupThrowT - dt);
