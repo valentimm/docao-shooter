@@ -1294,3 +1294,46 @@ html #pause :is(.arm-list,#pauseGuns) button.primchip :is(small,.wtxt,kbd),
 html.ui2 #pause :is(#pauseGuns,.arm-list) button.primchip :is(small,.wtxt,kbd){color:#ffffff !important}
 html #pauseGuns .label2, html #pauseGuns .wcat>.label2{color:rgba(255,255,255,.6) !important}
 html #pause :is(.arm-list,#pauseGuns) .wthumb{background-color:rgba(255,255,255,.06) !important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14) !important}
+
+/* ======================= Concept 9: foto da skin + linha de abates embaixo da vida (inferior esquerdo) ======================= */
+html #hud #blPic, html.ui2 #hud #blPic{display:none}
+html body:not(.hud-jarvis) #hud #bottomleft, html.ui2 body:not(.hud-jarvis) #hud #bottomleft{
+  left:73px; width:250px;
+}
+html body:not(.hud-jarvis) #hud #blPic, html.ui2 body:not(.hud-jarvis) #hud #blPic{
+  display:block; position:absolute; left:-47px; top:-4px;
+  width:36px; height:36px; border-radius:50%; overflow:hidden;
+  background:rgba(255,255,255,.14);
+  pointer-events:none;
+}
+html body:not(.hud-jarvis) #hud #blPic img, html.ui2 body:not(.hud-jarvis) #hud #blPic img{
+  position:absolute; left:50%; top:2px; width:35px; height:auto; transform:translateX(-50%);
+  display:block;
+}
+html body:not(.hud-jarvis) #hud #blPic:not(.has), html.ui2 body:not(.hud-jarvis) #hud #blPic:not(.has){visibility:hidden}
+/* linha discreta embaixo da barra, alinhada com o começo dela */
+html body:not(.hud-jarvis) #hud #score, html.ui2 body:not(.hud-jarvis) #hud #score{
+  left:76px; bottom:5px; height:auto; min-height:0;
+  display:block; padding:0; 
+  font:800 15px/1 var(--t3-display);
+  letter-spacing:0; text-transform:none;
+  background:none; color:#fff;
+  pointer-events:none;
+}
+html body:not(.hud-jarvis) #hud #score::before, html.ui2 body:not(.hud-jarvis) #hud #score::before{
+  content:none; display:none;
+}
+html #hud #score #blStats{display:none}
+html body:not(.hud-jarvis) #hud #score #blStats, html.ui2 body:not(.hud-jarvis) #hud #score #blStats{
+  display:flex; align-items:baseline; gap:15px; white-space:nowrap;
+}
+html #hud #score #blStats .st{display:inline-flex; align-items:baseline; gap:3.5px}
+html #hud #score #blStats .st b{font:800 15px/1 var(--t3-display); color:#fff; text-shadow:0 1px 2.5px rgba(0,0,0,.55)}
+html #hud #score #blStats .st small{font:700 9px/1 var(--t3-display); letter-spacing:1px; color:rgba(255,255,255,.55); text-shadow:0 1px 2.5px rgba(0,0,0,.55)}
+html #hud #score #blStats .stk{margin-left:4px; font:800 13px/1 var(--t3-display); color:rgba(255,255,255,.75); text-shadow:0 1px 2.5px rgba(0,0,0,.55)}
+html #hud #score #blStats .plain{font:800 12px/1 var(--t3-display); letter-spacing:1px; text-transform:uppercase; color:#fff; text-shadow:var(--t3-sh)}
+html body:not(.hud-jarvis) #hud #score.c9-empty, html.ui2 body:not(.hud-jarvis) #hud #score.c9-empty{visibility:hidden}
+/* escudo (arma escudo): continua abaixo da barra, então a linha desce junto */
+html body:not(.hud-jarvis):has(#hud #shieldbox:not(.hidden)) #hud #score, html.ui2 body:not(.hud-jarvis):has(#hud #shieldbox:not(.hidden)) #hud #score{bottom:-22px}
+/* o selo amarelo "N SEGUIDOS" sai: os seguidos agora aparecem como "5×" na linha embaixo da vida */
+html body:not(.hud-jarvis) #streakCount, html.ui2 body:not(.hud-jarvis) #streakCount{display:none !important}
