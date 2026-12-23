@@ -150,7 +150,7 @@ try { document.fonts?.load('700 32px Fredoka'); } catch {}
 import { CLASS_COUNT, clampClassIndex, clampKit, classLoad, compare, defaultKit, familyOf, kitIsDefault, normalizeClasses, pieceBlurb, pieceInfo, piecesOf, resolveWeapon, slotsOf, statBars } from './shared/attachments.js';
 import { fillBench, fillChips, fillSheet } from './classes-ui.js';
 import { createArsenal } from './arsenal-ui.js?v=knife-models';
-import { initQuartel, quartelOn, quartelStart, quartelStop, quartelTick, quartelKey, quartelNet, quartelRetry } from './quartel.js';
+import { initQuartel, quartelOn, quartelStart, quartelStop, quartelTick, quartelKey, quartelNet, quartelRetry } from './quartel.js?v=quartel-canto';
 import { QUARTEL, isQuartel } from './shared/quartel.js';
 import { QUARTEL_SPAWNS } from './maps-quartel.js';
 import { skinChannel, ownedWeaponSkins, equippedWeaponSkin, unlockedKnifeModels } from './shared/arsenal-skins.js?v=knife-models';
