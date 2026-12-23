@@ -9,6 +9,7 @@ import { isLookCode, parseLook } from './shared/closet.js';
 const CHEERS_MODEL_URL = './assets/models/docao-cheers.glb';
 const CHEERS_ANIMS_URL = './assets/models/docao-anims.glb';
 const CHEERS_SKINS_BASE = './assets/models/skins/';
+const SKINS_VERSION = 'v2'; // cache-busting dos GLBs de skin (v2 de c10–c17)
 const BASE_SCALE = 1.10; // modelos 3D têm 1.90m; 1.10 ≈ 2.09m (escala consistente com o Docão no jogo)
 
 // Manifest das 45 fantasias (c1–c45) + 12 skins 3D extras de skins.js
@@ -33,6 +34,7 @@ const SKIN_ALIASES = {
   'docao-felipe': 'c16',
   'cabeludo': 'c17',
 };
+const skinUrl = (id) => `${CHEERS_SKINS_BASE}${id}.glb?v=${SKINS_VERSION}`;
 const DEFAULT_SHIRT_COLORS = new Set(['#d8261c', '#d81e2a', '#c9231a']);
 
 let activeMode = 'legacy'; // 'legacy' | 'cheers_3d'
@@ -88,21 +90,22 @@ export function resolveCheers3DSkin(skin) {
   }
 
   if (SKIN_ALIASES[id]) {
-    return { url: `${CHEERS_SKINS_BASE}${SKIN_ALIASES[id]}.glb` };
+    return { url: skinUrl(SKIN_ALIASES[id]) };
   }
 
   if (COSTUME_IDS.has(id) || EXTRA_SKIN_IDS.has(id)) {
-    return { url: `${CHEERS_SKINS_BASE}${id}.glb` };
+    return { url: skinUrl(id) };
   }
 
   // Códigos de look do Brechó (ex.: "x1.0.c.c15.h18")
   if (isLookCode(rawId)) {
     const parsed = parseLook(rawId);
-    const cidRaw = (parsed && parsed.items && parsed.items.costume) ||
-      ((rawId.match(/(?:^|\.)c\.(c\d+)(?:\.|$)/i) || [])[1] || '');
+    // O look guarda a fantasia no slot 'c' (parsed.items.c); 'costume' fica só como fallback.
+    const cidRaw = (parsed && parsed.items && (parsed.items.c || parsed.items.costume)) ||
+      ((rawId.match(/(?:^|\.)(c\d+)(?:$|\.)/i) || [])[1] || '');
     const cid = String(cidRaw).toLowerCase();
     if (cid && COSTUME_IDS.has(cid)) {
-      return { url: `${CHEERS_SKINS_BASE}${cid}.glb` };
+      return { url: skinUrl(cid) };
     }
     if (parsed) {
       const shirtColor = typeof skin === 'object' && skin.shirt && skin.shirt.color
@@ -411,15 +414,20 @@ function mountCheers3D(entry, sourceScene, clips) {
       }
 
       // Armas duplas (sabres duplos / dois capatazes) têm .extra (direita) e .twin (esquerda)
+      // main.js guarda a altura original da arma (userData.baseY, ~0.9 na mão procedural) e a reaplica todo quadro;
+      // depois de mudar a arma para a mão 3D, a base passa a ser a nova altura local, senão a arma sobe até a cabeça.
+      if (gun.userData) gun.userData.baseY = gun.position.y;
       if (gun.userData && gun.userData.extra && gun.userData.extra.parent === arm0) {
         weaponMountR.add(gun.userData.extra);
         gun.userData.extra.position.set(0, 0.02, 0.06);
         gun.userData.extra.rotation.set(0, 0, 0);
+        gun.userData.extra.userData.baseY = gun.userData.extra.position.y;
       }
       if (gun.userData && gun.userData.twin && gun.userData.twin.parent === arm1) {
         weaponMountL.add(gun.userData.twin);
         gun.userData.twin.position.set(0, 0.02, 0.06);
         gun.userData.twin.rotation.set(0, 0, 0);
+        gun.userData.twin.userData.baseY = gun.userData.twin.position.y;
       }
     }
   }
@@ -481,7 +489,62 @@ export function setCheers3DCrouch(model, amount) {
   if (!c3) return;
   const k = Math.max(0, Math.min(1, Number(amount) || 0));
   c3.crouch = k;
-  c3.root.scale.set(BASE_SCALE, BASE_SCALE * (1 - 0.24 * k), BASE_SCALE);
+  // Não achata mais a escala Y (encurtava pernas/corpo); a pose agachada é aplicada por ossos em applyCheers3DCrouchPose.
+  c3.root.scale.setScalar(BASE_SCALE);
+}
+
+// Agachar sem distorcer: dobra coxa/joelho/tornozelo e abaixa o quadril, mantendo proporções e pés no chão.
+const CROUCH_THIGH_DEG = 62;
+const CROUCH_KNEE_DEG = 108;
+const CROUCH_ANKLE_DEG = 46;
+const CROUCH_HIP_BACK = 0.07;
+const _cw = new THREE.Quaternion();
+const _cd = new THREE.Quaternion();
+const _cp = new THREE.Quaternion();
+const _cv = new THREE.Vector3();
+
+function addCurrentWorldRot(bone, axis, deg) {
+  if (!bone || Math.abs(deg) < 1e-4) return;
+  bone.parent.getWorldQuaternion(_cp);
+  bone.getWorldQuaternion(_cw);
+  _cd.setFromAxisAngle(axis, deg * DEG);
+  // local = parentWorld^-1 * (delta * world) 
+  bone.quaternion.copy(_cp.invert().multiply(_cd.multiply(_cw)));
+}
+
+function applyCheers3DCrouchPose(c3) {
+  const k = c3.crouch || 0;
+  const bones = c3.bones;
+  const hips = bones.Hips && bones.Hips.bone;
+  if (k <= 0) return;
+  c3.root.updateMatrixWorld(true);
+  // Chamado logo após mixer.update(), que reescreve Hips.translation todo quadro: a posição atual é a da animação.
+  if (hips) {
+    // eixo vertical do mundo convertido para o espaço local do pai do quadril
+    hips.parent.getWorldQuaternion(_cp);
+    _cv.set(0, 1, 0).applyQuaternion(_cp.invert());
+    const parentScale = hips.parent.getWorldScale(_s).y || 1;
+    const thigh = bones.LeftUpLeg && bones.LeftLeg ? bones.LeftUpLeg.bone.position.distanceTo(bones.LeftLeg.bone.position) : 0.225;
+    const shin = bones.LeftLeg && bones.LeftFoot ? bones.LeftLeg.bone.position.distanceTo(bones.LeftFoot.bone.position) : 0.194;
+    const a = CROUCH_THIGH_DEG * k * DEG, b = (CROUCH_KNEE_DEG - CROUCH_THIGH_DEG) * k * DEG;
+    const drop = thigh * (1 - Math.cos(a)) + shin * (1 - Math.cos(b));
+    hips.position.addScaledVector(_cv, -drop / parentScale);
+    _cv.set(0, 0, -1).applyQuaternion(c3.root.getWorldQuaternion(_cw)).applyQuaternion(_cp);
+    hips.position.addScaledVector(_cv, (CROUCH_HIP_BACK * k) / parentScale);
+  }
+  for (const side of ['Left', 'Right']) {
+    const up = bones[`${side}UpLeg`] && bones[`${side}UpLeg`].bone;
+    const leg = bones[`${side}Leg`] && bones[`${side}Leg`].bone;
+    const foot = bones[`${side}Foot`] && bones[`${side}Foot`].bone;
+    c3.root.updateMatrixWorld(true);
+    // coxa para frente (-X), joelho dobra para trás (+X), tornozelo compensa para manter o pé no chão
+    addCurrentWorldRot(up, _axisX, -CROUCH_THIGH_DEG * k);
+    c3.root.updateMatrixWorld(true);
+    addCurrentWorldRot(leg, _axisX, CROUCH_KNEE_DEG * k);
+    c3.root.updateMatrixWorld(true);
+    addCurrentWorldRot(foot, _axisX, -CROUCH_ANKLE_DEG * k);
+  }
+  c3.root.updateMatrixWorld(true);
 }
 
 export function applyCheers3DRotten(model) {
@@ -564,6 +627,7 @@ export function updateCheers3D(model, dt, opts = {}) {
   }
 
   c3.mixer.update(safeDt);
+  if (c3.crouch > 0) applyCheers3DCrouchPose(c3);
 
   applyCheers3DWeaponPose(model, emote);
 }
