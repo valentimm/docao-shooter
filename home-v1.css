@@ -825,8 +825,22 @@ html #menu:not([data-crate-state]) #menu-match:not(.cfg-open)>#menuPit,
 html.ui2 #menu:not([data-crate-state]) #menu-match:not(.cfg-open)>#menuPit,
 html #menu:not([data-crate-state]) #menu-match:not(.cfg-open)>#menuTeam,
 html.ui2 #menu:not([data-crate-state]) #menu-match:not(.cfg-open)>#menuTeam{display:none!important}
+/* Aberto: cabeçalho + inputs viram UM bloco só (sem cartão separado e sem vão) */
+html #menu:not([data-crate-state]) #menu-match.cfg-open>.room-cfg,
+html.ui2 #menu:not([data-crate-state]) #menu-match.cfg-open>.room-cfg{
+  border-bottom-color:transparent;border-bottom-left-radius:0;border-bottom-right-radius:0;
+  box-shadow:inset 0 1px 0 rgba(246,231,200,.07);
+}
 html #menu:not([data-crate-state]) #menu-match.cfg-open>.match-options,
-html.ui2 #menu:not([data-crate-state]) #menu-match.cfg-open>.match-options{margin-top:-2px}
+html.ui2 #menu:not([data-crate-state]) #menu-match.cfg-open>.match-options{
+  margin-top:-7px;padding-top:4px;
+  border-top:0;border-top-left-radius:0;border-top-right-radius:0;
+  box-shadow:0 6px 18px rgba(0,0,0,.26);
+}
+
+/* A caixa de ajuda da dificuldade ("Ceva · normal: ...") sai da home */
+html #menu:not([data-crate-state]) #menu-match>#botDiffNote,
+html.ui2 #menu:not([data-crate-state]) #menu-match>#botDiffNote{display:none!important}
 
 /* Painel do mapa grande: imagem em cima, etiqueta MAPA, nome grande embaixo + TROCAR */
 html #menu:not([data-crate-state]) #menu-match>.mappick,
