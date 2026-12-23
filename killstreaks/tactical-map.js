@@ -488,6 +488,34 @@ function readArea(map) {
   return { halfX, halfZ, boxes };
 }
 
+// Pegada vista de cima de uma caixa do mapa: { b: [x0, y0, z0, x1, y1, z1], c }. Aceita também o array cru [x0, y0, z0, x1, y1, z1].
+function boxFootprint(box) {
+  const q = Array.isArray(box) ? box : box && box.b;
+  if (!Array.isArray(q) || q.length < 6) return null;
+  const n = q.map(Number);
+  if (!n.every(Number.isFinite)) return null;
+  const x0 = Math.min(n[0], n[3]), x1 = Math.max(n[0], n[3]);
+  const z0 = Math.min(n[2], n[5]), z1 = Math.max(n[2], n[5]);
+  const y0 = Math.min(n[1], n[4]), top = Math.max(n[1], n[4]);
+  if (x1 - x0 < 0.02 || z1 - z0 < 0.02) return null;
+  const c = Array.isArray(box) ? undefined : box.c;
+  let color = '#8b6e4e';
+  if (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c)) color = c;
+  else if (typeof c === 'number') color = '#' + c.toString(16).padStart(6, '0');
+  // peças no alto (telhados, lajes) ganham um leve clareado pra leitura de cima
+  if (y0 >= 2.5) color = lighten(color, 0.12);
+  return { x0, x1, z0, z1, top, color };
+}
+
+function lighten(hex, amt) {
+  let h = hex.slice(1);
+  if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
+  const v = parseInt(h.slice(0, 6), 16);
+  const ch = (s) => Math.round(s + (255 - s) * amt);
+  const r = ch((v >> 16) & 255), g = ch((v >> 8) & 255), b = ch(v & 255);
+  return `rgb(${r},${g},${b})`;
+}
+
 function worldToPx(wx, wz, w, h, halfX, halfZ) {
   const fx = (wx + halfX) / (halfX * 2);
   const fy = (halfZ - wz) / (halfZ * 2);
@@ -603,20 +631,26 @@ function paint() {
     ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(w, ly); ctx.stroke();
   }
 
-  // Obstáculos/paredes do mapa
+  // Obstáculos/paredes do mapa. As caixas dos mapas vêm como { b: [x0, y0, z0, x1, y1, z1], c } (mesmo formato
+  // lido pelo mapa do míssil e pelo UAV); antes o código esperava arrays e pulava todas, deixando só o fundo verde.
+  const feet = [];
   for (const b of boxes) {
-    if (!Array.isArray(b) || b.length < 6) continue;
-    const [bx, , bz, bw, bh, bd, col] = b;
-    if (bh < 0.25) continue;
-    const [x0, y0] = worldToPx(bx - bw / 2, bz + bd / 2, w, h, halfX, halfZ);
-    const [x1, y1] = worldToPx(bx + bw / 2, bz - bd / 2, w, h, halfX, halfZ);
-    const rw = Math.max(2, x1 - x0);
-    const rh = Math.max(2, y1 - y0);
-    ctx.fillStyle = typeof col === 'number' ? '#' + col.toString(16).padStart(6, '0') : '#8b6e4e';
+    const foot = boxFootprint(b);
+    if (foot) feet.push(foot);
+  }
+  feet.sort((a, c) => a.top - c.top); // o que está mais alto fica por cima
+  for (const f of feet) {
+    const [x0, y0] = worldToPx(f.x0, f.z1, w, h, halfX, halfZ);
+    const [x1, y1] = worldToPx(f.x1, f.z0, w, h, halfX, halfZ);
+    const rw = Math.max(1.5 * scale, x1 - x0);
+    const rh = Math.max(1.5 * scale, y1 - y0);
+    ctx.fillStyle = f.color;
     ctx.fillRect(x0, y0, rw, rh);
-    ctx.strokeStyle = 'rgba(25,15,8,0.5)';
-    ctx.lineWidth = 1 * scale;
-    ctx.strokeRect(x0, y0, rw, rh);
+    if (rw > 4 * scale && rh > 4 * scale) {
+      ctx.strokeStyle = 'rgba(25,15,8,0.5)';
+      ctx.lineWidth = 1 * scale;
+      ctx.strokeRect(x0, y0, rw, rh);
+    }
   }
 
   // Inimigos visíveis no mapa
