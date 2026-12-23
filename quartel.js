@@ -33,36 +33,28 @@ function buildMenuCard() {
   btn.addEventListener('click', () => enterQuartel());
   placeCornerEntry(btn);
 }
-// Entrada do Quartel no canto inferior esquerdo (desktop): fica no deck livre à esquerda do caixote ARSENAL, encostada à esquerda dele.
-// Usa as variáveis que o main.js projeta da cena 3D (--wardrobe-*, --arsenal-x).
+// Entrada do Quartel no canto inferior esquerdo (desktop): ancorada na borda esquerda da tela, alinhada com os painéis da esquerda.
 function placeCornerEntry(btn) {
   const menu = $('menu'), board = menu && menu.querySelector('.ticket-board');
   if (!menu) return;
   let raf = 0;
+  // Ancorada na borda esquerda da tela, com a mesma margem dos painéis da esquerda. Não depende do caixote/mala.
   const place = () => {
     raf = 0;
     if (innerWidth <= 720 || document.documentElement.classList.contains('is-touch')) { btn.classList.remove('qc-compact'); btn.style.removeProperty('--qc-left'); btn.style.removeProperty('--qc-bottom'); return; }
-    const px = (name) => parseFloat(menu.style.getPropertyValue(name));
-    const wx = px('--wardrobe-x'), ww = px('--wardrobe-width'), ax = px('--arsenal-x');
-    const gap = 14, edge = 26;
     btn.classList.remove('qc-compact');
-    let left;
-    let w = btn.offsetWidth || 260;
-    if (Number.isFinite(wx) && Number.isFinite(ww) && ww > 0) {
-      const suitLeft = wx - ww * 0.40;
-      const chestLeft = Number.isFinite(ax) ? Math.min(ax - ww * 1.30, suitLeft) : suitLeft;
-      left = chestLeft - gap - w;
-      if (left < edge) { btn.classList.add('qc-compact'); w = btn.offsetWidth || 170; left = chestLeft - gap - w; } // tela estreita: só "QUARTEL →"
-    } else left = edge;
-    left = Math.max(edge, left);
-    btn.style.setProperty('--qc-left', Math.round(left) + 'px');
+    const rail = $('menuSideRail');
+    let edge = 26;
+    if (rail && rail.getClientRects().length) { const rl = rail.getBoundingClientRect().left; if (rl >= 8 && rl <= 48) edge = rl; }
+    // o padding esquerdo do botão entra na conta, pra seta começar alinhada com os painéis
+    const pad = parseFloat(getComputedStyle(btn).paddingLeft) || 0;
+    btn.style.setProperty('--qc-left', Math.round(edge - pad) + 'px');
     btn.style.setProperty('--qc-bottom', '18px');
   };
   const schedule = () => { if (!raf) raf = requestAnimationFrame(place); };
   place();
   addEventListener('resize', schedule);
   if (window.ResizeObserver && board) new ResizeObserver(schedule).observe(board);
-  // a cena 3D projeta a mala/caixote depois do primeiro quadro e quando a home volta a aparecer
   if (window.MutationObserver) new MutationObserver(schedule).observe(menu, { attributes: true, attributeFilter: ['style', 'class', 'data-crate-state'] });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
   setTimeout(schedule, 400); setTimeout(schedule, 1500);

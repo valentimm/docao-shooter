@@ -965,7 +965,7 @@ html.ui2 #menu:not([data-crate-state]) .menu-header{padding-right:160px}
 }
 /* ---------- Entrada do Quartel no canto inferior esquerdo (desktop): sem fundo, integrada ao deck ----------
    Sai da pilha de botões (position:fixed tira do fluxo da .playrow; JOGAR e JUNTAR A PORCADA mantêm o vão de 8px visíveis).
-   A posição horizontal (--qc-left) é calculada em quartel.js a partir do caixote ARSENAL e da mala TROCAR VISUAL. */
+   A posição horizontal (--qc-left) é calculada em quartel.js a partir da borda esquerda da tela, alinhada com os painéis da esquerda. */
 @media (min-width:721px){
   html:not(.is-touch) #menu #quartelBtn.quartel-home-btn,
   html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn{
@@ -983,19 +983,19 @@ html.ui2 #menu:not([data-crate-state]) .menu-header{padding-right:160px}
   html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn::after{content:none;display:none}
   html:not(.is-touch) #menu #quartelBtn.quartel-home-btn .quartel-title,
   html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn .quartel-title{
-    grid-column:1;grid-row:1;display:block;white-space:nowrap;
+    grid-column:2;grid-row:1;display:block;white-space:nowrap;
     font-family:var(--v1-display);font-weight:800;font-size:32px;line-height:1;letter-spacing:2.5px;text-transform:uppercase;color:#fff3d6;
     text-shadow:0 2px 0 rgba(40,22,10,.75),0 0 10px rgba(30,16,6,.85),0 0 22px rgba(30,16,6,.6);
   }
   html:not(.is-touch) #menu #quartelBtn.quartel-home-btn small,
   html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn small{
-    grid-column:1;grid-row:2;display:block;margin:0;white-space:nowrap;
+    grid-column:2;grid-row:2;display:block;margin:0;white-space:nowrap;
     font-family:var(--v1-display);font-weight:700;font-size:13px;line-height:1.1;letter-spacing:2.2px;text-transform:uppercase;color:#ffd27a;
     text-shadow:0 1px 0 rgba(40,22,10,.8),0 0 8px rgba(30,16,6,.9),0 0 18px rgba(30,16,6,.6);
   }
   html:not(.is-touch) #menu #quartelBtn.quartel-home-btn .quartel-arrow,
   html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn .quartel-arrow{
-    grid-column:2;grid-row:1 / span 2;display:block;width:40px;height:20px;color:#fff3d6;
+    grid-column:1;grid-row:1 / span 2;display:block;width:40px;height:20px;color:#fff3d6;
     filter:drop-shadow(0 2px 0 rgba(40,22,10,.75)) drop-shadow(0 0 8px rgba(30,16,6,.85));
     animation:quartel-arrow-nudge 1.8s ease-in-out infinite;
   }
@@ -1019,11 +1019,11 @@ html.ui2 #menu:not([data-crate-state]) .menu-header{padding-right:160px}
 /* Celular/tablet/telas estreitas: a seta não aparece e o botão continua na pilha, como antes */
 #quartelBtn .quartel-arrow{display:none}
 @media (max-width:720px){ #quartelBtn .quartel-arrow{display:none} }
-@keyframes quartel-arrow-nudge{0%,100%{translate:0 0}50%{translate:6px 0}}
+@keyframes quartel-arrow-nudge{0%,100%{translate:0 0}50%{translate:-6px 0}}
 @media (prefers-reduced-motion:reduce){
   html #menu #quartelBtn.quartel-home-btn .quartel-arrow{animation:none!important}
 }
-/* Tela estreita, sem espaço à esquerda do caixote: só "QUARTEL" com a seta embaixo (o "IR PRO" e o subtítulo saem), pra caber sem encostar */
+/* Modo compacto (sobra da versão anterior): só "QUARTEL" com a seta embaixo (o "IR PRO" e o subtítulo saem), pra caber sem encostar */
 html:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact,
 html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact{grid-template-columns:auto;justify-items:center;row-gap:3px;padding:8px 10px}
 html:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact small,
@@ -1032,4 +1032,11 @@ html:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact .quartel-arrow
 html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact .quartel-arrow{grid-column:1;grid-row:2;width:36px;height:18px}
 html:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact .quartel-verb,
 html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact .quartel-verb{display:none}
- (feat(home): entrada IR PRO QUARTEL sai da pilha e vai pro canto inferior esquerdo, sem fundo, com seta (desktop))
+/* A coluna esquerda (#menuSideRail) é transparente e desce até 20px do rodapé, por cima da entrada do Quartel no canto.
+   Ela deixa o clique passar; os cards dentro dela continuam clicáveis. */
+@media (min-width:721px){
+  html:not(.is-touch) #menu:not([data-crate-state]) #menuSideRail,
+  html.ui2:not(.is-touch) #menu:not([data-crate-state]) #menuSideRail{pointer-events:none}
+  html:not(.is-touch) #menu:not([data-crate-state]) #menuSideRail > *,
+  html.ui2:not(.is-touch) #menu:not([data-crate-state]) #menuSideRail > *{pointer-events:auto}
+}
