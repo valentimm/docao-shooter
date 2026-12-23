@@ -1,12 +1,12 @@
 // ============================================================
-//  Countdown de início de partida (offline): 5 s em preto e branco que vai voltando à cor,
+//  Countdown de início de partida (offline): 3 s em preto e branco que vai voltando à cor,
 //  com só o número grande no meio da tela. O tempo de jogo fica parado durante a contagem.
 //  Modos: Mata-mata, Dominação, Corrida Armada, X1 e Treino · Estande do Docão.
 //  Fora: online (o servidor controla o início), modos com preparação própria (Bomba,
 //  Competitivo, Gunfight, Escondido, Invasão/Survival/História), Pistoleiro, Exploração e BR.
 //  ?countdown=0 desliga · ?countdown=1 força mesmo em navegador automatizado (testes).
 // ============================================================
-export const COUNTDOWN_S = 5;
+export const COUNTDOWN_S = 3;
 const MODES = new Set(['dm', 'dom', 'arms', 'x1', 'treino']);
 let forced = null;
 try { forced = new URLSearchParams(location.search).get('countdown'); } catch (e) { /* sem URL */ }

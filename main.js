@@ -119,7 +119,7 @@ import { W_TANK, TANK, JET, SUBIDO, applyCheatText, clearCheats, stepCheats, unp
 import { poseRemote, poseLocal, hideGta } from './gta-view.js';
 import { subidoBind, subidoPresent, subidoMotionOk } from './subido-view.js';
 import { createPostFx, postFxAllowed, createFxaa, fxaaAllowed } from './post-fx.js';
-import { countdownWanted, startCountdown, cancelCountdown, tickCountdown, countdownActive } from './match-countdown.js';
+import { countdownWanted, startCountdown, cancelCountdown, tickCountdown, countdownActive } from './match-countdown.js?v=contagem-3s';
 import { setMapDetail, mapStyleOn } from './map-style.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { ARMS_RACE, ARMS_STAGES, ARMS_LAST, isArmsRace, armsStage, armsScore, resetArmsRace, equipArmsRace, armsRaceKill } from './shared/arms-race.js';
@@ -8763,7 +8763,7 @@ function startGame(mapId) {
   applyHeldGuns(getAccount() && getAccount().guns);
   camera.clearViewOffset(); state = 'playing'; lockPointer();
   prewarmShaders();
-  if (countdownWanted(mode, false)) startCountdown(); else cancelCountdown(); // countdown de 5 s em preto e branco
+  if (countdownWanted(mode, false)) startCountdown(); else cancelCountdown(); // countdown de 3 s em preto e branco
 }
 let podiumStage = null;
 function podiumRows() {
