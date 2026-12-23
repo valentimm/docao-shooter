@@ -1,6 +1,10 @@
 // Aviãozinho "Feliz 2027": passa lá no fundo, no céu da home, puxando uma faixa.
-// Fica dentro de #menu, antes da neve, com z-index 0: acima do cenário 3D (#game),
-// atrás da neve (#menuNeve) e atrás de toda a interface (painéis, barra de cima, z-index >= 2).
+// As duas camadas ficam entre o cenário 3D (#game) e o #menu: acima do canvas,
+// atrás do degradê do #menu (que escurece o avião igual ao fundo), da neve e da interface.
+// 1) #menuAviao: o avião.  2) #menuAviaoFrente: recorte dos objetos da frente do cenário
+// (copa da árvore da esquerda, telhado do celeiro, telhado/varanda da casa da direita),
+// com a versão de dia e a de noite (a de noite aparece por cima quando <html data-home-theme="noite">),
+// esticado igual ao fundo (o fundo é esticado para a tela toda), para o avião passar atrás deles.
 // Passa em 7 s e volta a passar a cada 10 s (do início de uma passagem ao início da próxima).
 const CYCLE_MS = 10000;
 const PASS_MS = 7000;
@@ -46,8 +50,12 @@ const SVG = `<svg class="aviao-arte" viewBox="0 0 340 96" aria-hidden="true" foc
 </svg>`;
 
 const CSS = `
-#menuAviao{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-#menuAviao .aviao-voo{position:absolute;left:0;top:clamp(66px,10.5vh,118px);width:clamp(210px,24vw,340px);aspect-ratio:340/96;will-change:transform;transform:translate3d(-110%,0,0);visibility:hidden}
+#menuAviao,#menuAviaoFrente{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#menuAviaoFrente img{position:absolute;inset:0;display:block;width:100%;height:100%}
+#menuAviaoFrente .aviao-frente-noite{opacity:0;transition:opacity .65s ease-in-out}
+:root[data-home-theme="noite"] #menuAviaoFrente .aviao-frente-noite{opacity:1}
+#menuAviao.aviao-oculto,#menuAviaoFrente.aviao-oculto{display:none}
+#menuAviao .aviao-voo{position:absolute;left:0;top:12vh;width:clamp(118px,13.2vw,200px);aspect-ratio:340/96;will-change:transform;transform:translate3d(-110%,0,0);visibility:hidden}
 #menuAviao .aviao-arte{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 0 rgba(74,42,20,.25))}
 #menuAviao .aviao-helice{transform-box:fill-box;transform-origin:center;animation:aviaoHelice .12s linear infinite}
 #menuAviao .aviao-faixa{transform-box:fill-box;transform-origin:100% 50%;animation:aviaoFaixa 1.6s ease-in-out infinite alternate}
@@ -56,7 +64,7 @@ const CSS = `
 #menuAviao.aviao-reduzido .aviao-voo{visibility:visible;transform:translate3d(38vw,0,0)}
 #menuAviao.aviao-reduzido .aviao-helice,#menuAviao.aviao-reduzido .aviao-faixa{animation:none}
 #menuAviao.aviao-reduzido .aviao-helice{transform:none}
-@media (max-width:700px){#menuAviao .aviao-voo{width:clamp(170px,46vw,240px);top:clamp(60px,9vh,90px)}}
+@media (max-width:700px){#menuAviao .aviao-voo{width:clamp(120px,30vw,170px);top:11vh}}
 `;
 
 function menuAberto(menu) { return !!(menu && !menu.classList.contains('hidden')); }
@@ -78,9 +86,12 @@ export function startMenuAviao(menu = document.getElementById('menu')) {
     layer.id = 'menuAviao';
     layer.setAttribute('aria-hidden', 'true');
     layer.innerHTML = '<div class="aviao-voo">' + SVG + '</div>';
-    const neve = document.getElementById('menuNeve');
-    if (neve && neve.parentNode === menu) menu.insertBefore(layer, neve);
-    else menu.insertBefore(layer, menu.firstChild);
+    const frente = document.createElement('div');
+    frente.id = 'menuAviaoFrente';
+    frente.setAttribute('aria-hidden', 'true');
+    frente.innerHTML = '<img src="./assets/menu/fazendinha-frente.webp?v=1" alt="" draggable="false" decoding="async"><img class="aviao-frente-noite" src="./assets/menu/fazendinha-frente-noite.webp?v=1" alt="" draggable="false" decoding="async">';
+    menu.parentNode.insertBefore(layer, menu);
+    menu.parentNode.insertBefore(frente, menu);
   }
   const voo = layer.querySelector('.aviao-voo');
 
@@ -108,7 +119,14 @@ export function startMenuAviao(menu = document.getElementById('menu')) {
     voo.style.transform = `translate3d(${x.toFixed(1)}px,${bob.toFixed(2)}px,0) rotate(${tilt.toFixed(2)}deg)`;
   }
 
+  // No mergulho do Arsenal/Provador a câmera anda e o fundo ganha paralaxe: o recorte não acompanharia.
+  function cenarioParado() { return !menu.dataset.crateState; }
   function deveRodar() { return !reduced && !document.hidden && menuAberto(menu); }
+  function atualizarVisibilidade() {
+    const oculto = !menuAberto(menu) || !cenarioParado();
+    layer.classList.toggle('aviao-oculto', oculto);
+    document.getElementById('menuAviaoFrente')?.classList.toggle('aviao-oculto', oculto);
+  }
 
   function quadro(now) {
     raf = 0;
@@ -119,6 +137,7 @@ export function startMenuAviao(menu = document.getElementById('menu')) {
   }
 
   function ligar() {
+    atualizarVisibilidade();
     layer.classList.toggle('aviao-reduzido', reduced);
     if (reduced) {
       if (raf) cancelAnimationFrame(raf);
@@ -142,7 +161,7 @@ export function startMenuAviao(menu = document.getElementById('menu')) {
     if (media.addEventListener) media.addEventListener('change', syncMotion);
     else if (media.addListener) media.addListener(syncMotion);
   }
-  new MutationObserver(() => ligar()).observe(menu, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => ligar()).observe(menu, { attributes: true, attributeFilter: ['class', 'data-crate-state'] });
 
   inicio = performance.now() + FIRST_DELAY_MS;
   ligar();
