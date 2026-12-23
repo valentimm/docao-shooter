@@ -12,7 +12,7 @@ export const POWER_UPS = [
   { id: 'gunner', title: 'Chopper' },
   { id: 'ac130', title: 'Grelha' },
   { id: 'carepackage', title: 'Caixa da granja (Care Package)' },
-  { id: 'juggernaut', title: 'Docão Blindado (Juggernaut)' },
+  { id: 'juggernaut', title: 'Docão Blindado' },
   { id: 'dogs', title: 'Matilha da granja (Attack Dogs)' },
   { id: 'dragonfire', title: 'Dragonfire' },
   { id: 'swarm', title: 'Swarm' },
