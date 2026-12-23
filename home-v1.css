@@ -902,3 +902,8 @@ html.ui2 #menu:not([data-crate-state]) #menu-match.cfg-open>.match-options{margi
 /* ~8px entre o último bloco e o JOGAR (botões continuam no rodapé, na mesma altura) */
 html #menu:not([data-crate-state]) .ticket-board .menu-content,
 html.ui2 #menu:not([data-crate-state]) .ticket-board .menu-content{margin-bottom:0}
+
+/* Vão visível JOGAR ↔ JUNTAR A PORCADA = 8px: o JOGAR tem borda sólida de 4px embaixo (box-shadow 0 4px 0), então o gap de layout vira 12px */
+html #menu:not([data-crate-state]) .playrow,
+html.ui2 #menu:not([data-crate-state]) .playrow,
+html.ui2:not(.is-touch) #menu:not([data-crate-state]) .playrow{gap:12px}
