@@ -1,5 +1,5 @@
 // ============================================================
-//  Killstreak: Churrasco Aéreo (Napalm Strike) · id: 'napalm'
+//  Killstreak: Churrasco Aéreo · id: 'napalm'
 //  Avião solta napalm numa linha, deixando fogo no chão que
 //  causa dano contínuo (DoT) a quem passa.
 // ============================================================
@@ -117,7 +117,7 @@ export function createNapalmController(ctx) {
     });
     strikes++;
     ctx.playTone('sawtooth', 165, 110, 0.45, 0.09);
-    ctx.flashMsg('Churrasco Aéreo (Napalm Strike) a caminho!');
+    ctx.flashMsg('Churrasco Aéreo a caminho!');
     return true;
   }
 
@@ -130,7 +130,7 @@ export function createNapalmController(ctx) {
       mode: 'line',
       stripLen: NAPALM.stripLen,
       accent: '#ff9a2e',
-      title: 'CHURRASCO AÉREO (NAPALM STRIKE)',
+      title: 'CHURRASCO AÉREO',
       map,
       player: p,
       enemies: ctx.getVisibleEnemyDots(),
@@ -187,7 +187,7 @@ export function createNapalmController(ctx) {
       const c = canisters[i];
       const step = NAPALM.fallSpeed * dt;
       const dist = c.pos.distanceTo(c.target);
-      if (dist <= step + 0.4 || now - c.born > 3.5) {
+      if (dist <= step + 0.4 || now - c.born > 5.0) {
         ctx.blast(c.target.clone(), c.owner, {
           radius: NAPALM.impactRadius,
           maxDmg: NAPALM.impactDmg,

@@ -1,7 +1,8 @@
 // ============================================================
-//  Mapa tático modular para killstreaks de área/linha
-//  (Morteiros, Bombing Run, Napalm Strike).
-//  Não altera killstreak-ui.js nem a paleta global da UI.
+//  Tablet tático em 1ª pessoa para killstreaks de área/linha
+//  (Morteiros do Celeiro, Voo do Galinheiro, Churrasco Aéreo).
+//  Paleta madeira de celeiro (#4A2E1E / #F6E7C8 / #F2B33D / #C9A26B)
+//  com mãozinhas do Docão segurando as laterais do tablet.
 // ============================================================
 
 const STYLE_ID = 'ksGrupo1MapStyle';
@@ -10,57 +11,344 @@ const ROOT_ID = 'ksGrupo1Map';
 const CSS = `
 #${ROOT_ID}{
   position:fixed;inset:0;z-index:48;
-  display:flex;align-items:center;justify-content:center;
-  background:rgba(10,12,14,.56);
-  backdrop-filter:blur(2px);
-  font-family:var(--font, system-ui, sans-serif);
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:20px 24px clamp(14px, 3.2vh, 34px);
+  background:radial-gradient(ellipse at 50% 55%, rgba(20,13,8,.28) 0%, rgba(12,8,5,.58) 100%);
+  backdrop-filter:blur(2.5px);
+  -webkit-backdrop-filter:blur(2.5px);
+  font-family:var(--font, system-ui, -apple-system, sans-serif);
   user-select:none;
+  overflow:hidden;
 }
 #${ROOT_ID}[hidden]{display:none!important}
-#${ROOT_ID} .ksm-box{
-  background:rgba(20,17,15,.94);
-  border:2px solid rgba(255,210,122,.48);
-  border-radius:10px;
-  padding:14px 16px 12px;
-  box-shadow:0 16px 48px rgba(0,0,0,.62), inset 0 0 0 1px rgba(0,0,0,.65);
-  color:#f5ebd8;
-  max-width:92vw;
+#${ROOT_ID} .ksm-stage{
+  position:relative;
+  perspective:1200px;
+  display:flex;align-items:center;justify-content:center;
+}
+#${ROOT_ID} .ksm-rig{
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+  transform-origin:50% 100%;
+  animation:ksm-raise .36s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes ksm-raise{
+  0%{transform:translateY(110%) rotateX(24deg) scale(.9);opacity:0}
+  65%{opacity:1}
+  100%{transform:translateY(0) rotateX(0deg) scale(1);opacity:1}
+}
+@keyframes ksm-sway{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  50%{transform:translateY(-2.5px) rotate(.22deg)}
+}
+@keyframes ksm-pulse-led{
+  0%,100%{opacity:1;box-shadow:0 0 8px #66e07a}
+  50%{opacity:.45;box-shadow:0 0 2px #66e07a}
+}
+@keyframes ksm-confirm-glow{
+  0%,100%{box-shadow:0 0 0 0 rgba(242,179,61,.55), 0 4px 14px rgba(0,0,0,.45)}
+  50%{box-shadow:0 0 0 6px rgba(242,179,61,0), 0 4px 18px rgba(242,179,61,.45)}
+}
+@keyframes ksm-icon-ping{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.14)}
+}
+
+/* Mãozinhas do Docão (porquinho) segurando o tablet pelas laterais */
+#${ROOT_ID} .ksm-hand{
+  position:absolute;
+  bottom:-14px;
+  width:152px;
+  height:250px;
+  pointer-events:none;
+}
+#${ROOT_ID} .ksm-hand-back{z-index:1}
+#${ROOT_ID} .ksm-hand-front{z-index:4}
+#${ROOT_ID} .ksm-hand-left{left:-104px}
+#${ROOT_ID} .ksm-hand-right{right:-104px;transform:scaleX(-1)}
+#${ROOT_ID} .ksm-hand svg{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.48))}
+
+/* Corpo físico do tablet tático */
+#${ROOT_ID} .ksm-tablet{
+  position:relative;
+  z-index:2;
+  background:linear-gradient(162deg, #2d221b 0%, #1c1410 52%, #130e0b 100%);
+  border:3px solid #4d3625;
+  border-radius:26px;
+  padding:16px 26px 18px;
+  box-shadow:
+    0 24px 60px rgba(0,0,0,.72),
+    0 4px 0 #0b0806,
+    inset 0 2px 0 rgba(246,231,200,.14),
+    inset 0 -3px 8px rgba(0,0,0,.6);
+  max-width:min(620px, 84vw);
   display:flex;flex-direction:column;align-items:center;gap:10px;
 }
+#${ROOT_ID} .ksm-bezel-top{
+  width:100%;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 6px;
+  font-size:10px;font-weight:800;letter-spacing:1.4px;
+  color:#c9a26b;opacity:.85;
+  text-transform:uppercase;
+}
+#${ROOT_ID} .ksm-bezel-left, #${ROOT_ID} .ksm-bezel-right{
+  display:flex;align-items:center;gap:7px;
+}
+#${ROOT_ID} .ksm-cam{
+  width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, #5b7b8c, #11181d 65%, #070a0d);
+  border:1.5px solid #463529;
+}
+#${ROOT_ID} .ksm-led{
+  width:7px;height:7px;border-radius:50%;
+  background:#66e07a;
+  animation:ksm-pulse-led 1.8s ease-in-out infinite;
+}
+#${ROOT_ID} .ksm-rivet{
+  position:absolute;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #e0bc82, #8a643b 70%, #3a2414);
+  border:1px solid #1a110b;
+  pointer-events:none;
+}
+#${ROOT_ID} .ksm-r-tl{top:10px;left:10px}
+#${ROOT_ID} .ksm-r-tr{top:10px;right:10px}
+#${ROOT_ID} .ksm-r-bl{bottom:10px;left:10px}
+#${ROOT_ID} .ksm-r-br{bottom:10px;right:10px}
+
+#${ROOT_ID} .ksm-bezel-bottom{
+  width:100%;display:flex;align-items:center;justify-content:center;
+  padding-top:2px;
+}
+#${ROOT_ID} .ksm-home-bar{
+  width:92px;height:5px;border-radius:999px;
+  background:linear-gradient(90deg, #3c2b1e, #6d5037, #3c2b1e);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.6);
+}
+
+/* Tela interna do tablet (paleta madeira de celeiro) */
+#${ROOT_ID} .ksm-screen{
+  width:100%;
+  background:
+    linear-gradient(180deg, rgba(246,231,200,.06) 0%, rgba(0,0,0,.18) 100%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0px, rgba(0,0,0,.07) 2px, transparent 2px, transparent 24px),
+    #4A2E1E;
+  border:2px solid #C9A26B;
+  border-radius:12px;
+  padding:12px 14px 12px;
+  box-shadow:inset 0 3px 16px rgba(0,0,0,.52), 0 0 0 2px #140e0a;
+  color:#F6E7C8;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+
 #${ROOT_ID} .ksm-head{
-  width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  width:100%;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+#${ROOT_ID} .ksm-title-wrap{
+  display:flex;align-items:center;gap:8px;min-width:0;
+}
+#${ROOT_ID} .ksm-badge-dot{
+  width:10px;height:10px;border-radius:50%;
+  background:#F2B33D;
+  box-shadow:0 0 10px rgba(242,179,61,.75);
+  flex:0 0 auto;
 }
 #${ROOT_ID} .ksm-title{
-  font-weight:800;font-size:15px;letter-spacing:.8px;color:#ffd27a;
-  text-shadow:0 1px 0 #000;
+  font-weight:900;font-size:16px;letter-spacing:.9px;
+  color:#F2B33D;
+  text-shadow:0 2px 0 rgba(0,0,0,.55);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#${ROOT_ID} .ksm-counter{
+  display:flex;align-items:center;gap:8px;
+  background:#331E12;
+  border:1.5px solid #C9A26B;
+  padding:4px 10px;
+  border-radius:8px;
+  flex:0 0 auto;
+}
+#${ROOT_ID} .ksm-pips{display:flex;align-items:center;gap:5px}
+#${ROOT_ID} .ksm-pip{
+  width:10px;height:10px;border-radius:50%;
+  border:1.5px solid #C9A26B;
+  background:rgba(0,0,0,.35);
+  transition:background .15s, transform .15s, border-color .15s;
+}
+#${ROOT_ID} .ksm-pip.on{
+  background:#F2B33D;
+  border-color:#FFF2CC;
+  transform:scale(1.15);
+  box-shadow:0 0 8px rgba(242,179,61,.8);
 }
 #${ROOT_ID} .ksm-step{
-  font-weight:700;font-size:13px;color:#ffe7c2;
-  background:rgba(255,255,255,.08);padding:2px 8px;border-radius:4px;
+  font-weight:800;font-size:12px;letter-spacing:.5px;
+  color:#F6E7C8;text-transform:uppercase;
+}
+
+/* Faixa grande de instrução: impossível não ver que precisa selecionar */
+#${ROOT_ID} .ksm-banner{
+  width:100%;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  background:#331E12;
+  border:2px solid #C9A26B;
+  border-radius:9px;
+  padding:8px 10px;
+  white-space:nowrap;
+  text-align:center;
+  box-shadow:inset 0 1px 0 rgba(255,235,200,.08);
+  transition:border-color .18s, background .18s;
+}
+#${ROOT_ID} .ksm-banner.ready{
+  background:linear-gradient(180deg, rgba(242,179,61,.24), rgba(242,179,61,.12)), #331E12;
+  border-color:#F2B33D;
+}
+#${ROOT_ID} .ksm-banner-ico{
+  width:18px;height:18px;flex:0 0 auto;color:#F2B33D;
+  animation:ksm-icon-ping 1.5s ease-in-out infinite;
+}
+#${ROOT_ID} .ksm-hint{
+  font-weight:800;font-size:13.5px;letter-spacing:.35px;
+  color:#F6E7C8;
+  text-shadow:0 1px 0 rgba(0,0,0,.5);
+}
+#${ROOT_ID} .ksm-banner.ready .ksm-hint{color:#FFF4D6}
+
+/* Canvas do mapa tático */
+#${ROOT_ID} .ksm-canvas-wrap{
+  position:relative;
+  border-radius:8px;
+  padding:3px;
+  background:#2a180e;
+  border:2px solid #C9A26B;
+  box-shadow:inset 0 0 18px rgba(0,0,0,.55);
 }
 #${ROOT_ID} canvas{
-  display:block;border-radius:6px;cursor:crosshair;
-  border:2px solid rgba(255,210,122,.32);
-  box-shadow:inset 0 0 24px rgba(0,0,0,.35);
+  display:block;
+  border-radius:5px;
+  cursor:crosshair;
+  max-width:min(490px, 72vw);
+  max-height:46vh;
 }
+
+/* Rodapé com ações e botão grande de confirmar */
 #${ROOT_ID} .ksm-foot{
-  width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
-  font-size:12px;color:#d8cbb8;
+  width:100%;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  flex-wrap:nowrap;
 }
-#${ROOT_ID} .ksm-btns{display:flex;gap:8px}
+#${ROOT_ID} .ksm-btns-left, #${ROOT_ID} .ksm-btns-right{
+  display:flex;align-items:center;gap:7px;
+}
 #${ROOT_ID} button{
-  font:700 12px var(--font, system-ui, sans-serif);
-  padding:5px 10px;border-radius:5px;cursor:pointer;
-  border:1px solid rgba(255,210,122,.4);
-  background:rgba(255,210,122,.14);color:#ffe8c2;
+  font:800 12px var(--font, system-ui, sans-serif);
+  letter-spacing:.4px;
+  padding:8px 12px;
+  border-radius:7px;
+  border:1.5px solid #C9A26B;
+  background:#362014;
+  color:#F6E7C8;
+  cursor:pointer;
+  transition:transform .08s, background .14s, border-color .14s, opacity .14s;
+  text-transform:uppercase;
 }
-#${ROOT_ID} button:hover{background:rgba(255,210,122,.26)}
+#${ROOT_ID} button:hover:not(:disabled){
+  background:#5c3a25;
+  border-color:#F2B33D;
+}
+#${ROOT_ID} button:active:not(:disabled){transform:translateY(1px)}
+#${ROOT_ID} button:disabled{
+  opacity:.42;cursor:not-allowed;
+}
 #${ROOT_ID} button.ksm-cancel{
-  border-color:rgba(255,110,90,.45);background:rgba(255,90,70,.14);color:#ffd2cc;
+  border-color:rgba(230,90,74,.65);
+  background:rgba(128,32,24,.45);
+  color:#ffd9d2;
+}
+#${ROOT_ID} button.ksm-cancel:hover:not(:disabled){
+  background:rgba(166,42,32,.68);
+  border-color:#ff8675;
+}
+#${ROOT_ID} button.ksm-confirm{
+  padding:9px 14px;
+  font-size:12.5px;
+  min-width:152px;
+  font-weight:900;
+  border-color:#8a6a44;
+  background:#3e2719;
+  color:#bcae94;
+}
+#${ROOT_ID} button.ksm-confirm.ready{
+  background:linear-gradient(180deg, #ffd166 0%, #F2B33D 65%, #d6931e 100%);
+  border-color:#fff0c2;
+  color:#2A1410;
+  text-shadow:0 1px 0 rgba(255,255,255,.35);
+  animation:ksm-confirm-glow 1.5s ease-in-out infinite;
+}
+#${ROOT_ID} button.ksm-confirm.ready:hover{
+  background:linear-gradient(180deg, #ffe08a 0%, #f7be4b 65%, #e09d24 100%);
+}
+
+@media (max-width: 720px){
+  #${ROOT_ID} .ksm-hand{width:104px;height:180px;bottom:-22px}
+  #${ROOT_ID} .ksm-hand-left{left:-68px}
+  #${ROOT_ID} .ksm-hand-right{right:-68px}
+  #${ROOT_ID} .ksm-tablet{padding:12px 16px 14px}
 }
 `;
 
+// Mãozinha do Docão (porquinho): camada traseira (manga vermelha + braço dourado + palma)
+const HAND_BACK_SVG = `
+<svg viewBox="0 0 150 250" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <!-- Braço/manga vindo de baixo-esquerda -->
+  <path d="M-8 252 L16 146 C22 120 44 104 68 106 L112 110 C124 112 132 126 128 142 L106 252 Z"
+        fill="#E63946" stroke="#2A1410" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Sombra na manga -->
+  <path d="M6 252 L28 156 C33 136 46 126 62 124 L42 252 Z" fill="#B82330" opacity=".6"/>
+  <!-- Barra escura do punho da manga -->
+  <path d="M18 144 C36 128 84 128 112 142 L107 162 C78 150 34 150 13 164 Z"
+        fill="#2A1410"/>
+  <!-- Antebraço e mãozinha dourada do Docão -->
+  <path d="M36 138 C32 102 44 62 72 48 C92 38 118 44 130 62 C142 80 140 116 126 138 C110 152 60 152 36 138 Z"
+        fill="#F7A531" stroke="#2A1410" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Brilho quente no dorso da mão -->
+  <path d="M56 120 C54 96 62 70 82 60 C92 55 104 56 112 62"
+        stroke="#FFD078" stroke-width="8" stroke-linecap="round" opacity=".65"/>
+  <!-- Casquinho/dedinhos traseiros apoiando atrás do tablet -->
+  <ellipse cx="122" cy="70" rx="18" ry="13" fill="#7A4535" stroke="#2A1410" stroke-width="5"/>
+  <ellipse cx="126" cy="96" rx="17" ry="12" fill="#7A4535" stroke="#2A1410" stroke-width="5"/>
+  <ellipse cx="122" cy="122" rx="16" ry="12" fill="#7A4535" stroke="#2A1410" stroke-width="5"/>
+</svg>
+`;
+
+// Camada frontal (sobrepõe a borda do tablet): polegar/patinha do porquinho segurando firme o bezel
+const HAND_FRONT_SVG = `
+<svg viewBox="0 0 150 250" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <!-- Polegar gordinho do porquinho abraçando a borda do tablet -->
+  <path d="M86 84 C104 72 132 76 142 92 C149 104 144 124 128 130 C112 136 92 132 82 120 C75 110 76 92 86 84 Z"
+        fill="#F7A531" stroke="#2A1410" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Highlight do polegar -->
+  <path d="M95 92 C106 86 118 87 125 93" stroke="#FFD078" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+  <!-- Pontinha do casquinho marrom (trotter de porquinho) segurando o tablet -->
+  <path d="M122 82 C134 83 143 92 144 104 C144 116 135 126 123 128 C117 118 117 94 122 82 Z"
+        fill="#7A4535" stroke="#2A1410" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Ranhura sutil de casquinho de porco -->
+  <path d="M142 104 L128 105" stroke="#2A1410" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Brilho sutil no casco -->
+  <ellipse cx="131" cy="95" rx="4" ry="2.5" fill="#A66A56" opacity=".7"/>
+</svg>
+`;
+
+const TARGET_ICON_SVG = `
+<svg class="ksm-banner-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="8"/>
+  <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+  <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+</svg>
+`;
+
 let active = null;
+let rafId = 0;
 
 function ensureDom() {
   if (typeof document === 'undefined') return null;
@@ -76,104 +364,164 @@ function ensureDom() {
     root.id = ROOT_ID;
     root.hidden = true;
     root.innerHTML = `
-      <div class="ksm-box">
-        <div class="ksm-head">
-          <span class="ksm-title"></span>
-          <span class="ksm-step"></span>
-        </div>
-        <canvas></canvas>
-        <div class="ksm-foot">
-          <span class="ksm-hint"></span>
-          <div class="ksm-btns">
-            <button type="button" class="ksm-quick">Rápido (Enter)</button>
-            <button type="button" class="ksm-cancel">Cancelar (Esc)</button>
+      <div class="ksm-stage">
+        <div class="ksm-rig">
+          <div class="ksm-hand ksm-hand-back ksm-hand-left">${HAND_BACK_SVG}</div>
+          <div class="ksm-hand ksm-hand-back ksm-hand-right">${HAND_BACK_SVG}</div>
+
+          <div class="ksm-tablet" role="dialog" aria-label="Tablet tático">
+            <span class="ksm-rivet ksm-r-tl"></span>
+            <span class="ksm-rivet ksm-r-tr"></span>
+            <span class="ksm-rivet ksm-r-bl"></span>
+            <span class="ksm-rivet ksm-r-br"></span>
+
+            <div class="ksm-bezel-top">
+              <div class="ksm-bezel-left">
+                <span class="ksm-led"></span>
+                <span>DOCÃO TAC-PAD</span>
+              </div>
+              <span class="ksm-cam"></span>
+              <div class="ksm-bezel-right">
+                <span>SINAL DA GRANJA</span>
+              </div>
+            </div>
+
+            <div class="ksm-screen">
+              <div class="ksm-head">
+                <div class="ksm-title-wrap">
+                  <span class="ksm-badge-dot"></span>
+                  <span class="ksm-title">TABLET TÁTICO</span>
+                </div>
+                <div class="ksm-counter">
+                  <div class="ksm-pips"></div>
+                  <span class="ksm-step">0/3 ALVOS</span>
+                </div>
+              </div>
+
+              <div class="ksm-banner">
+                ${TARGET_ICON_SVG}
+                <span class="ksm-hint">CLIQUE NO MAPA PARA SELECIONAR</span>
+              </div>
+
+              <div class="ksm-canvas-wrap">
+                <canvas width="480" height="360"></canvas>
+              </div>
+
+              <div class="ksm-foot">
+                <div class="ksm-btns-left">
+                  <button type="button" class="ksm-clear" disabled>Limpar</button>
+                  <button type="button" class="ksm-quick">Rápido</button>
+                </div>
+                <div class="ksm-btns-right">
+                  <button type="button" class="ksm-cancel">Cancelar</button>
+                  <button type="button" class="ksm-confirm" disabled>Confirmar Ataque</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ksm-bezel-bottom">
+              <span class="ksm-home-bar"></span>
+            </div>
           </div>
+
+          <div class="ksm-hand ksm-hand-front ksm-hand-left">${HAND_FRONT_SVG}</div>
+          <div class="ksm-hand ksm-hand-front ksm-hand-right">${HAND_FRONT_SVG}</div>
         </div>
       </div>
     `;
     document.body.appendChild(root);
-    const cvs = root.querySelector('canvas');
-    cvs.addEventListener('click', onCanvasClick);
-    cvs.addEventListener('mousemove', onCanvasMove);
-    root.querySelector('.ksm-quick').addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      confirmQuick();
+
+    const canvas = root.querySelector('canvas');
+    canvas.addEventListener('mousemove', onCanvasMove);
+    canvas.addEventListener('mouseleave', () => { if (active) { active.hover = null; paint(); } });
+    canvas.addEventListener('click', onCanvasClick);
+    canvas.addEventListener('contextmenu', (ev) => {
+      ev.preventDefault();
+      undoLastPoint();
     });
-    root.querySelector('.ksm-cancel').addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      closeTacticalTarget();
-    });
+    root.querySelector('.ksm-clear').addEventListener('click', clearSelection);
+    root.querySelector('.ksm-quick').addEventListener('click', confirmQuick);
+    root.querySelector('.ksm-confirm').addEventListener('click', confirmSelection);
+    root.querySelector('.ksm-cancel').addEventListener('click', () => closeTacticalTarget());
   }
   return root;
 }
 
 function readArea(map) {
-  const sx = map && Array.isArray(map.size) ? Number(map.size[0]) : 36;
-  const sz = map && Array.isArray(map.size) ? Number(map.size[1]) : 36;
-  return {
-    halfX: Math.max(8, Number.isFinite(sx) && sx > 0 ? sx : 24),
-    halfZ: Math.max(8, Number.isFinite(sz) && sz > 0 ? sz : 24),
-    boxes: map && Array.isArray(map.boxes) ? map.boxes : [],
-  };
+  const halfX = map && map.size ? Math.abs(map.size[0]) : 24;
+  const halfZ = map && map.size ? Math.abs(map.size[1]) : 24;
+  const boxes = Array.isArray(map && map.boxes) ? map.boxes : [];
+  return { halfX, halfZ, boxes };
 }
 
-function layoutCanvas(canvas, halfX, halfZ) {
-  const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-  const viewH = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const maxW = Math.min(440, Math.max(200, viewW - 64));
-  const maxH = Math.min(340, Math.max(160, Math.floor(viewH * 0.46)));
-  const worldW = halfX * 2, worldH = halfZ * 2;
-  let cssW = maxW, cssH = cssW * (worldH / worldW);
-  if (cssH > maxH) { cssH = maxH; cssW = cssH * (worldW / worldH); }
-  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
-  canvas.style.width = cssW + 'px';
-  canvas.style.height = cssH + 'px';
-  canvas.width = Math.round(cssW * dpr);
-  canvas.height = Math.round(cssH * dpr);
-}
-
-function worldToPx(x, z, w, h, halfX, halfZ) {
-  return [
-    ((x + halfX) / (halfX * 2)) * w,
-    ((halfZ - z) / (halfZ * 2)) * h,
-  ];
+function worldToPx(wx, wz, w, h, halfX, halfZ) {
+  const fx = (wx + halfX) / (halfX * 2);
+  const fy = (halfZ - wz) / (halfZ * 2);
+  return [fx * w, fy * h];
 }
 
 function eventToWorld(ev, canvas, halfX, halfZ) {
   const r = canvas.getBoundingClientRect();
-  if (!(r.width > 0) || !(r.height > 0)) return null;
-  const px = Math.min(canvas.width, Math.max(0, (ev.clientX - r.left) * (canvas.width / r.width)));
-  const py = Math.min(canvas.height, Math.max(0, (ev.clientY - r.top) * (canvas.height / r.height)));
+  if (r.width <= 0 || r.height <= 0) return null;
+  const fx = Math.max(0.03, Math.min(0.97, (ev.clientX - r.left) / r.width));
+  const fy = Math.max(0.03, Math.min(0.97, (ev.clientY - r.top) / r.height));
   return {
-    x: (px / canvas.width) * (halfX * 2) - halfX,
-    z: halfZ - (py / canvas.height) * (halfZ * 2),
+    x: -halfX + fx * halfX * 2,
+    z: halfZ - fy * halfZ * 2,
   };
 }
 
-function clampWorld(pt, halfX, halfZ) {
-  return {
-    x: Math.max(-halfX + 1.5, Math.min(halfX - 1.5, pt.x)),
-    z: Math.max(-halfZ + 1.5, Math.min(halfZ - 1.5, pt.z)),
-  };
-}
-
-export function quickTargetFromPlayer(player, map, mode = 'points', count = 3) {
-  const area = readArea(map);
+export function quickTargetFromPlayer(player, map, mode, count = 3) {
+  const { halfX, halfZ } = readArea(map);
   const yaw = player ? player.yaw : 0;
-  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const fx = -Math.sin(yaw);
+  const fz = -Math.cos(yaw);
   const px = player ? player.pos.x : 0;
   const pz = player ? player.pos.z : 0;
-  const center = clampWorld({ x: px + fx * 12, z: pz + fz * 12 }, area.halfX, area.halfZ);
-  if (mode === 'line') {
-    return { center, dir: { x: fx, z: fz } };
+  const clamp = (x, z) => ({
+    x: Math.max(-halfX + 3, Math.min(halfX - 3, x)),
+    z: Math.max(-halfZ + 3, Math.min(halfZ - 3, z)),
+  });
+  const center = clamp(px + fx * 12, pz + fz * 12);
+  if (mode === 'points') {
+    const rx = -fz, rz = fx;
+    const pts = [center];
+    if (count >= 2) pts.push(clamp(center.x + rx * 7, center.z + rz * 7));
+    if (count >= 3) pts.push(clamp(center.x - rx * 7, center.z - rz * 7));
+    return pts.slice(0, count);
   }
-  const spots = [];
-  for (let i = 0; i < count; i++) {
-    const off = (i - (count - 1) / 2) * 5.5;
-    spots.push(clampWorld({ x: center.x + rx * off, z: center.z + rz * off }, area.halfX, area.halfZ));
+  return { center, dir: { x: fx, z: fz } };
+}
+
+function isSelectionReady() {
+  if (!active) return false;
+  if (active.mode === 'points') return active.points.length >= active.count;
+  return active.points.length >= 1 && !!active.lineDir;
+}
+
+function drawReticle(ctx, x, y, r, color, scale, pulse) {
+  const br = Math.max(10 * scale, r * 0.36);
+  const gap = br * 0.45;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2 * scale;
+  // 4 cantoneiras estilo mira tática
+  const corners = [
+    [-1, -1], [1, -1], [1, 1], [-1, 1],
+  ];
+  const off = br + pulse * 3 * scale;
+  for (const [sx, sy] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(x + sx * off, y + sy * (off - gap));
+    ctx.lineTo(x + sx * off, y + sy * off);
+    ctx.lineTo(x + sx * (off - gap), y + sy * off);
+    ctx.stroke();
   }
-  return spots;
+  ctx.beginPath();
+  ctx.arc(x, y, 3.2 * scale, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.restore();
 }
 
 function paint() {
@@ -181,161 +529,283 @@ function paint() {
   const root = document.getElementById(ROOT_ID);
   if (!root) return;
   const canvas = root.querySelector('canvas');
-  layoutCanvas(canvas, active.halfX, active.halfZ);
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const { width: w, height: h } = canvas;
-  const { halfX, halfZ, boxes, accent, mode, points, hover, player, enemies, stripLen } = active;
-  const scale = w / Math.max(1, parseFloat(canvas.style.width) || w);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cssW = 480, cssH = 360;
+  if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    canvas.style.width = cssW + 'px';
+    canvas.style.height = cssH + 'px';
+  }
+  const w = canvas.width, h = canvas.height;
+  const { halfX, halfZ, boxes, player, enemies, points, hover, mode, accent, radius, stripLen, lineDir } = active;
+  const scale = w / cssW;
+  const nowSec = performance.now() * 0.001;
+  const pulse = 0.5 + 0.5 * Math.sin(nowSec * 6.5);
 
-  // Fundo estilo fazenda/gramado tático
-  ctx.fillStyle = '#537a42';
+  // Fundo estilo mapa tático da granja
+  ctx.fillStyle = '#4c7a40';
   ctx.fillRect(0, 0, w, h);
-  const step = 4;
-  for (let x = -halfX; x < halfX; x += step) {
-    for (let z = -halfZ; z < halfZ; z += step) {
-      const alt = (Math.floor((x + halfX) / step) + Math.floor((z + halfZ) / step)) % 2 === 0;
-      ctx.fillStyle = alt ? '#608c4c' : '#568044';
-      const [l, t] = worldToPx(x, z + step, w, h, halfX, halfZ);
-      const [r, b] = worldToPx(x + step, z, w, h, halfX, halfZ);
-      ctx.fillRect(l, t, r - l, b - t);
+
+  // Grade quadriculada suave
+  const cols = 12, rows = 9;
+  for (let gx = 0; gx < cols; gx++) {
+    for (let gy = 0; gy < rows; gy++) {
+      if ((gx + gy) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.045)';
+        ctx.fillRect((gx / cols) * w, (gy / rows) * h, w / cols, h / rows);
+      }
     }
   }
-
-  // Obstáculos do mapa
-  for (const box of boxes) {
-    if (!box || !Array.isArray(box.b) || box.b.length < 6) continue;
-    const x0 = Number(box.b[0]), z0 = Number(box.b[2]), x1 = Number(box.b[3]), z1 = Number(box.b[5]);
-    if (![x0, z0, x1, z1].every(Number.isFinite)) continue;
-    const [l, t] = worldToPx(Math.min(x0, x1), Math.max(z0, z1), w, h, halfX, halfZ);
-    const [r, b] = worldToPx(Math.max(x0, x1), Math.min(z0, z1), w, h, halfX, halfZ);
-    ctx.fillStyle = typeof box.c === 'string' && box.c[0] === '#' ? box.c : '#7d532d';
-    ctx.globalAlpha = 0.86;
-    ctx.fillRect(l, t, Math.max(2, r - l), Math.max(2, b - t));
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = 'rgba(0,0,0,.35)';
-    ctx.lineWidth = Math.max(1, scale);
-    ctx.strokeRect(l, t, Math.max(2, r - l), Math.max(2, b - t));
+  ctx.strokeStyle = 'rgba(246,231,200,0.09)';
+  ctx.lineWidth = 1 * scale;
+  for (let gx = 1; gx < cols; gx++) {
+    const lx = (gx / cols) * w;
+    ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, h); ctx.stroke();
+  }
+  for (let gy = 1; gy < rows; gy++) {
+    const ly = (gy / rows) * h;
+    ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(w, ly); ctx.stroke();
   }
 
-  // Alvos / inimigos visíveis (em Treino ou quando UAV estiver ligado)
-  if (Array.isArray(enemies)) {
-    for (const en of enemies) {
-      const [ex, ey] = worldToPx(en.x, en.z, w, h, halfX, halfZ);
-      ctx.beginPath();
-      ctx.arc(ex, ey, 4 * scale, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff3b30';
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.2 * scale;
-      ctx.stroke();
-    }
+  // Obstáculos/paredes do mapa
+  for (const b of boxes) {
+    if (!Array.isArray(b) || b.length < 6) continue;
+    const [bx, , bz, bw, bh, bd, col] = b;
+    if (bh < 0.25) continue;
+    const [x0, y0] = worldToPx(bx - bw / 2, bz + bd / 2, w, h, halfX, halfZ);
+    const [x1, y1] = worldToPx(bx + bw / 2, bz - bd / 2, w, h, halfX, halfZ);
+    const rw = Math.max(2, x1 - x0);
+    const rh = Math.max(2, y1 - y0);
+    ctx.fillStyle = typeof col === 'number' ? '#' + col.toString(16).padStart(6, '0') : '#8b6e4e';
+    ctx.fillRect(x0, y0, rw, rh);
+    ctx.strokeStyle = 'rgba(25,15,8,0.5)';
+    ctx.lineWidth = 1 * scale;
+    ctx.strokeRect(x0, y0, rw, rh);
   }
 
-  // Posição do jogador
+  // Inimigos visíveis no mapa
+  for (const e of enemies) {
+    const [ex, ey] = worldToPx(e.x, e.z, w, h, halfX, halfZ);
+    ctx.beginPath();
+    ctx.arc(ex, ey, 4.5 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff4b3a';
+    ctx.fill();
+    ctx.lineWidth = 1.6 * scale;
+    ctx.strokeStyle = '#fff5e0';
+    ctx.stroke();
+  }
+
+  // Posição e direção do jogador
   if (player) {
     const [px, py] = worldToPx(player.pos.x, player.pos.z, w, h, halfX, halfZ);
-    const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
-    const ang = Math.atan2(-fz, fx);
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(ang);
+    ctx.rotate(-player.yaw);
     ctx.beginPath();
-    ctx.moveTo(7 * scale, 0);
-    ctx.lineTo(-5 * scale, -4.5 * scale);
-    ctx.lineTo(-3 * scale, 0);
-    ctx.lineTo(-5 * scale, 4.5 * scale);
+    ctx.moveTo(0, -9 * scale);
+    ctx.lineTo(6.5 * scale, 7 * scale);
+    ctx.lineTo(0, 3.5 * scale);
+    ctx.lineTo(-6.5 * scale, 7 * scale);
     ctx.closePath();
-    ctx.fillStyle = '#ffe082';
+    ctx.fillStyle = '#F2B33D';
     ctx.fill();
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1.4 * scale;
+    ctx.lineWidth = 1.8 * scale;
+    ctx.strokeStyle = '#2A1410';
     ctx.stroke();
     ctx.restore();
   }
 
-  // Preview por modo
+  // Marcações de alvo
   if (mode === 'points') {
-    const rPx = (active.radius || 8.5) / (halfX * 2) * w;
+    const rPx = Math.max(18 * scale, ((radius || 8.5) / (halfX * 2)) * w);
     for (let i = 0; i < points.length; i++) {
       const [mx, my] = worldToPx(points[i].x, points[i].z, w, h, halfX, halfZ);
+      // Anel pulsante externo
       ctx.beginPath();
-      ctx.arc(mx, my, rPx, 0, Math.PI * 2);
-      ctx.fillStyle = accent + '33';
+      ctx.arc(mx, my, rPx * (0.95 + pulse * 0.08), 0, Math.PI * 2);
+      ctx.fillStyle = accent + '38';
       ctx.fill();
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 2 * scale;
+      ctx.lineWidth = 2.6 * scale;
       ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.font = `bold ${Math.round(12 * scale)}px sans-serif`;
+
+      // Cruz interna
+      ctx.beginPath();
+      ctx.moveTo(mx - rPx * 0.45, my); ctx.lineTo(mx + rPx * 0.45, my);
+      ctx.moveTo(mx, my - rPx * 0.45); ctx.lineTo(mx, my + rPx * 0.45);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 1.2 * scale;
+      ctx.stroke();
+
+      // Distintivo numerado (1, 2, 3)
+      ctx.beginPath();
+      ctx.arc(mx, my, 11 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = '#2A1410';
+      ctx.fill();
+      ctx.lineWidth = 2 * scale;
+      ctx.strokeStyle = '#F2B33D';
+      ctx.stroke();
+      ctx.fillStyle = '#FFF4D6';
+      ctx.font = `900 ${Math.round(12.5 * scale)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(i + 1), mx, my);
+      ctx.fillText(String(i + 1), mx, my + 0.5 * scale);
     }
+
     if (hover && points.length < active.count) {
       const [hx, hy] = worldToPx(hover.x, hover.z, w, h, halfX, halfZ);
       ctx.beginPath();
       ctx.arc(hx, hy, rPx, 0, Math.PI * 2);
-      ctx.setLineDash([5 * scale, 4 * scale]);
-      ctx.strokeStyle = '#ffffffcc';
-      ctx.lineWidth = 1.6 * scale;
+      ctx.fillStyle = 'rgba(242,179,61,0.14)';
+      ctx.fill();
+      ctx.setLineDash([6 * scale, 4 * scale]);
+      ctx.strokeStyle = '#F2B33D';
+      ctx.lineWidth = 2 * scale;
       ctx.stroke();
       ctx.setLineDash([]);
+      drawReticle(ctx, hx, hy, rPx, '#FFF4D6', scale, pulse);
+
+      // Etiqueta do próximo alvo
+      ctx.fillStyle = 'rgba(42,20,16,0.88)';
+      ctx.fillRect(hx - 28 * scale, hy - rPx - 20 * scale, 56 * scale, 16 * scale);
+      ctx.fillStyle = '#F2B33D';
+      ctx.font = `800 ${Math.round(10 * scale)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`ALVO ${points.length + 1}`, hx, hy - rPx - 12 * scale);
     }
   } else if (mode === 'line') {
     const c = points[0] || hover;
     if (c) {
       let dx = 0, dz = -1;
-      if (points[0] && hover) {
+      if (lineDir) {
+        dx = lineDir.x; dz = lineDir.z;
+      } else if (points[0] && hover) {
         const vx = hover.x - points[0].x, vz = hover.z - points[0].z;
         const len = Math.hypot(vx, vz);
         if (len > 0.5) { dx = vx / len; dz = vz / len; }
       } else if (player) {
         dx = -Math.sin(player.yaw); dz = -Math.cos(player.yaw);
       }
-      const halfL = (stripLen || 34) / 2;
+      const halfL = (stripLen || 36) / 2;
       const p0 = { x: c.x - dx * halfL, z: c.z - dz * halfL };
       const p1 = { x: c.x + dx * halfL, z: c.z + dz * halfL };
       const [x0, y0] = worldToPx(p0.x, p0.z, w, h, halfX, halfZ);
       const [x1, y1] = worldToPx(p1.x, p1.z, w, h, halfX, halfZ);
       const [cx, cy] = worldToPx(c.x, c.z, w, h, halfX, halfZ);
 
-      // Faixa de bombardeio/napalm
+      // Faixa de bombardeio / napalm
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
-      ctx.strokeStyle = accent + '44';
-      ctx.lineWidth = Math.max(18 * scale, (8 / (halfX * 2)) * w);
+      ctx.strokeStyle = accent + (lineDir ? '58' : '3d');
+      ctx.lineWidth = Math.max(22 * scale, (9.5 / (halfX * 2)) * w);
       ctx.lineCap = 'round';
       ctx.stroke();
 
+      // Linha central tracejada
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
-      ctx.strokeStyle = accent;
+      ctx.setLineDash(lineDir ? [] : [8 * scale, 5 * scale]);
+      ctx.strokeStyle = lineDir ? '#F2B33D' : accent;
       ctx.lineWidth = 3 * scale;
       ctx.stroke();
+      ctx.setLineDash([]);
 
-      // Seta de direção do avião
+      // Pontos de impacto previstos ao longo da faixa
+      const dots = 7;
+      for (let i = 0; i < dots; i++) {
+        const t = i / (dots - 1);
+        const ix = x0 + (x1 - x0) * t;
+        const iy = y0 + (y1 - y0) * t;
+        ctx.beginPath();
+        ctx.arc(ix, iy, 3.2 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFF4D6';
+        ctx.fill();
+      }
+
+      // Ícone de avião / seta na ponta da rota
       const ang = Math.atan2(y1 - y0, x1 - x0);
       ctx.translate(x1, y1);
       ctx.rotate(ang);
       ctx.beginPath();
-      ctx.moveTo(6 * scale, 0);
-      ctx.lineTo(-8 * scale, -6 * scale);
-      ctx.lineTo(-5 * scale, 0);
-      ctx.lineTo(-8 * scale, 6 * scale);
+      ctx.moveTo(12 * scale, 0);
+      ctx.lineTo(-4 * scale, -10 * scale);
+      ctx.lineTo(-1 * scale, -2.5 * scale);
+      ctx.lineTo(-11 * scale, -4.5 * scale);
+      ctx.lineTo(-9 * scale, 0);
+      ctx.lineTo(-11 * scale, 4.5 * scale);
+      ctx.lineTo(-1 * scale, 2.5 * scale);
+      ctx.lineTo(-4 * scale, 10 * scale);
       ctx.closePath();
-      ctx.fillStyle = accent;
+      ctx.fillStyle = '#F2B33D';
       ctx.fill();
+      ctx.lineWidth = 1.6 * scale;
+      ctx.strokeStyle = '#2A1410';
+      ctx.stroke();
       ctx.restore();
 
+      // Marcador do centro
       ctx.beginPath();
-      ctx.arc(cx, cy, 4 * scale, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff';
+      ctx.arc(cx, cy, 6.5 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = points[0] ? '#F2B33D' : '#ffffff';
       ctx.fill();
+      ctx.lineWidth = 2 * scale;
+      ctx.strokeStyle = '#2A1410';
+      ctx.stroke();
+
+      if (!lineDir && hover) {
+        const [hx, hy] = worldToPx(hover.x, hover.z, w, h, halfX, halfZ);
+        drawReticle(ctx, hx, hy, 22 * scale, '#FFF4D6', scale, pulse);
+      }
     }
+  }
+
+  // Convite visual no centro do mapa enquanto nada foi escolhido nem apontado
+  if (points.length === 0 && !hover) {
+    const label = mode === 'points'
+      ? `CLIQUE AQUI PARA MARCAR ${active.count} ALVOS`
+      : 'CLIQUE AQUI PARA ESCOLHER O LOCAL';
+    ctx.save();
+    ctx.font = `900 ${Math.round(13 * scale)}px system-ui, sans-serif`;
+    const tw = ctx.measureText(label).width;
+    const pw = tw + 26 * scale;
+    const ph = 30 * scale;
+    const px = (w - pw) / 2;
+    const py = (h - ph) / 2;
+    ctx.fillStyle = 'rgba(42,20,16,0.82)';
+    ctx.strokeStyle = '#F2B33D';
+    ctx.lineWidth = 2 * scale;
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, 8 * scale);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFF4D6';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, w / 2, h / 2 + 0.5 * scale);
+    ctx.restore();
+  }
+}
+
+function startLoop() {
+  stopLoop();
+  const tick = () => {
+    if (!active) { rafId = 0; return; }
+    paint();
+    rafId = requestAnimationFrame(tick);
+  };
+  rafId = requestAnimationFrame(tick);
+}
+
+function stopLoop() {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
   }
 }
 
@@ -345,29 +815,99 @@ function updateLabels() {
   if (!root) return;
   const step = root.querySelector('.ksm-step');
   const hint = root.querySelector('.ksm-hint');
+  const banner = root.querySelector('.ksm-banner');
+  const pipsEl = root.querySelector('.ksm-pips');
+  const clearBtn = root.querySelector('.ksm-clear');
+  const confirmBtn = root.querySelector('.ksm-confirm');
+  const ready = isSelectionReady();
+
   if (active.mode === 'points') {
-    step.textContent = `${active.points.length}/${active.count} alvos`;
-    hint.textContent = `Clique em ${active.count} pontos no mapa (ou Enter para mira rápida)`;
+    const n = active.points.length;
+    const total = active.count;
+    step.textContent = `${n}/${total} ALVOS`;
+    let pipsHtml = '';
+    for (let i = 0; i < total; i++) {
+      pipsHtml += `<span class="ksm-pip${i < n ? ' on' : ''}"></span>`;
+    }
+    pipsEl.innerHTML = pipsHtml;
+
+    if (n === 0) {
+      hint.textContent = `CLIQUE NO MAPA PARA ESCOLHER ${total} ALVOS`;
+    } else if (n < total) {
+      const falta = total - n;
+      hint.textContent = falta === 1
+        ? `ESCOLHA O ÚLTIMO ALVO NO MAPA (${n}/${total})`
+        : `ESCOLHA MAIS ${falta} ALVOS NO MAPA (${n}/${total})`;
+    } else {
+      hint.textContent = `${total}/${total} ALVOS MARCADOS — CLIQUE EM CONFIRMAR ATAQUE!`;
+    }
+    confirmBtn.textContent = ready ? 'Confirmar (Enter)' : `Confirmar (${n}/${total})`;
   } else {
-    step.textContent = active.points.length === 0 ? '1/2 · centro' : '2/2 · direção';
-    hint.textContent = active.points.length === 0
-      ? 'Clique no centro do ataque (ou Enter para mira rápida)'
-      : 'Mova o mouse para girar a rota e clique para confirmar';
+    const hasCenter = active.points.length >= 1;
+    const hasDir = !!active.lineDir;
+    const done = (hasCenter ? 1 : 0) + (hasDir ? 1 : 0);
+    pipsEl.innerHTML = `<span class="ksm-pip${hasCenter ? ' on' : ''}"></span><span class="ksm-pip${hasDir ? ' on' : ''}"></span>`;
+
+    if (!hasCenter) {
+      step.textContent = '1/2 · LOCAL';
+      hint.textContent = 'PASSO 1/2: CLIQUE NO MAPA ONDE O ATAQUE VAI PASSAR';
+    } else if (!hasDir) {
+      step.textContent = '2/2 · DIREÇÃO';
+      hint.textContent = 'PASSO 2/2: MOVA E CLIQUE PARA DEFINIR A DIREÇÃO DO AVIÃO';
+    } else {
+      step.textContent = 'ROTA PRONTA';
+      hint.textContent = 'ROTA TRAÇADA — CLIQUE EM CONFIRMAR ATAQUE!';
+    }
+    confirmBtn.textContent = ready ? 'Confirmar (Enter)' : `Confirmar (${done}/2)`;
   }
+
+  banner.classList.toggle('ready', ready);
+  confirmBtn.disabled = !ready;
+  confirmBtn.classList.toggle('ready', ready);
+  clearBtn.disabled = active.points.length === 0;
 }
 
 function finish(result) {
   const cur = active;
   active = null;
+  stopLoop();
   const root = document.getElementById(ROOT_ID);
   if (root) root.hidden = true;
   if (cur) cur.resolve(result);
+}
+
+function confirmSelection() {
+  if (!active || !isSelectionReady()) return;
+  if (active.mode === 'points') {
+    finish(active.points.slice(0, active.count));
+  } else {
+    finish({ center: active.points[0], dir: active.lineDir });
+  }
 }
 
 function confirmQuick() {
   if (!active) return;
   const res = quickTargetFromPlayer(active.player, active.map, active.mode, active.count);
   finish(res);
+}
+
+function clearSelection() {
+  if (!active) return;
+  active.points = [];
+  active.lineDir = null;
+  updateLabels();
+  paint();
+}
+
+function undoLastPoint() {
+  if (!active) return;
+  if (active.mode === 'line' && active.lineDir) {
+    active.lineDir = null;
+  } else if (active.points.length > 0) {
+    active.points.pop();
+  }
+  updateLabels();
+  paint();
 }
 
 function onCanvasMove(ev) {
@@ -385,15 +925,18 @@ function onCanvasClick(ev) {
   const pt = eventToWorld(ev, ev.currentTarget, active.halfX, active.halfZ);
   if (!pt) return;
   if (active.mode === 'points') {
-    active.points.push(pt);
+    if (active.points.length < active.count) {
+      active.points.push(pt);
+    } else {
+      // Se já marcou todos, clicar substitui o último alvo para facilitar ajuste fino
+      active.points[active.count - 1] = pt;
+    }
     updateLabels();
     paint();
-    if (active.points.length >= active.count) finish(active.points.slice());
   } else {
     if (active.points.length === 0) {
       active.points.push(pt);
-      updateLabels();
-      paint();
+      active.lineDir = null;
     } else {
       const c = active.points[0];
       let dx = pt.x - c.x, dz = pt.z - c.z;
@@ -404,8 +947,10 @@ function onCanvasClick(ev) {
       } else {
         dx /= len; dz /= len;
       }
-      finish({ center: c, dir: { x: dx, z: dz } });
+      active.lineDir = { x: dx, z: dz };
     }
+    updateLabels();
+    paint();
   }
 }
 
@@ -420,12 +965,21 @@ export function handleTacticalKey(e) {
     closeTacticalTarget();
     return true;
   }
-  if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+  if (e.code === 'Backspace') {
     e.preventDefault();
-    confirmQuick();
+    undoLastPoint();
     return true;
   }
-  return true; // absorve teclas enquanto o mapa tático está aberto
+  if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+    e.preventDefault();
+    if (isSelectionReady()) {
+      confirmSelection();
+    } else if (active.points.length === 0) {
+      confirmQuick();
+    }
+    return true;
+  }
+  return true; // absorve teclas enquanto o tablet tático está aberto
 }
 
 export function openTacticalTarget(opts) {
@@ -439,8 +993,8 @@ export function openTacticalTarget(opts) {
       mode: opts.mode || 'points',
       count: opts.count || 3,
       radius: opts.radius || 8.5,
-      stripLen: opts.stripLen || 34,
-      accent: opts.accent || '#ff5a3c',
+      stripLen: opts.stripLen || 36,
+      accent: opts.accent || '#F2B33D',
       map: opts.map,
       halfX: area.halfX,
       halfZ: area.halfZ,
@@ -448,18 +1002,33 @@ export function openTacticalTarget(opts) {
       player: opts.player || null,
       enemies: opts.enemies || [],
       points: [],
+      lineDir: null,
       hover: null,
     };
-    root.querySelector('.ksm-title').textContent = opts.title || 'MAPA TÁTICO';
+    root.querySelector('.ksm-title').textContent = opts.title || 'TABLET TÁTICO';
+    const dot = root.querySelector('.ksm-badge-dot');
+    if (dot) {
+      dot.style.background = active.accent;
+      dot.style.boxShadow = `0 0 10px ${active.accent}`;
+    }
+    // Reinicia animação de puxar o tablet de baixo para cima
+    const rig = root.querySelector('.ksm-rig');
+    if (rig) {
+      rig.style.animation = 'none';
+      void rig.offsetWidth;
+      rig.style.animation = '';
+    }
     root.hidden = false;
     updateLabels();
     paint();
+    startLoop();
   });
 }
 
 export function closeTacticalTarget() {
   const cur = active;
   active = null;
+  stopLoop();
   const root = typeof document !== 'undefined' ? document.getElementById(ROOT_ID) : null;
   if (root) root.hidden = true;
   if (cur) cur.reject(new Error('cancelado'));
