@@ -358,9 +358,54 @@ const xntrenoTex = canvasPaint((x, S) => {
   for (const cx of [10, 32, 54]) { x.beginPath(); x.arc(cx, 32, 7, Math.PI * 0.1, Math.PI * 1.4); x.stroke(); x.beginPath(); x.arc(cx + 9, 32, 4, Math.PI, Math.PI * 2.3); x.stroke(); }
   for (const [a, b] of [[20, 20], [44, 44], [60, 20]]) xnDot(x, a, b, 1.4, '#fff1b8');
 });
-const PASS_GLOW = { laca: ['#8a1410', 0.2], jade: ['#1f8f5a', 0.24], bombinha: ['#8a1410', 0.18], porcelana: ['#2b62c4', 0.08], nuvem: ['#0f4c5c', 0.15], dragao: ['#e0602a', 0.32], giftbox: ['#b53b28', 0.12], xnbengala: ['#d81e2c', 0.08], xnpinheiro: ['#1f7a3a', 0.1], xnnevasca: ['#8fd3ff', 0.22], xnnoite: ['#2a3f9a', 0.16], xnazevinho: ['#1f7a3a', 0.1], xnpresente: ['#c8202c', 0.1], xngengibre: ['#b5713a', 0.08], xnmeia: ['#c8202c', 0.08], xnbolinha: ['#cfd8e6', 0.2], xnlareira: ['#ff6a1a', 0.34], xnestrela: ['#2a3f9a', 0.16], xntreno: ['#c8202c', 0.16] };
+const xnnoelTex = canvasPaint((x, S) => {
+  const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, '#e0303a'); g.addColorStop(0.55, '#b3121b'); g.addColorStop(1, '#7a0a12');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.fillStyle = '#f6f1e6'; x.fillRect(0, 0, S, 10); x.fillRect(0, S - 8, S, 8);
+  x.fillStyle = '#fff8ee'; for (let p = 0; p < S; p += 8) { x.beginPath(); x.arc(p + 4, 10, 4, 0, Math.PI); x.fill(); }
+  x.fillStyle = '#1a1a1e'; x.fillRect(0, 28, S, 8);
+  x.fillStyle = '#f2c14e'; x.fillRect(28, 26, 10, 12);
+  x.fillStyle = '#1f7a3a';
+  for (const [a, b] of [[10, 46], [42, 50], [54, 18]]) { x.beginPath(); x.ellipse(a, b, 4, 8, 0.5, 0, Math.PI * 2); x.fill(); }
+  xnDot(x, 18, 48, 2, '#d81e2c'); xnDot(x, 48, 20, 2, '#d81e2c');
+});
+const xnduendeTex = canvasPaint((x, S) => {
+  x.fillStyle = '#146b34'; x.fillRect(0, 0, S, S);
+  x.fillStyle = '#1f8f4a';
+  for (let y = 0; y < S; y += 10) for (let x0 = (y / 10) % 2 ? 5 : 0; x0 < S; x0 += 10) x.fillRect(x0, y, 6, 6);
+  x.fillStyle = '#c8202c'; x.fillRect(0, 0, S, 7); x.fillRect(0, S - 7, S, 7);
+  x.fillStyle = '#f2c14e';
+  for (const [a, b] of [[12, 18], [36, 28], [52, 16], [22, 46], [48, 50]]) { x.beginPath(); x.arc(a, b, 2.4, 0, Math.PI * 2); x.fill(); }
+  x.strokeStyle = '#f6f1e6'; x.lineWidth = 1.4;
+  for (const [cx, cy] of [[16, 36], [44, 40]]) { x.beginPath(); x.moveTo(cx - 4, cy); x.lineTo(cx + 4, cy); x.moveTo(cx, cy - 4); x.lineTo(cx, cy + 4); x.stroke(); }
+});
+const xnneveTex = canvasPaint((x, S) => {
+  const g = x.createLinearGradient(0, 0, S, S); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d7ebf7');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.strokeStyle = '#ffffff'; x.lineWidth = 1.1; x.lineCap = 'round';
+  for (const [cx, cy] of [[14, 16], [42, 22], [24, 44], [52, 50], [8, 54]]) for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; x.beginPath(); x.moveTo(cx - Math.cos(a) * 4.5, cy - Math.sin(a) * 4.5); x.lineTo(cx + Math.cos(a) * 4.5, cy + Math.sin(a) * 4.5); x.stroke(); }
+  for (const [a, b] of [[30, 10], [58, 34], [18, 30]]) xnDot(x, a, b, 1.1, '#eef7ff');
+});
+const xnlareirapTex = canvasPaint((x, S) => {
+  x.fillStyle = '#2a1610'; x.fillRect(0, 0, S, S);
+  x.fillStyle = '#6a3018';
+  for (let y = 0; y < S; y += 10) for (let x0 = (y / 10) % 2 ? 8 : 0; x0 < S; x0 += 16) x.fillRect(x0, y, 14, 8);
+  for (const [a, b, r, c] of [[12, 48, 8, '#7a1d0c'], [34, 52, 10, '#a32a0e'], [50, 44, 8, '#e0602a'], [22, 34, 5, '#ffb347'], [44, 28, 4, '#ff8a2a'], [16, 18, 3, '#ffd27a']]) xnDot(x, a, b, r, c);
+});
+const xnmeianoelTex = canvasPaint((x, S) => {
+  x.fillStyle = '#c8202c'; x.fillRect(0, 0, S, S);
+  x.fillStyle = 'rgba(255,255,255,.08)'; for (let p = 0; p < S; p += 5) x.fillRect(p, 0, 2, S);
+  x.fillStyle = '#f6f1e6'; x.fillRect(0, 0, S, 14);
+  x.fillStyle = '#efe6d4'; for (let p = 0; p < S; p += 7) { x.beginPath(); x.arc(p + 3.5, 14, 3.6, 0, Math.PI); x.fill(); }
+  x.fillStyle = '#1f7a3a'; x.fillRect(0, 24, S, 5); x.fillRect(0, 40, S, 5);
+  x.fillStyle = '#f2c14e'; x.fillRect(0, 31, S, 2); x.fillRect(0, 47, S, 2);
+  x.fillStyle = '#f6f1e6'; x.fillRect(0, 54, S, 10);
+  xnStar(x, 18, 36, 4, '#f2c14e'); xnStar(x, 46, 36, 3.2, '#fff1b8');
+  xnDot(x, 32, 20, 1.6, '#f2c14e');
+});
+const PASS_GLOW = { laca: ['#8a1410', 0.2], jade: ['#1f8f5a', 0.24], bombinha: ['#8a1410', 0.18], porcelana: ['#2b62c4', 0.08], nuvem: ['#0f4c5c', 0.15], dragao: ['#e0602a', 0.32], giftbox: ['#b53b28', 0.12], xnbengala: ['#d81e2c', 0.08], xnpinheiro: ['#1f7a3a', 0.1], xnnevasca: ['#8fd3ff', 0.22], xnnoite: ['#2a3f9a', 0.16], xnazevinho: ['#1f7a3a', 0.1], xnpresente: ['#c8202c', 0.1], xngengibre: ['#b5713a', 0.08], xnmeia: ['#c8202c', 0.08], xnbolinha: ['#cfd8e6', 0.2], xnlareira: ['#ff6a1a', 0.34], xnestrela: ['#2a3f9a', 0.16], xntreno: ['#c8202c', 0.16], xnnoel: ['#c8202c', 0.16], xnduende: ['#1f7a3a', 0.14], xnneve: ['#8fd3ff', 0.18], xnlareirap: ['#ff6a1a', 0.32], xnmeianoel: ['#c8202c', 0.2] };
 
-const TEX_OF = { laca: lacaTex, jade: jadeTex, bombinha: bombinhaTex, porcelana: porcelanaTex, nuvem: nuvemTex, dragao: dragaoTex, natal: natalTex, xnbengala: xnbengalaTex, xnpinheiro: xnpinheiroTex, xnnevasca: xnnevascaTex, xnnoite: xnnoiteTex, xnazevinho: xnazevinhoTex, xnpresente: xnpresenteTex, xngengibre: xngengibreTex, xnmeia: xnmeiaTex, xnbolinha: xnbolinhaTex, xnlareira: xnlareiraTex, xnestrela: xnestrelaTex, xntreno: xntrenoTex, giftbox: true, camo: camoTex, rust: rustTex, waves: wavesTex, rainbow: rainbowTex, obsidian: obsidianTex, onca: oncaTex, cheers: cheersTex(), sapphire: sapphireTex, emerald: emeraldTex, ruby: rubyTex, lore: loreTex() };
+const TEX_OF = { laca: lacaTex, jade: jadeTex, bombinha: bombinhaTex, porcelana: porcelanaTex, nuvem: nuvemTex, dragao: dragaoTex, natal: natalTex, xnbengala: xnbengalaTex, xnpinheiro: xnpinheiroTex, xnnevasca: xnnevascaTex, xnnoite: xnnoiteTex, xnazevinho: xnazevinhoTex, xnpresente: xnpresenteTex, xngengibre: xngengibreTex, xnmeia: xnmeiaTex, xnbolinha: xnbolinhaTex, xnlareira: xnlareiraTex, xnestrela: xnestrelaTex, xntreno: xntrenoTex, xnnoel: xnnoelTex, xnduende: xnduendeTex, xnneve: xnneveTex, xnlareirap: xnlareirapTex, xnmeianoel: xnmeianoelTex, giftbox: true, camo: camoTex, rust: rustTex, waves: wavesTex, rainbow: rainbowTex, obsidian: obsidianTex, onca: oncaTex, cheers: cheersTex(), sapphire: sapphireTex, emerald: emeraldTex, ruby: rubyTex, lore: loreTex() };
 
 const ASIIMOV_WHITE = '#f0f2ee', ASIIMOV_ORANGE = '#ff5315', ASIIMOV_DARK = '#20252c';
 
@@ -464,7 +509,7 @@ function asiimovUV(geometry, forward) {
 
 function skip(obj) {
   if (!obj) return true;
-  if (obj.name === 'red-dot' || obj.name === 'gold-dress' || obj.name === 'lore-dress') return true;
+  if (obj.name === 'red-dot' || obj.name === 'gold-dress' || obj.name === 'lore-dress' || obj.name === 'noel-dress' || obj.name === 'duende-dress' || obj.name === 'stocking-dress') return true;
   const u = obj.userData;
   return !!(u && (u.noCamo || u.noPaint || u.isOutline || u.loreBit));
 }
@@ -504,6 +549,9 @@ function dropDress(root, key) {
 function clearPaint(root) {
   dropDress(root, 'goldDress');
   dropDress(root, 'loreDress');
+  dropDress(root, 'noelDress');
+  dropDress(root, 'duendeDress');
+  dropDress(root, 'stockingDress');
   walk(root, restoreMesh);
   if (root.userData) root.userData.gunPaint = '';
 }
@@ -679,11 +727,107 @@ function addLoreRifle(group) {
   return dress;
 }
 
+function gunBounds(group) {
+  const box = new THREE.Box3().setFromObject(group);
+  if (box.isEmpty()) return { cx: 0, cy: 0.06, cz: 0, sx: 0.12, sy: 0.1, sz: 0.4 };
+  const size = box.getSize(new THREE.Vector3());
+  const mid = box.getCenter(new THREE.Vector3());
+  group.worldToLocal(mid);
+  return { cx: mid.x, cy: mid.y, cz: mid.z, sx: Math.max(0.06, size.x), sy: Math.max(0.05, size.y), sz: Math.max(0.12, size.z) };
+}
+
+function addNoelDress(group) {
+  const b = gunBounds(group);
+  const dress = new THREE.Group();
+  dress.name = 'noel-dress';
+  dress.userData.noPaint = true;
+  const red = toon('#c8202c'), fur = toon('#f6f1e6'), gold = toon('#f2c14e'), green = toon('#1f7a3a'), dark = toon('#1a1a1e');
+  const put = (geo, mat, x, y, z, ol = 0.003) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    dress.add(mesh);
+    if (ol) outline(mesh, ol);
+    return mesh;
+  };
+  const hatY = b.cy + b.sy * 0.55;
+  const brim = put(new THREE.CylinderGeometry(0.038, 0.04, 0.012, 14), fur, b.cx, hatY, b.cz - b.sz * 0.08);
+  brim.rotation.x = 0.15;
+  const cone = put(new THREE.ConeGeometry(0.032, 0.07, 12), red, b.cx + 0.01, hatY + 0.038, b.cz - b.sz * 0.1);
+  cone.rotation.z = -0.45;
+  cone.rotation.x = 0.2;
+  put(new THREE.SphereGeometry(0.014, 10, 8), fur, b.cx + 0.034, hatY + 0.068, b.cz - b.sz * 0.12, 0.002);
+  const belt = put(new THREE.BoxGeometry(b.sx * 0.7, 0.012, 0.018), dark, b.cx, b.cy, b.cz, 0);
+  put(new THREE.BoxGeometry(0.016, 0.016, 0.02), gold, b.cx, b.cy, b.cz, 0);
+  const gift = (x, y, z, c) => {
+    put(new THREE.BoxGeometry(0.028, 0.024, 0.028), c, x, y, z);
+    put(new THREE.BoxGeometry(0.006, 0.026, 0.03), gold, x, y, z, 0);
+    put(new THREE.BoxGeometry(0.03, 0.026, 0.006), gold, x, y, z, 0);
+  };
+  gift(b.cx - b.sx * 0.42, b.cy + 0.01, b.cz + b.sz * 0.12, red);
+  gift(b.cx + b.sx * 0.4, b.cy - 0.005, b.cz - b.sz * 0.16, green);
+  group.add(dress);
+  return dress;
+}
+
+function addDuendeDress(group) {
+  const b = gunBounds(group);
+  const dress = new THREE.Group();
+  dress.name = 'duende-dress';
+  dress.userData.noPaint = true;
+  const green = toon('#1f8f4a'), deep = toon('#0f5a2c'), gold = toon('#f2c14e'), red = toon('#c8202c'), cream = toon('#f6f1e6');
+  const put = (geo, mat, x, y, z, ol = 0.003) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    dress.add(mesh);
+    if (ol) outline(mesh, ol);
+    return mesh;
+  };
+  const hatY = b.cy + b.sy * 0.52;
+  const brim = put(new THREE.CylinderGeometry(0.03, 0.034, 0.01, 12), deep, b.cx, hatY, b.cz);
+  brim.rotation.x = 0.1;
+  const cone = put(new THREE.ConeGeometry(0.026, 0.09, 10), green, b.cx, hatY + 0.048, b.cz - 0.01);
+  cone.rotation.x = -0.35;
+  put(new THREE.SphereGeometry(0.012, 10, 8), gold, b.cx, hatY + 0.092, b.cz - 0.028, 0.002);
+  put(new THREE.TorusGeometry(0.01, 0.003, 6, 10), gold, b.cx + b.sx * 0.28, b.cy, b.cz + b.sz * 0.1, 0);
+  put(new THREE.SphereGeometry(0.01, 8, 6), red, b.cx - b.sx * 0.3, b.cy + 0.01, b.cz - b.sz * 0.08, 0.002);
+  put(new THREE.SphereGeometry(0.008, 8, 6), cream, b.cx - b.sx * 0.22, b.cy + 0.018, b.cz + b.sz * 0.18, 0);
+  group.add(dress);
+  return dress;
+}
+
+function addStockingDress(group) {
+  const b = gunBounds(group);
+  const dress = new THREE.Group();
+  dress.name = 'stocking-dress';
+  dress.userData.noPaint = true;
+  const red = toon('#c8202c'), fur = toon('#f6f1e6'), gold = toon('#f2c14e'), green = toon('#1f7a3a');
+  const put = (geo, mat, x, y, z, ol = 0.003) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    dress.add(mesh);
+    if (ol) outline(mesh, ol);
+    return mesh;
+  };
+  const cuff = put(new THREE.CylinderGeometry(0.034, 0.036, 0.028, 14), fur, b.cx, b.cy + 0.01, b.cz - b.sz * 0.28);
+  cuff.rotation.x = Math.PI / 2;
+  put(new THREE.TorusGeometry(0.034, 0.006, 8, 14), gold, b.cx, b.cy + 0.01, b.cz - b.sz * 0.22, 0).rotation.x = Math.PI / 2;
+  put(new THREE.TorusGeometry(0.03, 0.005, 8, 14), green, b.cx, b.cy, b.cz - b.sz * 0.05, 0).rotation.y = Math.PI / 2;
+  const toe = put(new THREE.SphereGeometry(0.028, 12, 10), red, b.cx, b.cy - 0.01, b.cz + b.sz * 0.32);
+  toe.scale.set(1.05, 0.85, 1.25);
+  put(new THREE.SphereGeometry(0.018, 10, 8), fur, b.cx, b.cy - 0.012, b.cz + b.sz * 0.4, 0.002);
+  const loop = put(new THREE.TorusGeometry(0.012, 0.0035, 6, 12), gold, b.cx, b.cy + 0.04, b.cz - b.sz * 0.34, 0);
+  loop.rotation.y = Math.PI / 2;
+  group.add(dress);
+  return dress;
+}
+
 export function applyGunPaint(root, paint) {
   if (!root) return;
   const rifleForward = root.userData.rifleForward;
   const next = paint === 'gold' || TEX_OF[paint] || (paint === 'asiimov' && rifleForward) ? paint : '';
-  const dressed = (next !== 'gold' || root.userData.goldDress) && (next !== 'lore' || root.userData.loreDress);
+  const dressed = (next !== 'gold' || root.userData.goldDress) && (next !== 'lore' || root.userData.loreDress)
+    && (next !== 'xnnoel' || root.userData.noelDress) && (next !== 'xnduende' || root.userData.duendeDress)
+    && (next !== 'xnmeianoel' || root.userData.stockingDress);
   if ((root.userData.gunPaint || '') === next && dressed) return;
   clearPaint(root);
   resetWeaponCamo(root);
@@ -692,4 +836,7 @@ export function applyGunPaint(root, paint) {
   walk(root, (o) => paintMesh(o, next, rifleForward));
   if (next === 'gold') root.userData.goldDress = addGoldDress(root);
   if (next === 'lore') root.userData.loreDress = addLoreRifle(root);
+  if (next === 'xnnoel') root.userData.noelDress = addNoelDress(root);
+  if (next === 'xnduende') root.userData.duendeDress = addDuendeDress(root);
+  if (next === 'xnmeianoel') root.userData.stockingDress = addStockingDress(root);
 }

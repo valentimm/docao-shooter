@@ -288,7 +288,7 @@ const SAFRA_KNIFE_MODELS = [
   { knife: 'bayonet', name: 'Bayonetta', emoji: '🗡️', line: 'Baioneta: lâmina reta, guarda cruzada e anel do cano.' },
   { knife: 'butterfly', name: 'Butterfly', emoji: '🦋', line: 'Cabo duplo: a lâmina gira no pino e abre.' },
 ];
-const CANDY_CANE_MODEL = { knife: 'candy-cane', name: 'Bengala Doce', emoji: '🍬', line: 'Bengala de açúcar com listras em espiral.' };
+const CANDY_CANE_MODEL = { knife: 'candy-cane', name: 'Bengala Doce', emoji: '🍬', line: 'Bengala de açúcar com listras em espiral. Na morte, o Docão vira biscoito, chocolate e panetone de Natal.' };
 export const KNIFE_MODELS = [...SAFRA_KNIFE_MODELS, CANDY_CANE_MODEL];
 // Peso = raridade no Caixote (não é preço). Skin de arma/faca não se compra: loot:true.
 export const KNIFE_COLORS = [
@@ -612,6 +612,73 @@ ITEMS.push(...[
   ...CANDY_CANE_MODEL, id, name: `${CANDY_CANE_MODEL.name} · ${name}`, finish,
   collection: 'natal1', weight: 2000, loot: true,
 })));
+// Segunda leva do Caixote de Natal: Noel, Duende, Neve Simples, Lareira e as duas douradas com trenó.
+ITEMS.push(
+  { id: 'a59', name: 'Carabina · Noel', emoji: '🎅', collection: 'natal1', weight: 1250, gun: 'carabina', paint: 'xnnoel', line: 'Chapéuzinho do Papai Noel, presentes amarrados e feltro vermelho com pele branca.' },
+  { id: 'a60', name: 'Calibre 12 · Noel', emoji: '🎅', collection: 'natal1', weight: 1250, gun: 'shotgun', paint: 'xnnoel', line: 'Chapéuzinho do Papai Noel, presentes amarrados e feltro vermelho com pele branca.' },
+  { id: 'a61', name: 'Escopeta Semi · Noel', emoji: '🎅', collection: 'natal1', weight: 1250, gun: 'semi', paint: 'xnnoel', line: 'Chapéuzinho do Papai Noel, presentes amarrados e feltro vermelho com pele branca.' },
+  { id: 'a62', name: 'Sniper Torresmo · Noel', emoji: '🎅', collection: 'natal1', weight: 1250, gun: 'sniper', paint: 'xnnoel', sniper: 'xnnoel', line: 'Chapéuzinho do Papai Noel, presentes amarrados e feltro vermelho com pele branca.' },
+  { id: 'a63', name: 'Fuzil · Duende de Natal', emoji: '🧝', collection: 'natal1', weight: 1250, gun: 'rifle', paint: 'xnduende', line: 'Gorro verde de duende, guizo dourado e enfeites de oficina do Papai Noel.' },
+  { id: 'a64', name: 'P90 · Duende de Natal', emoji: '🧝', collection: 'natal1', weight: 1250, gun: 'p90', paint: 'xnduende', line: 'Gorro verde de duende, guizo dourado e enfeites de oficina do Papai Noel.' },
+  { id: 'a65', name: 'MP5K · Duende de Natal', emoji: '🧝', collection: 'natal1', weight: 1250, gun: 'uzi', paint: 'xnduende', line: 'Gorro verde de duende, guizo dourado e enfeites de oficina do Papai Noel.' },
+  { id: 'a66', name: 'Metralhadora · Duende de Natal', emoji: '🧝', collection: 'natal1', weight: 1250, gun: 'lmg', paint: 'xnduende', line: 'Gorro verde de duende, guizo dourado e enfeites de oficina do Papai Noel.' },
+  { id: 'a67', name: 'Minigun · Duende de Natal', emoji: '🧝', collection: 'natal1', weight: 1250, gun: 'minigun', paint: 'xnduende', line: 'Gorro verde de duende, guizo dourado e enfeites de oficina do Papai Noel.' },
+  { id: 'a68', name: 'FAMAS · Duende de Natal', emoji: '🧝', collection: 'natal1', weight: 1250, gun: 'famas', paint: 'xnduende', line: 'Gorro verde de duende, guizo dourado e enfeites de oficina do Papai Noel.' },
+  { id: 'a69', name: 'Commando · Duende de Natal', emoji: '🧝', collection: 'natal1', weight: 1250, gun: 'commando', paint: 'xnduende', line: 'Gorro verde de duende, guizo dourado e enfeites de oficina do Papai Noel.' },
+  { id: 'a70', name: 'Pistola · Neve Simples', emoji: '❄️', collection: 'natal1', weight: 500, gun: 'pistol', paint: 'xnneve', line: 'Branco de neve fresca com flocos leves e um brilho gelado discreto.' },
+  { id: 'a71', name: 'Pistola · Lareira de Natal', emoji: '🔥', collection: 'natal1', weight: 750, gun: 'pistol', paint: 'xnlareirap', line: 'Tijolo quente, brasas e o brilho laranja da lareira na Pistolinha.' },
+  { id: 'a72', name: 'Pistola do Noel', emoji: '🧦', collection: 'natal1', weight: 2000, gun: 'pistol', paint: 'xnmeianoel', line: 'Pistola em forma de meia de Natal, com punho de pele, listras e bordado dourado. Na morte, o Noel leva o Docão no trenó.' },
+  { id: 'g6', name: 'Luva do Noel', emoji: '🧤', collection: 'natal1', weight: 2000, part: { type: 'glove', hand: 'both', color: '#c8202c', santa: true, fur: '#f6f1e6', sparkle: true }, line: 'Luvas vermelhas do Papai Noel, com punho de pele, costura dourada e brilho. Na morte, o Noel leva o Docão no trenó.' },
+);
+ITEMS.push(...[
+  ['k38', 'skeleton', 'Skeleton Knife'],
+  ['k39', 'karambit', 'Karambit'],
+  ['k40', 'bayonet', 'Bayonetta'],
+  ['k41', 'butterfly', 'Butterfly'],
+].map(([id, knife, name]) => ({
+  id, name: `${name} · Neve Simples`, emoji: '❄️', collection: 'natal1', weight: 500, knife, finish: 'neve',
+  line: 'Lâmina branca de neve fresca, com brilho gelado e cabo claro.',
+})));
+ITEMS.push(...[
+  ['k42', 'skeleton', 'Skeleton Knife'],
+  ['k43', 'karambit', 'Karambit'],
+  ['k44', 'bayonet', 'Bayonetta'],
+  ['k45', 'butterfly', 'Butterfly'],
+].map(([id, knife, name]) => ({
+  id, name: `${name} · Lareira de Natal`, emoji: '🔥', collection: 'natal1', weight: 750, knife, finish: 'lareira',
+  line: 'Aço escuro com brasas laranja e o calor da lareira de Natal.',
+})));
+// Trenó do Papai Noel e Estrela de Belém passam a cobrir mais armas da galeria.
+ITEMS.push(
+  { id: 'a73', name: 'Fuzil · Trenó do Papai Noel', emoji: '🛷', collection: 'natal1', weight: 1000, gun: 'rifle', paint: 'xntreno', line: 'Vermelho verniz de trenó com frisos dourados e arabescos.' },
+  { id: 'a74', name: 'Calibre 12 · Trenó do Papai Noel', emoji: '🛷', collection: 'natal1', weight: 1000, gun: 'shotgun', paint: 'xntreno', line: 'Vermelho verniz de trenó com frisos dourados e arabescos.' },
+  { id: 'a75', name: 'P90 · Trenó do Papai Noel', emoji: '🛷', collection: 'natal1', weight: 1000, gun: 'p90', paint: 'xntreno', line: 'Vermelho verniz de trenó com frisos dourados e arabescos.' },
+  { id: 'a76', name: 'MP5K · Trenó do Papai Noel', emoji: '🛷', collection: 'natal1', weight: 1000, gun: 'uzi', paint: 'xntreno', line: 'Vermelho verniz de trenó com frisos dourados e arabescos.' },
+  { id: 'a77', name: 'Sniper Torresmo · Estrela de Belém', emoji: '⭐', collection: 'natal1', weight: 1000, gun: 'sniper', paint: 'xnestrela', sniper: 'xnestrela', line: 'Azul-noite estrelado com estrelas douradas e brilho quente.' },
+  { id: 'a78', name: 'Carabina · Estrela de Belém', emoji: '⭐', collection: 'natal1', weight: 1000, gun: 'carabina', paint: 'xnestrela', line: 'Azul-noite estrelado com estrelas douradas e brilho quente.' },
+  { id: 'a79', name: 'Pistola · Estrela de Belém', emoji: '⭐', collection: 'natal1', weight: 1000, gun: 'pistol', paint: 'xnestrela', line: 'Azul-noite estrelado com estrelas douradas e brilho quente.' },
+  { id: 'a80', name: 'Escopeta Semi · Estrela de Belém', emoji: '⭐', collection: 'natal1', weight: 1000, gun: 'semi', paint: 'xnestrela', line: 'Azul-noite estrelado com estrelas douradas e brilho quente.' },
+);
+// Canhão do Barril: um exemplar de cada acabamento de Natal verde, azul, vermelho e laranja.
+ITEMS.push(
+  { id: 'a81', name: 'Canhão do Barril · Bengala Doce', emoji: '🍬', collection: 'natal1', weight: 500, gun: 'canhao', paint: 'xnbengala', line: 'Listras diagonais de bengala doce em vermelho e branco, com pontinhos de açúcar.' },
+  { id: 'a82', name: 'Canhão do Barril · Pinheiro Dourado', emoji: '🌲', collection: 'natal1', weight: 500, gun: 'canhao', paint: 'xnpinheiro', line: 'Verde-pinheiro com pinheirinhos claros, bolinhas douradas e neve.' },
+  { id: 'a83', name: 'Canhão do Barril · Nevasca Ártica', emoji: '❄️', collection: 'natal1', weight: 500, gun: 'canhao', paint: 'xnnevasca', line: 'Gelo azul-claro com cristais de neve, flocos brancos e brilho gelado.' },
+  { id: 'a84', name: 'Canhão do Barril · Presente Embrulhado', emoji: '🎁', collection: 'natal1', weight: 500, gun: 'canhao', paint: 'xnpresente', line: 'Papel de presente vermelho com grade dourada, como um embrulho com fita.' },
+  { id: 'a85', name: 'Canhão do Barril · Meia da Chaminé', emoji: '🧦', collection: 'natal1', weight: 500, gun: 'canhao', paint: 'xnmeia', line: 'Tricô vermelho com punho branco nevado e listras verdes de meia de Natal.' },
+  { id: 'a86', name: 'Canhão do Barril · Lareira de Natal', emoji: '🔥', collection: 'natal1', weight: 500, gun: 'canhao', paint: 'xnlareira', line: 'Carvão escuro com brasas laranja e vermelhas brilhando como lareira.' },
+  { id: 'a87', name: 'Canhão do Barril · Neve Simples', emoji: '❄️', collection: 'natal1', weight: 500, gun: 'canhao', paint: 'xnneve', line: 'Branco de neve fresca com flocos leves e um brilho gelado discreto.' },
+  { id: 'a88', name: 'Canhão do Barril · Noite Feliz', emoji: '🌙', collection: 'natal1', weight: 750, gun: 'canhao', paint: 'xnnoite', line: 'Azul-marinho de noite de Natal com lua crescente, estrelinhas e neve caindo.' },
+  { id: 'a89', name: 'Canhão do Barril · Azevinho', emoji: '🌿', collection: 'natal1', weight: 750, gun: 'canhao', paint: 'xnazevinho', line: 'Verde-escuro de azevinho com folhas e frutinhas vermelhas, pontilhado de neve.' },
+  { id: 'a90', name: 'Canhão do Barril · Biscoito de Gengibre', emoji: '🍪', collection: 'natal1', weight: 750, gun: 'canhao', paint: 'xngengibre', line: 'Massa de gengibre com glacê branco em zigue-zague e confeitos coloridos.' },
+  { id: 'a91', name: 'Canhão do Barril · Bolinha de Natal Cromada', emoji: '🪩', collection: 'natal1', weight: 750, gun: 'canhao', paint: 'xnbolinha', line: 'Cromado prateado com faixas vermelhas e reflexos de bolinha de árvore.' },
+  { id: 'a92', name: 'Canhão do Barril · Lareira de Natal', emoji: '🔥', collection: 'natal1', weight: 750, gun: 'canhao', paint: 'xnlareirap', line: 'Tijolo quente, brasas e o brilho laranja da lareira no Canhão do Barril.' },
+  { id: 'a93', name: 'Canhão do Barril · Estrela de Belém', emoji: '⭐', collection: 'natal1', weight: 1000, gun: 'canhao', paint: 'xnestrela', line: 'Azul-noite estrelado com estrelas douradas e brilho quente.' },
+  { id: 'a94', name: 'Canhão do Barril · Trenó do Papai Noel', emoji: '🛷', collection: 'natal1', weight: 1000, gun: 'canhao', paint: 'xntreno', line: 'Vermelho verniz de trenó com frisos dourados e arabescos.' },
+  { id: 'a95', name: 'Canhão do Barril · Caixa de Presente', emoji: '🎁', collection: 'natal1', weight: 1250, gun: 'canhao', paint: 'giftbox', line: 'Biscoito de gengibre com glacê nevado, detalhes de bengala doce e mira natalina.' },
+  { id: 'a96', name: 'Canhão do Barril · Noel', emoji: '🎅', collection: 'natal1', weight: 1250, gun: 'canhao', paint: 'xnnoel', line: 'Chapéuzinho do Papai Noel, presentes amarrados e feltro vermelho com pele branca.' },
+  { id: 'a97', name: 'Canhão do Barril · Duende de Natal', emoji: '🧝', collection: 'natal1', weight: 1250, gun: 'canhao', paint: 'xnduende', line: 'Gorro verde de duende, guizo dourado e enfeites de oficina do Papai Noel.' },
+);
 // Faca exclusiva do passe: modelo próprio, fora da grade modelo×cor do Caixote.
 ITEMS.push(
   { id: 'k33', name: 'Faca · Porcelana Ming', emoji: '🏺', pass: 's1', knife: 'porcelain', finish: 'porcelana', line: 'Porcelana branca com pintura azul cobalto estilo Ming, brilho vitrificado e filete dourado no cabo.' },
@@ -630,7 +697,7 @@ export const GUN_GROUPS = [
   ['pistol', 'Pistola'], ['sniper', 'Sniper Torresmo'], ['p90', 'P90'], ['carabina', 'Carabina'], ['rifle', 'Fuzil'],
   ['shotgun', 'Escopeta Chiqueiro · Calibre 12'], ['semi', 'Escopeta Semi do Leitão'],
   ['uzi', 'MP5K da Granja'], ['minigun', 'Minigun do Galpão'], ['lmg', 'Metralhadora do Chiqueiro'],
-  ['famas', 'FAMAS da Pocilga'], ['commando', 'Commando da Granja'],
+  ['famas', 'FAMAS da Pocilga'], ['commando', 'Commando da Granja'], ['canhao', 'Canhão do Barril'],
 ];
 export const GUN_EQUIP_KEYS = GUN_GROUPS.map(([key]) => key).filter((key) => key !== 'sniper'); // a Torresmo fica na coluna sniper
 export const knifeKind = (id) => { const i = itemById(id); return (i && i.knife) || ''; };

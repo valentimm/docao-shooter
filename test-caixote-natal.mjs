@@ -13,16 +13,36 @@ const natal = lootItems(NATAL_BOX_ID), safra = lootItems();
 ok(natal.every((i) => i.collection === 'natal1'), 'o pool de Natal só tem itens da coleção natal1');
 ok(!safra.some((i) => i.collection === 'natal1'), 'o caixote normal não ganhou skins de Natal');
 const guns = GUN_GROUPS.map(([k]) => k);
-for (const g of guns) {
-  const own = natal.filter((i) => i.gun === g && i.weight !== 1250);
-  ok(own.length === 1, g + ': exatamente 1 skin de Natal própria (' + own.map((i) => i.name).join(', ') + ')');
+const ORIGINAL_NATAL = { pistol: 'xnbengala', p90: 'xnpinheiro', carabina: 'xnnevasca', rifle: 'xnnoite', sniper: 'xnazevinho', shotgun: 'xnpresente', semi: 'xngengibre', uzi: 'xnmeia', minigun: 'xnbolinha', lmg: 'xnlareira', famas: 'xnestrela', commando: 'xntreno' };
+for (const g of guns.filter((k) => ORIGINAL_NATAL[k])) {
+  const own = natal.filter((i) => i.gun === g && i.paint === ORIGINAL_NATAL[g]);
+  ok(own.length === 1, g + ': a skin de Natal original continua no caixote (' + own.map((i) => i.name).join(', ') + ')');
 }
 ok(natal.filter((i) => i.gun).every((i) => guns.includes(i.gun)), 'nenhuma skin de Natal é de arma fora da galeria');
-const paints = natal.filter((i) => i.gun && i.weight !== 1250).map((i) => i.paint);
-ok(new Set(paints).size === paints.length, 'cada skin de Natal de arma tem pintura própria (visuais distintos)');
+const paints = natal.filter((i) => i.gun).map((i) => i.paint);
+const SHARED_NATAL = ['giftbox', 'xnnoel', 'xnduende', 'xntreno', 'xnestrela', 'xnbengala', 'xnpinheiro', 'xnnevasca', 'xnpresente', 'xnmeia', 'xnlareira', 'xnneve', 'xnnoite', 'xnazevinho', 'xngengibre', 'xnbolinha', 'xnlareirap'];
+ok(new Set(paints.filter((p) => !SHARED_NATAL.includes(p))).size === paints.filter((p) => !SHARED_NATAL.includes(p)).length, 'pinturas únicas, salvo os temas compartilhados de Natal');
 const gp = readFileSync(new URL('./gun-paint.js', import.meta.url), 'utf8');
-ok(paints.every((p) => gp.includes(p + ':')), 'todas as pinturas de Natal estão registradas em gun-paint.js');
+ok(paints.every((p) => gp.includes(p + ':') || gp.includes(p + 'Tex') || gp.includes("'" + p + "'")), 'todas as pinturas de Natal estão registradas em gun-paint.js');
 ok(natal.filter((i) => i.knife === 'candy-cane').length === 4, 'a faca Bengala Doce segue com as 4 variantes douradas');
+ok(['carabina', 'shotgun', 'semi', 'sniper'].every((g) => natal.some((i) => i.gun === g && i.paint === 'xnnoel' && i.weight === 1250)), 'Noel laranja na carabina, nas duas escopetas e na sniper');
+ok(['rifle', 'p90', 'uzi', 'lmg', 'minigun', 'famas', 'commando'].every((g) => natal.some((i) => i.gun === g && i.paint === 'xnduende' && i.weight === 1250)), 'Duende laranja no fuzil e nas armas de rajada da galeria');
+ok(natal.some((i) => i.gun === 'pistol' && i.paint === 'xnneve' && i.weight === 500), 'Pistola Neve Simples é verde');
+ok(natal.some((i) => i.gun === 'pistol' && i.paint === 'xnlareirap' && i.weight === 750), 'Pistola Lareira de Natal é azul');
+ok(['skeleton', 'karambit', 'bayonet', 'butterfly'].every((k) => natal.some((i) => i.knife === k && i.finish === 'neve' && i.weight === 500)), 'facas Neve Simples verdes nos 4 modelos');
+ok(['skeleton', 'karambit', 'bayonet', 'butterfly'].every((k) => natal.some((i) => i.knife === k && i.finish === 'lareira' && i.weight === 750)), 'facas Lareira de Natal azuis nos 4 modelos');
+ok(natal.some((i) => i.id === 'g6' && i.weight === 2000 && i.part && i.part.santa), 'Luva do Noel é dourada');
+ok(natal.some((i) => i.id === 'a72' && i.gun === 'pistol' && i.paint === 'xnmeianoel' && i.weight === 2000), 'Pistola do Noel é dourada');
+ok(['commando', 'rifle', 'shotgun', 'p90', 'uzi'].every((g) => natal.some((i) => i.gun === g && i.paint === 'xntreno' && i.weight === 1000)), 'Trenó do Papai Noel vermelho na Commando e em mais 4 armas');
+ok(['famas', 'sniper', 'carabina', 'pistol', 'semi'].every((g) => natal.some((i) => i.gun === g && i.paint === 'xnestrela' && i.weight === 1000)), 'Estrela de Belém vermelha na FAMAS e em mais 4 armas');
+const CANHAO_NATAL = [
+  [500, 'xnbengala'], [500, 'xnpinheiro'], [500, 'xnnevasca'], [500, 'xnpresente'], [500, 'xnmeia'], [500, 'xnlareira'], [500, 'xnneve'],
+  [750, 'xnnoite'], [750, 'xnazevinho'], [750, 'xngengibre'], [750, 'xnbolinha'], [750, 'xnlareirap'],
+  [1000, 'xnestrela'], [1000, 'xntreno'],
+  [1250, 'giftbox'], [1250, 'xnnoel'], [1250, 'xnduende'],
+];
+ok(CANHAO_NATAL.every(([weight, paint]) => natal.some((i) => i.gun === 'canhao' && i.paint === paint && i.weight === weight)), 'Canhão do Barril tem um acabamento de cada tipo verde, azul, vermelho e laranja');
+ok(natal.filter((i) => i.gun === 'canhao').length === CANHAO_NATAL.length, 'o Canhão do Barril entra só com esses 17 acabamentos de Natal');
 ok(ODDS.every((o) => lootPool(o.weight, NATAL_BOX_ID).length > 0), 'toda faixa do sorteio tem skin de Natal');
 const ids = new Set(natal.map((i) => i.id));
 let bad = 0; const seen = new Set();
@@ -63,7 +83,7 @@ ok(r5.status === 409, 'sem caixote, a abertura é recusada');
 
 import { NATAL_FX, natalFx } from './shared/natal-fx.js';
 const gunNatal = natal.filter((i) => i.gun);
-ok(gunNatal.length === 14 && gunNatal.every((i) => natalFx(i.id)), 'as 14 skins de arma de Natal (12 novas + 2 Caixa de Presente) têm efeito de tiro/recarga');
+ok(gunNatal.length === 53 && gunNatal.every((i) => natalFx(i.id)), 'as 53 skins de arma de Natal têm efeito de tiro/recarga');
 ok(Object.keys(NATAL_FX).every((id) => gunNatal.some((i) => i.id === id)), 'nenhum efeito de Natal aponta para skin fora do Caixote de Natal');
 ok(Object.values(NATAL_FX).every((f) => f.colors.length >= 3 && ['flake', 'star', 'ember', 'dot'].includes(f.shape)), 'cada efeito tem paleta e formato de partícula');
 ok(!safra.some((i) => natalFx(i.id)), 'skins do caixote normal não ganharam efeito de Natal');
