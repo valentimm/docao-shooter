@@ -1,4 +1,4 @@
-/* =====================================================================
+/* ==============================================================
    DOCÃO SHOOTER 2.0 (v1.33) — Home / Lobby principal · UI V1
    "Fortnite Clássico Puro": vidro fosco azul-marinho escuro, barra
    superior com as 6 abas reais (Jogar, Passe, Competitivo, Arsenal,
@@ -963,3 +963,73 @@ html.ui2 #menu:not([data-crate-state]) .menu-header{padding-right:160px}
 @media(max-width:720px){
   html #menu:not([data-crate-state]) .menu-header{padding-right:150px}
 }
+/* ---------- Entrada do Quartel no canto inferior esquerdo (desktop): sem fundo, integrada ao deck ----------
+   Sai da pilha de botões (position:fixed tira do fluxo da .playrow; JOGAR e JUNTAR A PORCADA mantêm o vão de 8px visíveis).
+   A posição horizontal (--qc-left) é calculada em quartel.js a partir do caixote ARSENAL e da mala TROCAR VISUAL. */
+@media (min-width:721px){
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn{
+    position:fixed;left:var(--qc-left,auto);right:auto;top:auto;bottom:var(--qc-bottom,18px);
+    z-index:6;flex:none;width:auto;min-width:0;height:auto;min-height:64px;margin:0;padding:10px 8px 10px 10px;
+    display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-items:center;justify-content:start;column-gap:10px;row-gap:2px;
+    background:none;border:0;border-radius:10px;box-shadow:none;transform:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    color:#fff3d6;cursor:pointer;text-align:left;
+    transition:color .15s ease;
+  }
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn::before,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn::before,
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn::after,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn::after{content:none;display:none}
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn .quartel-title,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn .quartel-title{
+    grid-column:1;grid-row:1;display:block;white-space:nowrap;
+    font-family:var(--v1-display);font-weight:800;font-size:32px;line-height:1;letter-spacing:2.5px;text-transform:uppercase;color:#fff3d6;
+    text-shadow:0 2px 0 rgba(40,22,10,.75),0 0 10px rgba(30,16,6,.85),0 0 22px rgba(30,16,6,.6);
+  }
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn small,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn small{
+    grid-column:1;grid-row:2;display:block;margin:0;white-space:nowrap;
+    font-family:var(--v1-display);font-weight:700;font-size:13px;line-height:1.1;letter-spacing:2.2px;text-transform:uppercase;color:#ffd27a;
+    text-shadow:0 1px 0 rgba(40,22,10,.8),0 0 8px rgba(30,16,6,.9),0 0 18px rgba(30,16,6,.6);
+  }
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn .quartel-arrow,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn .quartel-arrow{
+    grid-column:2;grid-row:1 / span 2;display:block;width:40px;height:20px;color:#fff3d6;
+    filter:drop-shadow(0 2px 0 rgba(40,22,10,.75)) drop-shadow(0 0 8px rgba(30,16,6,.85));
+    animation:quartel-arrow-nudge 1.8s ease-in-out infinite;
+  }
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn:hover,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn:hover{background:none;border:0;box-shadow:none;transform:none;color:#ffe08a}
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn:hover .quartel-title,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn:hover .quartel-title,
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn:hover .quartel-arrow,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn:hover .quartel-arrow{color:#ffe08a}
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn:hover .quartel-arrow,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn:hover .quartel-arrow{animation-duration:1s}
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn:active,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn:active{transform:none;box-shadow:none}
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn:focus-visible,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn:focus-visible{outline:3px solid #ffe08a;outline-offset:2px;box-shadow:none}
+  html:not(.is-touch) #menu #quartelBtn.quartel-home-btn.busy,
+  html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn.busy{opacity:.7}
+  /* Arsenal/Trocar visual abertos (viagem do caixote): a entrada do canto some junto com o resto da home */
+  html:not(.is-touch) #menu[data-crate-state] #quartelBtn.quartel-home-btn{display:none}
+}
+/* Celular/tablet/telas estreitas: a seta não aparece e o botão continua na pilha, como antes */
+#quartelBtn .quartel-arrow{display:none}
+@media (max-width:720px){ #quartelBtn .quartel-arrow{display:none} }
+@keyframes quartel-arrow-nudge{0%,100%{translate:0 0}50%{translate:6px 0}}
+@media (prefers-reduced-motion:reduce){
+  html #menu #quartelBtn.quartel-home-btn .quartel-arrow{animation:none!important}
+}
+/* Tela estreita, sem espaço à esquerda do caixote: só "QUARTEL" com a seta embaixo (o "IR PRO" e o subtítulo saem), pra caber sem encostar */
+html:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact,
+html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact{grid-template-columns:auto;justify-items:center;row-gap:3px;padding:8px 10px}
+html:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact small,
+html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact small{display:none}
+html:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact .quartel-arrow,
+html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact .quartel-arrow{grid-column:1;grid-row:2;width:36px;height:18px}
+html:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact .quartel-verb,
+html.ui2:not(.is-touch) #menu #quartelBtn.quartel-home-btn.qc-compact .quartel-verb{display:none}
+ (feat(home): entrada IR PRO QUARTEL sai da pilha e vai pro canto inferior esquerdo, sem fundo, com seta (desktop))
