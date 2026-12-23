@@ -12,7 +12,7 @@ const REWARD_TABLE = [
   { id: 'missile', weight: 18, label: 'Míssil da granja (Predator)' },
   { id: 'heli', weight: 15, label: 'Gavião da granja (Helicóptero)' },
   { id: 'juggernaut', weight: 13, label: 'Docão Blindado (Juggernaut)' },
-  { id: 'dogs', weight: 13, label: 'Matilha da granja (Attack Dogs)' },
+  { id: 'dogs', weight: 13, label: 'Porquinhos da Granja' },
   { id: 'gunner', weight: 6, label: 'Chopper da granja (Chopper Gunner)' },
   { id: 'ac130', weight: 5, label: 'Grelha da granja (AC-130)' },
   { id: 'bonus_supply', weight: 8, label: 'Bônus da Granja (Vida + Munição)' },
