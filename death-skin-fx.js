@@ -1,4 +1,5 @@
 // Dragão da Docão Lore sobe ao céu. Moedas do Fuzil Gold Docão caem em volta de quem morreu.
+// Trenó do Noel leva o Docão. Bengalas Doces viram o Docão em biscoito, chocolate e panetone.
 import * as THREE from 'three';
 import { toon, outline, drawLogo } from './docao.js';
 
@@ -144,6 +145,75 @@ function makeCoin() {
   return g;
 }
 
+function makeCookie() {
+  const g = new THREE.Group();
+  const dough = '#c4843c', icing = '#fff6e8', red = '#d8261c', green = '#1f8f4a', eye = '#3a2414';
+  const body = put(g, G('Sphere', 0.15, 10, 8), dough, 0, 0.13, 0, 0.01);
+  body.scale.set(0.88, 1.08, 0.48);
+  const head = put(g, G('Sphere', 0.095, 10, 8), dough, 0, 0.3, 0, 0.008);
+  head.scale.set(1, 1, 0.5);
+  for (const s of [-1, 1]) {
+    const arm = put(g, G('Capsule', 0.032, 0.1, 4, 8), dough, s * 0.16, 0.17, 0, 0.006);
+    arm.rotation.z = s * 0.95;
+    arm.scale.z = 0.42;
+    const leg = put(g, G('Capsule', 0.036, 0.1, 4, 8), dough, s * 0.07, 0.03, 0, 0.006);
+    leg.rotation.z = s * 0.28;
+    leg.scale.z = 0.42;
+    put(g, G('Sphere', 0.016, 8, 6), eye, s * 0.032, 0.32, 0.028, 0.003);
+    put(g, G('Sphere', 0.012, 8, 6), icing, s * 0.12, 0.17, 0.02, 0.003);
+  }
+  put(g, G('Sphere', 0.014, 8, 6), red, 0, 0.275, 0.03, 0.003);
+  put(g, G('Sphere', 0.015, 8, 6), icing, 0, 0.16, 0.038, 0.003);
+  put(g, G('Sphere', 0.015, 8, 6), red, 0, 0.1, 0.038, 0.003);
+  const leafL = put(g, G('Sphere', 0.028, 8, 6), green, -0.03, 0.4, 0.01, 0.004);
+  leafL.scale.set(1.1, 0.45, 0.55);
+  const leafR = put(g, G('Sphere', 0.028, 8, 6), green, 0.03, 0.4, 0.01, 0.004);
+  leafR.scale.set(1.1, 0.45, 0.55);
+  put(g, G('Sphere', 0.014, 8, 6), red, 0, 0.4, 0.02, 0.003);
+  g.scale.setScalar(2.15);
+  return g;
+}
+
+function makeChocolate() {
+  const g = new THREE.Group();
+  const choc = '#4a2412', square = '#5c2e16', gold = '#f2c14e', red = '#c8202c', green = '#1f8f4a';
+  put(g, G('Box', 0.3, 0.02, 0.2), gold, 0, 0.012, 0, 0.004);
+  put(g, G('Box', 0.28, 0.055, 0.18), choc, 0, 0.045, 0, 0.008);
+  for (const x of [-0.08, 0, 0.08]) {
+    for (const z of [-0.04, 0.04]) put(g, G('Box', 0.068, 0.018, 0.068), square, x, 0.08, z, 0.003);
+  }
+  put(g, G('Box', 0.038, 0.07, 0.2), red, 0, 0.05, 0, 0.004);
+  put(g, G('Box', 0.3, 0.07, 0.034), red, 0, 0.05, 0, 0.004);
+  const bowL = put(g, G('Sphere', 0.035, 8, 6), red, -0.04, 0.1, 0, 0.004);
+  bowL.scale.set(1.15, 0.55, 0.7);
+  const bowR = put(g, G('Sphere', 0.035, 8, 6), red, 0.04, 0.1, 0, 0.004);
+  bowR.scale.set(1.15, 0.55, 0.7);
+  put(g, G('Sphere', 0.016, 8, 6), gold, 0, 0.1, 0.01, 0.003);
+  const holly = put(g, G('Sphere', 0.03, 8, 6), green, 0.1, 0.09, 0.06, 0.004);
+  holly.scale.set(1.2, 0.4, 0.6);
+  put(g, G('Sphere', 0.012, 8, 6), red, 0.12, 0.1, 0.07, 0.003);
+  g.scale.setScalar(2.2);
+  return g;
+}
+
+function makePanettone() {
+  const g = new THREE.Group();
+  const paper = '#c8202c', gold = '#f2c14e', cake = '#e2b56a', dome = '#d9a24e', raisin = '#3a2414';
+  put(g, G('Cylinder', 0.13, 0.15, 0.16, 14), paper, 0, 0.08, 0, 0.008);
+  put(g, G('Cylinder', 0.155, 0.155, 0.028, 14), gold, 0, 0.155, 0, 0.004);
+  put(g, G('Cylinder', 0.12, 0.125, 0.06, 12), cake, 0, 0.18, 0, 0.006);
+  const top = put(g, G('Sphere', 0.125, 12, 8), dome, 0, 0.2, 0, 0.008);
+  top.scale.set(1, 0.58, 1);
+  put(g, G('Sphere', 0.022, 8, 6), '#d8261c', 0.05, 0.25, 0.03, 0.003);
+  put(g, G('Sphere', 0.02, 8, 6), '#1f8f4a', -0.045, 0.255, -0.02, 0.003);
+  put(g, G('Sphere', 0.018, 8, 6), gold, 0.01, 0.265, -0.04, 0.003);
+  put(g, G('Sphere', 0.014, 8, 6), raisin, -0.02, 0.245, 0.05, 0.003);
+  put(g, G('Sphere', 0.012, 8, 6), '#fff6e8', 0.03, 0.27, 0.01, 0.002);
+  put(g, G('Sphere', 0.01, 8, 6), '#fff6e8', -0.03, 0.262, 0.02, 0.002);
+  g.scale.setScalar(2.25);
+  return g;
+}
+
 function dropMesh(mesh) {
   if (mesh.parent) mesh.parent.remove(mesh);
   const seen = new Set();
@@ -189,6 +259,23 @@ export function createDeathSkinFx(scene, groundAt) {
         });
       }
     }
+    if (show && show.sweets) {
+      const makers = [makeCookie, makeChocolate, makePanettone];
+      makers.forEach((make, i) => {
+        const mesh = make();
+        const ang = yaw + (i - 1) * 1.15;
+        mesh.position.set(origin.x, origin.y + 0.85, origin.z);
+        mesh.scale.multiplyScalar(0.28);
+        host.add(mesh);
+        shows.push({
+          kind: 'sweet', mesh, origin, t: 0, life: 3.25,
+          delay: 0.08 + i * 0.05,
+          base: mesh.scale.x / 0.28,
+          vel: new THREE.Vector3(Math.sin(ang) * (1.55 + i * 0.18), 3.1 + i * 0.2, Math.cos(ang) * (1.55 + i * 0.18)),
+          spin: (i % 2 ? -1 : 1) * (2.6 + i * 0.4),
+        });
+      });
+    }
   }
   function update(dt) {
     for (let i = shows.length - 1; i >= 0; i--) {
@@ -196,6 +283,7 @@ export function createDeathSkinFx(scene, groundAt) {
       s.t += dt;
       if (s.kind === 'dragon') stepDragon(s);
       else if (s.kind === 'sleigh') stepSleigh(s);
+      else if (s.kind === 'sweet') stepSweet(s, dt);
       else stepCoin(s, dt);
       if (s.t >= s.life) { dropMesh(s.mesh); shows.splice(i, 1); }
     }
@@ -260,6 +348,42 @@ export function createDeathSkinFx(scene, groundAt) {
       o.material.transparent = true;
       o.material.opacity = fade;
     });
+  }
+  function stepSweet(s, dt) {
+    if (s.t < s.delay) { s.mesh.visible = false; return; }
+    s.mesh.visible = true;
+    const age = s.t - s.delay;
+    const grow = Math.min(1, age / 0.22);
+    const pop = grow < 1 ? 0.28 + grow * 0.88 : 1 + Math.max(0, 0.14 - (age - 0.22) * 0.4);
+    s.mesh.scale.setScalar(s.base * pop);
+    s.vel.y -= 12 * dt;
+    s.mesh.position.addScaledVector(s.vel, dt);
+    let floor = s.origin.y + 0.16;
+    if (typeof groundAt === 'function') {
+      const g = groundAt(s.mesh.position.x, s.mesh.position.z, s.mesh.position.y);
+      if (Number.isFinite(g)) floor = g + 0.16;
+    }
+    if (s.mesh.position.y <= floor) {
+      s.mesh.position.y = floor;
+      if (s.vel.y < -1.4) s.vel.y = -s.vel.y * 0.34;
+      else s.vel.y = 0;
+      s.vel.x *= 0.68; s.vel.z *= 0.68;
+      s.mesh.rotation.x *= 0.72;
+      s.mesh.rotation.z *= 0.72;
+    } else {
+      s.mesh.rotation.x += s.spin * dt;
+      s.mesh.rotation.z += s.spin * 0.4 * dt;
+    }
+    s.mesh.rotation.y += s.spin * 0.35 * dt;
+    const k = s.t / s.life;
+    if (k > 0.78) {
+      const fade = Math.max(0, (1 - k) / 0.22);
+      s.mesh.traverse((o) => {
+        if (!o.isMesh || (o.userData && o.userData.isOutline) || !o.material) return;
+        o.material.transparent = true;
+        o.material.opacity = fade;
+      });
+    }
   }
   function stepCoin(s, dt) {
     if (s.t < s.delay) return;

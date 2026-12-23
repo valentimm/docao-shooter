@@ -1739,7 +1739,7 @@ function deathFx(e) { // dispara uma vez por morte (offline: kill(); online: eve
   if (!reducedAnims()) {
     // Local: conta (comportamento atual). Remoto/bot: sniper/guns da própria entidade.
     const show = deathSkinShow(e.isPlayer ? (getAccount() || e) : e);
-    if (show.dragon || show.coins || show.sleigh) {
+    if (show.dragon || show.coins || show.sleigh || show.sweets) {
       const yaw = e.isPlayer ? deathCamState.ang : (Number.isFinite(e.yaw) ? e.yaw : 0);
       deathSkinFx.play(e.pos, show, scene, yaw);
     }
@@ -5168,6 +5168,7 @@ function knifeLook(id) {
   return { kind: kind || 'chef', finish: kind ? (knifeFinish(id) || 'factory') : 'factory' };
 }
 function applyHeldKnife(id) {
+  if (player) player.knife = id || '';
   const piv = (fp.knifeRigs && fp.knifeRigs[0] && fp.knifeRigs[0][1]) || fp.kpiv;
   const mesh = piv && piv.children.find((c) => c.userData.knifeSkin && !c.userData.knifeGold);
   if (!mesh) return;
@@ -5182,7 +5183,9 @@ function applyHeldKnife(id) {
   }
 }
 function applyWorldKnife(e, id) {
-  if (!(e && e.model && e.model.guns && e.model.guns[KNIFE])) return;
+  if (!e) return;
+  e.knife = id || '';
+  if (!(e.model && e.model.guns && e.model.guns[KNIFE])) return;
   const look = knifeLook(id);
   applyKnifeSkin(e.model.guns[KNIFE], look.kind, look.finish);
 }

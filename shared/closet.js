@@ -288,7 +288,7 @@ const SAFRA_KNIFE_MODELS = [
   { knife: 'bayonet', name: 'Bayonetta', emoji: '🗡️', line: 'Baioneta: lâmina reta, guarda cruzada e anel do cano.' },
   { knife: 'butterfly', name: 'Butterfly', emoji: '🦋', line: 'Cabo duplo: a lâmina gira no pino e abre.' },
 ];
-const CANDY_CANE_MODEL = { knife: 'candy-cane', name: 'Bengala Doce', emoji: '🍬', line: 'Bengala de açúcar com listras em espiral.' };
+const CANDY_CANE_MODEL = { knife: 'candy-cane', name: 'Bengala Doce', emoji: '🍬', line: 'Bengala de açúcar com listras em espiral. Na morte, o Docão vira biscoito, chocolate e panetone de Natal.' };
 export const KNIFE_MODELS = [...SAFRA_KNIFE_MODELS, CANDY_CANE_MODEL];
 // Peso = raridade no Caixote (não é preço). Skin de arma/faca não se compra: loot:true.
 export const KNIFE_COLORS = [

@@ -1,4 +1,4 @@
-// Qual skin equipada dispara o dragão ou as moedas na morte.
+// Qual skin equipada dispara o dragão, as moedas, o trenó ou os doces na morte.
 // Uso: node test-death-skin.mjs
 import { ITEMS } from './shared/closet.js';
 import { deathSkinShow } from './shared/death-skin.js';
@@ -14,9 +14,9 @@ const plainRifle = idOf((i) => i.gun === 'rifle' && i.paint === 'camo');
 ok(!!loreSniper && !!loreRifle && !!goldRifle, 'existem a Docão Lore da Torresmo, a do fuzil e o Gold Docão');
 
 const none = deathSkinShow(null);
-ok(!none.dragon && !none.coins && !none.sleigh, 'sem conta não tem efeito');
+ok(!none.dragon && !none.coins && !none.sleigh && !none.sweets, 'sem conta não tem efeito');
 const empty = deathSkinShow({});
-ok(!empty.dragon && !empty.coins && !empty.sleigh, 'conta sem skin não tem efeito');
+ok(!empty.dragon && !empty.coins && !empty.sleigh && !empty.sweets, 'conta sem skin não tem efeito');
 
 const sniper = deathSkinShow({ sniper: loreSniper, guns: {} });
 ok(sniper.dragon && !sniper.coins, 'Torresmo Docão Lore solta o dragão');
@@ -46,7 +46,7 @@ const botLore = deathSkinShow({ sniper: loreSniper, guns: { rifle: goldRifle }, 
 ok(botLore.dragon && botLore.coins, 'bot com Lore e Gold equipados dispara os dois');
 
 const botPlain = deathSkinShow({ bot: true, isPlayer: false, yaw: 0, guns: {} });
-ok(!botPlain.dragon && !botPlain.coins && !botPlain.sleigh, 'bot sem essas skins não dispara efeito');
+ok(!botPlain.dragon && !botPlain.coins && !botPlain.sleigh && !botPlain.sweets, 'bot sem essas skins não dispara efeito');
 
 const noelPistol = idOf((i) => i.id === 'a72');
 const noelGloveLook = 'x1.0.c.g6';
@@ -61,6 +61,20 @@ const remoteGlove = deathSkinShow({ skinId: noelGloveLook, yaw: 1, isPlayer: fal
 ok(remoteGlove.sleigh, 'entidade remota com Luva do Noel chama o trenó');
 const plainPistol = deathSkinShow({ guns: { pistol: idOf((i) => i.gun === 'pistol' && i.paint === 'camo') } });
 ok(!plainPistol.sleigh, 'outra pistola não chama o trenó');
+
+const candy = idOf((i) => i.id === 'k34');
+const candyGreen = idOf((i) => i.id === 'k35');
+ok(!!candy && !!candyGreen, 'existem as Bengalas Doces');
+const sweets = deathSkinShow({ knife: candy });
+ok(sweets.sweets && !sweets.dragon && !sweets.coins && !sweets.sleigh, 'Bengala Doce vira o Docão em doces de Natal');
+const sweetsGreen = deathSkinShow({ knife: candyGreen });
+ok(sweetsGreen.sweets, 'qualquer variante da Bengala Doce dispara os doces');
+const remoteCandy = deathSkinShow({ knife: candy, yaw: 0.6, isPlayer: false, remote: true });
+ok(remoteCandy.sweets, 'entidade remota com Bengala Doce dispara os doces');
+const plainKnife = deathSkinShow({ knife: idOf((i) => i.knife === 'skeleton' && i.finish === 'factory') });
+ok(!plainKnife.sweets, 'outra faca não vira o Docão em doces');
+const bothNoelCandy = deathSkinShow({ knife: candy, guns: { pistol: noelPistol } });
+ok(bothNoelCandy.sweets && bothNoelCandy.sleigh, 'Bengala Doce e Pistola do Noel saem juntas');
 
 if (fails.length) { console.log('FALHOU: ' + fails.join(' | ')); process.exit(1); }
 console.log('TUDO OK');
