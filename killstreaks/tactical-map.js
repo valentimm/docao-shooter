@@ -1,5 +1,5 @@
 // ============================================================
-//  Tablet tático em 1ª pessoa para killstreaks de área/linha
+//  Escolha de alvos em 1ª pessoa para killstreaks de área/linha
 //  (Morteiros do Celeiro, Voo do Galinheiro, Churrasco Aéreo).
 //  Paleta madeira de celeiro (#4A2E1E / #F6E7C8 / #F2B33D / #C9A26B)
 //  com mãozinhas do Docão segurando as laterais do tablet.
@@ -295,6 +295,39 @@ const CSS = `
   #${ROOT_ID} .ksm-hand-right{right:-68px}
   #${ROOT_ID} .ksm-tablet{padding:12px 16px 14px}
 }
+/* Notebook do míssil: a UI de escolha de alvos fica colada na tela do notebook 3D (fp-gear makeLaptop). */
+#${ROOT_ID}.ksm-nb{
+  display:block;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+#${ROOT_ID}.ksm-nb .ksm-stage{position:fixed;left:0;top:0;width:1000px;height:560px;display:block;transform-origin:0 0;opacity:0;transition:opacity .18s ease}
+#${ROOT_ID}.ksm-nb .ksm-stage.ksm-on{opacity:1}
+#${ROOT_ID}.ksm-nb .ksm-rig{position:absolute;inset:0;display:block;animation:none}
+#${ROOT_ID}.ksm-nb .ksm-hand, #${ROOT_ID}.ksm-nb .ksm-bezel-top, #${ROOT_ID}.ksm-nb .ksm-bezel-bottom, #${ROOT_ID}.ksm-nb .ksm-rivet{display:none}
+#${ROOT_ID}.ksm-nb .ksm-tablet{
+  position:absolute;inset:0;max-width:none;padding:0;gap:0;border:0;border-radius:4px;background:none;box-shadow:none;display:block;
+}
+#${ROOT_ID}.ksm-nb .ksm-screen{
+  position:absolute;inset:0;border-radius:4px;border:2px solid #C9A26B;padding:14px 16px;
+  display:grid;grid-template-columns:minmax(0,1fr) 268px;grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"head head" "map side" "map foot";gap:10px 16px;align-items:stretch;
+}
+#${ROOT_ID}.ksm-nb .ksm-head{grid-area:head}
+#${ROOT_ID}.ksm-nb .ksm-title{font-size:22px}
+#${ROOT_ID}.ksm-nb .ksm-step{font-size:14px}
+#${ROOT_ID}.ksm-nb .ksm-canvas-wrap{grid-area:map;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0}
+#${ROOT_ID}.ksm-nb canvas{max-width:100%;max-height:100%}
+#${ROOT_ID}.ksm-nb .ksm-banner{
+  grid-area:side;align-self:stretch;flex-direction:column;gap:14px;white-space:normal;padding:18px 16px;
+}
+#${ROOT_ID}.ksm-nb .ksm-banner-ico{width:44px;height:44px}
+#${ROOT_ID}.ksm-nb .ksm-hint{font-size:17px;line-height:1.3;white-space:normal}
+#${ROOT_ID}.ksm-nb .ksm-foot{grid-area:foot;flex-direction:column;align-items:stretch;gap:10px}
+#${ROOT_ID}.ksm-nb .ksm-btns-left, #${ROOT_ID}.ksm-nb .ksm-btns-right{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#${ROOT_ID}.ksm-nb .ksm-btns-right{grid-template-columns:1fr;}
+#${ROOT_ID}.ksm-nb .ksm-btns-right .ksm-cancel{order:2}
+#${ROOT_ID}.ksm-nb button{font-size:14px;padding:11px 8px}
+#${ROOT_ID}.ksm-nb button.ksm-confirm{min-width:0;font-size:15px;padding:13px 8px}
+
 `;
 
 // Mãozinha do Docão (porquinho): camada traseira (manga vermelha + braço dourado + palma)
@@ -362,6 +395,7 @@ function ensureDom() {
   if (!root) {
     root = document.createElement('div');
     root.id = ROOT_ID;
+    root.classList.add('ksm-nb');
     root.hidden = true;
     root.innerHTML = `
       <div class="ksm-stage">
@@ -531,7 +565,7 @@ function paint() {
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const cssW = 480, cssH = 360;
+  const cssW = CANVAS_W, cssH = CANVAS_H;
   if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
@@ -792,10 +826,45 @@ function paint() {
   }
 }
 
+
+// Notebook do míssil: main.js registra como achar o retângulo da tela do notebook 3D na janela.
+const DESIGN_W = 1000, DESIGN_H = 560;
+const CANVAS_W = 600, CANVAS_H = 450;
+let laptopRectProvider = null;
+export function setLaptopScreenRectProvider(fn) { laptopRectProvider = typeof fn === 'function' ? fn : null; }
+
+let lastPlace = '';
+function placeOnLaptop() {
+  const root = document.getElementById(ROOT_ID);
+  if (!root) return;
+  const stage = root.querySelector('.ksm-stage');
+  if (!stage) return;
+  const r = laptopRectProvider ? laptopRectProvider() : null;
+  if (!r || !(r.width > 4) || !(r.height > 4)) {
+    // Sem notebook 3D (ou ainda subindo): centraliza a UI no formato de tela de notebook.
+    const k = Math.min((innerWidth * 0.62) / DESIGN_W, (innerHeight * 0.62) / DESIGN_H);
+    const w = DESIGN_W * k, h = DESIGN_H * k;
+    const key = `c${w.toFixed(1)}`;
+    if (key !== lastPlace) {
+      lastPlace = key;
+      stage.style.transform = `translate(${((innerWidth - w) / 2).toFixed(1)}px, ${((innerHeight - h) / 2).toFixed(1)}px) scale(${k.toFixed(4)})`;
+    }
+    stage.classList.toggle('ksm-on', !laptopRectProvider);
+    return;
+  }
+  const key = [r.left, r.top, r.width, r.height, r.ready ? 1 : 0].map((v) => Number(v).toFixed(1)).join(',');
+  if (key !== lastPlace) {
+    lastPlace = key;
+    stage.style.transform = `translate(${r.left.toFixed(1)}px, ${r.top.toFixed(1)}px) scale(${(r.width / DESIGN_W).toFixed(4)}, ${(r.height / DESIGN_H).toFixed(4)})`;
+  }
+  stage.classList.toggle('ksm-on', !!r.ready);
+}
+
 function startLoop() {
   stopLoop();
   const tick = () => {
     if (!active) { rafId = 0; return; }
+    placeOnLaptop();
     paint();
     rafId = requestAnimationFrame(tick);
   };
@@ -1019,6 +1088,8 @@ export function openTacticalTarget(opts) {
       rig.style.animation = '';
     }
     root.hidden = false;
+    lastPlace = '';
+    placeOnLaptop();
     updateLabels();
     paint();
     startLoop();

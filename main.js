@@ -35,6 +35,7 @@ import { SHOCK, stepShock, shockTop, shockReach, shockDmg, shockStun } from './s
 import { mountUav, showUav, drawUav, tickUav, hideUav } from './uav.js';
 import { mountStreakUi, setStreakCount, setStreakCycle, setStreakReady, setStreakRewards, openStrikeMap, closeStrikeMap, showNukeCount, hideNuke, showNukeReady, hideNukeReady } from './killstreak-ui.js';
 import { makeTablet, poseTablet, makeLaptop, poseLaptop, makeRadio, poseRadio } from './fp-gear.js';
+import { setLaptopScreenRectProvider, isTacticalTargetOpen } from './killstreaks/tactical-map.js';
 import { SKINS, getSkin, DEFAULT_SKIN, skinOk } from './skins.js';
 import './costumes.js';
 import { MAPS, PLAY_MAPS, INV_MAPS, BOMB_MAPS, X1_MAPS, SURVIVAL_PLAY_MAPS, getMap, BOMB_MAP } from './maps.js';
@@ -4520,7 +4521,7 @@ function grantPredator() {
     mesh, flame, phase: 'laptop', until: gameTime + 0.7, born: gameTime,
     pos: new V3(x, ground + PREDATOR.height, z), yaw, pitch: -1.05, nextSmoke: 0,
   };
-  laptopWant = 1;
+  laptopWant = 1; laptopKsPick = false;
   if (online) netEv(['ks', 'p', v3a(predator.pos)]); // online: o servidor confere o míssil e aplica a explosão
   mesh.position.copy(predator.pos);
   flashMsg('Laptop aberto · tiro acelera o míssil');
@@ -4575,6 +4576,24 @@ const missileHud = (() => {
   return { scene: hudScene, cam: hudCam };
 })();
 let laptopBig = 0;
+// Morteiros, Voo do Galinheiro e Churrasco Aéreo: levantam o mesmo notebook do míssil e a escolha de alvos fica na tela dele.
+let laptopKsPick = false;
+const laptopScreenCorner = new V3();
+function laptopScreenRect() {
+  const sc = fp.laptop && fp.laptop.userData.screen;
+  if (!sc || !fp.laptop.visible || laptopK < 0.05) return null;
+  fpScene.updateMatrixWorld(true);
+  let l = Infinity, t = Infinity, rr = -Infinity, b = -Infinity;
+  for (const [x, y] of [[-0.25, 0.14], [0.25, 0.14], [0.25, -0.14], [-0.25, -0.14]]) {
+    laptopScreenCorner.set(x, y, 0);
+    sc.localToWorld(laptopScreenCorner).project(fpCam);
+    const px = (laptopScreenCorner.x + 1) / 2 * innerWidth, py = (1 - laptopScreenCorner.y) / 2 * innerHeight;
+    l = Math.min(l, px); rr = Math.max(rr, px); t = Math.min(t, py); b = Math.max(b, py);
+  }
+  // a UI só aparece quando o notebook já chegou perto do rosto e a tampa abriu
+  return { left: l, top: t, width: rr - l, height: b - t, ready: laptopBig > 0.82 && laptopK > 0.9 };
+}
+setLaptopScreenRectProvider(laptopScreenRect);
 function laptopScreenLive(on) { // liga/desliga a imagem do míssil na tela do laptop
   const sc = fp.laptop.userData.screen; if (!sc || !!sc.material.map === on) return;
   sc.material.map = on ? missileRT.texture : null; sc.material.color.set(on ? 0xffffff : 0x8fd0ff); sc.material.needsUpdate = true;
@@ -5910,9 +5929,15 @@ function updateFP(dt) {
   sampleSaberTrail();
   tabletK += (tabletWant - tabletK) * Math.min(1, dt * 7);
   radioK += (radioWant - radioK) * Math.min(1, dt * 7);
+  if (!predator) { // escolha de alvos dos killstreaks de área: mesmo notebook, mesma subida
+    const pick = isTacticalTargetOpen();
+    if (pick && !laptopKsPick) { laptopKsPick = true; laptopWant = 1; }
+    else if (!pick && laptopKsPick) { laptopKsPick = false; laptopWant = 0; }
+  }
   laptopK += (laptopWant - laptopK) * Math.min(1, dt * 8);
   fp.tablet.visible = tabletK > 0.04; fp.radio.visible = radioK > 0.04; fp.laptop.visible = laptopK > 0.04;
-  laptopBig += ((predator && predator.phase === 'fly' ? 1 : 0) - laptopBig) * Math.min(1, dt * 6); // pilotando: o laptop chega perto e a tela ocupa o meio da visão
+  const laptopNear = (predator && predator.phase === 'fly') || (laptopKsPick && !predator && isTacticalTargetOpen());
+  laptopBig += ((laptopNear ? 1 : 0) - laptopBig) * Math.min(1, dt * 6); // pilotando: o laptop chega perto e a tela ocupa o meio da visão
   laptopScreenLive(!!predator); // a tela já mostra o míssil enquanto o laptop abre
   poseTablet(fp.tablet, tabletK); poseRadio(fp.radio, radioK); poseLaptop(fp.laptop, laptopK, laptopBig);
   if (radioCall) { const talk = clamp((gameTime - radioCall.at + RADIO_CALL - 0.25) / 0.6, 0, 1) * (1 - clamp((gameTime - radioCall.at + 0.15) / 0.15, 0, 1)); fp.radio.rotation.z += Math.sin(gameTime * 26) * 0.04 * talk; fp.radio.position.y += Math.sin(gameTime * 13) * 0.006 * talk; } // falando: o rádio treme de leve perto da boca
