@@ -7687,7 +7687,7 @@ crateLetters.onload = () => {
     }
     ctx.clearRect(0, 202, 1024, 8);
   });
-  cratePaint.needsUpdate = true; crateInscription.visible = true;
+  cratePaint.needsUpdate = true; crateInscription.visible = false; // home sem caixas: sem a pintura ARSENAL
 };
 crateLetters.src = './assets/menu/lettering-arsenal.webp';
 const crateLabelPoint = new V3(), crateBasePoint = new V3(), crateLabelLeft = new V3(), crateLabelRight = new V3(), pigPoint = new V3();
@@ -7703,12 +7703,18 @@ crateContactShadow.rotation.x = -Math.PI / 2;
 crateContactShadow.position.set(.08, -.98, .05); menuStage.add(crateContactShadow);
 const wardrobeShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.05, .65), stageShadow.material.clone());
 wardrobeShadow.rotation.x = -Math.PI / 2; wardrobeShadow.position.set(1.45, -.98, .38); menuStage.add(wardrobeShadow);
+// Home sem caixas: o caixote ARSENAL e a mala TROCAR VISUAL saem do cenário, junto com as sombras de contato deles.
+// O Docão desce até o assoalho pintado no fundo (piso do palco, y ≈ -0,985) e ganha uma sombra de contato sutil ali.
+const HOME_DECK_Y = -.975;
+for (const child of menuStage.children) if (child !== stageShadow) child.visible = false;
+stageShadow.position.y = HOME_DECK_Y + .006; stageShadow.scale.set(.62, .62, 1); stageShadow.material.opacity = .7;
+const homeDeckDrop = HOME_DECK_Y;
 const crateEndPosition = new V3(), crateEndLook = new V3(), crateLookMatrix = new THREE.Matrix4(), crateEndQuaternion = new THREE.Quaternion();
 const crateEase = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function updateCrateJourney(dt) {
   const trip = crateJourney;
-  if (trip.phase === 'closed') { menuActorRoot.position.set(0, 0, 0); stageShadow.material.opacity = 1; return; }
+  if (trip.phase === 'closed') { menuActorRoot.position.set(0, homeDeckDrop, 0); stageShadow.material.opacity = .7; return; }
   const reducedMotion = prefersReducedMotion.matches;
   const direction = trip.target ? 1 : -1;
   trip.progress = reducedMotion ? trip.target : clamp(trip.progress + direction * dt / 1.85, 0, 1);
@@ -7716,7 +7722,7 @@ function updateCrateJourney(dt) {
   // O Docão dá espaço à tampa antes de a câmera descer.
   const step = dressing ? 0 : crateEase(p / .24);
   stageShadow.material.opacity = 1 - step;
-  menuActorRoot.position.set(1.75 * step, -.94 * step, -.8 * step).applyAxisAngle(new V3(0, 1, 0), menuStage.rotation.y);
+  menuActorRoot.position.set(1.75 * step, homeDeckDrop + (-.94 - homeDeckDrop) * step, -.8 * step).applyAxisAngle(new V3(0, 1, 0), menuStage.rotation.y);
   const opening = crateEase((p - .14) / .38);
   crateLid.rotation.x = dressing ? 0 : -1.95 * opening;
   wardrobeCase.userData.door.rotation.y = dressing ? -1.95 * opening : 0;
@@ -7741,7 +7747,7 @@ function updateCrateJourney(dt) {
     trip.phase = 'closed'; delete $('menu').dataset.crateState; delete $('menu').dataset.container;
     crateMenuBusy(false); setMenuView(trip.nextView);
     $('menuBack').textContent = '← VOLTAR À PARTIDA';
-    menuActorRoot.position.set(0, 0, 0);
+    menuActorRoot.position.set(0, homeDeckDrop, 0);
   }
 }
 const showcase = new THREE.Group(); showcase.position.set(0, 3, 0); scene.add(showcase);
