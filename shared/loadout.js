@@ -18,7 +18,7 @@ export const POWER_UPS = [
   { id: 'swarm', title: 'Swarm' },
   { id: 'emp', title: 'EMP' },
   { id: 'nuke', title: 'Fim da chapa' },
-  { id: 'rcxd', title: 'Carrinho da Granja (RC-XD)' },
+  { id: 'rcxd', title: 'Carrinho da Granja' },
   { id: 'morteiros', title: 'Morteiros do Celeiro (Morteiros)' },
   { id: 'bombing', title: 'Voo do Galinheiro (Bombing Run)' },
   { id: 'napalm', title: 'Churrasco Aéreo (Napalm Strike)' },
