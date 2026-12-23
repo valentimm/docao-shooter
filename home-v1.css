@@ -63,7 +63,7 @@ html #menu:not([data-crate-state]) .menu-header,
 html.ui2 #menu:not([data-crate-state]) .menu-header{
   position:fixed;left:0;right:0;top:0;height:var(--v1-top);z-index:20;
   display:flex;align-items:center;gap:0;padding:0 112px 0 18px;margin:0;
-  background:linear-gradient(180deg,rgba(58,35,22,0.96),rgba(58,35,22,0.85) 72%,rgba(58,35,22,0));
+  background:linear-gradient(180deg,rgba(58,35,22,0.52),rgba(58,35,22,0.32) 65%,rgba(58,35,22,0));
   pointer-events:none;
 }
 html #menu:not([data-crate-state]) .menu-header>*,
