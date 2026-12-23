@@ -1,65 +1,39 @@
 // ============================================================
-//  Killstreak: Matilha da granja (Attack Dogs) — id: 'dogs'
-//  Módulo autocontido. Solta uma matilha de cães aliados low-poly
+//  Killstreak: Porquinhos da Granja — id: 'dogs'
+//  Módulo autocontido. Solta até 4 porquinhos aliados (modelo do Docão, menor)
 //  que perseguem e atacam inimigos pelo mapa por tempo limitado.
 // ============================================================
 import * as THREE from 'three';
 import { DOGS } from './shared/killstreaks.js';
+import { makeDocao } from './docao.js';
 
-const COATS = [0xc98a4b, 0x8b5a2b, 0xd8b07a, 0x5c4033]; // caramelo, marrom, palha, chocolate
+const PIGLET_SCALE = 0.55; // porquinho menor que os bots, mas com a mesma cara do Docão
+const PIGLET_NAME = 'Porquinhos da Granja';
 
-function makeDogMesh(coatHex) {
+// Porquinho aliado: reaproveita o modelo do Docão (o mesmo dos bots), menor e sem arma.
+function makePigletMesh() {
+  const model = makeDocao('classico', { withGun: false, pose: 'idle' });
   const g = new THREE.Group();
-  const coat = new THREE.MeshLambertMaterial({ color: coatHex });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x2a1d14 });
-  const collar = new THREE.MeshBasicMaterial({ color: 0x4de880 }); // coleira aliada verde
-  const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const pig = model.group;
+  pig.scale.setScalar(PIGLET_SCALE);
+  g.add(pig);
 
-  // Tronco
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.92), coat);
-  body.position.set(0, 0.52, 0);
-  g.add(body);
-
-  // Coleira
-  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.14), collar);
-  neck.position.set(0, 0.64, 0.42);
-  g.add(neck);
-
-  // Cabeça + focinho (+Z é a frente do cão)
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.38), coat);
-  head.position.set(0, 0.76, 0.55);
-  g.add(head);
-
-  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.24), dark);
-  snout.position.set(0, 0.71, 0.8);
-  g.add(snout);
-
-  for (const sx of [-0.11, 0.11]) {
-    const ear = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.1), dark);
-    ear.position.set(sx * 1.4, 0.97, 0.52);
-    g.add(ear);
-    const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.04), eye);
-    e.position.set(sx, 0.81, 0.74);
-    g.add(e);
+  // sem armas na mão
+  for (const gun of model.guns || []) {
+    gun.visible = false;
+    if (gun.userData && gun.userData.twin) gun.userData.twin.visible = false;
   }
 
-  // Rabo
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.34), dark);
-  tail.position.set(0, 0.68, -0.58);
-  tail.rotation.x = 0.45;
-  g.add(tail);
+  // Faixa verde de aliado na testa/cabeça, pra diferenciar dos inimigos
+  const band = new THREE.Mesh(
+    new THREE.TorusGeometry(0.5, 0.06, 6, 18),
+    new THREE.MeshBasicMaterial({ color: 0x4de880 }),
+  );
+  band.rotation.x = Math.PI / 2;
+  band.position.set(0, 1.62, 0);
+  pig.add(band);
 
-  // 4 patas articuladas
-  const legGeo = new THREE.BoxGeometry(0.13, 0.36, 0.13);
-  const legs = [];
-  for (const [lx, lz] of [[-0.15, 0.32], [0.15, 0.32], [-0.15, -0.32], [0.15, -0.32]]) {
-    const leg = new THREE.Mesh(legGeo, dark);
-    leg.position.set(lx, 0.18, lz);
-    g.add(leg);
-    legs.push(leg);
-  }
-
-  g.userData = { legs, tail, head };
+  g.userData = { legs: model.legs || [], tail: model.tail || null, model, pig };
   return g;
 }
 
@@ -119,7 +93,7 @@ export function createDogsSystem(deps) {
       const dist = 2.2 + (i % 2) * 0.9;
       const pt = clampToMap(owner.pos.x + Math.sin(ang) * dist, owner.pos.z + Math.cos(ang) * dist);
       const gy = deps.groundAt(pt.x, pt.z, (owner.pos.y || 0) + 2);
-      const mesh = makeDogMesh(COATS[i % COATS.length]);
+      const mesh = makePigletMesh();
       mesh.position.set(pt.x, gy, pt.z);
       deps.scene.add(mesh);
 
@@ -142,10 +116,10 @@ export function createDogsSystem(deps) {
       spawned.push(dog);
     }
     if (owner.isPlayer) {
-      deps.flashMsg(`Matilha da granja (Attack Dogs) solta · ${DOGS.count} cães (${DOGS.life}s)`);
+      deps.flashMsg(`${PIGLET_NAME} soltos · ${DOGS.count} porquinhos (${DOGS.life}s)`);
       const hud = ensureDogsHud();
       hud.hidden = false;
-      hud.textContent = `MATILHA DA GRANJA · ATTACK DOGS · ${dogs.filter((d) => d.owner === owner && d.alive).length} cães · ${DOGS.life}s`;
+      hud.textContent = `${PIGLET_NAME.toUpperCase()} · ${dogs.filter((d) => d.owner === owner && d.alive).length} porquinhos · ${DOGS.life}s`;
     }
     return spawned;
   }
@@ -257,13 +231,13 @@ export function createDogsSystem(deps) {
       d.mesh.rotation.y = d.yaw;
     }
 
-    // HUD compacto enquanto houver cães do jogador ativos
+    // HUD compacto enquanto houver porquinhos do jogador ativos
     const hud = ensureDogsHud();
     const myDogs = player ? dogs.filter((d) => d.owner === player && d.alive) : [];
     if (myDogs.length > 0) {
       const rem = Math.max(0, Math.ceil(Math.max(...myDogs.map((d) => d.until - now))));
       hud.hidden = false;
-      hud.textContent = `MATILHA DA GRANJA · ATTACK DOGS · ${myDogs.length} cães · ${rem}s`;
+      hud.textContent = `${PIGLET_NAME.toUpperCase()} · ${myDogs.length} porquinhos · ${rem}s`;
     } else {
       hud.hidden = true;
     }
