@@ -46,7 +46,7 @@ function render() {
   const t = root.querySelector('.ksm-toggle');
   t.textContent = open ? 'FECHAR' : '↻ TROCAR';
   t.setAttribute('aria-expanded', String(open));
-  root.querySelector('.ksm-hint').textContent = open ? 'Escolha um slot e depois o killstreak que entra no lugar. Sempre 3.' : 'Sempre 3 killstreaks. O Fim da chapa (15) continua surpresa.';
+  root.querySelector('.ksm-hint').textContent = open ? 'Escolha um slot e depois o reforço que entra no lugar. Sempre 3.' : 'Sempre 3 reforços. O Fim da chapa (15) continua surpresa.';
 }
 
 export function mountKsMenu() {
@@ -82,10 +82,10 @@ export function mountKsMenu() {
   document.head.appendChild(style);
   root = document.createElement('div');
   root.id = 'ksMenu';
-  root.setAttribute('aria-label', 'Killstreaks');
-  root.innerHTML = '<div class="ksm-head"><span class="ksm-title">Killstreaks · 3</span><button type="button" class="ksm-toggle" aria-expanded="false">↻ TROCAR</button></div>' +
-    '<div class="ksm-slots" role="group" aria-label="Killstreaks equipados"></div><p class="ksm-hint"></p>' +
-    '<div class="ksm-list" role="group" aria-label="Lista de killstreaks" hidden></div>' +
+  root.setAttribute('aria-label', 'Reforços');
+  root.innerHTML = '<div class="ksm-head"><span class="ksm-title">Reforços · 3</span><button type="button" class="ksm-toggle" aria-expanded="false">↻ TROCAR</button></div>' +
+    '<div class="ksm-slots" role="group" aria-label="Reforços equipados"></div><p class="ksm-hint"></p>' +
+    '<div class="ksm-list" role="group" aria-label="Lista de reforços" hidden></div>' +
     '<p class="ksm-nuke">☠ Fim da chapa: surpresa, a cada 15 abates seguidos.</p>';
   const team = document.getElementById('menuTeam');
   if (team && team.parentElement === host) team.after(root); else host.appendChild(root);
@@ -105,7 +105,7 @@ export function mountKsMenu() {
 }
 
 // ---------------- Pausa: mesmo seletor, mesma escolha (docao.killstreaks) da home ----------------
-// Painel #pauseKs no meio da pausa. Slots + lista sempre aberta: escolhe o slot e depois o killstreak que entra.
+// Painel #pauseKs no meio da pausa, fechado por padrão: abre só com #pause.ks-on (item Killstreaks). Slots + lista: escolhe o slot e depois o killstreak que entra.
 let pauseRoot = null, pauseSelected = null;
 
 function renderPause() {
@@ -123,7 +123,7 @@ function renderPause() {
       '<i>' + k.cost + '</i><b>' + esc(shortName(k.id)) + '</b>' + (k.ready ? '' : '<em>em breve</em>') + (on ? '<u>✓</u>' : '') + '</button>';
   }).join('');
   const slotNo = cur.indexOf(pauseSelected) + 1;
-  pauseRoot.querySelector('.pks-hint').textContent = 'Slot ' + slotNo + ' escolhido (' + shortName(pauseSelected) + '). Clique no killstreak que entra no lugar. Sempre 3.';
+  pauseRoot.querySelector('.pks-hint').textContent = 'Slot ' + slotNo + ' escolhido (' + shortName(pauseSelected) + '). Clique no reforço que entra no lugar. Sempre 3.';
 }
 
 export function mountPauseKsMenu() {
@@ -137,8 +137,9 @@ export function mountPauseKsMenu() {
     '#pause .pause-options{display:none !important}',
     '#pause.options-on .pause-options{display:block !important}',
     '#pause.loadout-on .pause-options, #pause.loadout-on #pauseKs{display:none !important}',
-    '#pause #pauseKs{grid-column:2;align-self:start;margin-top:28px;max-height:calc(100vh - 56px);overflow:auto;box-sizing:border-box;width:100%;max-width:560px;padding:16px 18px;background:rgba(74,46,30,.82);border:1px solid rgba(255,255,255,.18);border-left:3px solid #F2B33D;box-shadow:0 14px 36px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#F6E7C8}',
-    '#pause.options-on #pauseKs, #pause #pauseKs[hidden]{display:none !important}',
+    '#pause #pauseKs{display:none !important;grid-column:2;align-self:start;margin-top:28px;max-height:calc(100vh - 56px);overflow:auto;box-sizing:border-box;width:100%;max-width:560px;padding:16px 18px;background:rgba(74,46,30,.82);border:1px solid rgba(255,255,255,.18);border-left:3px solid #F2B33D;box-shadow:0 14px 36px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#F6E7C8}',
+    '#pause.ks-on #pauseKs{display:block !important}',
+    '#pause.options-on #pauseKs, #pause.loadout-on #pauseKs, #pause #pauseKs[hidden]{display:none !important}',
     '#pause #pauseKs h3{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(201,162,107,.45);color:#F6E7C8;font:800 22px/1.1 var(--t3-display,var(--font,sans-serif));letter-spacing:1.4px;text-transform:uppercase}',
     '#pause #pauseKs .pks-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
     '#pause #pauseKs .pks-slot{box-sizing:border-box;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0;padding:8px 10px;min-height:0;width:auto;text-align:left;background:rgba(30,18,11,.45);border:1px solid rgba(201,162,107,.55);border-radius:0;color:#F6E7C8;cursor:pointer;box-shadow:none;text-shadow:none}',
@@ -164,11 +165,11 @@ export function mountPauseKsMenu() {
   document.head.appendChild(style);
   pauseRoot = document.createElement('section');
   pauseRoot.id = 'pauseKs';
-  pauseRoot.setAttribute('aria-label', 'Killstreaks');
-  pauseRoot.innerHTML = '<h3>Killstreaks</h3>' +
-    '<div class="pks-slots" role="group" aria-label="Killstreaks equipados"></div>' +
+  pauseRoot.setAttribute('aria-label', 'Reforços');
+  pauseRoot.innerHTML = '<h3>Reforços</h3>' +
+    '<div class="pks-slots" role="group" aria-label="Reforços equipados"></div>' +
     '<p class="pks-hint"></p>' +
-    '<div class="pks-list" role="group" aria-label="Lista de killstreaks"></div>' +
+    '<div class="pks-list" role="group" aria-label="Lista de reforços"></div>' +
     '<p class="pks-note">Vale na hora, nesta partida. O que você já ganhou continua guardado. A mesma escolha fica salva na home. ☠ Fim da chapa: surpresa, a cada 15 abates seguidos.</p>';
   const opts = document.getElementById('pauseOptions');
   if (opts && opts.parentElement === board) opts.after(pauseRoot); else board.appendChild(pauseRoot);

@@ -411,7 +411,7 @@
       <div>Tampa do Tacho: clique dá a porrada · botão direito investe · no celular, um dedo golpeia e dois dedos investem</div>
       <div>Sabre: botão direito guarda · C investida · Z arremesso (duplo: giro). Animações reduzidas: Ajustes, ou a preferência de menos movimento do sistema. O tempo de tiro e recarga não muda.</div>
       <div>Segure Q: Copo Bomba · solte para arremessar · H liga/desliga as vozes da granada</div>
-      <div>4: fumaça · 5: atordoamento · F: usa o killstreak que estiver pronto (o de 5 abre o laptop do míssil)</div>
+      <div>4: fumaça · 5: atordoamento · F: usa o reforço que estiver pronto (o de 5 abre o laptop do míssil)</div>
       <div>Na Grelha (13 abates): clique atira · 1 Espeto / 2 Panela / 3 Caldeirão (rodinha ou botão direito também) · F sai do avião</div>
       <div>Battle Royale: F pega arma, poder ou sobe na moto · na moto, WASD dirige, o mouse mira e F desce · cada moto tem 40 s de gasolina no total</div>
       <label class="checkline"><input type="checkbox" data-nade-voice checked> Vozes da granada (&quot;granada!&quot; e &quot;banana!&quot;) · tecla H na partida</label>
@@ -520,8 +520,8 @@
     <div id="paneCreate">
       <label>Mapa<select id="roomMap"></select></label>
       <label>Modo<select id="roomMode"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação (times)</option><option value="treino">Treino · Estande do Docão</option><option value="inv">Invasão 🎃</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale · Ilha Pururuca</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp">Competitivo · plantar o botijão</option></select></label>
-      <label id="roomEloLabel" class="room-elo hidden"><input type="checkbox" id="roomElo"> Esta partida vale Elo<small>Sem bots, sem killstreak e sem código do chat.</small></label>
-      <p id="roomEloNote" class="elo-lock hidden">Competitivo: o Elo sempre conta. Sem bots, sem killstreak e sem código do chat.</p>
+      <label id="roomEloLabel" class="room-elo hidden"><input type="checkbox" id="roomElo"> Esta partida vale Elo<small>Sem bots, sem reforços e sem código do chat.</small></label>
+      <p id="roomEloNote" class="elo-lock hidden">Competitivo: o Elo sempre conta. Sem bots, sem reforços e sem código do chat.</p>
       <label id="roomSideLabel" class="hidden">Por time<select id="roomSide" aria-label="Jogadores por time na sala"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></label>
       <label id="roomGfLabel" class="hidden">Formato<select id="roomGf" aria-label="Formato do Gunfight na sala"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select></label>
       <label id="roomSquadLabel" class="hidden">Equipe<select id="roomSquad" aria-label="Solo ou Duo no Battle Royale"><option value="1" selected>Solo</option><option value="2">Duo · em dupla</option></select></label>
@@ -866,8 +866,8 @@
         <label>Tempo<select id="lobbyTime"><option value="0">Padrão</option><option value="3">3 min</option><option value="5">5 min</option><option value="7">7 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label>
         <label>Chat<select id="lobbyChatOn"><option value="1">Sim</option><option value="0">Não</option></select></label>
       </div>
-      <label id="lobbyEloLabel" class="room-elo hidden"><input type="checkbox" id="lobbyElo"> Esta partida vale Elo<small>Sem bots, sem killstreak e sem código do chat.</small></label>
-      <p id="lobbyEloNote" class="elo-lock hidden">Competitivo: o Elo sempre conta. Sem bots, sem killstreak e sem código do chat.</p>
+      <label id="lobbyEloLabel" class="room-elo hidden"><input type="checkbox" id="lobbyElo"> Esta partida vale Elo<small>Sem bots, sem reforços e sem código do chat.</small></label>
+      <p id="lobbyEloNote" class="elo-lock hidden">Competitivo: o Elo sempre conta. Sem bots, sem reforços e sem código do chat.</p>
       <div id="lobbyLimits" class="room-limits"></div>
       <button id="startOnline">INICIAR PARTIDA</button>
       <button type="button" id="dropAdvBtn" class="secondary hidden">Apagar jogo salvo</button>
@@ -889,7 +889,7 @@
         <button type="button" id="saveAdvBtn" class="pause-act hidden" data-pause-act>Salvar aventura</button>
         <button type="button" id="pauseClassBtn" class="pause-act hidden" data-pause-act>Trocar classe</button>
         <button type="button" id="pauseOptBtn" class="pause-act" data-pause-act aria-expanded="false" aria-controls="pauseOptions">Opções</button>
-        <button type="button" id="pauseKsBtn" class="pause-act" data-pause-act aria-controls="pauseKs">Killstreaks</button>
+        <button type="button" id="pauseKsBtn" class="pause-act" data-pause-act aria-controls="pauseKs">Reforços</button>
         <div id="pauseClasses" class="pause-classes">
           <p class="pause-kicker">Classes</p>
           <div id="pauseGuns" class="pause-class-list"></div>

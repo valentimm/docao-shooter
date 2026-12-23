@@ -4434,7 +4434,7 @@ function updateHeli(dt) {
 }
 // Míssil da granja: o de 5. Abre o laptop e você pilota um míssil que desce do céu.
 const PREDATOR = { radius: 26, maxDmg: 460, selfMul: 0.4, knock: 20, lift: 14, speed: 28, boost: 1.85, life: 16, height: 98 };
-const streakPrompt = (id) => STREAK_PROMPT[id] || (ksInfo(id) ? 'F · ' + ksInfo(id).name.split(' · ')[0] : 'F · killstreak');
+const streakPrompt = (id) => STREAK_PROMPT[id] || (ksInfo(id) ? 'F · ' + ksInfo(id).name.split(' · ')[0] : 'F · reforço');
 const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', carepackage: 'F · Caixa da granja', juggernaut: 'F · Docão Blindado', dogs: 'F · Porquinhos da Granja', dragonfire: 'F · Marimbondo', swarm: 'F · Enxame da granja', emp: 'F · Curto-circuito', nuke: 'F · Fim da chapa', ...KS_GRUPO1_PROMPTS };
 const ksGrupo1 = createKillstreaksGrupo1({
   THREE, V3, scene, camera, toon, outline,
@@ -4732,7 +4732,7 @@ const ksEmp = createEmp(ksGrupo3Ctx);
 function useStreak() {
   if (invMode() || eloMatch()) return; // Invasão tem os poderes dela. Killstreak só sai quando a partida vale Elo.
   if (!player || !player.alive || predator || nukeAt || radioCall || gunner || ac130 || ksGrupo1.isGuiding() || ksGrupo1.isPicking() || ksDragonfire.isActive()) return;
-  if (ksEmp.isLocalJammed()) { if (streakReady.length) flashMsg('Curto-circuito inimigo · killstreaks fora do ar'); return; }
+  if (ksEmp.isLocalJammed()) { if (streakReady.length) flashMsg('Curto-circuito inimigo · reforços fora do ar'); return; }
   if (isBomb() && bombFrozen(bombS)) { if (streakReady.length) flashMsg('Killstreak só depois da preparação'); return; } // Bomba: nada de streak na preparação
   const id = streakReady.shift();
   if (!id || !clientPower(id)) { refreshStreakPrompt(); return; }
@@ -8818,6 +8818,7 @@ function pauseClassesAllowed() { return !(invMode() || x1Mode() || armsMode() ||
 // Pausa: "Opções da chapa" começa fechado e só aparece pelo botão Opções (abre/fecha). O quadro "A partida" fica escondido.
 function setPauseOptions(on) {
   const root = $('pause'); if (!root) return;
+  if (on) setPauseKillstreaks(false);
   root.classList.toggle('options-on', !!on);
   const btn = $('pauseOptBtn'); if (btn) btn.setAttribute('aria-expanded', String(!!on));
 }
@@ -8827,7 +8828,16 @@ function syncPauseKs() {
   const ok = pauseKsAllowed();
   const btn = $('pauseKsBtn'); if (btn) btn.classList.toggle('hidden', !ok);
   const box = $('pauseKs'); if (box) box.hidden = !ok;
-  if (btn) btn.classList.toggle('is-on', ok && !$('pause').classList.contains('options-on'));
+  if (!ok) setPauseKillstreaks(false);
+  const on = ok && $('pause').classList.contains('ks-on');
+  if (btn) { btn.classList.toggle('is-on', on); btn.setAttribute('aria-expanded', String(on)); }
+}
+// Pausa: o seletor de killstreaks também começa fechado e só aparece pelo item Killstreaks (abre/fecha).
+// Abrir os killstreaks fecha as Opções; abrir as Opções fecha os killstreaks.
+function setPauseKillstreaks(on) {
+  const root = $('pause'); if (!root) return;
+  root.classList.toggle('ks-on', !!on);
+  const btn = $('pauseKsBtn'); if (btn) btn.setAttribute('aria-expanded', String(!!on));
 }
 function showPauseLoadout(on) {
   const root = $('pause'); if (!root) return;
@@ -8890,10 +8900,10 @@ function fillPauseBrief() {
   else if (armsMode() && p) score = `Etapa ${p.armsStage + 1}/${ARMS_STAGES.length} · ${p.armsKills | 0}/2`;
   set('pauseScore', score);
 }
-function pause() { if (state !== 'playing') return; softPauseOn = false; state = 'paused'; const saveBtn = $('saveAdvBtn'); if (saveBtn) saveBtn.classList.toggle('hidden', !isHistoria(mode) || !!(online && online.myId !== online.hostId)); releaseLook(); closePauseClass(); tuckDeathMenu(); if (player && player.alive) document.body.classList.remove('dead', 'deadgray', 'cls-on', 'killcam'); $('pauseInvite').classList.toggle('hidden', !online); $('pauseVoice').classList.toggle('hidden', !online); const note = $('pauseClassNote'); if (note) note.textContent = x1Mode() ? 'No X1 a arma é sortida e igual pra todo mundo. Não dá pra trocar.' : survOn() ? 'No Survival a arma se compra na partida, na loja.' : invMode() ? 'Na Invasão a classe entra no painel B, entre as waves.' : training() ? 'No estande a classe entra agora e o pente não enche sozinho.' : 'A classe escolhida entra na próxima vida. Não derruba.'; const swap = $('pauseClassBtn'); if (swap) swap.classList.add('hidden'); const again = $('pauseRestartBtn'); if (again) again.classList.toggle('hidden', !pitMode()); const classBox = $('pauseClasses'); if (classBox) classBox.classList.toggle('hidden', !pauseClassesAllowed()); buildPauseGuns(); $('pauseDance').classList.toggle('hidden', invMode()); fillPauseBrief(); showPauseLoadout(false); pauseFocus = 0; paintPauseFocus(); const opt = $('pauseOptions'); if (opt) opt.classList.remove('is-hot'); setPauseOptions(false); syncPauseKs(); $('pause').classList.remove('hidden'); showPauseLoadout(false); if (document.pointerLockElement) document.exitPointerLock(); }
+function pause() { if (state !== 'playing') return; softPauseOn = false; state = 'paused'; const saveBtn = $('saveAdvBtn'); if (saveBtn) saveBtn.classList.toggle('hidden', !isHistoria(mode) || !!(online && online.myId !== online.hostId)); releaseLook(); closePauseClass(); tuckDeathMenu(); if (player && player.alive) document.body.classList.remove('dead', 'deadgray', 'cls-on', 'killcam'); $('pauseInvite').classList.toggle('hidden', !online); $('pauseVoice').classList.toggle('hidden', !online); const note = $('pauseClassNote'); if (note) note.textContent = x1Mode() ? 'No X1 a arma é sortida e igual pra todo mundo. Não dá pra trocar.' : survOn() ? 'No Survival a arma se compra na partida, na loja.' : invMode() ? 'Na Invasão a classe entra no painel B, entre as waves.' : training() ? 'No estande a classe entra agora e o pente não enche sozinho.' : 'A classe escolhida entra na próxima vida. Não derruba.'; const swap = $('pauseClassBtn'); if (swap) swap.classList.add('hidden'); const again = $('pauseRestartBtn'); if (again) again.classList.toggle('hidden', !pitMode()); const classBox = $('pauseClasses'); if (classBox) classBox.classList.toggle('hidden', !pauseClassesAllowed()); buildPauseGuns(); $('pauseDance').classList.toggle('hidden', invMode()); fillPauseBrief(); showPauseLoadout(false); pauseFocus = 0; paintPauseFocus(); const opt = $('pauseOptions'); if (opt) opt.classList.remove('is-hot'); setPauseOptions(false); setPauseKillstreaks(false); syncPauseKs(); $('pause').classList.remove('hidden'); showPauseLoadout(false); if (document.pointerLockElement) document.exitPointerLock(); }
 // ` solta o mouse como o Esc, sem a pausa na chapa: o HUD fica como estava. Clique ou ` de novo volta a mirar.
 function softPause() { if (state !== 'playing') return; state = 'paused'; softPauseOn = true; releaseLook(); if (document.pointerLockElement) document.exitPointerLock(); }
-function resume() { closePauseClass(); showPauseLoadout(false); setPauseOptions(false); softPauseOn = false; $('pause').classList.add('hidden'); state = 'playing'; if (!document.body.classList.contains('dead') && !bombPick && !invPick) document.body.classList.remove('cls-on'); const storyMouse = isHistoria(mode) && (($('hOffer') && !$('hOffer').classList.contains('hidden')) || ($('hMap') && !$('hMap').classList.contains('hidden'))); if (!storyMouse) lockPointer(); }
+function resume() { closePauseClass(); showPauseLoadout(false); setPauseOptions(false); setPauseKillstreaks(false); softPauseOn = false; $('pause').classList.add('hidden'); state = 'playing'; if (!document.body.classList.contains('dead') && !bombPick && !invPick) document.body.classList.remove('cls-on'); const storyMouse = isHistoria(mode) && (($('hOffer') && !$('hOffer').classList.contains('hidden')) || ($('hMap') && !$('hMap').classList.contains('hidden'))); if (!storyMouse) lockPointer(); }
 function updateDeathSkinFx(dt) { deathSkinFx.update(dt); }
 function toMenu() {
   cancelCountdown();
@@ -8926,7 +8936,7 @@ if ($('dropAdvBtn')) $('dropAdvBtn').onclick = () => { if (online) online.net.se
 if ($('pauseClassBtn')) $('pauseClassBtn').onclick = () => { if (pauseClassesAllowed()) showPauseLoadout(true); else openPauseClass(); };
 if ($('pauseLoadoutBack')) $('pauseLoadoutBack').onclick = () => showPauseLoadout(false);
 if ($('pauseOptBtn')) $('pauseOptBtn').onclick = () => { const root = $('pause'); if (!root) return; showPauseLoadout(false); const open = !root.classList.contains('options-on'); setPauseOptions(open); syncPauseKs(); const box = $('pauseOptions'); if (open && box) { try { box.focus({ preventScroll: true }); } catch (e) { /* sem focus */ } } };
-if ($('pauseKsBtn')) $('pauseKsBtn').onclick = () => { showPauseLoadout(false); setPauseOptions(false); syncPauseKs(); };
+if ($('pauseKsBtn')) $('pauseKsBtn').onclick = () => { const root = $('pause'); if (!root) return; showPauseLoadout(false); const open = !root.classList.contains('ks-on'); setPauseOptions(false); setPauseKillstreaks(open && pauseKsAllowed()); syncPauseKs(); };
 const pauseNav = $('pauseNav');
 if (pauseNav) pauseNav.addEventListener('mouseover', (ev) => {
   const b = ev.target.closest('[data-pause-act]');
@@ -9459,7 +9469,7 @@ const MENU_RULES = {
   explore: 'Mapa vazio, só você. Ande e teste as armas. Vírgula, ponto ou [ ] trocam a primária. N liga o noclip: voa na direção da mira, atravessa parede, Espaço sobe, Ctrl ou C desce, Shift acelera, a rodinha muda a velocidade. Munição não acaba e a partida não termina.',
   hide: `🫥 COMO JOGAR · Docão Escondido (protótipo, estilo Prop Hunt)\n🙈 Escondidos: você vira um objeto do mapa. ${HIDE.KEY_LABEL} troca o objeto (só os que existem no mapa), ${HIDE.ROT_LABEL} gira, ${HIDE.LOCK_LABEL} trava a posição (só a câmera mexe). Mapa: Rodízio do Docão. Fique parado e sobreviva até o tempo acabar.\n🔫 Caçadores: ${HIDE.PREP} s presos e cegos no spawn, depois ${Math.round(HIDE.ROUND / 60 * 10) / 10} min pra achar e abater todos os objetos-Docão.\n🔁 Os papéis trocam toda rodada · primeiro time a ${HIDE.WIN} vence.`,
   x1: 'X1 · duelo. Mapa pequeno sorteado, cada um nasce de um lado. Primeiro a 10 abates. Só munição no chão, sem vida. A arma é a mesma pros dois e troca quando alguém cai.',
-  gf: `GUNFIGHT · 1v1, 2v2, 3v3 ou 4v4. Uma vida por round. Primeiro a ${GF_TO_WIN}. A classe é a mesma pra todo mundo e troca a cada 2 rounds, junto com o lado. Prep de ${GF.PREP} s. No overtime a zona decide; se ninguém capturar, vale a vida somada. Quem cai assiste um aliado (clique ou Q/E troca). Sem regen, killstreak, poder ou pickup.`,
+  gf: `GUNFIGHT · 1v1, 2v2, 3v3 ou 4v4. Uma vida por round. Primeiro a ${GF_TO_WIN}. A classe é a mesma pra todo mundo e troca a cada 2 rounds, junto com o lado. Prep de ${GF.PREP} s. No overtime a zona decide; se ninguém capturar, vale a vida somada. Quem cai assiste um aliado (clique ou Q/E troca). Sem regen, reforços, poder ou pickup.`,
 };
 function readLimitStore() {
   try { const o = JSON.parse(localStorage.getItem('docao.limits') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -13546,7 +13556,7 @@ if (TOUCH_MODE) window.__touchAssist = touchAssist;
     ['X / □', 'Recarregar · pegar arma / interagir / porta / plantar e desarmar (segurar)'],
     ['Y / △', 'Trocar arma'],
     ['RB / R1', 'Granada: segurar carrega, soltar arremessa'],
-    ['LB / L1', 'Killstreak · Invasão: poder (G) · BR: poder raro (Q) · Survival: loja (segurar)'],
+    ['LB / L1', 'Reforço · Invasão: poder (G) · BR: poder raro (Q) · Survival: loja (segurar)'],
     ['L3', 'Inspecionar arma · Survival/Duo: reviver aliado (segurar)'],
     ['R3', 'Faca rápida'],
     ['Direcional ↑ → ↓', 'Primária · pistola · faca'],
