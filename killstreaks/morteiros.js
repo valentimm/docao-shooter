@@ -1,5 +1,5 @@
 // ============================================================
-//  Killstreak: Morteiros do Celeiro (Morteiros) · id: 'morteiros'
+//  Killstreak: Morteiros do Celeiro · id: 'morteiros'
 //  Sequência de morteiros caindo em 3 áreas apontadas no mapa.
 // ============================================================
 import { MORTEIROS, KS_KILL_NAME } from '../shared/killstreaks.js';
@@ -135,7 +135,7 @@ export function createMorteirosController(ctx) {
       count: MORTEIROS.count,
       radius: MORTEIROS.radius,
       accent: '#ff5233',
-      title: 'MORTEIROS DO CELEIRO (MORTEIROS)',
+      title: 'MORTEIROS DO CELEIRO',
       map,
       player: p,
       enemies: ctx.getVisibleEnemyDots(),

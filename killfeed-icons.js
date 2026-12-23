@@ -44,7 +44,7 @@ const P = {
   napalm: 'M8 13c0-4 3-7 6-9 0 3 2 4 3 2 2 2 4 4 4 7H8zM22 13c0-3 2-6 5-8 0 2 2 3 3 1 2 2 4 4 4 7H22zM6 14h34v2H6z',
 };
 // rótulo de killstreak (KS_KILL_NAME / label do offline) → ícone
-const LABEL = { 'Míssil da granja': 'missile', 'Gavião da granja': 'heli', 'Chopper da granja': 'gunner', 'Fim da chapa': 'nuke', 'Pokébola': 'pokebola', 'Carrinho da Granja': 'rcxd', 'Carrinho da Granja (RC-XD)': 'rcxd', 'Morteiros do Celeiro (Morteiros)': 'morteiros', 'Voo do Galinheiro (Bombing Run)': 'bombing', 'Churrasco Aéreo (Napalm Strike)': 'napalm' };
+const LABEL = { 'Míssil da granja': 'missile', 'Gavião da granja': 'heli', 'Chopper da granja': 'gunner', 'Fim da chapa': 'nuke', 'Pokébola': 'pokebola', 'Carrinho da Granja': 'rcxd', 'Carrinho da Granja (RC-XD)': 'rcxd', 'Morteiros do Celeiro': 'morteiros', 'Morteiros do Celeiro (Morteiros)': 'morteiros', 'Voo do Galinheiro': 'bombing', 'Voo do Galinheiro (Bombing Run)': 'bombing', 'Churrasco Aéreo': 'napalm', 'Churrasco Aéreo (Napalm Strike)': 'napalm' };
 const svg = (d, w = 48) => `<svg class="kfi-svg" viewBox="0 0 ${w} 16" width="${w}" height="16" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
 // cabeça de porquinho com mira: tiro no focinho
 const HEAD = '<svg class="kfi-hs" viewBox="0 0 18 16" width="18" height="16" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M3 2l3 3-2 1zM15 2l-3 3 2 1z"/><ellipse cx="9" cy="10.5" rx="2.4" ry="1.6" fill="currentColor"/><path d="M9 0v4M9 14v2M0 9h2M16 9h2" stroke="currentColor" stroke-width="1.4"/></svg>';

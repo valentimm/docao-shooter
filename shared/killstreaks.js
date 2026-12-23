@@ -50,15 +50,15 @@ export const DOGS = { count: 4, hp: 75, life: 30, speed: 9.0, biteRange: 1.9, bi
 // Grupo 1 de killstreaks novos (ids estáveis: rcxd, morteiros, bombing, napalm)
 export const RCXD = { cost: 4, life: 20, speed: 15.5, boostSpeed: 23, turnRate: 2.8, radius: 11, maxDmg: 360, selfMul: 0.35, knock: 18, lift: 12, proxRadius: 1.7, hp: 90, hopVel: 6.5 };
 export const MORTEIROS = { cost: 6, count: 3, salvos: 3, scatter: 4.5, delay: 0.45, interval: 0.35, radius: 8.5, maxDmg: 280, selfMul: 0.25, knock: 14, lift: 10, fallSpeed: 46, startHeight: 54 };
-export const BOMBING = { cost: 7, bombs: 8, stripLen: 36, planeHeight: 28, planeSpeed: 42, bombSpeed: 36, radius: 8.5, maxDmg: 300, selfMul: 0.25, knock: 15, lift: 11 };
-export const NAPALM = { cost: 8, canisters: 7, stripLen: 32, planeHeight: 25, planeSpeed: 44, fallSpeed: 38, impactRadius: 6, impactDmg: 150, fireRadius: 4.4, fireDuration: 10, fireTick: 0.35, fireDmg: 28, selfMul: 0.35 };
+export const BOMBING = { cost: 7, bombs: 10, stripLen: 40, planeHeight: 24, planeSpeed: 18, bombSpeed: 24, radius: 10.5, maxDmg: 360, selfMul: 0.25, knock: 18, lift: 13 };
+export const NAPALM = { cost: 8, canisters: 7, stripLen: 32, planeHeight: 25, planeSpeed: 28, fallSpeed: 28, impactRadius: 6, impactDmg: 150, fireRadius: 4.4, fireDuration: 10, fireTick: 0.35, fireDmg: 28, selfMul: 0.35 };
 export const KS_GRUPO1_META = [
   { id: 'rcxd', name: 'Carrinho da Granja', shortName: 'Carrinho da Granja', cost: RCXD.cost, desc: 'Carrinho explosivo controlado pelo chão' },
-  { id: 'morteiros', name: 'Morteiros do Celeiro (Morteiros)', shortName: 'Morteiros', cost: MORTEIROS.cost, desc: 'Rajada de morteiros em 3 áreas do mapa' },
-  { id: 'bombing', name: 'Voo do Galinheiro (Bombing Run)', shortName: 'Bombing Run', cost: BOMBING.cost, desc: 'Avião solta fileira de bombas numa linha' },
-  { id: 'napalm', name: 'Churrasco Aéreo (Napalm Strike)', shortName: 'Napalm Strike', cost: NAPALM.cost, desc: 'Avião solta napalm que queima o chão ao longo do tempo' },
+  { id: 'morteiros', name: 'Morteiros do Celeiro', shortName: 'Morteiros', cost: MORTEIROS.cost, desc: 'Rajada de morteiros em 3 áreas do mapa' },
+  { id: 'bombing', name: 'Voo do Galinheiro', shortName: 'Voo do Galinheiro', cost: BOMBING.cost, desc: 'Avião solta fileira de bombas numa linha' },
+  { id: 'napalm', name: 'Churrasco Aéreo', shortName: 'Churrasco Aéreo', cost: NAPALM.cost, desc: 'Avião solta napalm que queima o chão ao longo do tempo' },
 ];
-export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja', morteiros: 'Morteiros do Celeiro (Morteiros)', bombing: 'Voo do Galinheiro (Bombing Run)', napalm: 'Churrasco Aéreo (Napalm Strike)' , cp: 'Caixa da granja (Care Package)', jg: 'Docão Blindado (Juggernaut)', dg: 'Matilha da granja (Attack Dogs)' , df: 'Marimbondo (Dragonfire)', sw: 'Enxame (Swarm)', em: 'Curto-circuito (EMP)' };
+export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja', morteiros: 'Morteiros do Celeiro', bombing: 'Voo do Galinheiro', napalm: 'Churrasco Aéreo' , cp: 'Caixa da granja (Care Package)', jg: 'Docão Blindado (Juggernaut)', dg: 'Matilha da granja (Attack Dogs)' , df: 'Marimbondo (Dragonfire)', sw: 'Enxame (Swarm)', em: 'Curto-circuito (EMP)' };
 
 // ---------- catálogo de killstreaks e escolha do jogador (menu) ----------
 // O jogador equipa sempre exatamente KS_SLOTS (3) killstreaks. A sequência de abates libera os 3 equipados, em ordem crescente de custo.
@@ -71,13 +71,13 @@ export const KS_CATALOG = [
   { id: 'uav', name: 'UAV · Olho da granja', cost: 3, ready: true },
   { id: 'carepackage', name: 'Care Package', cost: 4, ready: true },
   { id: 'missile', name: 'Predator Missile · Míssil da granja', cost: 5, ready: true },
-  { id: 'morteiros', name: 'Morteiros', cost: 6, ready: true },
+  { id: 'morteiros', name: 'Morteiros do Celeiro', cost: 6, ready: true },
   { id: 'heli', name: 'Ataque de Helicóptero · Gavião da granja', cost: 7, ready: true },
   { id: 'dogs', name: 'Attack Dogs', cost: 8, ready: true },
-  { id: 'bombing', name: 'Bombing Run', cost: 9, ready: true },
+  { id: 'bombing', name: 'Voo do Galinheiro', cost: 9, ready: true },
   { id: 'gunner', name: 'Chopper Gunner · Chopper da granja', cost: 10, ready: true },
   { id: 'dragonfire', name: 'Dragonfire (drone)', cost: 11, ready: true },
-  { id: 'napalm', name: 'Napalm Strike', cost: 12, ready: true },
+  { id: 'napalm', name: 'Churrasco Aéreo', cost: 12, ready: true },
   { id: 'ac130', name: 'AC-130 · Grelha da granja', cost: 13, ready: true },
   { id: 'swarm', name: 'Swarm', cost: 14, ready: true },
   { id: 'juggernaut', name: 'Juggernaut', cost: 14, ready: true },
