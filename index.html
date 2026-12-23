@@ -49,6 +49,7 @@
 <link rel="stylesheet" href="hud-v3.css?v=1">
 <link rel="stylesheet" href="quartel.css?v=1">
 <link rel="stylesheet" href="header-telas.css?v=header-telas-1">
+<link rel="stylesheet" href="lobby-v4.css?v=lobby-v4">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -814,71 +815,214 @@
   </div>
 </div>
 
-<div id="lobby" class="overlay hidden">
-  <div class="panel">
-    <h2>Sala <span id="lobbyCode" class="code">----</span></h2>
-    <div class="invite" id="lobbyInvite">
-      <input id="shareLink" class="invite-link" readonly>
-      <div class="invite-btns">
-        <button type="button" class="small" data-act="link">Copiar link</button>
-        <button type="button" class="small" data-act="code">Copiar código</button>
-        <button type="button" class="small" data-act="wa">WhatsApp</button>
-        <button type="button" class="small" data-act="tg">Telegram</button>
-        <button type="button" class="small" data-act="slack">Slack</button>
-        <button type="button" class="small hidden" data-act="native">Compartilhar</button>
+<div id="lobby" class="overlay hidden lobby-v4" data-phase="creating" data-role="host" data-teams="0">
+  <div class="lobby-side">
+    <div id="lobbySteps" class="lv4-steps hidden" aria-label="Etapas da sala">
+      <span class="s on" id="lobbyStep1"><span class="n" id="lobbyStep1Num">1</span><span id="lobbyStep1Lbl">Criar a sala</span></span>
+      <span class="ln"></span>
+      <span class="s" id="lobbyStep2"><span class="n">2</span>Aguardando</span>
+    </div>
+    <div id="lobbyViewTag" class="lv4-viewtag hidden"></div>
+
+    <div class="lv4-hdr">
+      <h2 id="lobbyTitle" class="lv4-h1">Nova sala</h2>
+      <span id="lobbyCode" class="lv4-code ph" title="Clique para copiar o código">código ao criar</span>
+    </div>
+    <div id="lobbySubtitle" class="lv4-info">Configure e crie a sala</div>
+    <div id="lobbyInfo" class="hidden"></div>
+
+    <div class="lv4-sec-lbl">Mapa</div>
+    <div class="lv4-thumb-wrap">
+      <div id="lobbyMapThumb" class="lv4-thumb"></div>
+    </div>
+    <div class="lv4-mf">
+      <div id="lobbyMapName" class="lv4-map-name">Arena da Fazendinha</div>
+      <button type="button" id="lobbyMapSwap" class="lv4-btn sm">↻ Trocar</button>
+      <button type="button" id="lobbyEditToggle" class="lv4-btn sm hidden">✎ Editar sala</button>
+    </div>
+
+    <div id="lobbyCfgSummary" class="lv4-sum hidden">
+      <div class="lv4-hdr">
+        <span class="lv4-sec-lbl" style="margin:0">Configurações da sala</span>
+        <button type="button" id="lobbySumEdit" class="lv4-btn sm">✎ Editar</button>
       </div>
-      <div class="invite-toast" data-toast></div>
+      <div id="lobbyCfgChips" class="lv4-chips"></div>
     </div>
-    <div id="lobbyInfo" class="sub"></div>
-    <div class="namerow"><label>Seu nome<input id="lobbyName" class="nameField" maxlength="16" autocomplete="nickname" spellcheck="false"></label><button id="lobbyNameBtn" class="small">Trocar</button></div><div id="lobbyNameMsg" class="sub"></div>
-    <div id="lobbyLoadout" class="loadout-box">
-      <div class="label2">Sua classe <span>armas em miniatura · vale nesta sala e nas próximas</span></div>
-      <div id="lobbyClasses" aria-label="Classes"></div>
-      <div class="row loadout-row lobby-guns" id="lobbyLoadoutRow"></div>
-    </div>
-    <div id="lobbyTeam" class="teampick hidden"><div class="label2">Seu time</div><div class="teamrow" id="lobbyTeamBtns"></div><div class="tpe" id="lobbyTeamErr"></div></div>
-    <div id="lobbyPlayers" class="board"></div>
-    <div id="lobbyChat" class="chatpanel">
-      <div class="chatlog" data-chat="keep"></div>
-      <form id="lobbyChatForm" class="chatform">
-        <button type="button" class="small" data-say="all">Todos</button>
-        <button type="button" class="small" data-say="team">Time</button>
-        <input id="lobbyChatInput" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Mensagem…">
-      </form>
-      <div id="lobbyChatOff" class="sub hidden">O anfitrião desligou o chat</div>
-    </div>
-    <div class="voicebox" data-voicebox id="lobbyVoice">
-      <button type="button" class="small" data-voice="off">Mudo</button>
-      <button type="button" class="small" data-voice="all">Todos</button>
-      <button type="button" class="small" data-voice="team">Time</button>
-      <button type="button" class="small" data-mic="hold">Apertar</button>
-      <button type="button" class="small" data-mic="open">Aberto</button>
-      <span class="voicehint">J troca a voz · segure K para falar</span>
-    </div>
-    <div id="hostCtl">
-      <div class="row">
-        <label>Mapa<select id="lobbyMap"></select></label>
-        <label>Máx.<select id="lobbyMax"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option></select></label>
-        <label>Bots<select id="lobbyBots"><option value="1">Sim</option><option value="0">Não</option></select></label>
-        <label>Dificuldade<select id="lobbyDiff" aria-label="Dificuldade dos bots da sala"><option value="leitao">Leitão · fácil</option><option value="ceva">Ceva · normal</option><option value="javali">Javali · difícil</option><option value="cachaco">Cachaço · pesadelo</option></select></label>
-        <label>Modo<select id="lobbyMode"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação</option><option value="treino">Treino (Estande)</option><option value="inv">Invasão 🎃</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale</option><option value="bomb">Bomba (protótipo)</option><option value="comp">Competitivo</option></select></label>
-        <label id="lobbySideLabel" class="hidden">Por time<select id="lobbySide" aria-label="Jogadores por time"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></label>
-        <label id="lobbyGfLabel" class="hidden">Formato<select id="lobbyGf" aria-label="Formato do Gunfight"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select></label>
-        <label id="lobbySquadLabel" class="hidden">Equipe<select id="lobbySquad" aria-label="Solo ou Duo no Battle Royale na sala"><option value="1">Solo</option><option value="2">Duo · em dupla</option></select></label>
-        <label id="lobbySurvLabel" class="hidden">Variante<select id="lobbySurv" aria-label="Variante da Invasão na sala"><option value="padrao">Clássica</option><option value="survival">Survival</option></select></label>
-        <label id="lobbyInvDiffLabel" class="hidden" title="Normal: quem fica sem vidas vira uma cruz e um aliado revive segurando E por 5 s. Hardcore: sem cruz e sem Ressurreição.">Dificuldade<select id="lobbyInvDiff" aria-label="Dificuldade da Invasão na sala"><option value="normal">Normal</option><option value="hard">Hardcore</option></select></label>
-        <label>Tempo<select id="lobbyTime"><option value="0">Padrão</option><option value="3">3 min</option><option value="5">5 min</option><option value="7">7 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label>
-        <label>Chat<select id="lobbyChatOn"><option value="1">Sim</option><option value="0">Não</option></select></label>
+
+    <div id="lobbyCodeCard" class="lv4-codecard hidden">
+      <div>
+        <div class="lv4-sec-lbl" style="margin:0">Código da sala</div>
+        <div id="lobbyCodeBig" class="lv4-code-big">----</div>
       </div>
-      <label id="lobbyEloLabel" class="room-elo hidden"><input type="checkbox" id="lobbyElo"> Esta partida vale Elo<small>Sem bots, sem reforços e sem código do chat.</small></label>
-      <p id="lobbyEloNote" class="elo-lock hidden">Competitivo: o Elo sempre conta. Sem bots, sem reforços e sem código do chat.</p>
-      <div id="lobbyLimits" class="room-limits"></div>
-      <button id="startOnline">INICIAR PARTIDA</button>
-      <button type="button" id="dropAdvBtn" class="secondary hidden">Apagar jogo salvo</button>
+      <button type="button" id="lobbyCodeCardCopy" class="lv4-btn sm">Copiar código</button>
     </div>
-    <div id="lobbyWait" class="sub">Aguardando o anfitrião iniciar a partida…</div>
-    <div id="lobbyStatus" class="err"></div>
-    <button id="leaveLobby" class="secondary">SAIR DA SALA</button>
+
+    <div id="lobbyCfgRoWrap" class="hidden">
+      <div class="lv4-sec-lbl">Configurações da sala</div>
+      <div id="lobbyCfgRo" class="lv4-cfgro"></div>
+      <div id="lobbyCfgRoElo" class="lv4-ro-elo"></div>
+    </div>
+
+    <div id="hostCtl" class="lv4-hostctl">
+      <div class="lv4-sec-lbl">Configurações da sala</div>
+      <select id="lobbyMap" class="hidden" aria-label="Mapa da sala"></select>
+      <div class="lv4-cfg row">
+        <label class="lv4-fld"><span class="lv4-lbl">Modo</span>
+          <select id="lobbyMode">
+            <option value="dm" selected>Mata-mata</option>
+            <option value="dom">Dominação</option>
+            <option value="arms">Corrida Armada (times)</option>
+            <option value="gf">Gunfight · rounds</option>
+            <option value="x1">X1 · duelo</option>
+            <option value="comp">Competitivo</option>
+            <option value="bomb">Bomba (protótipo)</option>
+            <option value="inv">Invasão 🎃</option>
+            <option value="historia">Modo história · HOTMILK</option>
+            <option value="br">Battle Royale</option>
+            <option value="treino">Treino (Estande)</option>
+          </select>
+        </label>
+        <label id="lobbyMaxLabel" class="lv4-fld"><span class="lv4-lbl">Máx. jogadores</span>
+          <select id="lobbyMax"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6" selected>6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
+        </label>
+        <label id="lobbyFormatLabel" class="lv4-fld hidden"><span class="lv4-lbl">Formato</span>
+          <select id="lobbyFormat" aria-label="Formato dos times">
+            <option value="1">1v1</option>
+            <option value="2">2v2</option>
+            <option value="3" selected>3v3</option>
+            <option value="4">4v4</option>
+            <option value="5">5v5</option>
+            <option value="6">6v6</option>
+          </select>
+        </label>
+        <label id="lobbySideLabel" class="lv4-fld hidden"><span class="lv4-lbl">Formato</span>
+          <select id="lobbySide" aria-label="Jogadores por time"><option value="3">3v3</option><option value="4">4v4</option><option value="5" selected>5v5</option></select>
+        </label>
+        <label id="lobbyGfLabel" class="lv4-fld hidden"><span class="lv4-lbl">Formato</span>
+          <select id="lobbyGf" aria-label="Formato do Gunfight"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select>
+        </label>
+        <label class="lv4-fld"><span class="lv4-lbl">Completar com bots</span>
+          <select id="lobbyBots"><option value="1" selected>Sim</option><option value="0">Não</option></select>
+        </label>
+        <label class="lv4-fld"><span class="lv4-lbl">Dificuldade</span>
+          <select id="lobbyDiff" aria-label="Dificuldade dos bots da sala"><option value="leitao">Leitão · fácil</option><option value="ceva" selected>Ceva · normal</option><option value="javali">Javali · difícil</option><option value="cachaco">Cachaço · pesadelo</option></select>
+        </label>
+        <label class="lv4-fld"><span class="lv4-lbl">Tempo</span>
+          <select id="lobbyTime"><option value="0">Padrão</option><option value="3">3 min</option><option value="5">5 min</option><option value="7">7 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select>
+        </label>
+        <label class="lv4-fld"><span class="lv4-lbl">Chat</span>
+          <select id="lobbyChatOn"><option value="1" selected>Sim</option><option value="0">Não</option></select>
+        </label>
+        <label id="lobbySquadLabel" class="lv4-fld hidden"><span class="lv4-lbl">Equipe</span>
+          <select id="lobbySquad" aria-label="Solo ou Duo no Battle Royale na sala"><option value="1">Solo</option><option value="2">Duo · em dupla</option></select>
+        </label>
+        <label id="lobbySurvLabel" class="lv4-fld hidden"><span class="lv4-lbl">Variante</span>
+          <select id="lobbySurv" aria-label="Variante da Invasão na sala"><option value="padrao">Clássica</option><option value="survival">Survival</option></select>
+        </label>
+        <label id="lobbyInvDiffLabel" class="lv4-fld hidden" title="Normal: quem fica sem vidas vira uma cruz e um aliado revive segurando E por 5 s. Hardcore: sem cruz e sem Ressurreição."><span class="lv4-lbl">Dificuldade Invasão</span>
+          <select id="lobbyInvDiff" aria-label="Dificuldade da Invasão na sala"><option value="normal">Normal</option><option value="hard">Hardcore</option></select>
+        </label>
+      </div>
+      <label id="lobbyEloLabel" class="lv4-elo room-elo hidden"><input type="checkbox" id="lobbyElo"> <span>Esta partida vale Elo</span></label>
+      <p id="lobbyEloNote" class="lv4-elo-note elo-lock hidden">Competitivo: o Elo sempre conta. Sem bots, sem reforços e sem código do chat.</p>
+      <div id="lobbyLimits" class="room-limits lv4-limits"></div>
+      <button type="button" id="dropAdvBtn" class="lv4-btn sm hidden" style="margin-top:8px">Apagar jogo salvo</button>
+    </div>
+
+    <div id="lobbyNameSection" class="lv4-name-sec">
+      <div class="lv4-sec-lbl">Seu nome</div>
+      <div class="lv4-namerow">
+        <input id="lobbyName" class="lv4-nomeinp nameField" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Docão">
+        <button type="button" id="lobbyNameBtn" class="lv4-btn sm hidden">Trocar</button>
+      </div>
+      <div id="lobbyNameMsg" class="lv4-name-msg"></div>
+    </div>
+
+    <div class="lv4-invite invite hidden" id="lobbyInvite">
+      <div class="lv4-sec-lbl">Convidar</div>
+      <input id="shareLink" class="invite-link hidden" readonly>
+      <div class="lv4-inv2 invite-btns">
+        <button type="button" class="lv4-btn sm" data-act="link">Copiar link</button>
+        <button type="button" class="lv4-btn sm" data-act="code">Copiar código</button>
+        <button type="button" class="lv4-btn sm" data-act="wa">WhatsApp</button>
+        <button type="button" class="lv4-btn sm" data-act="tg">Telegram</button>
+        <button type="button" class="lv4-btn sm" data-act="slack">Slack</button>
+        <button type="button" class="lv4-btn sm hidden" data-act="native">Compartilhar</button>
+      </div>
+      <div class="invite-toast lv4-toast" data-toast></div>
+    </div>
+
+    <div id="lobbyStatus" class="lv4-err err"></div>
+
+    <div class="lv4-cta-wrap">
+      <button type="button" id="lobbyCreateBtn" class="lv4-go">
+        CRIAR SALA
+        <small>O CÓDIGO E O CONVITE APARECEM DEPOIS</small>
+      </button>
+      <button type="button" id="startOnline" class="lv4-go hidden">
+        INICIAR PARTIDA
+        <small id="startOnlineSub">PODE COMEÇAR SÓ OU ESPERAR A PORCADA</small>
+      </button>
+      <div id="lobbyWait" class="lv4-wait hidden">
+        <b>Aguardando o anfitrião</b>
+        <small id="lobbyWaitSub">O anfitrião vai iniciar a partida</small>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+    </div>
+
+    <div class="lv4-lv">
+      <button type="button" id="lobbyJoinCodeBtn" class="lv4-btn">Entrar por código</button>
+      <button type="button" id="lobbySkinBtn" class="lv4-btn hidden">Trocar visual</button>
+      <button type="button" id="leaveLobby" class="lv4-btn leave">Voltar</button>
+    </div>
+  </div>
+
+  <div class="lobby-right">
+    <div id="lobbyPlayersWrap" class="lv4-players-wrap hidden">
+      <div class="lv4-lh">
+        <span class="t">Jogadores</span>
+        <span id="lobbyPlayerCount" class="c">1/6</span>
+      </div>
+      <div id="lobbyPlayers" class="lv4-glass lv4-players-box"></div>
+      <div id="lobbyTeamErr" class="lv4-team-err"></div>
+      <div id="lobbyTeam" class="teampick hidden"><div class="teamrow" id="lobbyTeamBtns"></div></div>
+    </div>
+
+    <div id="lobbyChatCard" class="lv4-glass lv4-chatm">
+      <div class="lv4-hdr">
+        <span class="lv4-lbl">Chat da sala</span>
+        <div class="lv4-chat-meta" id="lobbyChatMeta">
+          <button type="button" id="lobbyClassToggle" class="lv4-class-pill hidden" title="Escolher classe">Sua classe: <b id="lobbyClassLabel">Classe 1</b></button>
+          <button type="button" id="lobbyVoiceToggle" class="lv4-voice-pill hidden" title="Configurações de voz">🎙</button>
+        </div>
+      </div>
+
+      <div id="lobbyLoadout" class="lv4-loadout-pop hidden">
+        <div id="lobbyClasses" aria-label="Classes"></div>
+        <div class="row loadout-row lobby-guns" id="lobbyLoadoutRow"></div>
+      </div>
+
+      <div class="voicebox lv4-voice-pop hidden" data-voicebox id="lobbyVoice">
+        <button type="button" class="small" data-voice="off">Mudo</button>
+        <button type="button" class="small" data-voice="all">Todos</button>
+        <button type="button" class="small" data-voice="team">Time</button>
+        <button type="button" class="small" data-mic="hold">Apertar</button>
+        <button type="button" class="small" data-mic="open">Aberto</button>
+        <span class="voicehint">J troca · segure K</span>
+      </div>
+
+      <div id="lobbyChatClosed" class="lv4-chat-closed">O chat abre quando a sala for criada.</div>
+
+      <div id="lobbyChat" class="chatpanel lv4-chat-live hidden">
+        <div class="chatlog lv4-log" data-chat="keep"></div>
+        <form id="lobbyChatForm" class="chatform lv4-cf">
+          <button type="button" class="small lv4-say" data-say="all">Todos</button>
+          <button type="button" class="small lv4-say" data-say="team">Time</button>
+          <input id="lobbyChatInput" class="lv4-inp2" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Mensagem…">
+        </form>
+        <div id="lobbyChatOff" class="lv4-chat-closed hidden">O anfitrião desligou o chat</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1142,7 +1286,7 @@
   setTimeout(update, 1500);
 })();
 </script>
-<script type="module" src="main.js?v=notebook-mapa"></script>
+<script type="module" src="main.js?v=lobby-v4"></script>
 <script src="hud-jarvis.js?v=2" defer></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="ui2.js?v=fix1"></script>

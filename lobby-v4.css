@@ -1,0 +1,1025 @@
+/* ==========================================================================
+   Lobby v4 — tela unificada (criar sala + aguardando + times + convidado)
+   Deixa o centro livre para a cena 3D da fazenda e o Docão.
+   ========================================================================== */
+
+html #lobby.lobby-v4 {
+  display: block;
+  padding: 0;
+  background: radial-gradient(ellipse at 50% 52%, rgba(0, 0, 0, 0) 34%, rgba(16, 10, 6, 0.32) 100%);
+  color: #f6e7c8;
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
+  text-align: left;
+  overflow: hidden;
+  pointer-events: auto;
+}
+html #lobby.lobby-v4.hidden { display: none !important; }
+html #lobby.lobby-v4 *, html #lobby.lobby-v4 *::before, html #lobby.lobby-v4 *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Painel esquerdo (.lobby-side) ---------- */
+html #lobby.lobby-v4 .lobby-side {
+  position: absolute;
+  left: clamp(16px, 1.9vw, 36px);
+  top: clamp(12px, 2.2vh, 26px);
+  bottom: clamp(12px, 2.2vh, 26px);
+  width: clamp(336px, 24vw, 388px);
+  padding: clamp(12px, 1.7vh, 18px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(52, 33, 22, 0.93);
+  border: 1px solid rgba(201, 162, 107, 0.42);
+  border-radius: 7px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(246, 231, 200, 0.08);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 162, 107, 0.45) transparent;
+}
+html #lobby.lobby-v4 .lobby-side > * { flex: none; }
+
+/* Etapas no topo (modos de times, anfitrião) */
+html #lobby.lobby-v4 .lv4-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: clamp(8px, 1.2vh, 14px);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  color: rgba(201, 173, 132, 0.62);
+}
+html #lobby.lobby-v4 .lv4-steps .s {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+html #lobby.lobby-v4 .lv4-steps .n {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(201, 173, 132, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+}
+html #lobby.lobby-v4 .lv4-steps .s.on { color: #f6cd55; }
+html #lobby.lobby-v4 .lv4-steps .s.on .n { border-color: #ecad45; background: rgba(236, 173, 69, 0.18); }
+html #lobby.lobby-v4 .lv4-steps .s.done { color: #c9ad84; }
+html #lobby.lobby-v4 .lv4-steps .s.done .n { border-color: #9fd06a; color: #9fd06a; }
+html #lobby.lobby-v4 .lv4-steps .ln {
+  flex: 1;
+  height: 1px;
+  background: rgba(246, 231, 200, 0.2);
+}
+
+/* Faixa de visão de convidado ("Você entrou pelo código JJWT") */
+html #lobby.lobby-v4 .lv4-viewtag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: #e6d2ae;
+  border: 1px solid rgba(246, 231, 200, 0.28);
+  border-radius: 20px;
+  padding: 4px 11px 3px;
+  margin-bottom: clamp(6px, 1vh, 10px);
+  background: rgba(30, 18, 11, 0.45);
+}
+html #lobby.lobby-v4 .lv4-viewtag.host-tag {
+  border-color: rgba(236, 173, 69, 0.5);
+  color: #f6cd55;
+  background: rgba(236, 173, 69, 0.12);
+}
+
+/* Cabeçalho */
+html #lobby.lobby-v4 .lv4-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+html #lobby.lobby-v4 .lv4-h1 {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: 'Rye', serif;
+  font-weight: 400;
+  font-size: clamp(24px, 2.8vh, 30px);
+  color: #f0d9a8;
+  letter-spacing: 0.8px;
+  line-height: 1.02;
+  text-transform: none;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  -webkit-text-stroke: 0;
+}
+html #lobby.lobby-v4 .lv4-h1::after { display: none; content: none; }
+
+html #lobby.lobby-v4 .lv4-code {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  letter-spacing: 4px;
+  background: #f6ecd6;
+  color: #3a2616;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 9px 3px 13px;
+  font-size: clamp(18px, 2.1vh, 22px);
+  line-height: 1.1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  user-select: all;
+  white-space: nowrap;
+}
+html #lobby.lobby-v4 .lv4-code.ph {
+  background: transparent;
+  border: 1.5px dashed rgba(246, 231, 200, 0.36);
+  color: rgba(246, 231, 200, 0.58);
+  letter-spacing: 0.6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 5px 10px 4px;
+  box-shadow: none;
+  cursor: default;
+  user-select: none;
+}
+
+html #lobby.lobby-v4 .lv4-info {
+  font-family: 'Fredoka', sans-serif;
+  font-size: clamp(13px, 1.45vh, 15px);
+  color: #c9ad84;
+  margin-top: 5px;
+  line-height: 1.25;
+}
+
+/* Rótulos de seção */
+html #lobby.lobby-v4 .lv4-sec-lbl {
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #dca23c;
+  line-height: 1;
+  margin-top: clamp(10px, 1.4vh, 15px);
+}
+html #lobby.lobby-v4 .lv4-lbl {
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
+  font-weight: 800;
+  font-size: 11.5px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #dca23c;
+  line-height: 1;
+}
+
+/* Prévia do mapa */
+html #lobby.lobby-v4 .lv4-thumb-wrap {
+  margin-top: 6px;
+  width: 100%;
+  height: clamp(86px, 13.5vh, 146px);
+  border-radius: 5px;
+  border: 1px solid rgba(246, 231, 200, 0.2);
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(28, 17, 10, 0.9), rgba(62, 39, 22, 0.85));
+  position: relative;
+}
+html #lobby.lobby-v4 .lv4-thumb {
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f0d9a8;
+  font-family: 'Rye', serif;
+  font-size: 36px;
+}
+html #lobby.lobby-v4 .lv4-mf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+html #lobby.lobby-v4 .lv4-map-name {
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Alfa Slab One', sans-serif;
+  font-weight: 900;
+  font-size: clamp(19px, 2.2vh, 24px);
+  text-transform: uppercase;
+  line-height: 0.98;
+  color: #f6e7c8;
+  letter-spacing: 0.4px;
+}
+
+/* Botões secundários compactos */
+html #lobby.lobby-v4 .lv4-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  background: rgba(30, 18, 11, 0.9);
+  border: 1px solid rgba(246, 231, 200, 0.42);
+  border-radius: 4px;
+  color: #f6e7c8;
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 6px 10px 5px;
+  white-space: nowrap;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: none;
+  text-shadow: none;
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+}
+html #lobby.lobby-v4 .lv4-btn:hover {
+  background: rgba(68, 42, 24, 0.95);
+  border-color: rgba(246, 205, 85, 0.72);
+  transform: none;
+}
+html #lobby.lobby-v4 .lv4-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+html #lobby.lobby-v4 .lv4-btn.sm {
+  font-size: 11.5px;
+  padding: 5px 8px 4px;
+}
+html #lobby.lobby-v4 .lv4-btn.leave { color: #e6d2ae; }
+html #lobby.lobby-v4 .lv4-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Configurações editáveis (#hostCtl) */
+html #lobby.lobby-v4 #hostCtl.lv4-hostctl {
+  order: unset;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+html #lobby.lobby-v4 .lv4-cfg.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(6px, 0.85vh, 9px) 10px;
+  margin-top: 7px;
+  flex-wrap: unset;
+}
+html #lobby.lobby-v4 .lv4-fld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 !important;
+  flex: unset !important;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+html #lobby.lobby-v4 .lv4-fld.hidden { display: none !important; }
+html #lobby.lobby-v4 .lv4-fld select {
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: rgba(22, 13, 9, 0.68);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23ecad45' d='M1 1l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 10px 7px;
+  border: 1px solid rgba(246, 231, 200, 0.24);
+  border-radius: 4px;
+  padding: clamp(5px, 0.7vh, 7px) 24px clamp(4px, 0.6vh, 6px) 9px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 500;
+  font-size: clamp(13px, 1.45vh, 14.5px);
+  color: #f6e7c8;
+  box-shadow: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+html #lobby.lobby-v4 .lv4-fld select:focus-visible {
+  outline: none;
+  border-color: #ecad45;
+  box-shadow: 0 0 0 2px rgba(236, 173, 69, 0.28);
+}
+html #lobby.lobby-v4 .lv4-fld select option {
+  background: #2b1a10;
+  color: #f6e7c8;
+}
+html #lobby.lobby-v4 .lv4-fld select:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Checkbox Elo */
+html #lobby.lobby-v4 .lv4-elo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #e6d2ae;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+html #lobby.lobby-v4 .lv4-elo.hidden { display: none !important; }
+html #lobby.lobby-v4 .lv4-elo input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #ecad45;
+  cursor: pointer;
+  box-shadow: none;
+}
+html #lobby.lobby-v4 .lv4-elo-note {
+  margin: 6px 0 0;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12px;
+  color: #f6cd55;
+  line-height: 1.3;
+}
+html #lobby.lobby-v4 .lv4-limits {
+  margin-top: 6px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12px;
+  color: #c9ad84;
+}
+html #lobby.lobby-v4 .lv4-limits summary {
+  cursor: pointer;
+  color: #dca23c;
+  font-size: 12px;
+}
+
+/* Configurações só leitura (.lv4-cfgro — etapas 3B e 4B) */
+html #lobby.lobby-v4 .lv4-cfgro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  margin-top: 6px;
+}
+html #lobby.lobby-v4 .lv4-ro-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html #lobby.lobby-v4 .lv4-ro-val {
+  padding: 4px 1px 5px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 500;
+  font-size: clamp(14px, 1.55vh, 15.5px);
+  color: #f6e7c8;
+  border-bottom: 1px solid rgba(246, 231, 200, 0.11);
+}
+html #lobby.lobby-v4 .lv4-ro-elo {
+  margin-top: 7px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13px;
+  color: #c9ad84;
+}
+
+/* Resumo em chips (etapa 2B — anfitrião aguardando com 2+ jogadores) */
+html #lobby.lobby-v4 .lv4-sum {
+  margin-top: clamp(10px, 1.3vh, 14px);
+  padding: 11px 13px;
+  background: rgba(30, 18, 11, 0.62);
+  border: 1px solid rgba(201, 162, 107, 0.24);
+  border-radius: 5px;
+}
+html #lobby.lobby-v4 .lv4-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+html #lobby.lobby-v4 .lv4-chip {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12.5px;
+  color: #f6e7c8;
+  background: rgba(246, 231, 200, 0.08);
+  border: 1px solid rgba(246, 231, 200, 0.17);
+  border-radius: 20px;
+  padding: 3px 9px 2px;
+}
+html #lobby.lobby-v4 .lv4-codecard {
+  margin-top: clamp(10px, 1.3vh, 14px);
+  padding: 11px 14px;
+  background: rgba(30, 18, 11, 0.62);
+  border: 1px solid rgba(201, 162, 107, 0.24);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+html #lobby.lobby-v4 .lv4-code-big {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: clamp(26px, 3vh, 32px);
+  letter-spacing: 7px;
+  color: #f6ecd6;
+  line-height: 1;
+  margin-top: 5px;
+}
+
+/* Seu nome (etapa 1) */
+html #lobby.lobby-v4 .lv4-name-sec { margin-top: 2px; }
+html #lobby.lobby-v4 .lv4-namerow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 5px;
+}
+html #lobby.lobby-v4 .lv4-nomeinp {
+  width: 100%;
+  background: #f6ecd6;
+  color: #3a2616;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  padding: 6px 10px 5px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 500;
+  font-size: 14.5px;
+  box-shadow: none;
+}
+html #lobby.lobby-v4 .lv4-nomeinp:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(236, 173, 69, 0.55);
+}
+html #lobby.lobby-v4 .lv4-name-msg {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 11.5px;
+  color: #f6cd55;
+  margin-top: 3px;
+  min-height: 0;
+}
+
+/* Convidar */
+html #lobby.lobby-v4 #lobbyInvite.lv4-invite {
+  order: unset;
+  margin: 0;
+}
+html #lobby.lobby-v4 .lv4-inv2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  justify-content: flex-start;
+}
+html #lobby.lobby-v4 .lv4-toast {
+  min-height: 15px;
+  margin-top: 4px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f6cd55;
+}
+
+/* Erro / Status */
+html #lobby.lobby-v4 #lobbyStatus.lv4-err {
+  order: unset;
+  margin: 4px 0 0;
+  min-height: 0;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ff9f87;
+}
+
+/* CTA principal amarelo (CRIAR SALA / INICIAR PARTIDA) e caixa de espera (convidado) */
+html #lobby.lobby-v4 .lv4-cta-wrap {
+  margin-top: auto;
+  padding-top: clamp(10px, 1.4vh, 14px);
+}
+html #lobby.lobby-v4 .lv4-go,
+html #lobby.lobby-v4 #startOnline.lv4-go {
+  width: 100%;
+  min-height: clamp(58px, 7.6vh, 74px);
+  height: auto;
+  margin: 0;
+  padding: 10px 12px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #f6cd55 0%, #e3a92c 100%);
+  border: 2px solid #8a5a16;
+  border-radius: 6px;
+  color: #3a2208;
+  box-shadow: 0 4px 0 #8a5a16, 0 10px 22px rgba(0, 0, 0, 0.35);
+  font-family: 'Alfa Slab One', serif;
+  font-weight: 400;
+  font-size: clamp(21px, 2.5vh, 25px);
+  letter-spacing: 0.8px;
+  line-height: 1.02;
+  text-shadow: none;
+  cursor: pointer;
+  transition: transform 0.08s, filter 0.12s;
+}
+html #lobby.lobby-v4 .lv4-go:hover,
+html #lobby.lobby-v4 #startOnline.lv4-go:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+html #lobby.lobby-v4 .lv4-go:active,
+html #lobby.lobby-v4 #startOnline.lv4-go:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #8a5a16, 0 5px 12px rgba(0, 0, 0, 0.3);
+}
+html #lobby.lobby-v4 .lv4-go:disabled,
+html #lobby.lobby-v4 #startOnline.lv4-go:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+html #lobby.lobby-v4 .lv4-go small {
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+  font-size: clamp(10.5px, 1.2vh, 12px);
+  margin-top: 4px;
+  color: #5a3a10;
+  text-transform: uppercase;
+}
+
+/* Caixa "Aguardando o anfitrião" (etapa 4B) */
+html #lobby.lobby-v4 #lobbyWait.lv4-wait {
+  order: unset;
+  margin: 0;
+  min-height: clamp(60px, 7.6vh, 74px);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed rgba(246, 231, 200, 0.36);
+  border-radius: 6px;
+  background: rgba(30, 18, 11, 0.5);
+  color: #f0d9a8;
+  text-align: center;
+}
+html #lobby.lobby-v4 .lv4-wait b {
+  font-family: 'Rye', serif;
+  font-weight: 400;
+  font-size: clamp(17px, 2vh, 20px);
+  color: #f0d9a8;
+  letter-spacing: 0.4px;
+}
+html #lobby.lobby-v4 .lv4-wait small {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13px;
+  color: #c9ad84;
+  margin-top: 4px;
+}
+html #lobby.lobby-v4 .lv4-wait .dots {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+html #lobby.lobby-v4 .lv4-wait .dots i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ecad45;
+  animation: lv4Pulse 1.4s infinite ease-in-out;
+}
+html #lobby.lobby-v4 .lv4-wait .dots i:nth-child(2) { animation-delay: 0.2s; }
+html #lobby.lobby-v4 .lv4-wait .dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes lv4Pulse {
+  0%, 80%, 100% { opacity: 0.28; transform: scale(0.85); }
+  40% { opacity: 1; transform: scale(1.1); }
+}
+
+/* Botões inferiores (Voltar / Trocar visual / Sair da sala) */
+html #lobby.lobby-v4 .lv4-lv {
+  display: flex;
+  gap: 8px;
+  margin-top: clamp(8px, 1.2vh, 13px);
+}
+html #lobby.lobby-v4 .lv4-lv .lv4-btn,
+html #lobby.lobby-v4 .lv4-lv #leaveLobby {
+  flex: 1;
+  width: auto;
+  padding: 7px 10px 6px;
+  font-size: 12.5px;
+}
+
+/* ---------- Coluna direita (.lobby-right) ---------- */
+html #lobby.lobby-v4 .lobby-right {
+  position: absolute;
+  right: clamp(16px, 1.9vw, 36px);
+  top: clamp(12px, 2.2vh, 26px);
+  bottom: clamp(12px, 2.2vh, 26px);
+  width: clamp(336px, 25vw, 404px);
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+html #lobby.lobby-v4 .lobby-right > * { pointer-events: auto; }
+
+html #lobby.lobby-v4 .lv4-glass {
+  background: rgba(38, 24, 15, 0.86);
+  border: 1px solid rgba(201, 162, 107, 0.28);
+  border-radius: 8px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+/* Lista de jogadores */
+html #lobby.lobby-v4 .lv4-players-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 0 1 auto;
+  max-height: calc(100% - 196px);
+}
+html #lobby.lobby-v4 .lv4-players-wrap.hidden { display: none !important; }
+html #lobby.lobby-v4 .lv4-lh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 6px clamp(8px, 1.1vh, 13px);
+}
+html #lobby.lobby-v4 .lv4-lh .t {
+  font-family: 'Rye', serif;
+  font-size: clamp(20px, 2.3vh, 24px);
+  color: #f6e7c8;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.72);
+  line-height: 1;
+}
+html #lobby.lobby-v4 .lv4-lh .c {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: clamp(15px, 1.7vh, 18px);
+  color: #f6e7c8;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+html #lobby.lobby-v4 #lobbyPlayers.lv4-players-box {
+  order: unset;
+  margin: 0;
+  padding: 4px 16px 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 162, 107, 0.4) transparent;
+}
+html #lobby.lobby-v4 .lv4-r1 {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: clamp(46px, 5.8vh, 58px);
+  border-bottom: 1px solid rgba(246, 231, 200, 0.09);
+}
+html #lobby.lobby-v4 .lv4-r1:last-child { border-bottom: 0; }
+html #lobby.lobby-v4 .lv4-r1.talking {
+  box-shadow: inset 3px 0 0 #7DF9FF;
+  padding-left: 6px;
+}
+html #lobby.lobby-v4 .lv4-r1.vmuted { opacity: 0.48; }
+html #lobby.lobby-v4 .lv4-pic {
+  width: 40px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+html #lobby.lobby-v4 .lv4-pic svg {
+  width: 38px;
+  height: 42px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.48));
+}
+html #lobby.lobby-v4 .lv4-nm {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 500;
+  font-size: clamp(16px, 1.9vh, 19.5px);
+  color: #f6e7c8;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html #lobby.lobby-v4 .lv4-crown {
+  color: #f2c14e;
+  font-size: 15px;
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+html #lobby.lobby-v4 .lv4-you {
+  font-size: 11px;
+  color: #ecad45;
+  letter-spacing: 0.9px;
+  margin-left: 7px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+html #lobby.lobby-v4 .lv4-ping {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 11.5px;
+  color: rgba(201, 173, 132, 0.6);
+  flex: none;
+}
+
+/* Vaga livre */
+html #lobby.lobby-v4 .lv4-r1.e .lv4-nm {
+  color: rgba(201, 173, 132, 0.52);
+  font-weight: 400;
+}
+html #lobby.lobby-v4 .lv4-plus {
+  width: 40px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(220, 162, 60, 0.62);
+  font-size: 23px;
+  font-weight: 300;
+  flex: none;
+}
+html #lobby.lobby-v4 .lv4-inv-slot,
+html #lobby.lobby-v4 .lv4-troca {
+  background: none;
+  border: 0;
+  padding: 4px 6px;
+  margin: 0;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(220, 162, 60, 0.85);
+  cursor: pointer;
+  flex: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+html #lobby.lobby-v4 .lv4-inv-slot:hover,
+html #lobby.lobby-v4 .lv4-troca:hover {
+  color: #f6cd55;
+  text-decoration: underline;
+}
+html #lobby.lobby-v4 .lv4-entrar {
+  background: rgba(220, 162, 60, 0.08);
+  border: 1px solid rgba(220, 162, 60, 0.48);
+  border-radius: 4px;
+  padding: 3px 9px 2px;
+  margin: 0;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(246, 205, 85, 0.9);
+  cursor: pointer;
+  flex: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+html #lobby.lobby-v4 .lv4-entrar:hover {
+  background: rgba(220, 162, 60, 0.22);
+  border-color: #f6cd55;
+}
+
+/* Cabeçalho de times na lista (Time vermelho / Time azul) */
+html #lobby.lobby-v4 .lv4-g3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 0 4px;
+  font-weight: 800;
+  font-size: 12.5px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+html #lobby.lobby-v4 .lv4-g3 .sq {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+html #lobby.lobby-v4 .lv4-g3 .n {
+  margin-left: auto;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 500;
+  font-size: 12.5px;
+  letter-spacing: 0;
+  color: #c9ad84;
+  text-transform: none;
+}
+html #lobby.lobby-v4 .lv4-g3.R { color: #f08a72; }
+html #lobby.lobby-v4 .lv4-g3.R .sq { background: #d9533f; }
+html #lobby.lobby-v4 .lv4-g3.B {
+  color: #86b4ee;
+  margin-top: 4px;
+  border-top: 1px solid rgba(246, 231, 200, 0.11);
+}
+html #lobby.lobby-v4 .lv4-g3.B .sq { background: #4a86d6; }
+
+html #lobby.lobby-v4 .lv4-team-err {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12px;
+  color: #ff9f87;
+  margin-top: 5px;
+  padding: 0 4px;
+}
+
+/* ---------- Chat da sala (canto inferior direito) ---------- */
+html #lobby.lobby-v4 .lv4-chatm {
+  margin-top: auto;
+  padding: 11px 15px 13px;
+}
+html #lobby.lobby-v4 .lv4-chat-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+html #lobby.lobby-v4 .lv4-class-pill,
+html #lobby.lobby-v4 .lv4-voice-pill {
+  background: none;
+  border: 0;
+  padding: 2px 5px;
+  margin: 0;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12.5px;
+  color: #c9ad84;
+  cursor: pointer;
+  box-shadow: none;
+  text-shadow: none;
+  border-radius: 4px;
+}
+html #lobby.lobby-v4 .lv4-class-pill b {
+  color: #f2c14e;
+  font-weight: 600;
+}
+html #lobby.lobby-v4 .lv4-class-pill:hover,
+html #lobby.lobby-v4 .lv4-voice-pill:hover {
+  background: rgba(246, 231, 200, 0.08);
+  color: #f6e7c8;
+}
+
+html #lobby.lobby-v4 .lv4-chat-closed {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13.5px;
+  color: rgba(201, 173, 132, 0.72);
+  margin-top: 7px;
+}
+
+html #lobby.lobby-v4 #lobbyChat.lv4-chat-live {
+  order: unset;
+  margin-top: 7px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #e6d2ae;
+}
+html #lobby.lobby-v4 #lobbyChat .chatlog {
+  max-height: clamp(72px, 12vh, 118px);
+  overflow-y: auto;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #e6d2ae;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 162, 107, 0.35) transparent;
+}
+html #lobby.lobby-v4 #lobbyChat .chatlog:empty::before {
+  content: "Ninguém falou ainda. Convide a porcada!";
+  color: rgba(201, 173, 132, 0.68);
+}
+html #lobby.lobby-v4 #lobbyChat .chatform {
+  display: flex;
+  margin-top: 8px;
+  gap: 5px;
+  align-items: center;
+}
+html #lobby.lobby-v4 #lobbyChat .lv4-say {
+  padding: 4px 7px;
+  margin: 0;
+  font-family: 'Barlow Condensed', 'Fredoka', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  background: rgba(30, 18, 11, 0.85);
+  border: 1px solid rgba(246, 231, 200, 0.25);
+  border-radius: 4px;
+  color: #c9ad84;
+  box-shadow: none;
+  text-shadow: none;
+  cursor: pointer;
+}
+html #lobby.lobby-v4 #lobbyChat .lv4-say.active,
+html #lobby.lobby-v4 #lobbyChat .lv4-say.on {
+  border-color: #ecad45;
+  color: #f6cd55;
+  background: rgba(236, 173, 69, 0.14);
+}
+html #lobby.lobby-v4 #lobbyChat .lv4-inp2 {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(246, 231, 200, 0.28);
+  border-radius: 0;
+  padding: 4px 2px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13.5px;
+  color: #f6e7c8;
+  box-shadow: none;
+}
+html #lobby.lobby-v4 #lobbyChat .lv4-inp2::placeholder { color: rgba(201, 173, 132, 0.6); }
+html #lobby.lobby-v4 #lobbyChat .lv4-inp2:focus-visible {
+  outline: none;
+  border-bottom-color: #ecad45;
+  box-shadow: none;
+}
+
+/* Popovers compactos de classe e voz dentro do card do chat */
+html #lobby.lobby-v4 .lv4-loadout-pop,
+html #lobby.lobby-v4 .lv4-voice-pop {
+  order: unset;
+  margin-top: 8px;
+  padding: 8px;
+  background: rgba(22, 13, 9, 0.72);
+  border: 1px solid rgba(201, 162, 107, 0.25);
+  border-radius: 6px;
+  box-shadow: none;
+  color: #e6d2ae;
+}
+html #lobby.lobby-v4 .lv4-voice-pop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+html #lobby.lobby-v4 .lv4-voice-pop button.small {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 11px;
+  background: rgba(38, 24, 15, 0.9);
+  border: 1px solid rgba(246, 231, 200, 0.3);
+  border-radius: 4px;
+  color: #f6e7c8;
+  box-shadow: none;
+  text-shadow: none;
+}
+html #lobby.lobby-v4 .lv4-voice-pop button.small.active,
+html #lobby.lobby-v4 .lv4-voice-pop button.small.on {
+  border-color: #ecad45;
+  color: #f6cd55;
+  background: rgba(236, 173, 69, 0.16);
+}
+html #lobby.lobby-v4 .lv4-voice-pop .voicehint {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 11px;
+  color: #c9ad84;
+}
+
+/* Sobrescreve o button { width: 100% } global do style.css dentro do lobby */
+html #lobby.lobby-v4 button {
+  width: auto;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+html #lobby.lobby-v4 .lv4-go,
+html #lobby.lobby-v4 #startOnline.lv4-go {
+  width: 100%;
+}
+html #lobby.lobby-v4 .lv4-lv .lv4-btn,
+html #lobby.lobby-v4 .lv4-lv #leaveLobby {
+  flex: 1 1 0;
+}
+html #lobby.lobby-v4 .lv4-class-pill {
+  white-space: nowrap;
+}
+html #lobby.lobby-v4 .lv4-players-box {
+  overflow-x: hidden;
+}
+html #lobby.lobby-v4 #hostCtl.comp-setup .row > label:has(#lobbyMode) {
+  display: flex !important;
+}
+
+/* Responsivo: telas menores que 860px empilham com scroll */
+@media (max-width: 860px) {
+  html #lobby.lobby-v4 {
+    overflow-y: auto;
+    padding: 12px;
+  }
+  html #lobby.lobby-v4 .lobby-side,
+  html #lobby.lobby-v4 .lobby-right {
+    position: static;
+    width: min(440px, 100%);
+    margin: 0 auto 12px;
+    max-height: none;
+  }
+  html #lobby.lobby-v4 .lv4-players-wrap { max-height: none; margin-bottom: 10px; }
+}

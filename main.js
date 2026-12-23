@@ -8526,7 +8526,7 @@ function mapCard(id) {
   const m = id === 'random' ? null : menuMap(id);
   b.innerHTML = `<span class="thumb">${m ? '' : '?'}</span><span class="mtxt"><b>${m ? escapeHtml(m.name) : 'Aleatório'}</b><small>${m ? escapeHtml(m.desc) : 'Um mapa diferente sorteado a cada partida.'}</small></span>`;
   if (m && thumbs[id]) b.querySelector('.thumb').style.backgroundImage = `url(${thumbs[id]})`;
-  b.onclick = () => { selectMap(id); $('mapModal').classList.add('hidden'); };
+  b.onclick = () => { if ($('lobby') && !$('lobby').classList.contains('hidden')) { pickLobbyMap(id); $('mapModal').classList.add('hidden'); return; } selectMap(id); $('mapModal').classList.add('hidden'); };
   return b;
 }
 function refreshMapUI() {
@@ -8548,6 +8548,7 @@ function refreshMapUI() {
   const th = $('mapBtn').querySelector('.thumb'); th.textContent = m ? '' : '?'; th.style.backgroundImage = m && thumbs[m.id] ? `url(${thumbs[m.id]})` : '';
   th.classList.toggle('rnd', !m);
   document.querySelectorAll('#mapGrid .mapcard').forEach((c) => c.classList.toggle('active', c.dataset.map === selectedMap));
+  if ($('lobby') && !$('lobby').classList.contains('hidden')) refreshLobbyMapPreview();
 }
 function previewSelectedMap() {
   if (selectedMap === 'random') return;
@@ -9907,6 +9908,7 @@ function paintClassSurfaces() {
   paintArms();
   const chips = $('lobbyClasses');
   if (chips) fillChips(chips, { rows: classRows(), thumbs: weaponThumbs, onPick: (i) => armClass(i) });
+  if ($('lobbyClassLabel') && classes[classIndex]) $('lobbyClassLabel').textContent = classes[classIndex].name || ('Classe ' + (classIndex + 1));
   if (benchOn) paintBench();
 }
 function buildDeathPrimaries() { paintClassSurfaces(); }
@@ -10272,7 +10274,8 @@ function paintCompSetup(lobbyMode) {
   const lobby = (lobbyMode || ($('lobbyMode') && $('lobbyMode').value)) === COMP.mode;
   if ($('paneCreate')) $('paneCreate').classList.toggle('comp-setup', !!room);
   if ($('hostCtl')) $('hostCtl').classList.toggle('comp-setup', !!lobby);
-  if ($('lobbyLoadout')) $('lobbyLoadout').classList.toggle('hidden', !!lobby);
+  if ($('lobbyClassToggle') && online) $('lobbyClassToggle').classList.toggle('hidden', !!lobby);
+  if (lobby && $('lobbyLoadout')) $('lobbyLoadout').classList.add('hidden');
 }
 $('modeComp').addEventListener('click', showCompTab);
 $('modeShoot').addEventListener('click', leaveCompTab);
@@ -10510,7 +10513,7 @@ onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); in
       onHome: !online && state === 'menu' && !$('menu').classList.contains('hidden') && !modalOpen,
     };
   },
-}); initCloset(prepareCrateAudio, lootPreviewModel); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
+}); initCloset(prepareCrateAudio, lootPreviewModel); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) { setPreview(a.skin); if (online) sendName(); } }); loadMe().then(() => applyAccount(getAccount()));
 const roomLink = (code) => { const u = new URL(location.href); u.search = ''; const sv = new URLSearchParams(location.search).get('server'); if (sv) u.searchParams.set('server', sv); u.searchParams.set('sala', code); return u.toString(); };
 function socialTeam() { if (!online) return false; const cfg = (online.lobby && online.lobby.cfg) || online.cfg; return !!(cfg && (cfg.mode === 'dom' || isArmsRace(cfg.mode) || cfg.mode === 'bomb' || isComp(cfg.mode))); }
 // Competitivo: microfone e áudio só do time (sem "Todos" na sala).
@@ -10538,22 +10541,231 @@ function bindInvite(root) {
   else { native.classList.remove('hidden'); native.onclick = async () => { if (!code()) return; try { await navigator.share({ title: 'Docão Shooter', text: inviteBlurb(code()), url: roomLink(code()) }); } catch (e) { /* cancelou */ } }; }
 }
 
+let lobbyEditing = false;
+let onlineModalReturnTo = 'menu';
+
+const LOBBY_MODE_NAMES = {
+  dm: 'Mata-mata', dom: 'Dominação', arms: 'Corrida Armada', gf: 'Gunfight',
+  x1: 'X1 · duelo', comp: 'Competitivo', bomb: 'Bomba', inv: 'Invasão',
+  historia: 'Modo história', br: 'Battle Royale', treino: 'Treino',
+};
+function isLobbyTeamMode(md) {
+  return md === 'dom' || isArmsRace(md) || md === 'bomb' || isComp(md) || (md === GF_MODE && GF_LIVE);
+}
+function lobbyModeName(md) {
+  return LOBBY_MODE_NAMES[md] || 'Mata-mata';
+}
+function pigAvatarSvg(skinId) {
+  const sk = getSkin(skinId || DEFAULT_SKIN) || {};
+  const tone = (sk.body && sk.body.tone) || '#f8b22e';
+  const shirt = (sk.shirt && sk.shirt.color) || '#d8261c';
+  const trim = (sk.shirt && sk.shirt.trim) || '#1d1410';
+  const logoTxt = sk.shirt && sk.shirt.logo && sk.shirt.logo.text ? String(sk.shirt.logo.text).slice(0, 2) : '';
+  const logoCol = (sk.shirt && sk.shirt.logo && sk.shirt.logo.color) || '#f6ecd6';
+  return `<svg viewBox="0 0 44 48" aria-hidden="true"><ellipse cx="22" cy="40" rx="13" ry="8" fill="${shirt}" stroke="#1d1410" stroke-width="2"/><path d="M12 36 Q22 40 32 36" fill="none" stroke="${trim}" stroke-width="2"/>${logoTxt ? `<text x="22" y="44" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="8" fill="${logoCol}">${escapeHtml(logoTxt)}</text>` : ''}<path d="M10 15 L6 6 L16 11 Z" fill="${tone}" stroke="#1d1410" stroke-width="1.8" stroke-linejoin="round"/><path d="M34 15 L38 6 L28 11 Z" fill="${tone}" stroke="#1d1410" stroke-width="1.8" stroke-linejoin="round"/><circle cx="22" cy="21" r="13" fill="${tone}" stroke="#1d1410" stroke-width="2"/><circle cx="17" cy="18.5" r="2" fill="#1d1410"/><circle cx="27" cy="18.5" r="2" fill="#1d1410"/><circle cx="17.6" cy="17.8" r="0.7" fill="#fff"/><circle cx="27.6" cy="17.8" r="0.7" fill="#fff"/><ellipse cx="22" cy="24.5" rx="5.5" ry="3.8" fill="#f39c6b" stroke="#1d1410" stroke-width="1.5"/><circle cx="20.1" cy="24.5" r="1.1" fill="#3a2208"/><circle cx="23.9" cy="24.5" r="1.1" fill="#3a2208"/></svg>`;
+}
+function refreshLobbyMapPreview(overrideMapId) {
+  const thumbEl = $('lobbyMapThumb'), nameEl = $('lobbyMapName');
+  if (!thumbEl || !nameEl) return;
+  const mapId = overrideMapId || (online && online.lobby && online.lobby.cfg ? online.lobby.cfg.map : ($('lobbyMap') ? $('lobbyMap').value : selectedMap));
+  if (mapId === 'random') {
+    nameEl.textContent = isX1($('lobbyMode') && $('lobbyMode').value) ? 'Sortido' : 'Aleatório';
+    thumbEl.style.backgroundImage = '';
+    thumbEl.textContent = '?';
+    return;
+  }
+  const m = getMap(mapId) || menuMap(mapId);
+  nameEl.textContent = m ? m.name : 'Arena da Fazendinha';
+  const url = (m && thumbs[m.id]) || (m && m.thumbUrl) || '';
+  if (url) { thumbEl.style.backgroundImage = `url(${url})`; thumbEl.textContent = ''; }
+  else { thumbEl.style.backgroundImage = ''; thumbEl.textContent = ''; }
+}
+function pickLobbyMap(id) {
+  if (!$('lobbyMap')) return;
+  if (![...$('lobbyMap').options].some((o) => o.value === id)) {
+    const m = getMap(id);
+    $('lobbyMap').add(new Option(m ? m.name : 'Aleatório', id));
+  }
+  $('lobbyMap').value = id;
+  refreshLobbyMapPreview(id);
+  if (online && online.myId === online.hostId) sendCfg();
+}
+function openLobbyMapPicker() {
+  const mode = $('lobbyMode') ? $('lobbyMode').value : 'dm';
+  if (isHistoria(mode) || isBR(mode) || isX1(mode)) return;
+  const surv = mode === INV.mode && $('lobbySurv') && isSurvival($('lobbySurv').value);
+  if (mode === INV.mode) invThumbs();
+  const g = $('mapGrid'); if (!g) return;
+  g.innerHTML = '';
+  const pool = menuPool(mode, surv);
+  const cur = $('lobbyMap') ? $('lobbyMap').value : '';
+  for (const m of pool) { const c = mapCard(m.id); c.classList.toggle('active', m.id === cur); g.appendChild(c); }
+  if (!surv && mode !== 'bomb' && mode !== COMP.mode && !isHistoria(mode)) {
+    const rc = mapCard('random'); rc.classList.toggle('active', cur === 'random'); g.appendChild(rc);
+  }
+  $('mapModal').classList.remove('hidden');
+}
+function syncLobbyFormatUi(mode, maxVal) {
+  const team = isLobbyTeamMode(mode);
+  const comp = mode === COMP.mode, gf = mode === GF_MODE && GF_LIVE;
+  const genericTeam = team && !comp && !gf;
+  if ($('lobbyMaxLabel')) $('lobbyMaxLabel').classList.toggle('hidden', team);
+  if ($('lobbyFormatLabel')) $('lobbyFormatLabel').classList.toggle('hidden', !genericTeam);
+  if ($('lobbySideLabel')) $('lobbySideLabel').classList.toggle('hidden', !comp);
+  if ($('lobbyGfLabel')) $('lobbyGfLabel').classList.toggle('hidden', !gf);
+  if (genericTeam && $('lobbyFormat')) {
+    const perSide = Math.max(1, Math.min(6, Math.round((maxVal || +$('lobbyMax').value || 6) / 2)));
+    $('lobbyFormat').value = String(perSide);
+    if ($('lobbyMax')) $('lobbyMax').value = String(perSide * 2);
+  }
+}
+function lobbyFormatText(cfg) {
+  if (cfg.mode === COMP.mode) { const s = normSide(cfg.side); return `${s}v${s}`; }
+  if (cfg.mode === GF_MODE && GF_LIVE) { const f = normFormat(cfg.gfFormat || cfg.format); return `${f}v${f}`; }
+  if (isLobbyTeamMode(cfg.mode)) { const s = Math.max(1, Math.round((cfg.max || 6) / 2)); return `${s}v${s}`; }
+  return String(cfg.max || 6);
+}
+function renderLobbyReadOnly(cfg) {
+  const ro = $('lobbyCfgRo'), eloEl = $('lobbyCfgRoElo');
+  if (!ro) return;
+  const team = isLobbyTeamMode(cfg.mode);
+  const items = [
+    ['Modo', lobbyModeName(cfg.mode)],
+    [team ? 'Formato' : 'Máx. jogadores', lobbyFormatText(cfg)],
+    ['Completar com bots', cfg.fillBots ? 'Sim' : 'Não'],
+    ['Dificuldade', botDiffMeta(cfg.botDiff).label],
+    ['Tempo', cfg.time ? cfg.time + ' min' : 'Padrão'],
+    ['Chat', cfg.chat === false ? 'Não' : 'Sim'],
+  ];
+  ro.innerHTML = items.map(([k, v]) => `<div class="lv4-ro-item"><span class="lv4-lbl">${escapeHtml(k)}</span><div class="lv4-ro-val">${escapeHtml(v)}</div></div>`).join('');
+  if (eloEl) eloEl.textContent = cfg.elo ? 'Vale Elo' : 'Não vale Elo';
+}
+function renderLobbySummaryChips(cfg) {
+  const el = $('lobbyCfgChips'); if (!el) return;
+  const team = isLobbyTeamMode(cfg.mode);
+  const chips = [
+    lobbyModeName(cfg.mode),
+    team ? lobbyFormatText(cfg) : `Até ${cfg.max} jogadores`,
+    `Bots: ${cfg.fillBots ? 'sim' : 'não'}`,
+    botDiffMeta(cfg.botDiff).label,
+    cfg.time ? `${cfg.time} min` : 'Tempo padrão',
+    `Chat: ${cfg.chat === false ? 'não' : 'sim'}`,
+    cfg.elo ? 'Vale Elo' : 'Sem Elo',
+  ];
+  el.innerHTML = chips.map((c) => `<span class="lv4-chip">${escapeHtml(c)}</span>`).join('');
+}
+function renderLobbyCreate() {
+  const mode = $('lobbyMode') ? $('lobbyMode').value : 'dm';
+  const team = isLobbyTeamMode(mode);
+  const root = $('lobby');
+  if (root) { root.dataset.phase = 'creating'; root.dataset.role = 'host'; root.dataset.teams = team ? '1' : '0'; }
+  if ($('lobbySteps')) {
+    $('lobbySteps').classList.toggle('hidden', !team);
+    if ($('lobbyStep1')) { $('lobbyStep1').className = 's on'; }
+    if ($('lobbyStep1Num')) $('lobbyStep1Num').textContent = '1';
+    if ($('lobbyStep1Lbl')) $('lobbyStep1Lbl').textContent = 'Criar a sala';
+    if ($('lobbyStep2')) { $('lobbyStep2').className = 's'; }
+  }
+  if ($('lobbyViewTag')) $('lobbyViewTag').classList.add('hidden');
+  if ($('lobbyTitle')) $('lobbyTitle').textContent = 'Nova sala';
+  if ($('lobbyCode')) { $('lobbyCode').textContent = 'código ao criar'; $('lobbyCode').className = 'lv4-code ph'; }
+  if ($('lobbySubtitle')) $('lobbySubtitle').textContent = team ? 'Configure os times e crie a sala' : 'Configure e crie a sala';
+  if ($('lobbyMapSwap')) {
+    const fixedMap = isHistoria(mode) || isBR(mode) || isX1(mode);
+    $('lobbyMapSwap').classList.remove('hidden');
+    $('lobbyMapSwap').disabled = fixedMap;
+    $('lobbyMapSwap').textContent = fixedMap ? 'Fixo' : '↻ Trocar';
+  }
+  if ($('lobbyEditToggle')) $('lobbyEditToggle').classList.add('hidden');
+  if ($('lobbyCfgSummary')) $('lobbyCfgSummary').classList.add('hidden');
+  if ($('lobbyCodeCard')) $('lobbyCodeCard').classList.add('hidden');
+  if ($('lobbyCfgRoWrap')) $('lobbyCfgRoWrap').classList.add('hidden');
+  if ($('hostCtl')) $('hostCtl').classList.remove('hidden');
+  if ($('lobbyNameSection')) $('lobbyNameSection').classList.remove('hidden');
+  if ($('lobbyInvite')) $('lobbyInvite').classList.add('hidden');
+  if ($('lobbyCreateBtn')) $('lobbyCreateBtn').classList.remove('hidden');
+  if ($('startOnline')) $('startOnline').classList.add('hidden');
+  if ($('lobbyWait')) $('lobbyWait').classList.add('hidden');
+  if ($('lobbyJoinCodeBtn')) $('lobbyJoinCodeBtn').classList.remove('hidden');
+  if ($('lobbySkinBtn')) $('lobbySkinBtn').classList.add('hidden');
+  if ($('leaveLobby')) $('leaveLobby').textContent = 'Voltar';
+  // Antes de criar a sala: SEM lista de jogadores à direita; chat fechado embaixo.
+  if ($('lobbyPlayersWrap')) $('lobbyPlayersWrap').classList.add('hidden');
+  if ($('lobbyClassToggle')) $('lobbyClassToggle').classList.add('hidden');
+  if ($('lobbyVoiceToggle')) $('lobbyVoiceToggle').classList.add('hidden');
+  if ($('lobbyLoadout')) $('lobbyLoadout').classList.add('hidden');
+  if ($('lobbyVoice')) $('lobbyVoice').classList.add('hidden');
+  if ($('lobbyChat')) $('lobbyChat').classList.add('hidden');
+  if ($('lobbyChatClosed')) { $('lobbyChatClosed').textContent = 'O chat abre quando a sala for criada.'; $('lobbyChatClosed').classList.remove('hidden'); }
+  syncLobbyFormatUi(mode);
+  if ($('lobbySurvLabel')) $('lobbySurvLabel').classList.toggle('hidden', mode !== INV.mode);
+  if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', mode !== INV.mode);
+  if ($('lobbySquadLabel')) $('lobbySquadLabel').classList.toggle('hidden', !isBR(mode));
+  if ($('dropAdvBtn')) $('dropAdvBtn').classList.add('hidden');
+  refreshLobbyMapPreview();
+  paintCompSetup(mode);
+  paintEloPick();
+}
+function openLobbyCreate() {
+  commitMenuSkin();
+  lobbyEditing = false;
+  const surv = menuSurvival();
+  let mode = $('modeSel') ? $('modeSel').value : 'dm';
+  if (historiaMenu()) mode = HISTORIA.mode;
+  else if (invMenu()) mode = INV.mode;
+  else if (bombMenu()) mode = 'bomb';
+  else if (compMenu()) mode = COMP.mode;
+  else if (isBR(mode)) mode = BR.mode;
+  if ($('lobbyMode')) $('lobbyMode').value = mode;
+  if (invMenu() && $('lobbySurv')) $('lobbySurv').value = surv ? 'survival' : 'padrao';
+  if (compMenu() && $('lobbySide') && $('compSide')) $('lobbySide').value = $('compSide').value;
+  if (mode === GF_MODE && $('lobbyGf') && $('gfSide')) $('lobbyGf').value = $('gfSide').value;
+  if ($('lobbyDiff')) $('lobbyDiff').value = normBotDiff(botDiff);
+  if ($('lobbyMax') && !+$('lobbyMax').value) $('lobbyMax').value = '6';
+  fillMapSelect($('lobbyMap'), historiaMenu() ? HISTORIA.map : selectedMap, mode, surv);
+  if ($('lobbyName')) $('lobbyName').value = myName();
+  if ($('lobbyStatus')) $('lobbyStatus').textContent = mode === GF_MODE && !GF_LIVE ? GF_STUB_NOTICE : '';
+  ['menu', 'onlineModal', 'gameover', 'pause'].forEach((id) => $(id).classList.add('hidden'));
+  $('lobby').classList.remove('hidden');
+  renderLobbyCreate();
+}
+
 function joinRoom(code) {
   code = String(code || '').trim().toUpperCase();
-  if (!/^[A-Z]{4}$/.test(code)) { $('onlineErr').textContent = 'O código tem 4 letras'; return; }
+  if (!/^[A-Z]{4}$/.test(code)) {
+    const errEl = !$('onlineModal').classList.contains('hidden') ? $('onlineErr') : $('lobbyStatus');
+    if (errEl) errEl.textContent = 'O código tem 4 letras';
+    return;
+  }
   if (online) leaveOnline(true);
   initAudio();
+  lobbyEditing = false;
   online = { code, myId: 0, hostId: 0, ents: new Map(), evq: [], sendAcc: 0, cfg: null, lobby: null, inMatch: false, status: 'connecting' };
   online.net = new Net(code, profile(), { onMessage: onNetMessage, onStatus: onNetStatus });
   history.replaceState(null, '', roomLink(code));
-  $('lobbyCode').textContent = code; fillInvite(code); chatClear(); voiceReset();
+  if ($('lobbyTitle')) $('lobbyTitle').textContent = 'Sala';
+  if ($('lobbyCode')) { $('lobbyCode').textContent = code; $('lobbyCode').className = 'lv4-code'; }
+  if ($('lobbyCodeBig')) $('lobbyCodeBig').textContent = code;
+  fillInvite(code); chatClear(); voiceReset();
   $('lobbyPlayers').innerHTML = ''; $('lobbyStatus').textContent = 'Conectando…'; $('lobbyInfo').textContent = '';
+  if ($('lobbySubtitle')) $('lobbySubtitle').textContent = 'Conectando à sala…';
+  if ($('lobbyCreateBtn')) $('lobbyCreateBtn').classList.add('hidden');
+  if ($('lobbyNameSection')) $('lobbyNameSection').classList.add('hidden');
+  if ($('lobbyJoinCodeBtn')) $('lobbyJoinCodeBtn').classList.add('hidden');
+  if ($('lobbySkinBtn')) $('lobbySkinBtn').classList.remove('hidden');
+  if ($('leaveLobby')) $('leaveLobby').textContent = 'Sair da sala';
+  if ($('lobbyInvite')) $('lobbyInvite').classList.remove('hidden');
+  if ($('lobbyPlayersWrap')) $('lobbyPlayersWrap').classList.remove('hidden');
+  if ($('lobbyChatClosed')) $('lobbyChatClosed').classList.add('hidden');
+  if ($('lobbyChat')) $('lobbyChat').classList.remove('hidden');
+  if ($('lobbyClassToggle')) $('lobbyClassToggle').classList.remove('hidden');
+  if ($('lobbyVoiceToggle')) $('lobbyVoiceToggle').classList.remove('hidden');
   $('hostCtl').classList.add('hidden'); $('lobbyWait').classList.add('hidden');
   ['menu', 'onlineModal', 'gameover', 'pause'].forEach((id) => $(id).classList.add('hidden')); $('lobby').classList.remove('hidden');
   notifyPresenceNow();
 }
 function leaveOnline(silent) {
-  const o = online; if (!o) return; if (brView) brView.stop(); if (brPowers) brPowers.stop(); if (motoView) motoView.stop(); motoEngine.stop(); voiceReset(); chatClear(); online = null; o.net.close();
+  const o = online; if (!o) return; if (brView) brView.stop(); if (brPowers) brPowers.stop(); if (motoView) motoView.stop(); motoEngine.stop(); voiceReset(); chatClear(); online = null; lobbyEditing = false; o.net.close();
   const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u.toString());
   $('lobby').classList.add('hidden'); $('netbar').classList.add('hidden'); $('socialHud').classList.add('hidden'); $('overChat').classList.add('hidden');
   syncPartyRoom(null, null); notifyPresenceNow();
@@ -10564,9 +10776,6 @@ function onNetStatus(st, detail) {
   if (!online) return; online.status = st;
   if (st === 'error' && /^Sessão expirada/.test(detail || '')) {
     leaveOnline();
-    // A sala recusou o token. Só apaga o login se o /api/me também disser 401.
-    // Assim um erro pontual (D1, rede, teto de sessões já evictado noutro aparelho)
-    // não limpa um token que ainda vale.
     const check = getToken() ? loadMe() : Promise.resolve(null);
     check.then(() => {
       flashMenuErr(getToken() ? 'Não deu para entrar na sala com a conta. Tente de novo.' : (detail || 'Sessão expirada. Entre de novo na sua conta (ou jogue como convidado).'));
@@ -10590,7 +10799,7 @@ function onNetMessage(m) {
     case 'voices': voiceRoster(m.list); break;
     case 'sig': voiceSignal(m.from, m.kind, m.data); break;
     case 'start': startOnlineMatch(m); break;
-    case 's': if (o.pendingStart) { const b = o.snapBuf || (o.snapBuf = []); b.push(m); if (b.length > 3000) b.shift(); break; } if (o.inMatch && state !== 'over') applySnapshot(m); break; // resultado fechado: snapshot atrasado não mexe na cena
+    case 's': if (o.pendingStart) { const b = o.snapBuf || (o.snapBuf = []); b.push(m); if (b.length > 3000) b.shift(); break; } if (o.inMatch && state !== 'over') applySnapshot(m); break;
     case 'p': if (o.inMatch && state !== 'over') for (const ev of m.ev) personalEvent(ev); break;
     case 'end': if (o.inMatch) onlineEnd(m); break;
     case 'elo': {
@@ -10614,7 +10823,7 @@ function onNetMessage(m) {
   }
 }
 // ---------- lobby ----------
-function fillMapSelect(sel, value, md, surv = false) { // Invasão: lista própria. Survival: a mesma lista, mais a HOTMILK à Noite. X1: o mapa é sempre sortido.
+function fillMapSelect(sel, value, md, surv = false) {
   if (isX1(md)) {
     if (sel.dataset.pool !== 'x1') { sel.innerHTML = ''; sel.dataset.pool = 'x1'; sel.add(new Option('Sortido · curral pequeno', 'random')); }
     sel.value = 'random'; return;
@@ -10627,40 +10836,202 @@ function fillMapSelect(sel, value, md, surv = false) { // Invasão: lista própr
   sel.disabled = story;
 }
 function renderLobby() {
-  const o = online, L = o.lobby; if (!L) return;
+  const o = online, L = o && o.lobby; if (!L) return;
   const isHost = o.myId === o.hostId, cfg = L.cfg;
+  const rows = L.players.filter((p) => !p.bot);
+  const dom = isLobbyTeamMode(cfg.mode);
+  const hostPlayer = rows.find((p) => p.id === L.hostId) || L.players.find((p) => p.id === L.hostId);
+  const hostName = hostPlayer ? hostPlayer.name : 'O anfitrião';
   const mapName = cfg.map === 'random' ? 'Aleatório' : getMap(cfg.map).name + (mapReady(cfg.map) ? '' : ' (baixando…)');
-  if (cfg.map !== 'random' && !mapReady(cfg.map) && !o.pendingStart) fetchMap(cfg.map, () => { if (online === o && o.lobby) renderLobby(); }); // Breeze escolhido na sala: todo mundo já vai baixando
-  const openSlots = Math.max(0, cfg.max - L.players.filter((p) => !p.bot).length);
+  if (cfg.map !== 'random' && !mapReady(cfg.map) && !o.pendingStart) fetchMap(cfg.map, () => { if (online === o && o.lobby) renderLobby(); });
+  const openSlots = Math.max(0, cfg.max - rows.length);
   const diffWord = botDiffMeta(cfg.botDiff).label;
-  $('lobbyInfo').textContent = `${mapName} · até ${cfg.max} jogadores · bots: ${cfg.fillBots ? 'sim' : 'não'} · dificuldade: ${diffWord} · ${cfg.time ? cfg.time + ' min' : 'tempo padrão'}${L.state === 'playing' ? ' · partida em andamento' + (openSlots > 0 ? (cfg.fillBots ? ' · dá pra entrar no lugar de um bot' : ` · ainda cabem ${openSlots}`) : '') : ''}${limitBlurb(cfg)}`;
-  const rows = L.players.filter((p) => !p.bot), dom = cfg.mode === 'dom' || isArmsRace(cfg.mode) || cfg.mode === 'bomb' || isComp(cfg.mode) || (cfg.mode === GF_MODE && GF_LIVE);
   const counts = [0, 0]; for (const p of rows) if (p.team === 0 || p.team === 1) counts[p.team]++;
-  $('lobbyTeam').classList.toggle('hidden', !dom);
-  if (dom) { const me = rows.find((p) => p.id === o.myId); teamButtons($('lobbyTeamBtns'), me ? me.pref : -1, (t) => o.net.send({ t: 'team', team: t }), counts); }
-  $('lobbyInfo').textContent = (isArmsRace(cfg.mode) ? 'CORRIDA ARMADA · ' : isComp(cfg.mode) ? 'COMPETITIVO · ' : cfg.mode === 'bomb' ? 'BOMBA (protótipo) · ' : cfg.mode === GF_MODE ? `GUNFIGHT ${normFormat(cfg.gfFormat)}v${normFormat(cfg.gfFormat)} · ` : isHistoria(cfg.mode) ? 'MODO HISTÓRIA · ' : isInvasion(cfg.mode) ? 'INVASÃO 🎃 (co-op) · ' : isX1(cfg.mode) ? 'X1 · ' : dom ? 'DOMINAÇÃO · ' : isTraining(cfg.mode) ? 'TREINO (Estande do Docão) · ' : 'MATA-MATA · ') + $('lobbyInfo').textContent;
-  if (cfg.elo) $('lobbyInfo').textContent += ' · VALENDO ELO';
-  $('lobbyPlayers').innerHTML = `<table><tr><th style="text-align:left">Jogadores (${rows.length}/${cfg.max})</th><th>Ping</th></tr>${rows.map((p) =>
-    `<tr data-pid="${p.bot ? '' : p.id}" class="${p.id === o.myId ? 'me' : ''}${!p.bot && voiceTalking(p.id) ? ' talking' : ''}${!p.bot && voiceMuted(p.id) ? ' vmuted' : ''}"><td style="text-align:left"><span class="dot" style="background:${(getSkin(p.skin).shirt || {}).color || '#d8261c'}"></span>${escapeHtml(p.name)}${p.id === L.hostId ? '<span class="host">★ anfitrião</span>' : ''}${dom && p.team >= 0 ? `<span class="tm${p.team}">${TEAM_NAMES[p.team]}${p.pref < 0 ? ' (auto)' : ''}</span>` : ''}</td><td>${p.id === o.myId ? o.net.ping : p.ping} ms</td></tr>`).join('')}</table>`;
+  const me = rows.find((p) => p.id === o.myId);
+
+  // Atualiza data attributes e topo do painel esquerdo
+  const root = $('lobby');
+  if (root) { root.dataset.phase = 'waiting'; root.dataset.role = isHost ? 'host' : 'guest'; root.dataset.teams = dom ? '1' : '0'; }
+
+  // Etapas no topo (anfitrião em modos de times) vs Faixa de convidado (quem entrou pelo código)
+  if ($('lobbySteps')) {
+    const showSteps = isHost && dom;
+    $('lobbySteps').classList.toggle('hidden', !showSteps);
+    if (showSteps) {
+      if ($('lobbyStep1')) $('lobbyStep1').className = 's done';
+      if ($('lobbyStep1Num')) $('lobbyStep1Num').textContent = '✓';
+      if ($('lobbyStep1Lbl')) $('lobbyStep1Lbl').textContent = 'Sala criada';
+      if ($('lobbyStep2')) $('lobbyStep2').className = 's on';
+    }
+  }
+  if ($('lobbyViewTag')) {
+    if (!isHost) {
+      $('lobbyViewTag').textContent = `Você entrou pelo código ${o.code}`;
+      $('lobbyViewTag').className = 'lv4-viewtag';
+    } else if (!dom && rows.length >= 2 && !lobbyEditing) {
+      $('lobbyViewTag').textContent = '♛ Você é o anfitrião';
+      $('lobbyViewTag').className = 'lv4-viewtag host-tag';
+    } else {
+      $('lobbyViewTag').className = 'lv4-viewtag hidden';
+    }
+  }
+
+  if ($('lobbyTitle')) $('lobbyTitle').textContent = 'Sala';
+  if ($('lobbyCode')) { $('lobbyCode').textContent = o.code; $('lobbyCode').className = 'lv4-code'; }
+  if ($('lobbyCodeBig')) $('lobbyCodeBig').textContent = o.code;
+
+  // Subtítulo conforme a etapa
+  const modeLabel = lobbyModeName(cfg.mode);
+  if ($('lobbySubtitle')) {
+    if (!isHost) {
+      $('lobbySubtitle').textContent = `${modeLabel} · ${rows.length} de ${cfg.max} · anfitrião: ${hostName}`;
+    } else if (rows.length <= 1 && !dom) {
+      $('lobbySubtitle').textContent = 'Sala criada · só você por enquanto';
+    } else if (dom) {
+      $('lobbySubtitle').textContent = `${modeLabel} · Times · ${rows.length} de ${cfg.max} jogadores`;
+    } else {
+      $('lobbySubtitle').textContent = `${modeLabel} · ${rows.length} de ${cfg.max} jogadores`;
+    }
+  }
+
+  // Info legado mantido atualizado
+  $('lobbyInfo').textContent = `${modeLabel.toUpperCase()} · ${mapName} · até ${cfg.max} jogadores · bots: ${cfg.fillBots ? 'sim' : 'não'} · dificuldade: ${diffWord} · ${cfg.time ? cfg.time + ' min' : 'tempo padrão'}${L.state === 'playing' ? ' · partida em andamento' : ''}${limitBlurb(cfg)}${cfg.elo ? ' · VALENDO ELO' : ''}`;
+
+  refreshLobbyMapPreview(cfg.map);
+
+  // Qual visão de configuração exibir no painel esquerdo?
+  // - Host solo (1 jogador, sem times) ou clicou em Editar -> editável (#hostCtl)
+  // - Host com 2+ jogadores, sem times, não editando -> resumo chips (#lobbyCfgSummary) + card de código (#lobbyCodeCard)
+  // - Host em modo de times, não editando -> leitura (#lobbyCfgRoWrap) + botão "✎ Editar sala"
+  // - Convidado -> leitura (#lobbyCfgRoWrap)
+  const hostSoloFfa = isHost && !dom && rows.length <= 1;
+  const showEditable = isHost && (hostSoloFfa || lobbyEditing);
+  const showSummary = isHost && !dom && rows.length >= 2 && !lobbyEditing;
+  const showReadOnly = (!isHost) || (isHost && dom && !lobbyEditing);
+
+  if ($('hostCtl')) $('hostCtl').classList.toggle('hidden', !showEditable);
+  if ($('lobbyCfgSummary')) $('lobbyCfgSummary').classList.toggle('hidden', !showSummary);
+  if ($('lobbyCodeCard')) $('lobbyCodeCard').classList.toggle('hidden', !showSummary);
+  if ($('lobbyCfgRoWrap')) $('lobbyCfgRoWrap').classList.toggle('hidden', !showReadOnly);
+
+  if (showSummary) renderLobbySummaryChips(cfg);
+  if (showReadOnly) renderLobbyReadOnly(cfg);
+
+  // Botões ao lado do nome do mapa
+  const fixedMap = isHistoria(cfg.mode) || isBR(cfg.mode) || isX1(cfg.mode);
+  if ($('lobbyMapSwap')) {
+    $('lobbyMapSwap').classList.toggle('hidden', !showEditable);
+    $('lobbyMapSwap').disabled = fixedMap;
+    $('lobbyMapSwap').textContent = fixedMap ? 'Fixo' : '↻ Trocar';
+  }
+  if ($('lobbyEditToggle')) {
+    const showEditBtn = isHost && (dom || lobbyEditing);
+    $('lobbyEditToggle').classList.toggle('hidden', !showEditBtn);
+    $('lobbyEditToggle').textContent = lobbyEditing ? '✓ Concluir' : '✎ Editar sala';
+  }
+
+  // Botões CTA: Anfitrião -> INICIAR PARTIDA | Convidado -> Aguardando o anfitrião
+  if ($('lobbyCreateBtn')) $('lobbyCreateBtn').classList.add('hidden');
+  if ($('startOnline')) {
+    $('startOnline').classList.toggle('hidden', !isHost);
+    if (isHost && $('startOnlineSub')) {
+      if (rows.length <= 1) {
+        $('startOnlineSub').textContent = 'PODE COMEÇAR SÓ OU ESPERAR A PORCADA';
+      } else if (dom) {
+        $('startOnlineSub').textContent = counts[0] === counts[1]
+          ? `${rows.length} JOGADORES · ${counts[0]} EM CADA TIME`
+          : `${rows.length} JOGADORES · ${counts[0]} VERMELHO · ${counts[1]} AZUL`;
+      } else {
+        $('startOnlineSub').textContent = `${rows.length} JOGADORES NA SALA`;
+      }
+    }
+  }
+  if ($('lobbyWait')) {
+    $('lobbyWait').classList.toggle('hidden', isHost || L.state !== 'lobby');
+    if ($('lobbyWaitSub')) $('lobbyWaitSub').textContent = `${hostName} vai iniciar a partida`;
+  }
+  if ($('lobbyNameSection')) $('lobbyNameSection').classList.add('hidden');
+  if ($('lobbyInvite')) $('lobbyInvite').classList.remove('hidden');
+  if ($('lobbyJoinCodeBtn')) $('lobbyJoinCodeBtn').classList.add('hidden');
+  if ($('lobbySkinBtn')) $('lobbySkinBtn').classList.remove('hidden');
+  if ($('leaveLobby')) $('leaveLobby').textContent = 'Sair da sala';
+
+  // Lista de jogadores à direita
+  if ($('lobbyPlayersWrap')) $('lobbyPlayersWrap').classList.remove('hidden');
+  if ($('lobbyPlayerCount')) $('lobbyPlayerCount').textContent = `${rows.length}/${cfg.max}`;
+  $('lobbyTeam').classList.add('hidden');
+  if (dom) { teamButtons($('lobbyTeamBtns'), me ? me.pref : -1, (t) => o.net.send({ t: 'team', team: t }), counts); }
+
+  const renderPlayerRow = (p, allowSwap) => {
+    const isMe = p.id === o.myId;
+    const isCrown = p.id === L.hostId;
+    const talkCls = !p.bot && voiceTalking(p.id) ? ' talking' : '';
+    const muteCls = !p.bot && voiceMuted(p.id) ? ' vmuted' : '';
+    const pingVal = isMe ? o.net.ping : p.ping;
+    const rightAct = allowSwap && isMe
+      ? `<button type="button" class="lv4-troca" data-swap-team="${p.team === 0 ? 1 : 0}">trocar de time</button>`
+      : (pingVal > 0 ? `<span class="lv4-ping">${pingVal} ms</span>` : '');
+    return `<div class="lv4-r1${isMe ? ' me' : ''}${talkCls}${muteCls}" data-pid="${p.bot ? '' : p.id}"><div class="lv4-pic">${pigAvatarSvg(p.skin)}</div><div class="lv4-nm">${isCrown ? '<span class="lv4-crown">♛</span>' : ''}${escapeHtml(p.name)}${isMe ? '<span class="lv4-you">você</span>' : ''}</div>${rightAct}</div>`;
+  };
+
+  if (dom) {
+    const perTeam = Math.max(1, Math.ceil(cfg.max / 2));
+    const red = rows.filter((p) => p.team === 0);
+    const blue = rows.filter((p) => p.team === 1);
+    const unassigned = rows.filter((p) => p.team !== 0 && p.team !== 1);
+    const myTeam = me ? me.team : -1;
+    const teamBlock = (cls, label, teamIdx, list) => {
+      const empties = Math.max(0, Math.min(perTeam - list.length, 4));
+      let h = `<div class="lv4-g3 ${cls}"><span class="sq"></span>${label}<span class="n">${list.length}/${perTeam}</span></div>`;
+      h += list.map((p) => renderPlayerRow(p, true)).join('');
+      for (let i = 0; i < empties; i++) {
+        const btn = myTeam !== teamIdx
+          ? `<button type="button" class="lv4-entrar" data-join-team="${teamIdx}">entrar</button>`
+          : `<button type="button" class="lv4-inv-slot" data-invite-slot="1">convidar</button>`;
+        h += `<div class="lv4-r1 e"><div class="lv4-plus">+</div><div class="lv4-nm">Vaga livre</div>${btn}</div>`;
+      }
+      return h;
+    };
+    let html = teamBlock('R', 'Time vermelho', 0, red) + teamBlock('B', 'Time azul', 1, blue);
+    if (unassigned.length) html += unassigned.map((p) => renderPlayerRow(p, true)).join('');
+    $('lobbyPlayers').innerHTML = html;
+  } else {
+    const visibleEmpty = Math.max(0, Math.min(openSlots, Math.max(1, 6 - rows.length)));
+    let html = rows.map((p) => renderPlayerRow(p, false)).join('');
+    for (let i = 0; i < visibleEmpty; i++) {
+      html += `<div class="lv4-r1 e"><div class="lv4-plus">+</div><div class="lv4-nm">Vaga livre</div><button type="button" class="lv4-inv-slot" data-invite-slot="1">convidar</button></div>`;
+    }
+    $('lobbyPlayers').innerHTML = html;
+  }
+
   chatSetRoom(cfg.chat !== false); chatSetTeam(!!dom); voiceRefresh();
-  { const me = L.players.find((p) => p.id === o.myId); const inGame = L.state === 'playing';
-    $('lobbyName').disabled = $('lobbyNameBtn').disabled = inGame;
-    $('lobbyNameMsg').textContent = me && me.name !== myName() ? `Na sala você aparece como “${me.name}”${inGame ? '' : ' (nome repetido ou ajustado)'}` : inGame ? 'Partida em andamento: o nome muda na próxima partida' : ''; }
-  $('hostCtl').classList.toggle('hidden', !isHost); $('lobbyWait').classList.toggle('hidden', isHost || L.state !== 'lobby');
+  if ($('lobbyChatClosed')) $('lobbyChatClosed').classList.add('hidden');
+  if ($('lobbyChat')) $('lobbyChat').classList.remove('hidden');
+
+  const inGame = L.state === 'playing';
+  $('lobbyName').disabled = $('lobbyNameBtn').disabled = inGame;
+  $('lobbyNameMsg').textContent = me && me.name !== myName() ? `Na sala você aparece como “${me.name}”${inGame ? '' : ' (nome repetido ou ajustado)'}` : inGame ? 'Partida em andamento: o nome muda na próxima partida' : '';
+
   const lobbyVariant = cfg.mode === 'survival' || cfg.variant === 'survival' || isSurvival(cfg.surv);
   const lobbyMode = cfg.mode === 'survival' ? INV.mode : (cfg.mode || 'dm');
-  if (isHost) { fillMapSelect($('lobbyMap'), cfg.map, lobbyMode, lobbyVariant); $('lobbyMax').value = String(cfg.max); if ($('lobbySide') && cfg.side) $('lobbySide').value = String(normSide(cfg.side)); $('lobbyBots').value = cfg.fillBots ? '1' : '0'; $('lobbyDiff').value = normBotDiff(cfg.botDiff); $('lobbyMode').value = lobbyMode; if ($('lobbyElo')) $('lobbyElo').checked = !!cfg.elo; $('lobbySurv').value = lobbyVariant ? 'survival' : 'padrao'; if ($('lobbyInvDiff')) $('lobbyInvDiff').value = normInvDiff(cfg.invDiff); $('lobbyTime').value = String(normTime(cfg.time)); $('lobbyChatOn').value = cfg.chat === false ? '0' : '1'; }
+  if (isHost) {
+    fillMapSelect($('lobbyMap'), cfg.map, lobbyMode, lobbyVariant);
+    $('lobbyMax').value = String(cfg.max);
+    if ($('lobbySide') && cfg.side) $('lobbySide').value = String(normSide(cfg.side));
+    $('lobbyBots').value = cfg.fillBots ? '1' : '0';
+    $('lobbyDiff').value = normBotDiff(cfg.botDiff);
+    $('lobbyMode').value = lobbyMode;
+    if ($('lobbyElo')) $('lobbyElo').checked = !!cfg.elo;
+    $('lobbySurv').value = lobbyVariant ? 'survival' : 'padrao';
+    if ($('lobbyInvDiff')) $('lobbyInvDiff').value = normInvDiff(cfg.invDiff);
+    $('lobbyTime').value = String(normTime(cfg.time));
+    $('lobbyChatOn').value = cfg.chat === false ? '0' : '1';
+  }
+  syncLobbyFormatUi(lobbyMode, cfg.max);
   $('lobbySurvLabel').classList.toggle('hidden', lobbyMode !== INV.mode);
   if ($('lobbySquadLabel')) { $('lobbySquadLabel').classList.toggle('hidden', !isBR(lobbyMode)); if ($('lobbySquad')) { $('lobbySquad').value = String(normSquad(cfg.squad)); $('lobbySquad').disabled = !isHost; } }
   if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', lobbyMode !== INV.mode);
-  if ($('lobbySideLabel')) $('lobbySideLabel').classList.toggle('hidden', lobbyMode !== COMP.mode);
-  if ($('lobbyGfLabel')) $('lobbyGfLabel').classList.toggle('hidden', lobbyMode !== GF_MODE);
-  if ($('lobbyMax')) $('lobbyMax').closest('label').classList.toggle('hidden', lobbyMode === COMP.mode);
-  if (isHistoria(cfg.mode)) $('lobbyInfo').textContent += ' · HOTMILK À NOITE · NORMAL';
-  if (isHistoria(cfg.mode) && L.adventure) $('lobbyInfo').textContent += ` · aventura salva na wave ${L.adventure.wave} · o código fica desta partida por até 10 dias`;
   if ($('dropAdvBtn')) $('dropAdvBtn').classList.toggle('hidden', !(isHost && isHistoria(cfg.mode) && L.adventure));
-  else if (lobbyMode === INV.mode) $('lobbyInfo').textContent += (lobbyVariant ? ' · SURVIVAL · HOTMILK À NOITE' : ' · CLÁSSICA') + ' · ' + INV_DIFF_LABEL[normInvDiff(cfg.invDiff)].toUpperCase();
-  if ((lobbyMode === GF_MODE || cfg.gfStub) && !GF_LIVE) $('lobbyInfo').textContent += ' · GUNFIGHT EM BREVE · a partida cai no Mata-mata';
   if ($('lobbyGf') && cfg.gfFormat) $('lobbyGf').value = String(normFormat(cfg.gfFormat));
   syncGfPick();
   syncLobbyLimits(cfg, isHost); syncLoadoutUi(); paintCompSetup(lobbyMode); paintEloPick();
@@ -10712,34 +11083,119 @@ function refreshLockedSummary(root, elo) {
   const powers = [...root.querySelectorAll('input[data-pow]:checked')].map((el) => el.dataset.pow);
   sum.textContent = limitSummary(savedToLimits({ cats, powers }));
 }
+function lobbyComputedMax(mode) {
+  if (mode === X1.mode) return 2;
+  if (mode === COMP.mode) return normSide(+$('lobbySide').value) * 2;
+  if (mode === GF_MODE && GF_LIVE) return normFormat(+$('lobbyGf').value) * 2;
+  if (isLobbyTeamMode(mode) && $('lobbyFormat')) return Math.max(2, (+$('lobbyFormat').value || 3) * 2);
+  return +$('lobbyMax').value || 6;
+}
 const sendCfg = (lim) => {
   if (!online) return; const mode = $('lobbyMode').value, L = lim || limitsFor(mode);
   if (mode === GF_MODE && !GF_LIVE && $('lobbyStatus')) $('lobbyStatus').textContent = GF_STUB_NOTICE;
   const elo = mode === COMP.mode || (eloOptMode(mode) && $('lobbyElo') && $('lobbyElo').checked);
   const story = isHistoria(mode);
-  online.net.send({ t: 'cfg', map: story ? HISTORIA.map : $('lobbyMap').value, max: mode === COMP.mode ? normSide(+$('lobbySide').value) * 2 : mode === GF_MODE ? normFormat(+$('lobbyGf').value) * 2 : +$('lobbyMax').value, side: mode === COMP.mode ? normSide(+$('lobbySide').value) : undefined, fillBots: elo ? false : $('lobbyBots').value === '1', elo, botDiff: normBotDiff($('lobbyDiff').value), mode, squad: isBR(mode) && $('lobbySquad') ? normSquad(+$('lobbySquad').value) : undefined, format: mode === GF_MODE ? normFormat(+$('lobbyGf').value) : undefined, time: +$('lobbyTime').value, chat: $('lobbyChatOn').value === '1', weapons: L.weapons, powers: L.powers, surv: story ? 'survival' : $('lobbySurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : undefined) });
+  online.net.send({ t: 'cfg', map: story ? HISTORIA.map : $('lobbyMap').value, max: lobbyComputedMax(mode), side: mode === COMP.mode ? normSide(+$('lobbySide').value) : undefined, fillBots: elo ? false : $('lobbyBots').value === '1', elo, botDiff: normBotDiff($('lobbyDiff').value), mode, squad: isBR(mode) && $('lobbySquad') ? normSquad(+$('lobbySquad').value) : undefined, format: mode === GF_MODE ? normFormat(+$('lobbyGf').value) : undefined, time: +$('lobbyTime').value, chat: $('lobbyChatOn').value === '1', weapons: L.weapons, powers: L.powers, surv: story ? 'survival' : $('lobbySurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : undefined) });
 };
-['lobbyMap', 'lobbyMax', 'lobbyBots', 'lobbyTime', 'lobbyChatOn', 'lobbySide', 'lobbySquad'].forEach((id) => { if ($(id)) $(id).onchange = sendCfg; });
-$('lobbyDiff').onchange = () => { saveBotDiff($('lobbyDiff').value); sendCfg(); };
+['lobbyMap', 'lobbyMax', 'lobbyBots', 'lobbyTime', 'lobbyChatOn', 'lobbySide', 'lobbySquad'].forEach((id) => {
+  if ($(id)) $(id).onchange = () => { if (online) sendCfg(); else renderLobbyCreate(); };
+});
+if ($('lobbyFormat')) $('lobbyFormat').onchange = () => {
+  const n = Math.max(1, Math.min(6, +$('lobbyFormat').value || 3));
+  if ($('lobbyMax')) $('lobbyMax').value = String(n * 2);
+  if (online) sendCfg(); else renderLobbyCreate();
+};
+$('lobbyDiff').onchange = () => { saveBotDiff($('lobbyDiff').value); if (online) sendCfg(); else renderLobbyCreate(); };
 $('lobbySurv').onchange = () => {
   if (isSurvival($('lobbySurv').value)) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('lobbyMap').value = ex; }
   fillMapSelect($('lobbyMap'), $('lobbyMap').value, $('lobbyMode').value, isSurvival($('lobbySurv').value));
-  sendCfg();
+  refreshLobbyMapPreview();
+  if (online) sendCfg(); else renderLobbyCreate();
 };
-if ($('lobbyInvDiff')) $('lobbyInvDiff').onchange = () => sendCfg(); // Invasão: Normal / Hardcore
+if ($('lobbyInvDiff')) $('lobbyInvDiff').onchange = () => { if (online) sendCfg(); else renderLobbyCreate(); };
 $('lobbyMode').onchange = () => {
   const mode = $('lobbyMode').value, humans = online && online.lobby ? online.lobby.players.filter((p) => !p.bot).length : 0;
   if (mode === X1.mode && humans > X1.MAX) { $('lobbyMode').value = (online.cfg && online.cfg.mode) || 'dm'; $('lobbyStatus').textContent = `X1 é duelo: só cabem ${X1.MAX} jogadores. Tem ${humans} na sala.`; return; }
   if (mode === X1.mode) $('lobbyMax').value = '2';
-  $('lobbySurvLabel').classList.toggle('hidden', mode !== INV.mode); if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', mode !== INV.mode);
-  if ($('lobbySideLabel')) $('lobbySideLabel').classList.toggle('hidden', mode !== COMP.mode);
-  if ($('lobbyGfLabel')) $('lobbyGfLabel').classList.toggle('hidden', mode !== GF_MODE);
+  $('lobbySurvLabel').classList.toggle('hidden', mode !== INV.mode);
+  if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', mode !== INV.mode);
   if ($('lobbySquadLabel')) $('lobbySquadLabel').classList.toggle('hidden', !isBR(mode));
   if (mode === GF_MODE && !GF_LIVE) $('lobbyStatus').textContent = GF_STUB_NOTICE;
-  if ($('lobbyMax')) $('lobbyMax').closest('label').classList.toggle('hidden', mode === COMP.mode);
+  else if (!online && $('lobbyStatus')) $('lobbyStatus').textContent = '';
   if (isHistoria(mode)) $('lobbyMap').value = HISTORIA.map;
   else if (mode === INV.mode && isSurvival($('lobbySurv').value)) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('lobbyMap').value = ex; }
-  fillMapSelect($('lobbyMap'), isHistoria(mode) ? HISTORIA.map : $('lobbyMode').value === 'bomb' || $('lobbyMode').value === COMP.mode ? BOMB_MAP : $('lobbyMap').value, mode, mode === INV.mode && isSurvival($('lobbySurv').value)); paintEloPick(); sendCfg(limitsFor(mode)); paintCompSetup();
+  fillMapSelect($('lobbyMap'), isHistoria(mode) ? HISTORIA.map : mode === 'bomb' || mode === COMP.mode ? BOMB_MAP : $('lobbyMap').value, mode, mode === INV.mode && isSurvival($('lobbySurv').value));
+  syncLobbyFormatUi(mode);
+  paintEloPick();
+  paintCompSetup(mode);
+  refreshLobbyMapPreview();
+  if (online) sendCfg(limitsFor(mode));
+  else renderLobbyCreate();
+};
+if ($('lobbyMapSwap')) $('lobbyMapSwap').onclick = openLobbyMapPicker;
+if ($('lobbyEditToggle')) $('lobbyEditToggle').onclick = () => { lobbyEditing = !lobbyEditing; renderLobby(); };
+if ($('lobbySumEdit')) $('lobbySumEdit').onclick = () => { lobbyEditing = true; renderLobby(); };
+if ($('lobbyCode')) $('lobbyCode').onclick = () => { if (online) { const b = $('lobbyInvite').querySelector('[data-act=code]'); if (b) b.click(); } };
+if ($('lobbyCodeCardCopy')) $('lobbyCodeCardCopy').onclick = () => { if (online) { const b = $('lobbyInvite').querySelector('[data-act=code]'); if (b) b.click(); } };
+if ($('lobbySkinBtn')) $('lobbySkinBtn').onclick = () => openCloset();
+if ($('lobbyClassToggle')) $('lobbyClassToggle').onclick = () => {
+  if ($('lobbyVoice')) $('lobbyVoice').classList.add('hidden');
+  if ($('lobbyLoadout')) $('lobbyLoadout').classList.toggle('hidden');
+};
+if ($('lobbyVoiceToggle')) $('lobbyVoiceToggle').onclick = () => {
+  if ($('lobbyLoadout')) $('lobbyLoadout').classList.add('hidden');
+  if ($('lobbyVoice')) $('lobbyVoice').classList.toggle('hidden');
+};
+if ($('lobbyPlayers')) $('lobbyPlayers').addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('button');
+  if (!btn || !online) return;
+  if (btn.dataset.swapTeam != null) { online.net.send({ t: 'team', team: +btn.dataset.swapTeam }); return; }
+  if (btn.dataset.joinTeam != null) { online.net.send({ t: 'team', team: +btn.dataset.joinTeam }); return; }
+  if (btn.dataset.inviteSlot) { const b = $('lobbyInvite').querySelector('[data-act=link]'); if (b) b.click(); }
+});
+if ($('lobbyCreateBtn')) $('lobbyCreateBtn').onclick = async () => {
+  const b = $('lobbyCreateBtn'); b.disabled = true;
+  if ($('lobbyStatus')) $('lobbyStatus').textContent = 'Criando sala…';
+  try {
+    if ($('lobbyName')) saveName($('lobbyName').value);
+    const mode = $('lobbyMode').value;
+    const lim = limitsFor(mode);
+    saveBotDiff($('lobbyDiff').value);
+    const comp = mode === COMP.mode, story = isHistoria(mode), gfRoom = mode === GF_MODE;
+    const side = comp ? normSide(+$('lobbySide').value) : 0;
+    const elo = comp || (eloOptMode(mode) && $('lobbyElo') && $('lobbyElo').checked);
+    const code = await createRoom({
+      map: mode === X1.mode ? 'random' : story ? HISTORIA.map : $('lobbyMap').value,
+      max: lobbyComputedMax(mode),
+      side: comp ? side : undefined,
+      fillBots: elo ? false : $('lobbyBots').value === '1',
+      elo,
+      botDiff: normBotDiff($('lobbyDiff').value),
+      mode,
+      squad: isBR(mode) && $('lobbySquad') ? normSquad(+$('lobbySquad').value) : undefined,
+      format: gfRoom ? normFormat(+$('lobbyGf').value) : undefined,
+      time: +$('lobbyTime').value,
+      chat: $('lobbyChatOn').value === '1',
+      weapons: lim.weapons,
+      powers: lim.powers,
+      surv: story ? 'survival' : $('lobbySurv').value,
+      variant: story ? 'survival' : undefined,
+      invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : 'normal'),
+    });
+    if ($('lobbyStatus')) $('lobbyStatus').textContent = '';
+    joinRoom(code);
+  } catch (e) {
+    if ($('lobbyStatus')) $('lobbyStatus').textContent = 'Não deu pra criar a sala: ' + (e.message || 'servidor fora do ar');
+  }
+  b.disabled = false;
+};
+if ($('lobbyJoinCodeBtn')) $('lobbyJoinCodeBtn').onclick = () => {
+  onlineModalReturnTo = 'lobby';
+  $('onlineErr').textContent = '';
+  onlineTab(false);
+  $('lobby').classList.add('hidden');
+  $('onlineModal').classList.remove('hidden');
+  if ($('joinCode')) $('joinCode').focus();
 };
 $('startOnline').onclick = () => {
   if (!online) return; const humans = online.lobby ? online.lobby.players.filter((p) => !p.bot).length : 0;
@@ -10747,15 +11203,22 @@ $('startOnline').onclick = () => {
   if ($('lobbyMode').value === GF_MODE && !GF_LIVE) $('lobbyStatus').textContent = GF_STUB_NOTICE;
   initAudio(); online.net.send({ t: 'start', map: $('lobbyMap').value });
 };
-$('leaveLobby').onclick = () => leaveOnline();
+$('leaveLobby').onclick = () => {
+  if (!online) { $('lobby').classList.add('hidden'); $('menu').classList.remove('hidden'); return; }
+  leaveOnline();
+};
 // ---------- menu online ----------
 function onlineTab(create) { $('tabCreate').classList.toggle('active', create); $('tabJoin').classList.toggle('active', !create); $('paneCreate').classList.toggle('hidden', !create); $('paneJoin').classList.toggle('hidden', create); }
 $('roomMode').onchange = () => { if ($('roomMode').value === X1.mode) $('roomMax').value = '2'; const inv = $('roomMode').value === INV.mode; const story = isHistoria($('roomMode').value); const comp = $('roomMode').value === COMP.mode; $('roomSurvLabel').classList.toggle('hidden', !inv); if ($('roomInvDiffLabel')) $('roomInvDiffLabel').classList.toggle('hidden', !inv); if ($('roomSideLabel')) $('roomSideLabel').classList.toggle('hidden', !comp); syncGfPick(); if ($('roomMode').value === GF_MODE && !GF_LIVE) $('onlineErr').textContent = GF_STUB_NOTICE; $('roomMax').closest('label').classList.toggle('hidden', comp); const surv = inv && isSurvival($('roomSurv').value); if (story) $('roomMap').value = HISTORIA.map; else if (surv) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('roomMap').value = ex; } fillMapSelect($('roomMap'), story ? HISTORIA.map : $('roomMode').value === 'bomb' || comp ? BOMB_MAP : $('roomMap').value, $('roomMode').value, surv); syncRoomLimits(); paintCompSetup(); paintEloPick(); };
 if ($('roomElo')) $('roomElo').onchange = paintEloPick;
-if ($('lobbyElo')) $('lobbyElo').onchange = () => { paintEloPick(); sendCfg(); };
+if ($('lobbyElo')) $('lobbyElo').onchange = () => { paintEloPick(); if (online) sendCfg(); else renderLobbyCreate(); };
 $('roomSurv').onchange = () => { const surv = isSurvival($('roomSurv').value); if (surv) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('roomMap').value = ex; } fillMapSelect($('roomMap'), $('roomMap').value, $('roomMode').value, surv); };
-$('onlineBtn').onclick = () => { commitMenuSkin(); const surv = menuSurvival(); if (historiaMenu()) { $('roomMode').value = HISTORIA.mode; } else if (invMenu()) { $('roomMode').value = INV.mode; $('roomSurv').value = surv ? 'survival' : 'padrao'; } else if (bombMenu()) $('roomMode').value = 'bomb'; else if (compMenu()) { $('roomMode').value = COMP.mode; if ($('roomSide') && $('compSide')) $('roomSide').value = $('compSide').value; } else if ($('modeSel').value === GF_MODE) { $('roomMode').value = GF_MODE; if ($('roomGf') && $('gfSide')) $('roomGf').value = $('gfSide').value; } else if (isBR($('modeSel').value)) $('roomMode').value = BR.mode; if ($('roomSurvLabel')) $('roomSurvLabel').classList.toggle('hidden', !invMenu()); if ($('roomInvDiffLabel')) $('roomInvDiffLabel').classList.toggle('hidden', !invMenu()); if ($('roomSideLabel')) $('roomSideLabel').classList.toggle('hidden', !compMenu()); syncGfPick(); $('roomMax').closest('label').classList.toggle('hidden', compMenu()); fillMapSelect($('roomMap'), historiaMenu() ? HISTORIA.map : selectedMap, $('roomMode').value, surv); syncRoomLimits(); paintCompSetup(); paintEloPick(); $('onlineErr').textContent = $('roomMode').value === GF_MODE && !GF_LIVE ? GF_STUB_NOTICE : ''; $('menu').classList.add('hidden'); $('onlineModal').classList.remove('hidden'); };
-$('onlineClose').onclick = () => { $('onlineModal').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+$('onlineBtn').onclick = () => openLobbyCreate();
+$('onlineClose').onclick = () => {
+  $('onlineModal').classList.add('hidden');
+  if (onlineModalReturnTo === 'lobby' && !online) { onlineModalReturnTo = 'menu'; $('lobby').classList.remove('hidden'); }
+  else { onlineModalReturnTo = 'menu'; $('menu').classList.remove('hidden'); }
+};
 $('tabCreate').onclick = () => onlineTab(true); $('tabJoin').onclick = () => { onlineTab(false); $('joinCode').focus(); };
 $('createBtn').onclick = async () => {
   const b = $('createBtn'); b.disabled = true; $('onlineErr').textContent = 'Criando sala…';
