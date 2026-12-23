@@ -887,3 +887,18 @@ html #menu:not([data-crate-state]) .room-cfg .room-cfg-sum{white-space:pre-line}
 /* vencem regras mais específicas do ui2.css (margem do .mappick e padding do cartão) */
 html.ui2:not(.is-touch) #menu:not([data-crate-state]) #menu-match>.mappick{margin:7px 0 2px;padding:10px 10px 12px}
 html.ui2:not(.is-touch) #menu:not([data-crate-state]) #menu-match button.mapcard{padding:0}
+
+/* ---------- Vãos iguais na coluna da direita (padrão 8px = JOGAR ↔ JUNTAR A PORCADA) ---------- */
+html.ui2:not(.is-touch) #menu:not([data-crate-state]) #gameSwitch,
+html #menu:not([data-crate-state]) #gameSwitch{margin-bottom:8px}
+html #menu:not([data-crate-state]) #menu-match,
+html.ui2 #menu:not([data-crate-state]) #menu-match{gap:8px}
+html.ui2:not(.is-touch) #menu:not([data-crate-state]) #menu-match>.mappick,
+html #menu:not([data-crate-state]) #menu-match>.mappick{margin:0}
+html #menu:not([data-crate-state]) #menu-match>.room-cfg,
+html.ui2 #menu:not([data-crate-state]) #menu-match>.room-cfg{margin:0}
+html #menu:not([data-crate-state]) #menu-match.cfg-open>.match-options,
+html.ui2 #menu:not([data-crate-state]) #menu-match.cfg-open>.match-options{margin-top:-8px}
+/* ~8px entre o último bloco e o JOGAR (botões continuam no rodapé, na mesma altura) */
+html #menu:not([data-crate-state]) .ticket-board .menu-content,
+html.ui2 #menu:not([data-crate-state]) .ticket-board .menu-content{margin-bottom:0}
