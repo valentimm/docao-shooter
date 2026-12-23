@@ -5,6 +5,14 @@
 // ============================================================
 import { SWARM } from './shared/killstreaks.js';
 
+// Ajustes pedidos: dura 8 s a menos, primeiro os drones ficam voando/circulando no ar,
+// e só depois atacam, com menos ataques ao mesmo tempo e mais intervalo entre eles.
+const SWARM_LIFE = SWARM.life - 8;   // 25 s -> 17 s
+const HOVER_TIME = 3.5;              // tempo mínimo pairando/circulando antes de poder atacar
+const HOVER_RADIUS = 4.5;            // raio da órbita enquanto espera
+const MAX_ATTACKERS = 2;             // drones mergulhando ao mesmo tempo (antes: todos)
+const ATTACK_GAP = 1.3;              // intervalo mínimo entre um ataque liberado e o próximo
+
 const HUD_CSS = `
 #swarmHud{
   position:fixed;top:116px;left:50%;transform:translateX(-50%);z-index:20;
@@ -73,7 +81,7 @@ export function createSwarm(ctx) {
       el = document.createElement('div');
       el.id = 'swarmHud';
       el.hidden = true;
-      el.innerHTML = '<b>ENXAME · SWARM</b><span data-sw-cnt>7 drones</span><small data-sw-time>25s</small>';
+      el.innerHTML = '<b>ENXAME DA GRANJA</b><span data-sw-cnt>7 drones</span><small data-sw-time>25s</small>';
       document.body.appendChild(el);
     }
     return el;
@@ -113,6 +121,8 @@ export function createSwarm(ctx) {
     const sz = Math.sin(ang) * r;
     const gY = ctx.groundAt(sx, sz, 20);
     const sy = gY + 12 + Math.random() * 6;
+    // centro da órbita de espera: acima do ponto onde nasceu
+    const hoverCx = sx, hoverCz = sz;
 
     const mesh = buildWaspMesh(THREE, ctx.toon);
     mesh.position.set(sx, sy, sz);
@@ -129,6 +139,10 @@ export function createSwarm(ctx) {
       cruiseH: 10 + Math.random() * 5,
       nextTrail: 0,
       born: ctx.getTime(),
+      hoverUntil: ctx.getTime() + HOVER_TIME,
+      hoverCx, hoverCz,
+      hoverAng: Math.random() * Math.PI * 2,
+      attacking: false,
     });
     active.launched++;
   }
@@ -143,7 +157,8 @@ export function createSwarm(ctx) {
     active = {
       owner: p,
       born: now,
-      until: now + SWARM.life,
+      until: now + SWARM_LIFE,
+      nextAttackAt: now + HOVER_TIME,
       launched: 0,
       nextSpawn: now + 0.35,
       kills: 0,
@@ -152,7 +167,7 @@ export function createSwarm(ctx) {
     };
     // Lança os primeiros 4 drones imediatamente para impacto visual imediato
     for (let i = 0; i < Math.min(4, SWARM.count); i++) spawnDrone();
-    ctx.flashMsg('Enxame da granja (Swarm) no ar!');
+    ctx.flashMsg('Enxame da granja no ar!');
     if (ctx.sfx && ctx.sfx.radioOk) ctx.sfx.radioOk();
     paintHud();
     return true;
@@ -180,7 +195,7 @@ export function createSwarm(ctx) {
     active.explosions++;
     ctx.spawnExplosionFx(pos, 1.45, color);
     if (dealDamage) {
-      const k = ctx.blastArea(pos, active.owner, SWARM.radius, SWARM.dmg, 'Enxame (Swarm)', SWARM.points);
+      const k = ctx.blastArea(pos, active.owner, SWARM.radius, SWARM.dmg, 'Enxame da granja', SWARM.points);
       if (k) active.kills += k;
     }
   }
@@ -273,7 +288,26 @@ export function createSwarm(ctx) {
       let speed = SWARM.speed;
       let diving = false;
 
-      if (d.target) {
+      // Fase de espera: circula no ar até passar o tempo de pairar e haver vaga de ataque
+      if (!d.attacking) {
+        const canAttack = now >= d.hoverUntil && now >= active.nextAttackAt
+          && active.drones.filter((o) => o.attacking).length < MAX_ATTACKERS;
+        if (canAttack && d.target) {
+          d.attacking = true;
+          active.nextAttackAt = now + ATTACK_GAP;
+        }
+      }
+
+      if (!d.attacking) {
+        d.hoverAng += dt * 1.1;
+        const px = d.hoverCx + Math.cos(d.hoverAng) * HOVER_RADIUS;
+        const pz = d.hoverCz + Math.sin(d.hoverAng) * HOVER_RADIUS;
+        const py = ctx.groundAt(d.hoverCx, d.hoverCz, 20) + d.cruiseH + Math.sin(now * 2 + d.hoverAng) * 0.4;
+        desired = new V3(px, py, pz).sub(d.pos);
+        if (desired.lengthSq() < 1e-6) desired.set(0, 0, 1);
+        desired.normalize();
+        speed = SWARM.speed * 0.45;
+      } else if (d.target) {
         const aimPt = ctx.center(d.target, 1.0);
         const dist = d.pos.distanceTo(aimPt);
         // Se está longe ou bloqueado por obstáculo baixo, mantém altitude antes do mergulho
@@ -291,6 +325,7 @@ export function createSwarm(ctx) {
           continue;
         }
       } else {
+        d.attacking = false; // perdeu o alvo: volta a circular no ar e libera a vaga de ataque
         // Sem alvo: patrulha em círculo acima do mapa
         d.orbitAng += dt * 0.9;
         const px = Math.cos(d.orbitAng) * hx * 0.65;
@@ -356,6 +391,9 @@ export function createSwarm(ctx) {
       kills: active.kills,
       left: Math.max(0, active.until - ctx.getTime()),
       positions: active.drones.map((d) => [d.pos.x, d.pos.y, d.pos.z]),
+      attacking: active.drones.filter((d) => d.attacking).length,
+      hovering: active.drones.filter((d) => !d.attacking).length,
+      life: SWARM_LIFE,
     } : null,
   };
 }

@@ -58,7 +58,7 @@ export const KS_GRUPO1_META = [
   { id: 'bombing', name: 'Voo do Galinheiro (Bombing Run)', shortName: 'Bombing Run', cost: BOMBING.cost, desc: 'Avião solta fileira de bombas numa linha' },
   { id: 'napalm', name: 'Churrasco Aéreo (Napalm Strike)', shortName: 'Napalm Strike', cost: NAPALM.cost, desc: 'Avião solta napalm que queima o chão ao longo do tempo' },
 ];
-export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja (RC-XD)', morteiros: 'Morteiros do Celeiro (Morteiros)', bombing: 'Voo do Galinheiro (Bombing Run)', napalm: 'Churrasco Aéreo (Napalm Strike)' , cp: 'Caixa da granja (Care Package)', jg: 'Docão Blindado (Juggernaut)', dg: 'Matilha da granja (Attack Dogs)' , df: 'Marimbondo (Dragonfire)', sw: 'Enxame (Swarm)', em: 'Curto-circuito (EMP)' };
+export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja (RC-XD)', morteiros: 'Morteiros do Celeiro (Morteiros)', bombing: 'Voo do Galinheiro (Bombing Run)', napalm: 'Churrasco Aéreo (Napalm Strike)' , cp: 'Caixa da granja (Care Package)', jg: 'Docão Blindado (Juggernaut)', dg: 'Matilha da granja (Attack Dogs)' , df: 'Marimbondo', sw: 'Enxame da granja', em: 'Curto-circuito (EMP)' };
 
 // ---------- catálogo de killstreaks e escolha do jogador (menu) ----------
 // O jogador equipa sempre exatamente KS_SLOTS (3) killstreaks. A sequência de abates libera os 3 equipados, em ordem crescente de custo.
@@ -76,10 +76,10 @@ export const KS_CATALOG = [
   { id: 'dogs', name: 'Attack Dogs', cost: 8, ready: true },
   { id: 'bombing', name: 'Bombing Run', cost: 9, ready: true },
   { id: 'gunner', name: 'Chopper Gunner · Chopper da granja', cost: 10, ready: true },
-  { id: 'dragonfire', name: 'Dragonfire (drone)', cost: 11, ready: true },
+  { id: 'dragonfire', name: 'Marimbondo', cost: 11, ready: true },
   { id: 'napalm', name: 'Napalm Strike', cost: 12, ready: true },
   { id: 'ac130', name: 'AC-130 · Grelha da granja', cost: 13, ready: true },
-  { id: 'swarm', name: 'Swarm', cost: 14, ready: true },
+  { id: 'swarm', name: 'Enxame da granja', cost: 14, ready: true },
   { id: 'juggernaut', name: 'Juggernaut', cost: 14, ready: true },
   { id: 'emp', name: 'EMP', cost: 14, ready: true },
 ];
