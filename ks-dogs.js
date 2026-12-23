@@ -5,10 +5,26 @@
 // ============================================================
 import * as THREE from 'three';
 import { DOGS } from './shared/killstreaks.js';
+import { MELEE } from './shared/rules.js';
 import { makeDocao } from './docao.js';
 
 const PIGLET_SCALE = 0.55; // porquinho menor que os bots, mas com a mesma cara do Docão
 const PIGLET_NAME = 'Porquinhos da Granja';
+
+// Área de acerto do porquinho: duas esferas (corpo e cabeça), proporcionais ao modelo menor (PIGLET_SCALE).
+const HIT_SPHERES = [[0.42, 0.40], [0.82, 0.34]];
+const puffGeo = new THREE.SphereGeometry(0.09, 6, 5);
+
+function raySphereT(o, d, c, r) {
+  const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z;
+  const b = ox * d.x + oy * d.y + oz * d.z;
+  const h = b * b - (ox * ox + oy * oy + oz * oz - r * r);
+  if (h < 0) return null;
+  const q = Math.sqrt(h), t0 = -b - q, t1 = -b + q;
+  if (t1 < 0) return null;
+  return t0 >= 0 ? t0 : 0;
+}
+
 
 // Porquinho aliado: reaproveita o modelo do Docão (o mesmo dos bots), menor e sem arma.
 function makePigletMesh() {
@@ -63,6 +79,8 @@ function ensureDogsHud() {
 export function createDogsSystem(deps) {
   // deps: { scene, groundAt, collides, getMap, getEntities, getPlayer, friends, damageEnemy, flashMsg, sfx, getTime }
   const dogs = [];
+  const fx = []; // efeitos de morte em andamento
+  let totalHurt = 0, totalDead = 0;
   let nextId = 1;
   let totalBites = 0;
   let totalKills = 0;
@@ -124,6 +142,116 @@ export function createDogsSystem(deps) {
     return spawned;
   }
 
+
+  // Só inimigos do dono ferem o porquinho: o próprio dono e os aliados dele não.
+  function hostile(d, attacker) {
+    if (!attacker || !d.owner) return false;
+    if (attacker === d.owner) return false;
+    return !deps.friends(attacker, d.owner);
+  }
+
+  function spawnDeathFx(d) {
+    const group = new THREE.Group();
+    const parts = [];
+    const cols = [0xffb3c6, 0xff8fab, 0xfff1f5, 0x4de880];
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true }));
+      const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
+      m.position.set(Math.cos(a) * 0.15, 0.35 + Math.random() * 0.4, Math.sin(a) * 0.15);
+      group.add(m);
+      parts.push({ m, v: new THREE.Vector3(Math.cos(a) * (1.4 + Math.random()), 1.6 + Math.random() * 1.4, Math.sin(a) * (1.4 + Math.random())) });
+    }
+    group.position.copy(d.pos);
+    deps.scene.add(group);
+    fx.push({ group, parts, t: 0, life: 0.55 });
+  }
+
+  function updateFx(dt) {
+    for (let i = fx.length - 1; i >= 0; i--) {
+      const f = fx[i];
+      f.t += dt;
+      const k = Math.min(1, f.t / f.life);
+      for (const p of f.parts) {
+        p.m.position.addScaledVector(p.v, dt);
+        p.v.y -= 5 * dt;
+        p.m.material.opacity = 1 - k;
+        p.m.scale.setScalar(1 + k * 0.8);
+      }
+      if (k >= 1) {
+        deps.scene.remove(f.group);
+        for (const p of f.parts) p.m.material.dispose();
+        fx.splice(i, 1);
+      }
+    }
+  }
+
+  // Aplica dano vindo de 'attacker'. Devolve true se o porquinho morreu agora.
+  function hurt(d, amount, attacker) {
+    if (!d || !d.alive || !(amount > 0) || !hostile(d, attacker)) return false;
+    d.hp -= amount;
+    totalHurt++;
+    if (d.hp <= 0) {
+      d.hp = 0;
+      d.alive = false;
+      totalDead++;
+      spawnDeathFx(d);
+      removeDog(d);
+      if (deps.sfx && deps.sfx.pop) deps.sfx.pop(0.6);
+      return true;
+    }
+    return false;
+  }
+
+  // Tiro em linha reta (hitscan ou trecho de projétil). maxDist = até onde a bala foi (parede/corpo).
+  // Devolve { dog, dist, point } do porquinho inimigo mais perto no caminho, ou null.
+  function checkBulletHit(origin, dir, maxDist, shooter) {
+    if (!dogs.length || !shooter) return null;
+    let best = null;
+    for (const d of dogs) {
+      if (!d.alive || !hostile(d, shooter)) continue;
+      for (const [y, r] of HIT_SPHERES) {
+        const c = { x: d.pos.x, y: d.pos.y + y, z: d.pos.z };
+        const t = raySphereT(origin, dir, c, r);
+        if (t === null || t > maxDist) continue;
+        if (!best || t < best.dist) best = { dog: d, dist: t, point: new THREE.Vector3(origin.x + dir.x * t, origin.y + dir.y * t, origin.z + dir.z * t) };
+      }
+    }
+    return best;
+  }
+
+  // Golpe de faca/corpo a corpo: porquinho inimigo dentro do alcance e do cone da faca.
+  function checkMelee(attacker, eye, dir, kind) {
+    if (!dogs.length || !attacker) return null;
+    const K = MELEE[kind] || MELEE.slash;
+    let best = null;
+    for (const d of dogs) {
+      if (!d.alive || !hostile(d, attacker)) continue;
+      const c = new THREE.Vector3(d.pos.x, d.pos.y + 0.5, d.pos.z);
+      const dist = Math.max(0, eye.distanceTo(c) - 0.4);
+      if (dist > K.range) continue;
+      const v = c.clone().sub(eye), L = v.length();
+      if (L > 0.3 && v.divideScalar(L).dot(dir) < Math.cos(Math.min(1.4, K.cone + 0.45))) continue;
+      if (deps.los && L > 0.3 && !deps.los(eye, c)) continue;
+      if (!best || dist < best.dist) best = { dog: d, dist, dmg: K.dmg, point: c };
+    }
+    return best;
+  }
+
+  // Explosão: dano cai com a distância, igual às outras explosões. Devolve quantos porquinhos morreram.
+  function blast(c, owner, o) {
+    if (!dogs.length || !owner || !o) return 0;
+    let killed = 0;
+    for (const d of dogs.slice()) {
+      if (!d.alive || !hostile(d, owner)) continue;
+      const dist = Math.hypot(d.pos.x - c.x, d.pos.y + 0.4 - c.y, d.pos.z - c.z);
+      if (dist >= o.radius) continue;
+      if (deps.los && !deps.los(c, new THREE.Vector3(d.pos.x, d.pos.y + 0.4, d.pos.z))) continue;
+      const dmg = o.maxDmg * (0.35 + 0.65 * (1 - dist / o.radius));
+      if (hurt(d, dmg, owner)) killed++;
+    }
+    return killed;
+  }
+
   function pickTarget(dog, entities) {
     let best = null;
     let bestScore = Infinity;
@@ -170,6 +298,7 @@ export function createDogsSystem(deps) {
   }
 
   function update(dt) {
+    updateFx(dt);
     const now = deps.getTime();
     const entities = deps.getEntities();
     const player = deps.getPlayer();
@@ -245,6 +374,8 @@ export function createDogsSystem(deps) {
 
   function reset() {
     while (dogs.length) removeDog(dogs[0]);
+    while (fx.length) { const f = fx.pop(); deps.scene.remove(f.group); for (const p of f.parts) p.m.material.dispose(); }
+    totalHurt = 0; totalDead = 0;
     totalBites = 0;
     totalKills = 0;
     const hud = document.getElementById('dogsHud');
@@ -257,6 +388,8 @@ export function createDogsSystem(deps) {
       count: dogs.length,
       totalBites,
       totalKills,
+      totalHurt,
+      totalDead,
       dogs: dogs.map((d) => ({
         id: d.id,
         hp: d.hp,
@@ -267,5 +400,5 @@ export function createDogsSystem(deps) {
     };
   }
 
-  return { spawnPack, update, reset, getState };
+  return { spawnPack, update, reset, getState, hurt, checkBulletHit, checkMelee, blast };
 }
