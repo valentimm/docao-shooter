@@ -28,24 +28,45 @@ body.hud-jarvis.dead #jvLayer,
 body.hud-jarvis.match-ended #jvLayer,
 body.hud-jarvis.killcam #jvLayer{display:none!important}
 
-/* ---------- moldura do visor: cantos arredondados ---------- */
+/* ---------- moldura do visor (opção A): cantos curvos grandes, contorno escuro, âmbar da C ---------- */
+body.hud-jarvis .jv-vig{
+  position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%, rgba(0,16,24,0) 62%, rgba(0,16,24,.34) 100%);
+}
 body.hud-jarvis .jv-corner{
-  position:absolute; width:150px; height:150px;
-  border:1.5px solid var(--jv-dim);
-  filter:drop-shadow(0 0 3px rgba(0,30,45,.8));
+  position:absolute; width:var(--jv-cs, 220px); height:var(--jv-cs, 220px);
+  border:0; filter:none; overflow:visible;
 }
-body.hud-jarvis .jv-corner::after{
-  content:""; position:absolute; width:26px; height:2px; background:var(--jv-amb);
-  box-shadow:0 0 6px rgba(255,194,77,.6);
+body.hud-jarvis .jv-corner::after{display:none}
+body.hud-jarvis .jv-corner path{fill:none; stroke-linecap:butt}
+body.hud-jarvis .jv-corner .ol{stroke:rgba(0,18,28,.72); stroke-width:5.2}
+body.hud-jarvis .jv-corner .ln{
+  stroke:var(--jv-c); stroke-width:2.4;
+  filter:drop-shadow(0 0 4px rgba(111,243,255,.75));
 }
-body.hud-jarvis .jv-corner.tl{left:18px; top:18px; border-right:0; border-bottom:0; border-top-left-radius:70px}
-body.hud-jarvis .jv-corner.tr{right:18px; top:18px; border-left:0; border-bottom:0; border-top-right-radius:70px}
-body.hud-jarvis .jv-corner.bl{left:18px; bottom:18px; border-right:0; border-top:0; border-bottom-left-radius:70px}
-body.hud-jarvis .jv-corner.br{right:18px; bottom:18px; border-left:0; border-top:0; border-bottom-right-radius:70px}
-body.hud-jarvis .jv-corner.tl::after{left:44px; top:-1px}
-body.hud-jarvis .jv-corner.tr::after{right:44px; top:-1px}
-body.hud-jarvis .jv-corner.bl::after{left:44px; bottom:-1px}
-body.hud-jarvis .jv-corner.br::after{right:44px; bottom:-1px}
+body.hud-jarvis .jv-corner .thin{stroke:rgba(150,246,255,.8); stroke-width:1.3; paint-order:stroke; }
+body.hud-jarvis .jv-corner .amb{
+  stroke:var(--jv-amb); stroke-width:3;
+  filter:drop-shadow(0 0 1px rgba(0,18,28,.9)) drop-shadow(0 0 4px rgba(255,194,77,.6));
+}
+body.hud-jarvis .jv-corner .ambf{fill:var(--jv-amb); stroke:rgba(0,18,28,.7); stroke-width:1}
+body.hud-jarvis .jv-corner.tl{left:20px; top:20px}
+body.hud-jarvis .jv-corner.tr{right:20px; top:20px; transform:scaleX(-1)}
+body.hud-jarvis .jv-corner.bl{left:20px; bottom:20px; transform:scaleY(-1)}
+body.hud-jarvis .jv-corner.br{right:20px; bottom:20px; transform:scale(-1)}
+
+/* régua lateral de tracinhos (opção A) */
+body.hud-jarvis .jv-ticks{
+  position:absolute; top:50%; transform:translateY(-50%);
+  display:none; flex-direction:column; gap:13px;
+}
+body.hud-jarvis .jv-ticks.l{left:24px; align-items:flex-start}
+body.hud-jarvis .jv-ticks.r{right:24px; align-items:flex-end}
+body.hud-jarvis .jv-ticks i{
+  display:block; width:16px; height:1.5px; background:var(--jv-c);
+  box-shadow:0 0 0 .6px rgba(0,18,28,.7), 0 0 4px rgba(111,243,255,.6);
+}
+body.hud-jarvis .jv-ticks i.sh{width:8px; opacity:.75}
 
 /* ---------- bússola (topo, direção real da câmera) ---------- */
 body.hud-jarvis .jv-compass{
@@ -105,7 +126,7 @@ body.hud-jarvis #hud #trainInfo, body.hud-jarvis #hud #noclipHud{color:var(--jv-
 
 /* placar: leitura lateral fina */
 body.hud-jarvis #hud #tl{
-  top:64px; left:44px; width:190px;
+  top:252px; left:52px; width:190px;
   padding:4px 0 4px 10px;
   background:none;
   border-left:1.5px solid var(--jv-dim);
@@ -133,39 +154,51 @@ body.hud-jarvis #hud #medals .medal{background:var(--jv-panel); transform:none; 
 body.hud-jarvis #hud #medals .medal b{color:var(--jv-amb); transform:none}
 body.hud-jarvis #hud #medals .medal small{transform:none}
 
-/* ---------- vida: barra segmentada fina ---------- */
-body.hud-jarvis #hud #bottomleft{left:44px; bottom:34px; width:230px}
+/* ---------- vida: anel circular da opção A ---------- */
+body.hud-jarvis #hud #bottomleft{left:96px; bottom:64px; width:150px}
 body.hud-jarvis #hud #hpbar{
-  width:230px; height:26px;
-  background:none; transform:none; overflow:visible;
+  width:140px; height:140px;
+  background:none; transform:none; overflow:visible; border:0;
   -webkit-backdrop-filter:none; backdrop-filter:none;
-  border-bottom:1.5px solid var(--jv-dim);
 }
 body.hud-jarvis #hud #hpfill{display:none}
-body.hud-jarvis #jvHpSegs{
-  display:block; position:absolute; left:64px; right:0; bottom:5px; height:10px;
-  background:repeating-linear-gradient(90deg, rgba(111,243,255,.18) 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
+body.hud-jarvis #jvHpSegs{display:none!important}
+body.hud-jarvis #jvHpRing{
+  display:block; position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;
 }
-body.hud-jarvis #jvHpSegs::before{
-  content:""; position:absolute; left:0; top:0; bottom:0; width:var(--jv-hp,100%);
-  background:repeating-linear-gradient(90deg, var(--jv-c) 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
-  filter:drop-shadow(0 0 3px rgba(111,243,255,.6));
+body.hud-jarvis #jvHpRing circle{fill:none}
+body.hud-jarvis #jvHpRing .out{stroke:rgba(170,248,255,.75); stroke-width:1.2; filter:drop-shadow(0 0 1px rgba(0,18,28,.9))}
+body.hud-jarvis #jvHpRing .bg{stroke:rgba(111,243,255,.22); stroke-width:7; filter:drop-shadow(0 0 1.2px rgba(0,18,28,.9))}
+body.hud-jarvis #jvHpRing .fg{
+  stroke:var(--jv-c); stroke-width:7; stroke-linecap:butt;
+  filter:drop-shadow(0 0 1.2px rgba(0,18,28,.95)) drop-shadow(0 0 5px rgba(111,243,255,.7));
+  transition:stroke-dashoffset .18s linear;
 }
-body.hud-jarvis #hud #hpbar.low #jvHpSegs::before,
-body.hud-jarvis #hud #hpbar.downed #jvHpSegs::before{
-  background:repeating-linear-gradient(90deg, #ff6b6f 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
+body.hud-jarvis #hud #hpbar.low #jvHpRing .fg,
+body.hud-jarvis #hud #hpbar.downed #jvHpRing .fg{stroke:#ff6b6f; filter:drop-shadow(0 0 1.2px rgba(0,18,28,.95)) drop-shadow(0 0 5px rgba(255,107,111,.7))}
+body.hud-jarvis #hud #hpbar.regen #jvHpRing .fg{stroke:#9dffb0}
+body.hud-jarvis #jvHpRing .tk line{stroke:var(--jv-c); stroke-width:1.2; filter:drop-shadow(0 0 .8px rgba(0,18,28,.9))}
+body.hud-jarvis #jvHpRing .lbl{
+  fill:var(--jv-c); font:700 11px var(--jv-font); letter-spacing:3px;
+  paint-order:stroke; stroke:rgba(0,18,28,.85); stroke-width:2.5px;
 }
 body.hud-jarvis #hud #hptext{
-  justify-content:flex-start; padding:0;
-  color:var(--jv-c2); font:700 22px/26px var(--jv-font); transform:none;
-  text-shadow:var(--jv-sh);
+  inset:0; width:100%; height:100%;
+  align-items:center; justify-content:center; padding:0 0 8px;
+  color:var(--jv-c2); font:700 38px/1 var(--jv-font); transform:none;
+  text-shadow:var(--jv-sh), 0 0 10px rgba(111,243,255,.45);
 }
-body.hud-jarvis #hud #hpregen{transform:none; color:var(--jv-c)}
-body.hud-jarvis #hud #shieldbox{width:230px}
+body.hud-jarvis #hud #hpbar.downed #hptext{font-size:18px; padding:0}
+body.hud-jarvis #hud #hpregen{right:30px; left:auto; top:34px; line-height:1; font-size:14px; color:#9dffb0; transform:none}
+body.hud-jarvis #hud #shieldbox{width:120px; margin:2px auto 0}
+
+/* killfeed: acima do anel */
+html body.hud-jarvis:not(.dead) #hud #killfeed{left:96px; bottom:222px}
 
 /* abates / mortes / pontos */
 body.hud-jarvis #hud #score{
-  left:292px; bottom:34px; height:26px; padding:0 4px;
+  left:252px; bottom:76px; height:26px; padding:0 4px 0 14px;
+  border-left:1.5px solid var(--jv-dim);
   color:var(--jv-c); font:600 14px/1 var(--jv-font); letter-spacing:1.6px;
   text-shadow:var(--jv-sh);
 }
@@ -173,7 +206,7 @@ body.hud-jarvis #hud #score::before{display:none}
 body.hud-jarvis #streakCount b, body.hud-jarvis #streakCount small{color:#1a1204}
 
 /* ---------- inferior direito: tratamento limpo (lista de armas) ---------- */
-body.hud-jarvis #hud #bottomright{right:44px; bottom:34px}
+body.hud-jarvis #hud #bottomright{right:96px; bottom:70px}
 body.hud-jarvis #hud #ammo{transform:none}
 body.hud-jarvis #hud #mag{
   font:700 44px/.85 var(--jv-font); color:var(--jv-c2);
@@ -253,3 +286,33 @@ html body.hud-jarvis #uav{
 /* ---------- opção nos Ajustes ---------- */
 .jv-setting{display:flex; flex-direction:column; gap:4px; margin-top:10px}
 .jv-setting select{max-width:320px}
+
+/* ---------- telas menores (ex.: 1280x720) ---------- */
+@media (max-width:1500px), (max-height:820px){
+  body.hud-jarvis{--jv-cs:160px}
+  body.hud-jarvis .jv-corner.tl{left:14px; top:14px}
+  body.hud-jarvis .jv-corner.tr{right:14px; top:14px}
+  body.hud-jarvis .jv-corner.bl{left:14px; bottom:14px}
+  body.hud-jarvis .jv-corner.br{right:14px; bottom:14px}
+  body.hud-jarvis .jv-ticks{gap:9px}
+  body.hud-jarvis .jv-ticks.l{left:17px}
+  body.hud-jarvis .jv-ticks.r{right:17px}
+  body.hud-jarvis #hud #bottomleft{left:66px; bottom:44px; width:108px}
+  body.hud-jarvis #hud #hpbar{width:104px; height:104px}
+  body.hud-jarvis #hud #hptext{font-size:28px; padding-bottom:6px}
+  body.hud-jarvis #jvHpRing .lbl{font-size:10px}
+  body.hud-jarvis #hud #hpregen{right:22px; top:24px}
+  body.hud-jarvis #hud #score{left:182px; bottom:54px; font-size:12px}
+  html body.hud-jarvis:not(.dead) #hud #killfeed{left:66px; bottom:160px}
+  body.hud-jarvis #hud #bottomright{right:56px; bottom:74px}
+  body.hud-jarvis #hud #mag{font-size:36px}
+  body.hud-jarvis #jvGearLine{font-size:11px; letter-spacing:.8px; gap:5px}
+  body.hud-jarvis #jvGearLine .jv-x{margin-left:3px}
+  body.hud-jarvis #hud #tl{left:40px; top:186px}
+}
+
+/* linha de armas compacta em telas menores: só as teclas, sem nomes, para não passar por cima da arma */
+@media (max-width:1500px), (max-height:820px){
+  body.hud-jarvis #jvGearLine .jv-w{font-size:0}
+  body.hud-jarvis #jvGearLine .jv-w b{font-size:12px}
+}

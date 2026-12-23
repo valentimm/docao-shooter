@@ -21,8 +21,20 @@
   const layer = document.createElement('div');
   layer.id = 'jvLayer';
   layer.setAttribute('aria-hidden', 'true');
-  const corner = (cls) => `<i class="jv-corner ${cls}"></i>`;
-  layer.innerHTML = corner('tl') + corner('tr') + corner('bl') + corner('br') +
+  // canto do visor (opção A): curva grande + curva interna fina + contorno escuro; detalhes âmbar da C
+  const cornerSvg = (cls) => `<svg class="jv-corner ${cls}" viewBox="0 0 220 220" aria-hidden="true">` +
+    '<path class="ol" d="M5 208 V125 A120 120 0 0 1 125 5 H208"/>' +
+    '<path class="ln" d="M5 208 V125 A120 120 0 0 1 125 5 H208"/>' +
+    '<path class="thin" d="M21 176 V125 A104 104 0 0 1 125 21 H176"/>' +
+    '<path class="amb" d="M62 40 A120 120 0 0 1 104 9"/>' +
+    '<path class="ambf" d="M196 9 L212 9 L212 25 Z"/>' +
+    '</svg>';
+  const ticks = (cls) => {
+    let t = '';
+    for (let i = 0; i < 9; i++) t += `<i class="${i % 2 ? 'sh' : ''}"></i>`;
+    return `<div class="jv-ticks ${cls}">${t}</div>`;
+  };
+  layer.innerHTML = '<div class="jv-vig"></div>' + cornerSvg('tl') + cornerSvg('tr') + cornerSvg('bl') + cornerSvg('br') + ticks('l') + ticks('r') +
     '<div class="jv-compass"><div class="jv-compass-win"><div class="jv-compass-strip"></div></div><i class="jv-compass-mark"></i><b class="jv-compass-deg"></b></div>';
   body.appendChild(layer);
 
@@ -88,7 +100,7 @@
   // ---------- estilo próprio (carregado uma vez) ----------
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'hud-jarvis.css?v=1';
+  css.href = 'hud-jarvis.css?v=2';
   document.head.appendChild(css);
 
   // ---------- dados reais lidos do HUD atual ----------
@@ -101,9 +113,12 @@
   if (br) { br.appendChild(ammoInfo); br.appendChild(gearLine); }
 
   const isShown = (el) => !!el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
+  const SHORT = { rifle: 'Fuzil', pistol: 'Pistola', knife: 'Faca', sniper: 'Sniper' };
   const shortName = (slot) => {
-    const t = (slot && slot.title) || '';
-    return t.replace(/\s+/g, ' ').trim();
+    const k = (slot && slot.dataset.key) || '';
+    if (SHORT[k]) return SHORT[k];
+    const t = ((slot && slot.title) || '').replace(/\s+/g, ' ').trim();
+    return t.split(' ')[0] || t;
   };
 
   let lastGear = '';
@@ -134,6 +149,11 @@
     if (!fill || !hpbar) return;
     const w = fill.style.width || (fill.offsetWidth / Math.max(1, hpbar.clientWidth) * 100 + '%');
     if (hpbar.style.getPropertyValue('--jv-hp') !== w) hpbar.style.setProperty('--jv-hp', w);
+    const pct = Math.max(0, Math.min(1, (parseFloat(w) || 0) / 100));
+    const off = (RING_ARC * (1 - pct)).toFixed(2);
+    if (hpFg.getAttribute('stroke-dashoffset') !== off) hpFg.setAttribute('stroke-dashoffset', off);
+    const lbl = hpRing.querySelector('.lbl');
+    if (lbl) lbl.style.display = hpbar.classList.contains('downed') ? 'none' : '';
   }
 
   let lastAmmo = '';
@@ -153,11 +173,30 @@
     ammoInfo.classList.toggle('empty', !bars);
   }
 
-  // vida: espelha a largura real do preenchimento
+  // vida: anel circular da opção A em volta do número real
+  const hpbar = $('hpbar');
   const hpSeg = document.createElement('div');
   hpSeg.id = 'jvHpSegs';
-  const hpbar = $('hpbar');
-  if (hpbar) hpbar.appendChild(hpSeg);
+  const RING_R = 54, RING_C = 2 * Math.PI * RING_R, RING_ARC = RING_C * 0.78;
+  const hpRing = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  hpRing.id = 'jvHpRing';
+  hpRing.setAttribute('viewBox', '0 0 140 140');
+  hpRing.setAttribute('aria-hidden', 'true');
+  {
+    let tk = '';
+    for (let i = 0; i <= 16; i++) {
+      const a = (129.6 + (280.8 * i) / 16) * Math.PI / 180;
+      const r1 = 63, r2 = i % 4 === 0 ? 69 : 67;
+      tk += `<line x1="${(70 + r1 * Math.cos(a)).toFixed(1)}" y1="${(70 + r1 * Math.sin(a)).toFixed(1)}" x2="${(70 + r2 * Math.cos(a)).toFixed(1)}" y2="${(70 + r2 * Math.sin(a)).toFixed(1)}"/>`;
+    }
+    const arcLen = RING_C * 0.8;
+    hpRing.innerHTML = `<circle class="out" cx="70" cy="70" r="63" stroke-dasharray="${arcLen.toFixed(2)} ${RING_C.toFixed(2)}" transform="rotate(126 70 70)"/>` +
+      `<circle class="bg" cx="70" cy="70" r="${RING_R}" stroke-dasharray="${RING_ARC.toFixed(2)} ${RING_C.toFixed(2)}" transform="rotate(129.6 70 70)"/>` +
+      `<circle class="fg" cx="70" cy="70" r="${RING_R}" stroke-dasharray="${RING_ARC.toFixed(2)} ${RING_C.toFixed(2)}" transform="rotate(129.6 70 70)"/>` +
+      `<g class="tk">${tk}</g><text class="lbl" x="70" y="99" text-anchor="middle">VIDA</text>`;
+  }
+  if (hpbar) { hpbar.appendChild(hpSeg); hpbar.appendChild(hpRing); }
+  const hpFg = hpRing.querySelector('.fg');
 
   function updateCompass() {
     const g = window.__docao;
