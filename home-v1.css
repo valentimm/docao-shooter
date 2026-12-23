@@ -907,3 +907,7 @@ html.ui2 #menu:not([data-crate-state]) .ticket-board .menu-content{margin-bottom
 html #menu:not([data-crate-state]) .playrow,
 html.ui2 #menu:not([data-crate-state]) .playrow,
 html.ui2:not(.is-touch) #menu:not([data-crate-state]) .playrow{gap:12px}
+
+/* Abas TIROTEIO / COMPETITIVO / TRUCO / UNO: sem o pontilhado interno do ui2.css (o foco de teclado dos botões continua pelo box-shadow de :focus-visible) */
+html.ui2 #menu:not([data-crate-state=inside]):not([data-crate-state]) #gameSwitch,
+html #menu:not([data-crate-state]) #gameSwitch{outline:none}
