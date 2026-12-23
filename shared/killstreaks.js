@@ -58,7 +58,7 @@ export const KS_GRUPO1_META = [
   { id: 'bombing', name: 'Voo do Galinheiro', shortName: 'Voo do Galinheiro', cost: BOMBING.cost, desc: 'Avião solta fileira de bombas numa linha' },
   { id: 'napalm', name: 'Churrasco Aéreo', shortName: 'Churrasco Aéreo', cost: NAPALM.cost, desc: 'Avião solta napalm que queima o chão ao longo do tempo' },
 ];
-export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja', morteiros: 'Morteiros do Celeiro', bombing: 'Voo do Galinheiro', napalm: 'Churrasco Aéreo' , cp: 'Caixa da granja', jg: 'Docão Blindado (Juggernaut)', dg: 'Porquinhos da Granja' , df: 'Marimbondo (Dragonfire)', sw: 'Enxame (Swarm)', em: 'Curto-circuito (EMP)' };
+export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja', morteiros: 'Morteiros do Celeiro', bombing: 'Voo do Galinheiro', napalm: 'Churrasco Aéreo' , cp: 'Caixa da granja', jg: 'Docão Blindado (Juggernaut)', dg: 'Porquinhos da Granja' , df: 'Marimbondo', sw: 'Enxame da granja', em: 'Curto-circuito (EMP)' };
 
 // ---------- catálogo de killstreaks e escolha do jogador (menu) ----------
 // O jogador equipa sempre exatamente KS_SLOTS (3) killstreaks. A sequência de abates libera os 3 equipados, em ordem crescente de custo.
@@ -76,10 +76,10 @@ export const KS_CATALOG = [
   { id: 'dogs', name: 'Porquinhos da Granja', cost: 8, ready: true },
   { id: 'bombing', name: 'Voo do Galinheiro', cost: 9, ready: true },
   { id: 'gunner', name: 'Chopper Gunner · Chopper da granja', cost: 10, ready: true },
-  { id: 'dragonfire', name: 'Dragonfire (drone)', cost: 11, ready: true },
+  { id: 'dragonfire', name: 'Marimbondo', cost: 11, ready: true },
   { id: 'napalm', name: 'Churrasco Aéreo', cost: 12, ready: true },
   { id: 'ac130', name: 'AC-130 · Grelha da granja', cost: 13, ready: true },
-  { id: 'swarm', name: 'Swarm', cost: 14, ready: true },
+  { id: 'swarm', name: 'Enxame da granja', cost: 14, ready: true },
   { id: 'juggernaut', name: 'Juggernaut', cost: 14, ready: true },
   { id: 'emp', name: 'EMP', cost: 14, ready: true },
 ];

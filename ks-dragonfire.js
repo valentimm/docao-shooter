@@ -6,43 +6,73 @@
 // ============================================================
 import { DRAGONFIRE } from './shared/killstreaks.js';
 
+const DF_NAME = 'Marimbondo';
+// Câmera de drone: FOV aberto, gimbal com atraso e inclinação leve pra baixo
+const DF_CAM = { fov: 92, gimbal: 14, tilt: 0.05 };
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
 const HUD_CSS = `
 #dragonfireHud{
   position:fixed;inset:0;z-index:24;pointer-events:none;user-select:none;
-  box-shadow:inset 0 0 0 26px rgba(14,12,10,.78),inset 0 0 0 29px rgba(230,175,74,.55),inset 0 0 90px rgba(0,0,0,.48);
-  font-family:var(--font);
+  font-family:var(--font);color:#F6E7C8;
+  box-shadow:inset 0 0 120px rgba(20,10,4,.42);
 }
 #dragonfireHud[hidden]{display:none!important}
+/* Enquanto pilota o Marimbondo, o HUD normal sai da tela: fica só a câmera do drone */
+body.in-dragonfire #hud > :not(#dragonfireHud){visibility:hidden!important}
+body.in-dragonfire #streakBar,body.in-dragonfire #streakPrompt,body.in-dragonfire #nukeReady{visibility:hidden!important}
+/* moldura de câmera de drone: cantos em L */
+#dragonfireHud .df-corner{position:absolute;width:54px;height:54px;border:3px solid rgba(246,231,200,.72);filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#dragonfireHud .df-tl{top:26px;left:26px;border-right:0;border-bottom:0}
+#dragonfireHud .df-tr{top:26px;right:26px;border-left:0;border-bottom:0}
+#dragonfireHud .df-bl{bottom:26px;left:26px;border-right:0;border-top:0}
+#dragonfireHud .df-br{bottom:26px;right:26px;border-left:0;border-top:0}
+/* linha de cima: REC + nome + tempo */
 #dragonfireHud .df-top{
-  position:absolute;top:74px;left:50%;transform:translateX(-50%);
-  display:flex;align-items:center;gap:14px;padding:6px 14px;
-  background:rgba(12,14,16,.84);border:2px solid #e6b84a;border-radius:8px;
-  color:#fff2cc;text-shadow:0 1px 0 #000;
+  position:absolute;top:30px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:12px;padding:5px 14px;
+  background:#4A2E1E;border:2px solid #C9A26B;border-radius:8px;
+  box-shadow:0 3px 10px rgba(0,0,0,.4);text-shadow:0 1px 0 rgba(0,0,0,.55);
 }
-#dragonfireHud .df-title{font-size:14px;letter-spacing:1px;color:#ffd27a}
-#dragonfireHud .df-bar{display:block;width:110px;height:8px;background:#3a1c18;border-radius:2px;overflow:hidden;box-shadow:inset 0 0 0 1px #000}
-#dragonfireHud .df-bar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd27a,#58e68a)}
-#dragonfireHud .df-time{font-size:16px;min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
-#dragonfireHud .df-side{
-  position:absolute;left:42px;bottom:48px;display:flex;flex-direction:column;gap:4px;
-  padding:8px 12px;background:rgba(12,14,16,.78);border:1px solid rgba(230,184,74,.55);border-radius:6px;
-  color:#d9f7ff;font-size:12px;text-shadow:0 1px 0 #000;
-}
+#dragonfireHud .df-rec{display:flex;align-items:center;gap:5px;font-size:11px;letter-spacing:1.5px;color:#F6E7C8}
+#dragonfireHud .df-rec i{display:block;width:9px;height:9px;border-radius:50%;background:#e0432f;box-shadow:0 0 6px rgba(224,67,47,.8);animation:dfBlink 1.2s steps(2,end) infinite}
+@keyframes dfBlink{50%{opacity:.2}}
+body.reduced-motion #dragonfireHud .df-rec i{animation:none}
+#dragonfireHud .df-title{font-size:14px;letter-spacing:1.5px;color:#F2B33D}
+#dragonfireHud .df-time{font-size:15px;min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+/* horizonte artificial sutil */
+#dragonfireHud .df-horizon{position:absolute;left:50%;top:50%;width:260px;height:2px;margin-left:-130px;opacity:.5;transition:none}
+#dragonfireHud .df-horizon span{position:absolute;top:0;height:2px;width:80px;background:rgba(246,231,200,.8);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#dragonfireHud .df-horizon span:first-child{left:0}
+#dragonfireHud .df-horizon span:last-child{right:0}
+/* mira */
 #dragonfireHud .df-reticle{
-  position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);
-  border:2px solid rgba(110,235,255,.85);border-radius:50%;
-  box-shadow:0 0 10px rgba(80,220,255,.35),inset 0 0 0 1px rgba(0,0,0,.6);
+  position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);
+  border:2px solid #F2B33D;border-radius:50%;
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.45);
 }
-#dragonfireHud .df-reticle:before,#dragonfireHud .df-reticle:after{
-  content:"";position:absolute;background:#ffe07d;box-shadow:0 0 0 1px #000;
+#dragonfireHud .df-reticle:before,#dragonfireHud .df-reticle:after{content:"";position:absolute;background:#F6E7C8;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+#dragonfireHud .df-reticle:before{left:50%;top:-10px;width:2px;height:14px;transform:translateX(-50%)}
+#dragonfireHud .df-reticle:after{display:none}
+#dragonfireHud .df-reticle em,#dragonfireHud .df-reticle u{position:absolute;top:50%;width:14px;height:2px;margin-top:-1px;background:#F6E7C8;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+#dragonfireHud .df-reticle em{left:-10px}
+#dragonfireHud .df-reticle u{right:-10px}
+#dragonfireHud .df-reticle b{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#F2B33D}
+/* status embaixo: bateria + foguetes + sair */
+#dragonfireHud .df-bottom{
+  position:absolute;bottom:30px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:16px;padding:6px 14px;
+  background:#4A2E1E;border:2px solid #C9A26B;border-radius:8px;
+  box-shadow:0 3px 10px rgba(0,0,0,.4);text-shadow:0 1px 0 rgba(0,0,0,.55);font-size:13px;
 }
-#dragonfireHud .df-reticle:before{left:50%;top:-10px;width:2px;height:64px;transform:translateX(-50%)}
-#dragonfireHud .df-reticle:after{top:50%;left:-10px;height:2px;width:64px;transform:translateY(-50%)}
-#dragonfireHud .df-hint{
-  position:absolute;bottom:38px;left:50%;transform:translateX(-50%);
-  padding:5px 12px;background:rgba(12,14,16,.8);border-radius:6px;
-  color:#ffe8c2;font-size:12px;letter-spacing:.3px;text-shadow:0 1px 0 #000;white-space:nowrap;
-}
+#dragonfireHud .df-bat{display:flex;align-items:center;gap:7px;letter-spacing:.5px}
+#dragonfireHud .df-bar{display:block;width:96px;height:9px;background:#2a1810;border-radius:3px;overflow:hidden;box-shadow:inset 0 0 0 1px #C9A26B}
+#dragonfireHud .df-bar span{display:block;height:100%;width:100%;background:#F2B33D}
+#dragonfireHud .df-rk{display:flex;align-items:center;gap:6px;letter-spacing:.5px}
+#dragonfireHud .df-rk span{display:flex;gap:3px}
+#dragonfireHud .df-rk i{display:inline-block;width:7px;height:14px;border-radius:3px 3px 1px 1px;background:#F2B33D;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+#dragonfireHud .df-rk i.off{background:rgba(246,231,200,.18)}
+#dragonfireHud .df-exit{color:#F6E7C8;opacity:.8;font-size:12px;border-left:1px solid rgba(201,162,107,.6);padding-left:14px}
 `;
 
 function buildDroneMesh(THREE, toon) {
@@ -130,17 +160,19 @@ export function createDragonfire(ctx) {
       el.id = 'dragonfireHud';
       el.hidden = true;
       el.innerHTML =
+        '<i class="df-corner df-tl"></i><i class="df-corner df-tr"></i><i class="df-corner df-bl"></i><i class="df-corner df-br"></i>' +
         '<div class="df-top">' +
-          '<b class="df-title">MARIMBONDO · DRAGONFIRE</b>' +
-          '<i class="df-bar"><span></span></i>' +
+          '<span class="df-rec"><i></i>REC</span>' +
+          '<b class="df-title">MARIMBONDO</b>' +
           '<small class="df-time">35s</small>' +
         '</div>' +
-        '<div class="df-side">' +
-          '<span data-df-rockets>Foguetes: 6/6</span>' +
-          '<span data-df-alt>Altura: 4m</span>' +
-        '</div>' +
-        '<div class="df-reticle"></div>' +
-        '<div class="df-hint">WASD voa · Espaço/Shift altura · Esq tiro · Dir/E foguete · F sair</div>';
+        '<div class="df-horizon"><span></span><span></span></div>' +
+        '<div class="df-reticle"><em></em><u></u><b></b></div>' +
+        '<div class="df-bottom">' +
+          '<span class="df-bat">BATERIA <i class="df-bar"><span></span></i></span>' +
+          '<span class="df-rk">FOGUETES <span data-df-rockets></span></span>' +
+          '<span class="df-exit">F sair</span>' +
+        '</div>';
       document.body.appendChild(el);
     }
     return el;
@@ -156,15 +188,14 @@ export function createDragonfire(ctx) {
     if (time) time.textContent = Math.max(0, Math.ceil(active.until - ctx.getTime())) + 's';
     const rEl = el.querySelector('[data-df-rockets]');
     if (rEl) {
-      const cd = Math.max(0, active.nextRocket - ctx.getTime());
-      rEl.textContent = cd > 0.1
-        ? `Foguetes: ${active.rockets}/${DRAGONFIRE.rocket.maxAmmo} (recarregando ${cd.toFixed(1)}s)`
-        : `Foguetes: ${active.rockets}/${DRAGONFIRE.rocket.maxAmmo}`;
+      const max = DRAGONFIRE.rocket.maxAmmo;
+      if (rEl.children.length !== max) rEl.innerHTML = Array.from({ length: max }, () => '<i></i>').join('');
+      [...rEl.children].forEach((c, i) => c.classList.toggle('off', i >= active.rockets));
     }
-    const aEl = el.querySelector('[data-df-alt]');
-    if (aEl) {
-      const g = ctx.groundAt(active.pos.x, active.pos.z, active.pos.y + 1);
-      aEl.textContent = `Altura: ${Math.max(0, Math.round(active.pos.y - g))}m`;
+    const hz = el.querySelector('.df-horizon');
+    if (hz) {
+      // horizonte artificial: acompanha a inclinação da câmera do drone
+      hz.style.transform = 'translateY(' + (-active.pitch * 110).toFixed(1) + 'px) rotate(' + (-(active.camRoll || 0) * 57.3).toFixed(2) + 'deg)';
     }
   }
 
@@ -211,6 +242,9 @@ export function createDragonfire(ctx) {
       vel: new V3(),
       yaw,
       pitch: -0.18,
+      camYaw: yaw,
+      camPitch: -0.18,
+      camRoll: 0,
       hp: DRAGONFIRE.hp,
       maxHp: DRAGONFIRE.hp,
       born: now,
@@ -223,7 +257,7 @@ export function createDragonfire(ctx) {
       kills: 0,
     };
     ctx.setFov(74);
-    ctx.flashMsg('Marimbondo (Dragonfire) no ar · F sai');
+    document.body.classList.add('in-dragonfire'); // esconde o HUD normal enquanto pilota
     if (ctx.sfx && ctx.sfx.radioOk) ctx.sfx.radioOk();
     paintHud();
     return true;
@@ -237,6 +271,7 @@ export function createDragonfire(ctx) {
     ctx.setFov(ctx.BASE_FOV);
     const el = document.getElementById('dragonfireHud');
     if (el) el.hidden = true;
+    document.body.classList.remove('in-dragonfire');
     if (explode) {
       ctx.spawnExplosionFx(pos, 1.35, 0xff9a3c);
     }
@@ -267,7 +302,7 @@ export function createDragonfire(ctx) {
 
     if (hit && hit.entity) {
       const dmg = DRAGONFIRE.gun.dmg * (hit.head ? DRAGONFIRE.gun.headMul : 1);
-      const died = ctx.damageEntity(hit.entity, dmg, active.owner, hit.head, 'Marimbondo (Dragonfire)', DRAGONFIRE.points);
+      const died = ctx.damageEntity(hit.entity, dmg, active.owner, hit.head, DF_NAME, DRAGONFIRE.points);
       if (died) active.kills++;
     }
     return true;
@@ -311,7 +346,7 @@ export function createDragonfire(ctx) {
 
   function onKeyDown(code, repeat) {
     if (!active) return false;
-    if (code === 'KeyF' && !repeat) { end(true, 'Dragonfire encerrado'); return true; }
+    if (code === 'KeyF' && !repeat) { end(true, 'Marimbondo encerrado'); return true; }
     if (code === 'KeyE' && !repeat) { fireRocket(); return true; }
     return false;
   }
@@ -320,7 +355,7 @@ export function createDragonfire(ctx) {
     if (!active) return false;
     active.hp -= amount;
     if (active.hp <= 0) {
-      end(true, byEmp ? 'Dragonfire derrubado por EMP!' : 'Dragonfire destruído!');
+      end(true, byEmp ? 'Marimbondo derrubado por EMP!' : 'Marimbondo destruído!');
       return true;
     }
     paintHud();
@@ -362,7 +397,7 @@ export function createDragonfire(ctx) {
         ctx.scene.remove(r.mesh);
         rockets.splice(i, 1);
         ctx.spawnExplosionFx(explodeAt, 1.9, 0xff7b2e);
-        const kills = ctx.blastArea(explodeAt, r.owner, DRAGONFIRE.rocket.radius, DRAGONFIRE.rocket.dmg, 'Marimbondo (Dragonfire)', DRAGONFIRE.points);
+        const kills = ctx.blastArea(explodeAt, r.owner, DRAGONFIRE.rocket.radius, DRAGONFIRE.rocket.dmg, DF_NAME, DRAGONFIRE.points);
         if (active && kills) active.kills += kills;
       } else {
         r.pos.copy(next);
@@ -393,7 +428,7 @@ export function createDragonfire(ctx) {
     const now = ctx.getTime();
     const p = active.owner;
     if (!p || !p.alive || now >= active.until) {
-      end(true, now >= active.until ? 'Bateria do Dragonfire acabou' : '');
+      end(true, now >= active.until ? 'Bateria do Marimbondo acabou' : '');
       return;
     }
 
@@ -434,7 +469,7 @@ export function createDragonfire(ctx) {
     if (hitWall || (hitGround && active.vel.y < -3.5)) {
       if (moveSpd > 6.5 || hitWall) {
         // Batida forte: explode e encerra o drone
-        end(true, 'Dragonfire bateu e explodiu!');
+        end(true, 'Marimbondo bateu e explodiu!');
         return;
       }
       next.y = ground + DRAGONFIRE.minHeight;
@@ -454,11 +489,26 @@ export function createDragonfire(ctx) {
       active.mesh.userData.beacon.visible = Math.floor(now * 6) % 2 === 0;
     }
 
-    // Câmera FPV ligeiramente à frente da lente do drone (esconde a carcaça própria na câmera de perto)
+    // Câmera de drone: lente grande-angular, gimbal estabilizado com leve atraso e balanço suave
     const fwd = getForward(active.yaw, active.pitch);
-    ctx.camera.position.copy(active.pos).addScaledVector(fwd, 0.55).add(new V3(0, -0.05, 0));
+    ctx.setFov(DF_CAM.fov); // todo quadro: o updateAds do main.js devolve o FOV base antes daqui
+    const crx = Math.cos(active.yaw), crz = -Math.sin(active.yaw);
+    const lateral = active.vel.x * crx + active.vel.z * crz;
+    const forwardSpd = active.vel.x * fx + active.vel.z * fz;
+    // gimbal: a câmera persegue a mira com atraso curto (estabilização)
+    const gk = 1 - Math.exp(-dt * DF_CAM.gimbal);
+    active.camYaw += angDiff(active.yaw, active.camYaw) * gk;
+    active.camPitch += (active.pitch - active.camPitch) * gk;
+    // inclinação: banca pro lado do strafe, nariz baixa ao acelerar, mais o balanço de voo
+    const sway = Math.sin(now * 1.7) * 0.010 + Math.sin(now * 2.9 + 1.3) * 0.005;
+    const targetRoll = -lateral * 0.011 + sway;
+    active.camRoll += (targetRoll - active.camRoll) * Math.min(1, dt * 6);
+    const noseDip = -forwardSpd * 0.004;
+    const bob = Math.sin(now * 2.3) * 0.025 + Math.sin(now * 3.7 + 0.6) * 0.012;
+    ctx.camera.position.copy(active.pos).addScaledVector(fwd, 0.55).add(new V3(0, -0.05 + bob, 0));
     ctx.camera.rotation.order = 'YXZ';
-    ctx.camera.rotation.set(active.pitch, active.yaw, -active.vel.x * 0.004 * Math.cos(active.yaw));
+    // leve inclinação fixa pra baixo: câmera de drone olhando o chão
+    ctx.camera.rotation.set(active.camPitch + noseDip + Math.sin(now * 1.9) * 0.006 - DF_CAM.tilt, active.camYaw, active.camRoll);
 
     // Tiros e foguetes
     if (ctx.isMouseDown()) fireGun();
