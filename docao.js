@@ -13,6 +13,8 @@ import { polishModel, polishOn, eyeGradMat, nostrilMat, localGradY } from './pol
 import { sculptOn, snoutGeo, earShapes, cupEar, earZf, tuftGeo, sleeveGeo, armGeo, collarGeo, darken, tailGeo } from './sculpt.js';
 import { caraOn, caraBump, headGeoCara, headUV, lidGeo, pupilLashGeo, glintGeo, browGeo, snoutGeoCara, earGeosCara, tuftCara, roundShoulder, sleeveGeoCara, armGeoCara, sleeveLongCara } from './cara.js';
 import { vinylModel, vinylOn, vinylNostrilMat, vinylIrisMat, tagFinish, costumeFinish, finishScope, dropGloveSparkles } from './vinyl.js';
+import { attachCheers3DIfEnabled, updateCheers3D, setCheers3DCrouch, applyCheers3DRotten, initDocaoConfig, getDocaoDefaultModel } from './docao-3d.js';
+export { initDocaoConfig, getDocaoDefaultModel, updateCheers3D };
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2;
 const TAU = Math.PI * 2;
@@ -660,10 +662,10 @@ export function makeDocao(skinOrId, opts = {}) {
     const kn = makeKnife(1.7, 0.006); kn.rotation.set(-Math.PI / 2, 0, 0); kn.position.set(0, -0.6, 0.02); arms[0].add(kn);
     // canhão e carabina ficam aqui (não vêm de sniper-view: aquele arquivo importa este)
     const cn = new THREE.Group(); cn.position.copy(r.position); g.add(cn);
-    mesh(new THREE.BoxGeometry(0.16, 0.16, 0.95), toon('#1a1c22'), cn, 0.01).position.z = 0.08;
-    const cnb = mesh(new THREE.CylinderGeometry(0.04, 0.044, 0.8, seg(10)), toon('#111318'), cn, 0.008); cnb.position.set(0, 0.02, 0.92); cnb.rotation.x = Math.PI / 2;
-    const cnm = mesh(new THREE.CylinderGeometry(0.08, 0.044, 0.14, seg(12)), toon('#111318'), cn, 0.008); cnm.position.set(0, 0.02, 1.34); cnm.rotation.x = Math.PI / 2;
-    const cns = mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.48, seg(12)), toon('#2a2d35'), cn, 0.008); cns.position.set(0, 0.2, 0.12); cns.rotation.x = Math.PI / 2;
+    const cnBody = mesh(new THREE.BoxGeometry(0.16, 0.16, 0.95), toon('#1a1c22'), cn, 0.01); cnBody.position.z = 0.08; cnBody.userData.gunPart = 'body';
+    const cnb = mesh(new THREE.CylinderGeometry(0.04, 0.044, 0.8, seg(10)), toon('#111318'), cn, 0.008); cnb.position.set(0, 0.02, 0.92); cnb.rotation.x = Math.PI / 2; cnb.userData.gunPart = 'barrel';
+    const cnm = mesh(new THREE.CylinderGeometry(0.08, 0.044, 0.14, seg(12)), toon('#111318'), cn, 0.008); cnm.position.set(0, 0.02, 1.34); cnm.rotation.x = Math.PI / 2; cnm.userData.gunPart = 'barrel';
+    const cns = mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.48, seg(12)), toon('#2a2d35'), cn, 0.008); cns.position.set(0, 0.2, 0.12); cns.rotation.x = Math.PI / 2; cns.userData.gunPart = 'scope';
     const cnl = mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.045, seg(14)), basic('#f0a020'), cn, 0); cnl.rotation.x = Math.PI / 2; cnl.position.set(0, 0.2, 0.38);
     const cb = new THREE.Group(); cb.position.copy(r.position); g.add(cb);
     mesh(new THREE.BoxGeometry(0.07, 0.08, 0.44), toon('#d7b07a'), cb, 0.01).position.z = -0.06;
@@ -831,7 +833,9 @@ export function makeDocao(skinOrId, opts = {}) {
   polishModel(g);
   vinylModel(g, { skin, skinM, faceM, snoutM, shirtM, earInM, keepEyeOutlines: true });
   if (SHADOW_PROXY.on) addShadowProxy(g);
-  return { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
+  const model = { group: g, legs, arms, guns, head, snout, jaw, point, skin, face, backLid, flashMats: [skinM, faceM, shirtM, snoutM] };
+  if (!opts.forceLegacy) attachCheers3DIfEnabled(model, { body, head, arms, guns, withGun, pose });
+  return model;
 }
 
 // Docão corrompido: a roupa, o chapéu e a arma ficam; pele, focinho e cara viram zumbi.
@@ -844,6 +848,7 @@ function corpseGlow(mat, color, glow) {
   }
 }
 export function rottenCast(model) {
+  applyCheers3DRotten(model);
   const f = model && model.face; if (!f || !model.flashMats) return;
   const [, beard, paint] = f.tex;
   const map = headTexture('#8d9478', beard, paint, 'rotten');
@@ -875,6 +880,7 @@ export function rottenCast(model) {
 // Pose cartunesca: abaixa o corpo e dobra as pernas, mantendo os cascos no chão.
 // amount é a mesma transição usada pelas hitboxes, inclusive no multiplayer.
 export function setCrouchPose(model, amount) {
+  if (model && model.cheers3d) { setCheers3DCrouch(model, amount); return; }
   const c = crouchAmount(amount), bend = c * 0.7;
   model.group.scale.y = stanceScale(c);
   model.legs.forEach((leg, i) => {
@@ -898,6 +904,7 @@ function rainbowGloveTex() {
 export function gloveMat(color = '#ffffff', opt = {}) {
   if (opt && opt.rainbow) return toonWarm('#ffffff', 0.1, { map: rainbowGloveTex() }, '#ffffff');
   if (opt && opt.gold) return toonWarm(opt.color || color || '#f3d78a', 0.32, {}, '#fff1a8');
+  if (opt && opt.santa) return toonWarm(opt.color || color || '#c8202c', 0.22, {}, '#ff8a8a');
   // vinil: luva colorida sem 'warm' próprio brilha na própria cor (o branco-azulado deixava a luva vermelha rosa)
   const lightGlove = !color || /^#(f[0-9a-f]){3}$/i.test(color);
   return toonWarm(color, 0.18, {}, (opt && opt.warm) || (vinylOn() && !lightGlove ? color : '#c8d8ff'));
@@ -906,6 +913,7 @@ export function gloveSparkles(mesh, glove, r = 0.158) {
   if (!mesh || !glove) return;
   if (glove.rainbow) { for (const col of ['#ff4d4d', '#ffd24a', '#3dff7a', '#4db4ff', '#d06bff']) addSparkles(mesh, 3, r, col); return; }
   if (glove.gold) { addSparkles(mesh, 14, r, '#fff1a8'); return; }
+  if (glove.santa) { addSparkles(mesh, 10, r, '#fff1b8'); return; }
   if (glove.sparkle !== false) addSparkles(mesh, 14, r);
 }
 export function addSparkles(mesh, n = 10, r = 0.16, color = '#e8f4ff') {
@@ -1085,6 +1093,11 @@ export function makeFPArms(skinOrId, pose = 'rifle') {
     const fist = addL(new THREE.SphereGeometry(r * 1.45, seg(18), seg(14)), handM); fist.position.copy(b).addScaledVector(dir, r * 0.6); fist.scale.set(1, 0.9, 1.1);
     fist.userData.fpFist = true; if (gl && glove.gold) fist.userData.goldGlove = true;
     if (gl) gloveSparkles(fist, glove, r * 1.45);
+    if (gl && glove.santa) {
+      const fur = toonWarm(glove.fur || '#f6f1e6', 0.18, {}, '#ffffff');
+      const cuff = addL(new THREE.TorusGeometry(r * 1.55, r * 0.42, seg(8), seg(16)), fur, 0.005);
+      cuff.position.copy(b).addScaledVector(dir, -r * 0.15); cuff.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), Math.PI / 2));
+    }
     const th = addL(new THREE.CapsuleGeometry(r * 0.42, r * 0.6, 4, seg(8)), handM, 0.005); th.position.copy(fist.position).add(new V3(-0.03, 0.05, -0.04)); th.rotation.set(0.4, 0, 0.9);
     return limbG;
   }
@@ -1115,6 +1128,10 @@ export function makeFPForearm(skinOrId) {
   fist.userData.fpFist = true; if (glove && glove.gold && handM !== skinM) fist.userData.goldGlove = true;
   const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.05, 4, seg(8)), handM); thumb.position.set(0.05, 0.04, 0.02); thumb.rotation.set(0.7, 0, 0.8); outline(thumb, 0.004); g.add(thumb);
   if (glove && handM !== skinM) gloveSparkles(fist, glove, 0.1);
+  if (glove && glove.santa && handM !== skinM) {
+    const fur = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, seg(8), seg(16)), toonWarm(glove.fur || '#f6f1e6', 0.18, {}, '#ffffff'));
+    fur.rotation.x = Math.PI / 2; fur.position.y = 0.08; outline(fur, 0.004); g.add(fur);
+  }
   g.userData.arm = arm; g.userData.armLen = armLen; g.userData.handR = 0.1;
   polishModel(g, { outlines: false });
   vinylModel(g, { fp: true });
@@ -1199,6 +1216,8 @@ const KNIFE_FINISH = {
   camo: { steel: '#4a5c32', warm: '#8aa05a', metal: '#2c3a20', dark: '#141c10', edge: '#d5ddc4', fuller: '#3d4a28', camo: true },
   obsidian: { steel: '#16161c', warm: '#b388ff', metal: '#2a1840', dark: '#0c0c10', edge: '#e6d4ff', fuller: '#3a2158', obsidian: true },
   porcelana: { steel: '#f4f1ea', warm: '#ffffff', metal: '#e8b423', dark: '#1a3e8a', edge: '#ffffff', fuller: '#1e4fa3' },
+  neve: { steel: '#e8f4ff', warm: '#ffffff', metal: '#b9d4ea', dark: '#8aa4b8', edge: '#ffffff', fuller: '#c5dff0', neve: true },
+  lareira: { steel: '#3a2218', warm: '#ffb347', metal: '#6a3018', dark: '#1a0c08', edge: '#ffd27a', fuller: '#c44a18', lareira: true },
 };
 function tintVerts(mesh, fn) {
   const geo = mesh.geometry; if (!geo || !geo.attributes.position) return;
@@ -1231,6 +1250,16 @@ function knifePal(finish) {
       tintVerts(mesh, (c, x, y, z) => {
         const n = Math.sin(x * 80 + z * 30) + Math.cos(y * 50);
         c.set(n > 0.7 ? '#c9a6ff' : n > 0.05 ? '#3a2158' : '#121216');
+      });
+    } else if (f.neve) {
+      tintVerts(mesh, (c, x, y, z) => {
+        const n = Math.sin(x * 70 + z * 28) + Math.cos(y * 44 + x * 16);
+        c.set(n > 0.85 ? '#ffffff' : n > 0.15 ? '#e8f4ff' : '#c5dff0');
+      });
+    } else if (f.lareira) {
+      tintVerts(mesh, (c, x, y, z) => {
+        const n = Math.sin(x * 64 + z * 22) + Math.cos(y * 38);
+        c.set(n > 0.75 ? '#ffb347' : n > 0.2 ? '#c44a18' : n > -0.25 ? '#6a3018' : '#2a140c');
       });
     }
     return mesh;
@@ -1724,6 +1753,7 @@ export function setBlink(model, k) {
   f.blinkK = k;
 }
 export function blinkTick(model, dt) {
+  if (model && model.cheers3d) return;
   const f = model && model.face; if (!f || !f.blinkOn || f.rotten) return;
   let b = f.blink; if (!b) b = f.blink = { wait: 0.6 + Math.random() * 3.2, t: -1, dbl: false };
   if (b.t < 0) {

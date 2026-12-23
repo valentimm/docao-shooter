@@ -519,7 +519,8 @@ export async function handleAccountRoute(req, env, url, json, ctx) {
     }
     if (p === '/api/lootbox/open' && m === 'POST') {
       const a = await accountFromToken(env, tok); if (!a) return json({ error: 'Sessão inválida' }, 401);
-      const r = await openBox(env, a.id);
+      let ob = {}; try { ob = (await readJson(req)) || {}; } catch (e) { ob = {}; }
+      const r = await openBox(env, a.id, typeof ob.collection === 'string' ? ob.collection : undefined);
       return r.status === 200 ? json({ ok: true, dupe: r.dupe, item: r.item, coins: r.coins, gain: r.gain, boxes: r.boxes }) : json({ error: r.error }, r.status);
     }
     if (p === '/api/lootbox/wheel' && m === 'POST') {

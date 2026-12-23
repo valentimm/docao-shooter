@@ -8,7 +8,9 @@ import { setPolishQuality } from './polish.js';
 import { setVinylQuality } from './vinyl.js';
 import { createFxLights } from './fx-lights.js';
 import { createDynRes } from './dynres.js';
-import { bindShadowProxies, setShadowProxyQuality } from './docao.js';
+import { bindShadowProxies, setShadowProxyQuality, initDocaoConfig, updateCheers3D } from './docao.js';
+import { HTTP_URL as DOCAO_CONFIG_HTTP_URL } from './config.js';
+initDocaoConfig(DOCAO_CONFIG_HTTP_URL);
 import { makeDocao, rottenCast, makeFPArms, makeFPForearm, poseFPForearm, setPose, setCrouchPose, setDownPose, poseDig, clearDigPose, poseHistoria, clearHistoriaPose, fpHistoriaPose, toon, outline, makeCup, makeRocket, drawLogo, makeKnife, applyKnifeSkin, poseButterfly, setExpression, updateExpression, blinkTick, makeNukeRider, gloveMat, gloveSparkles, KARAMBIT_RING_Z, SKELETON_HOLE } from './docao.js';
 import { DANCES, PAID_DANCE_LIST, isPaidDance, normDance, poseVictory, makeShadowDancer, hideVictoryGuns, resetVictoryPose } from './victory-dance.js';
 import { DANCE_TIME, danceId } from './shared/emote.js';
@@ -128,6 +130,7 @@ import { makeFPShield } from './shield-view.js';
 import { rounds, spendRound, drumsFull, drumsEmpty, refillDrums, resetDrums, setDrum, rollFumble, pickBotSecondary, akimboReady, ammoLow } from './shared/revolver.js';
 import { getAccount, getItems, getToken, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin } from './account.js';
 import { knifeKind, knifeFinish, sniperKind, itemById, gunPaint, GUN_EQUIP_KEYS, GUN_GROUPS } from './shared/closet.js';
+import { natalFx } from './shared/natal-fx.js';
 import { lootItems } from './shared/lootbox.js';
 import { deathSkinShow } from './shared/death-skin.js';
 import { createDeathSkinFx } from './death-skin-fx.js';
@@ -1492,15 +1495,190 @@ function nearBacon(b, maxD) { // bot com pouca vida: bacon dos outros por perto
 const effects = [];
 const FLASH = new THREE.Color(0xcc2222);
 const tracerMat = new THREE.LineBasicMaterial({ color: 0xfff27a, transparent: true });
-function tracer(a, b, beam = false) {
+function tracer(a, b, beam = false, fx = null) {
   if (beam) { // rastro grosso do sniper
     const len = a.distanceTo(b); const geo = new THREE.CylinderGeometry(0.018, 0.03, len, 6, 1, true);
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff6c0, transparent: true, depthWrite: false }));
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: fx ? fx.tracer : 0xfff6c0, transparent: true, depthWrite: false }));
     m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
     scene.add(m); effects.push({ obj: m, t: 0, life: 0.4, kind: 'beam' }); return;
   }
   const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
-  const l = new THREE.Line(geo, tracerMat.clone()); scene.add(l); effects.push({ obj: l, t: 0, life: 0.07, kind: 'line' });
+  const l = new THREE.Line(geo, tracerMat.clone()); if (fx) l.material.color.setHex(fx.tracer); scene.add(l); effects.push({ obj: l, t: 0, life: 0.07, kind: 'line' });
+}
+
+// ---------- Skins de Natal: efeitos no tiro e na recarga ----------
+const natalGeos = {};
+function natalGeo(shape) {
+  if (natalGeos[shape]) return natalGeos[shape];
+  let g;
+  if (shape === 'star') {
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 0.012 : 0.034; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
+    sh.closePath(); g = new THREE.ShapeGeometry(sh);
+  } else if (shape === 'ember' || shape === 'dot') g = new THREE.SphereGeometry(shape === 'dot' ? 0.014 : 0.017, 6, 5);
+  else g = new THREE.OctahedronGeometry(0.02, 0);
+  natalGeos[shape] = g; return g;
+}
+function natalFxFor(e, wIdx) {
+  const w = WEAPONS[wIdx]; if (!e || !w) return null;
+  let id = '';
+  if (w.key === 'sniper') id = e.sniper || (e === player && getAccount() ? getAccount().sniper || '' : '');
+  else if (GUN_EQUIP_KEYS.includes(w.key)) id = (e.guns && e.guns[w.key]) || (e === player && getAccount() && getAccount().guns ? getAccount().guns[w.key] || '' : '');
+  return natalFx(id);
+}
+let natalLive = 0;
+function natalParticle(fx, pos, vel, life, scale, shape) {
+  if (natalLive > 160) return;
+  const color = fx.colors[Math.floor(Math.random() * fx.colors.length)];
+  const m = new THREE.Mesh(natalGeo(shape || fx.shape), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  m.userData.keepGeo = true; m.position.copy(pos); m.scale.setScalar(scale);
+  scene.add(m); natalLive++;
+  particles.push({ mesh: m, vel, life, t: 0, kind: 'natal', s0: scale, spin: new V3(rand(-8, 8), rand(-8, 8), rand(-8, 8)), drift: Math.random() * 6.28 });
+}
+function natalShotFx(fx, muzzle, dir, mine) {
+  const n = mine ? 3 : 2;
+  for (let i = 0; i < n; i++) {
+    const v = dir.clone().multiplyScalar(rand(1.2, 2.6)).add(new V3(rand(-0.9, 0.9), rand(-0.2, 1.0), rand(-0.9, 0.9)));
+    natalParticle(fx, muzzle, v, rand(0.35, 0.6), mine ? 1 : 0.85);
+  }
+}
+function natalReloadPos(e) {
+  if (e === player && fp && fp.root && fp.root.visible) return camera.localToWorld(new V3(0.16, -0.2, -0.7));
+  return e.pos.clone().add(new V3(Math.sin(e.yaw || 0) * 0.6, 1.05, Math.cos(e.yaw || 0) * 0.6));
+}
+let natalBellAt = -99;
+function natalBell(v) {
+  if (!audioRunning() || gameTime - natalBellAt < 0.35) return;
+  natalBellAt = gameTime;
+  tone('sine', 2093, 1975, 0.55, 0.045 * v);
+  tone('sine', 3136, 3000, 0.35, 0.018 * v, 0.02);
+}
+function natalReloadFx(e, done) {
+  if (!e || !e.pos) return;
+  const fx = natalFxFor(e, e.weapon); if (!fx) return;
+  const at = natalReloadPos(e), mine = e === player;
+  const n = done ? (mine ? 14 : 9) : (mine ? 8 : 5);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = rand(0.5, done ? 1.8 : 1.2);
+    const v = new V3(Math.cos(a) * sp, rand(done ? 0.8 : 0.4, done ? 2.2 : 1.5), Math.sin(a) * sp);
+    natalParticle(fx, at.clone().add(new V3(rand(-0.08, 0.08), rand(-0.05, 0.08), rand(-0.08, 0.08))), v, rand(0.8, done ? 1.4 : 1.1), rand(0.9, 1.5), done && i % 3 === 0 ? 'star' : undefined);
+  }
+  if (mine && fp && fp.flash) { fp.flash.material.color.setHex(fx.flash); fp.flashT = Math.max(fp.flashT || 0, done ? 0.16 : 0.1); } // pulso de brilho natalino na ponta da arma
+  if (mine || (player && e.pos.distanceTo(player.pos) < 18)) natalBell(mine ? 1 : 0.5);
+}
+
+// ---------- Escopeta Semi · Biscoito de Gengibre: recarga "comer e desembalar" (só visual/sonoro em 1ª pessoa) ----------
+const COOKIE_SKIN = 'a51';
+const cookieRl = { active: false, key: 0, bites: 0, torn: false, slid: false, pack: null, crumbs: [], base: 1, gunScale: 1 };
+function cookieReloadSkin(p) {
+  const w = p && WEAPONS[p.weapon]; if (!w || w.key !== 'semi') return false;
+  const id = (p.guns && p.guns.semi) || (getAccount() && getAccount().guns ? getAccount().guns.semi || '' : '');
+  return id === COOKIE_SKIN;
+}
+function makeCookiePack() { // pacotinho natalino de biscoito: vermelho, faixa dourada, etiqueta creme com zigue-zague de glacê
+  const g = new THREE.Group(), M = (c) => new THREE.MeshBasicMaterial({ color: c });
+  const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+  add(new THREE.BoxGeometry(0.32, 0.25, 0.075), M(0xc8202c), 0, 0, 0);
+  add(new THREE.BoxGeometry(0.326, 0.028, 0.079), M(0xf2c14e), 0, -0.075, 0); // faixa dourada
+  add(new THREE.BoxGeometry(0.326, 0.012, 0.079), M(0x2f9a4a), 0, -0.098, 0); // listrinha verde
+  add(new THREE.BoxGeometry(0.19, 0.1, 0.004), M(0xfff4dc), 0, 0.005, 0.039); // etiqueta creme
+  for (let k = 0; k < 5; k++) { const z = add(new THREE.BoxGeometry(0.03, 0.007, 0.003), M(0xc8202c), -0.06 + k * 0.03, 0.012 + (k % 2 ? 0.008 : -0.008), 0.042); z.rotation.z = k % 2 ? -0.6 : 0.6; } // zigue-zague
+  for (const [x, y, c] of [[-0.12, 0.07, 0x2f9a4a], [0.12, 0.07, 0xf2c14e], [-0.12, -0.04, 0xf2c14e], [0.12, -0.04, 0x2f9a4a]]) add(new THREE.SphereGeometry(0.009, 6, 5), M(c), x, y, 0.04); // confeitos
+  add(new THREE.BoxGeometry(0.05, 0.05, 0.004), M(0x2f9a4a), 0, -0.026, 0.042).rotation.z = Math.PI / 4; // selinho de árvore
+  const flapP = new THREE.Group(); flapP.position.set(0, 0.125, -0.0375); g.add(flapP); // aba de cima, abre pra trás ao rasgar
+  add(new THREE.BoxGeometry(0.324, 0.045, 0.078), M(0xa8181f), 0, 0.022, 0.0375, flapP);
+  add(new THREE.BoxGeometry(0.328, 0.012, 0.08), M(0xf2c14e), 0, 0.004, 0.0375, flapP);
+  g.userData.flap = flapP; g.visible = false; fpScene.add(g); return g;
+}
+const cookieCrumbGeo = new THREE.BoxGeometry(0.011, 0.008, 0.009);
+function cookieCrumbs(at, n, spread = 1) { // farelos de biscoito (marrom/caramelo) e glacê branco, na cena da câmera
+  const cols = [0xb5713a, 0xc98a4b, 0x8a4f24, 0xfff8ee, 0xfff8ee, 0xe63946];
+  for (let i = 0; i < n; i++) {
+    let c = cookieRl.crumbs.find((q) => !q.m.visible);
+    if (!c) { if (cookieRl.crumbs.length >= 72) return; const m = new THREE.Mesh(cookieCrumbGeo, new THREE.MeshBasicMaterial({ color: 0xb5713a })); fpScene.add(m); c = { m, vel: new V3(), t: 0, life: 1 }; cookieRl.crumbs.push(c); }
+    c.m.material.color.setHex(cols[Math.floor(Math.random() * cols.length)]);
+    c.m.position.copy(at).add(new V3(rand(-0.04, 0.04), rand(-0.03, 0.03), rand(-0.02, 0.02)));
+    c.m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); c.m.scale.setScalar(rand(0.55, 1.05)); c.m.visible = true;
+    c.vel.set(rand(-0.75, 0.75) * spread, rand(0.25, 0.95) * spread, rand(-0.45, -0.05) * spread); c.t = 0; c.life = rand(0.35, 0.6);
+  }
+}
+function stepCookieCrumbs(dt) {
+  for (const c of cookieRl.crumbs) { if (!c.m.visible) continue; c.t += dt; if (c.t >= c.life) { c.m.visible = false; continue; } c.vel.y -= 4.5 * dt; c.m.position.addScaledVector(c.vel, dt); c.m.rotation.x += 7 * dt; c.m.rotation.z += 5 * dt; }
+}
+function cookieBiteSfx() { // mordida crocante: estalos curtos de ruído agudo + "crac" grave
+  if (!audioRunning()) return;
+  noise(0.035, 2600, 0.34, 'highpass'); tone('triangle', 420, 160, 0.05, 0.12);
+  noise(0.03, 3400, 0.26, 'bandpass', 0.035); noise(0.025, 2100, 0.22, 'highpass', 0.065); tone('square', 900, 500, 0.025, 0.05, 0.04);
+}
+function cookieTearSfx() { // rasgar/desembalar: ruído filtrado em chiados rápidos
+  if (!audioRunning()) return;
+  for (let i = 0; i < 6; i++) noise(0.035, 3800 - i * 300, 0.2 - i * 0.015, i % 2 ? 'bandpass' : 'highpass', i * 0.035);
+  noise(0.12, 1500, 0.12, 'bandpass', 0.2);
+}
+function cookieSlideSfx() { if (!audioRunning()) return; noise(0.16, 1100, 0.14, 'bandpass'); tone('sine', 300, 520, 0.12, 0.05, 0.06); }
+function cookieReloadReset() { // devolve a arma ao normal e esconde o pacote (troca de arma, morte, pausa, menu, fim da recarga)
+  if (cookieRl.pack) cookieRl.pack.visible = false;
+  if (!cookieRl.active) return;
+  cookieRl.active = false;
+  fp.root.scale.setScalar(cookieRl.base || 1);
+  const g = fp.guns[SEMI]; if (g) g.scale.setScalar(cookieRl.gunScale || 1);
+  cookieReloadHands(true);
+}
+function cookieReloadHands(show) { // durante a recarga de biscoito as mãos saem de cena pra arma/pacote ficarem à vista; a pose normal devolve depois
+  const a = fp.fpRef && fp.fpRef.arms; if (a && !show) a.visible = false;
+  if (fp.pumpHand && !show) fp.pumpHand.visible = false;
+}
+function cookieReloadStep(dt) {
+  const p = player, root = fp.root;
+  stepCookieCrumbs(dt);
+  const live = !!(p && p.alive && state === 'playing' && !emote.on && p.reloadEnd > gameTime && cookieReloadSkin(p) && !reducedAnims());
+  if (!live) { cookieReloadReset(); return; }
+  const w = WEAPONS[p.weapon], key = p.reloadStartT || 0;
+  if (!cookieRl.active || cookieRl.key !== key) {
+    if (cookieRl.active) cookieReloadReset();
+    cookieRl.active = true; cookieRl.key = key; cookieRl.bites = 0; cookieRl.torn = false; cookieRl.slid = false;
+    cookieRl.base = root.scale.x || 1; cookieRl.gunScale = (fp.guns[SEMI] && fp.guns[SEMI].scale.x) || 1;
+    if (!cookieRl.pack) cookieRl.pack = makeCookiePack();
+  }
+  cookieReloadHands(false);
+  const k = clamp(1 - (p.reloadEnd - gameTime) / (w.reload || 1.4), 0, 1);
+  const np = root.position.clone(), nr = root.rotation.clone(), pack = cookieRl.pack;
+  const mouth = new V3(0.0, -0.14, -0.38); // perto da "boca", no centro-baixo da tela (bem visível)
+  const biteAt = [0.13, 0.25, 0.37];
+  if (k < 0.48) { // Fase 1: leva a arma até a boca, deitada de lado como uma bolacha grande, e dá 3 mordidas
+    pack.visible = false;
+    const a = sstep(0, 0.11, k);
+    root.position.lerp(mouth, a);
+    root.rotation.x += (0.2 - root.rotation.x) * a; root.rotation.y += (1.3 - root.rotation.y) * a; root.rotation.z += (1.35 - root.rotation.z) * a; // de lado, mostrando a lateral pintada de biscoito
+    let eaten = 0, pulse = 0;
+    biteAt.forEach((b, i) => {
+      if (k >= b) eaten++;
+      const d = k - b; if (d >= 0 && d < 0.05) pulse = Math.max(pulse, Math.sin((d / 0.05) * Math.PI));
+      if (k >= b && cookieRl.bites === i) { cookieRl.bites = i + 1; cookieBiteSfx(); cookieCrumbs(root.position.clone().add(new V3(0.0, 0.02, -0.04)), 12, 1.0); }
+    });
+    const steps = [1, 0.72, 0.45, 0.22], sc = steps[eaten] * (1 - pulse * 0.1);
+    root.scale.setScalar(cookieRl.base * sc);
+    root.position.z += pulse * 0.09; root.position.y += pulse * 0.045; root.rotation.z -= pulse * 0.3; root.rotation.x -= pulse * 0.12; // tranco da mordida: vai e volta na direção da câmera/boca
+    if (k > 0.43) root.scale.setScalar(cookieRl.base * 0.22 * (1 - sstep(0.43, 0.48, k)) + 0.0001); // o restinho some
+    if (k >= 0.455) root.scale.setScalar(0.0001);
+  } else { // Fase 2: o pacote sobe, é rasgado e a arma nova sai de dentro dele
+    const rise = sstep(0.48, 0.60, k), fall = sstep(0.84, 0.98, k);
+    pack.visible = k < 0.985;
+    pack.scale.setScalar(1.2);
+    pack.position.set(0.03, -0.72 + rise * 0.55 - fall * 0.7, -0.52); // no alto (-0.17) a etiqueta, os confeitos e a árvore ficam inteiros na tela
+    pack.rotation.set(-0.06 + Math.sin(k * 30) * 0.02 * (1 - fall), 0.1, -0.05 + fall * 0.5);
+    pack.userData.flap.rotation.x = -sstep(0.58, 0.66, k) * 2.2;
+    if (k >= 0.585 && !cookieRl.torn) { cookieRl.torn = true; cookieTearSfx(); cookieCrumbs(pack.position.clone().add(new V3(0, 0.15, -0.02)), 12, 0.95); }
+    const out = sstep(0.64, 0.9, k), settle = sstep(0.88, 0.985, k);
+    if (k >= 0.64 && !cookieRl.slid) { cookieRl.slid = true; cookieSlideSfx(); }
+    const fromPack = pack.position.clone().add(new V3(0.1, 0.0 + out * 0.14, 0.06));
+    const mid = new V3(fromPack.x + (np.x - fromPack.x) * settle, fromPack.y + (np.y - fromPack.y) * settle, fromPack.z + (np.z - fromPack.z) * settle);
+    root.position.copy(mid);
+    const tiltIn = (1 - settle);
+    root.rotation.set(nr.x + 0.2 * tiltIn, nr.y - 0.15 * tiltIn, nr.z + 1.1 * tiltIn); // sai deitada, mostrando a pintura
+    root.scale.setScalar(cookieRl.base * (k < 0.63 ? 0.0001 : 0.8 + 0.2 * settle));
+    if (k >= 0.985) { root.position.copy(np); root.rotation.copy(nr); root.scale.setScalar(cookieRl.base); pack.visible = false; }
+  }
 }
 const puffGeo = new THREE.SphereGeometry(0.12, 8, 6);
 // furo de bala na parede (entrada e saída quando atravessa) + faísca na saída
@@ -1593,7 +1771,7 @@ function deathFx(e) { // dispara uma vez por morte (offline: kill(); online: eve
   if (!reducedAnims()) {
     // Local: conta (comportamento atual). Remoto/bot: sniper/guns da própria entidade.
     const show = deathSkinShow(e.isPlayer ? (getAccount() || e) : e);
-    if (show.dragon || show.coins) {
+    if (show.dragon || show.coins || show.sleigh || show.sweets) {
       const yaw = e.isPlayer ? deathCamState.ang : (Number.isFinite(e.yaw) ? e.yaw : 0);
       deathSkinFx.play(e.pos, show, scene, yaw);
     }
@@ -2401,6 +2579,14 @@ function updateParticles(dt) {
     else if (p.kind === 'corn') { const g = groundAt(m.position.x, m.position.z, m.position.y) + 0.04; p.vel.y -= 12 * dt; m.position.addScaledVector(p.vel, dt); if (m.position.y <= g) { m.position.y = g; p.vel.y = Math.abs(p.vel.y) > 1.5 ? -p.vel.y * 0.35 : 0; p.vel.x *= 0.6; p.vel.z *= 0.6; p.spin.multiplyScalar(0.6); } m.rotation.x += p.spin.x * dt; m.rotation.z += p.spin.z * dt; m.material.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; } // pipoca quicando
     else if (p.kind === 'smoke') { p.vel.multiplyScalar(1 - 1.5 * dt); p.vel.y += 0.6 * dt; m.position.addScaledVector(p.vel, dt); m.scale.setScalar(p.s0 * (1 + k * 2.2)); m.material.opacity = 0.7 * (1 - k); }
     else if (p.kind === 'spark') { p.vel.y -= 6 * dt; m.position.addScaledVector(p.vel, dt); m.material.opacity = 0.55 * (1 - k); m.scale.setScalar(1 - k * 0.35); }
+    else if (p.kind === 'natal') {
+      p.vel.y -= 2.2 * dt; p.vel.multiplyScalar(1 - 1.8 * dt);
+      m.position.addScaledVector(p.vel, dt);
+      m.position.x += Math.sin(p.t * 6 + p.drift) * 0.25 * dt;
+      m.rotation.x += p.spin.x * dt; m.rotation.y += p.spin.y * dt; m.rotation.z += p.spin.z * dt;
+      m.material.opacity = k > 0.6 ? (1 - k) / 0.4 : 1;
+      m.scale.setScalar(p.s0 * (1 - k * 0.35));
+    }
     else if (p.kind === 'goldflake') {
       const g = groundAt(m.position.x, m.position.z, m.position.y) + 0.02;
       p.vel.y -= 10 * dt; p.vel.x *= 1 - 1.4 * dt; p.vel.z *= 1 - 1.4 * dt;
@@ -2412,7 +2598,7 @@ function updateParticles(dt) {
     }
     else if (p.kind === 'ray') { m.position.addScaledVector(p.vel, dt); const s = (p.flash ? 0.4 + k * 2.4 : p.ring ? 0.4 + k * (RAY_MOVE.radius / 0.2) : (p.s0 || 1) * (1 - k * 0.3)); m.scale.setScalar(s); if (m.material) m.material.opacity = (p.flash ? 0.95 : 0.8) * (1 - k); }
     else if (p.kind === 'raylight') { m.intensity = 12 * (1 - k); }
-    if (k >= 1) { scene.remove(m); if (m.material && m.material.dispose && !m.userData.keepMat) m.material.dispose(); if (m.geometry && !m.userData.keepGeo && (p.kind === 'flash' || p.kind === 'ring' || p.kind === 'ray')) m.geometry.dispose(); particles.splice(i, 1); }
+    if (k >= 1) { if (p.kind === 'natal') natalLive--; scene.remove(m); if (m.material && m.material.dispose && !m.userData.keepMat) m.material.dispose(); if (m.geometry && !m.userData.keepGeo && (p.kind === 'flash' || p.kind === 'ring' || p.kind === 'ray')) m.geometry.dispose(); particles.splice(i, 1); }
   }
 }
 // pré-visualização da trajetória
@@ -2854,6 +3040,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
   const helis = skies.map((sh) => ({ h: sh, c: sh.pos, r: heliR(sh) }));
   const shotW = isHistoria(mode) ? withEspeto(invMode() ? { ...w, pierce: 8, pierceMul: 0.82 } : w, shooter) : (invMode() ? { ...w, pierce: 8, pierceMul: 0.82 } : w); // Invasão: a bala segue na fila de zumbis (8 corpos, ×0,82 de dano). Espeto Furante soma só no Modo história.
   const shotWorld = currentMap && currentMap.glb ? importedShotWorld : PHYS;
+  const natalShot = natalFxFor(shooter, wIdx);
   for (let p = 0; p < w.pellets; p++) {
     const d = dir.clone(); d.x += (Math.random() - 0.5) * 2 * spread; d.y += (Math.random() - 0.5) * 2 * spread; d.z += (Math.random() - 0.5) * 2 * spread; d.normalize(); dirs.push(d);
     const tr = traceShot(shotWorld, origin, d, shotW, targets, helis, scale);
@@ -2865,7 +3052,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
       if (ph) { tr.end = ph.t; tr.stop = 'pit'; pitHit(ph.id, wIdx, { ox: origin.x, oy: origin.y, oz: origin.z, dx: d.x, dy: d.y, dz: d.z }); }
     }
     const end = origin.clone().addScaledVector(d, tr.end), vis = p < 4 || shooter.isPlayer;
-    if (vis) tracer(muzzle, end, !!w.beam);
+    if (vis) tracer(muzzle, end, !!w.beam, natalShot);
     if (vis && tr.stop === 'wall' && tr.wallNormal) bulletHole({ p: end, n: tr.wallNormal });
     for (const h of tr.holes) bulletHole(h, vis);
     if (tr.holes.length && vis) at3(shooter.isPlayer ? null : end, () => sfx.wallPen(shooter.isPlayer ? 0.8 : distVol(end) * 0.6));
@@ -2913,6 +3100,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
   if (w.knock) for (const [e, h] of hitsBy) { if (!e.alive || e.dummy || !hurt.has(e)) continue; const v = shotKnock(w, origin, e.pos, h.dmg, e.zt); if (!v) continue; e.vel.x += v.x; e.vel.z += v.z; e.vel.y = Math.max(e.vel.y, v.y); e.onGround = false; if (e.isPlayer) lastKnock = gameTime; } // Calibre 12: empurrão (mesma conta do servidor)
   if (shooter.isPlayer && res.kills >= 2) feedbackMedal('Collateral', `${res.kills} de uma bala só`);
   if (!online) for (const [c, dmg] of gasAcc) if (noteGasHit(c, dmg, shooter)) res.hit = true;
+  if (natalShot && muzzle) natalShotFx(natalShot, muzzle, dirs[0] || dir, shooter === player);
   return res;
 }
 
@@ -3064,6 +3252,7 @@ function startReload(e) {
   if (e.reloadEnd > gameTime || full || w.melee || w.shield || (!endlessReserve() && e.reserve[e.weapon] <= 0)) return;
   if (e.isPlayer && pitMode()) pitMarkReload();
   e.reloadStartT = gameTime;
+  natalReloadFx(e, false);
   if (e.isPlayer) fp.reloadVar = Math.random(); // só escolhe a variação visual; o tempo continua o de rules.js
   if (online && e.isPlayer) netEv(['rl', e.weapon]);
   if (w.shellReload) e.reloadEnd = gameTime + w.reloadStart + w.reload; // Calibre 12: cartucho por cartucho
@@ -3076,12 +3265,13 @@ function finishReload(e) {
   if (w.shellReload) {
     if ((inf || e.reserve[e.weapon] > 0) && e.mag[e.weapon] < w.mag) { e.mag[e.weapon]++; if (!inf) e.reserve[e.weapon]--; if (e.isPlayer) { sfx.shell(); fp.shellT = 0.18; } }
     if (e.mag[e.weapon] < w.mag && (inf || e.reserve[e.weapon] > 0)) e.reloadEnd += w.reload;
-    else { e.reloadEnd = 0; if (e.isPlayer) { sfx.pump(0.8); fp.actionT = 0.45; fp.actionLen = 0.45; } }
+    else { e.reloadEnd = 0; if (e.isPlayer) { sfx.pump(0.8); fp.actionT = 0.45; fp.actionLen = 0.45; } natalReloadFx(e, true); }
     return;
   }
   if (w.revolver) { refillDrums(e, e.weapon, inf); e.reloadEnd = 0; return; }
   const need = w.mag - e.mag[e.weapon]; const take = Math.min(need, inf ? need : e.reserve[e.weapon]);
   e.mag[e.weapon] += take; if (!inf) e.reserve[e.weapon] -= take; e.reloadEnd = 0;
+  natalReloadFx(e, true);
 }
 function setWeapon(e, idx) { if (e.weapon !== idx) resetRecoil(e); e.weapon = idx; if (e.model) e.model.guns.forEach((g, i) => { g.visible = i === idx; if (g.userData.twin) g.userData.twin.visible = g.visible; if (g.userData.extra) g.userData.extra.visible = g.visible; }); syncShieldWorn(e); } // twin: 2º sabre ou revólver da esquerda. extra: o da direita do par.
 // pinta as lâminas dos dois sabres (e do par do Sabre Duplo)
@@ -5160,6 +5350,7 @@ function knifeLook(id) {
   return { kind: kind || 'chef', finish: kind ? (knifeFinish(id) || 'factory') : 'factory' };
 }
 function applyHeldKnife(id) {
+  if (player) player.knife = id || '';
   const piv = (fp.knifeRigs && fp.knifeRigs[0] && fp.knifeRigs[0][1]) || fp.kpiv;
   const mesh = piv && piv.children.find((c) => c.userData.knifeSkin && !c.userData.knifeGold);
   if (!mesh) return;
@@ -5174,7 +5365,9 @@ function applyHeldKnife(id) {
   }
 }
 function applyWorldKnife(e, id) {
-  if (!(e && e.model && e.model.guns && e.model.guns[KNIFE])) return;
+  if (!e) return;
+  e.knife = id || '';
+  if (!(e.model && e.model.guns && e.model.guns[KNIFE])) return;
   const look = knifeLook(id);
   applyKnifeSkin(e.model.guns[KNIFE], look.kind, look.finish);
 }
@@ -5224,6 +5417,12 @@ function lootGloveModel(it) {
   outline(thumb, 0.004);
   g.add(thumb);
   gloveSparkles(fist, part, 0.12);
+  if (part.santa) {
+    const fur = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.038, 10, 18), gloveMat(part.fur || '#f6f1e6', { color: part.fur || '#f6f1e6' }));
+    fur.rotation.x = Math.PI / 2; fur.position.y = -0.08; outline(fur, 0.005); g.add(fur);
+    const stitch = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.01, 8, 16), gloveMat('#f2c14e', { gold: true }));
+    stitch.rotation.x = Math.PI / 2; stitch.position.y = -0.03; g.add(stitch);
+  }
   lootGloveModels.set(it.id, g);
   return g;
 }
@@ -5705,7 +5904,8 @@ function updateFP(dt) {
   const revOn = !!w.revolver;
   const revK = p.reloadEnd > gameTime ? clamp(1 - (p.reloadEnd - gameTime) / (w.reload || 1), 0, 1) : -1;
   stepCapataz(dt, { time: gameTime, dual: revOn && !!w.akimbo, on: revOn, reload: revK, reloadKey: p.reloadStartT || 0, ads, inspect: revOn && fp.ins && !fp.ins.out ? Math.min(1, fp.ins.t / INSPECT_DUR) : -1 });
-  fp.flashT -= dt; fp.flash.visible = fp.flashT > 0 && !w.revolver && !w.gift; fp.flash.position.set(w.rocket ? 0.04 : 0, w.rocket ? 0.056 : 0.01, w.flashZ); fp.flash.scale.setScalar(w.rocket ? 2.2 : w.scope ? 1.6 : w.spin ? 1.4 : 1).z *= 2; fp.flash.rotation.z = Math.random() * 3;
+  fp.flashT -= dt; fp.flash.visible = fp.flashT > 0 && !w.revolver && !w.gift;
+  { const nfx = p ? natalFxFor(p, p.weapon) : null; fp.flash.material.color.setHex(nfx ? nfx.flash : 0xfff27a); } fp.flash.position.set(w.rocket ? 0.04 : 0, w.rocket ? 0.056 : 0.01, w.flashZ); fp.flash.scale.setScalar(w.rocket ? 2.2 : w.scope ? 1.6 : w.spin ? 1.4 : 1).z *= 2; fp.flash.rotation.z = Math.random() * 3;
   fp.root.visible = p.alive && !scoped() && !p.soul; // com a luneta a arma some; alma sugada: sem arma na mão
   sampleSaberTrail();
   tabletK += (tabletWant - tabletK) * Math.min(1, dt * 7);
@@ -5743,6 +5943,7 @@ function updateFP(dt) {
     fp.cupHand.position.copy(fp.cupReleasePos).add(new V3(0.12 * reach, 0.08 * reach - 0.3 * k * k, -0.24 * reach));
     fp.cupHand.quaternion.copy(fp.cupReleaseRot); fp.cupHand.rotation.x -= reach * 0.5;
   }
+  cookieReloadStep(dt);
 }
 
 // ---------------- Recarga em 1ª pessoa (tempo = WEAPONS[i].reload, sincronizado com a recarga de verdade) ----------------
@@ -5863,6 +6064,7 @@ function fpReload(p, w, dt) {
   }
   fp.sShell.visible = false; fp.sRound.visible = false; fp.loadRocket.visible = false;
   if (!on || w.melee || w.revolver) { fp.reloadKey = 0; return out; } // revólver: o tambor abre no viewmodel, sem o mergulho do pente
+  if (on && cookieReloadSkin(p) && !reducedAnims()) { fp.reloadKey = p.reloadStartT || 0; return out; } // Biscoito de Gengibre: recarga 'comer e desembalar', sem tirar o pente
   if (w.shellReload) { // Calibre 12: inclinada; cada cartucho sobe até a janela e entra quando o servidor/cliente conta +1
     out.dip = 0.35; out.tilt = 0.5;
     const cycle = w.reload, ph = clamp(1 - (p.reloadEnd - gameTime) / cycle, 0, 1);
@@ -6954,7 +7156,7 @@ function animateBot(b, dt) { // visual: andar, flutuar, piscar ao levar dano, bo
       if (!m._gunsHidden) hideVictoryGuns(m);
       const lift = b.float ? 0.14 + Math.sin(gameTime * 2.6 + (b.floatPh || 0)) * 0.07 : 0;
       m.danceBase = { x: b.pos.x, y: b.pos.y + lift, z: b.pos.z, yaw: b.yaw };
-      poseVictory(m, b.emote, b.emoteT);
+      if (m.cheers3d) { m.group.position.set(b.pos.x, b.pos.y + lift, b.pos.z); m.group.rotation.set(0, b.yaw, 0); updateCheers3D(m, dt, { speed: 0, onGround: true, emote: b.emote }); } else poseVictory(m, b.emote, b.emoteT);
       if (b.emote === XIEXIE_DANCE) xiexieShow(b, b.emoteT, m.danceBase);
       const flashing = gameTime < b.flashUntil;
       for (const mat of m.flashMats) mat.emissive.copy(flashing ? FLASH : mat.userData.baseEmissive);
@@ -6997,10 +7199,11 @@ function animateBot(b, dt) { // visual: andar, flutuar, piscar ao levar dano, bo
   if (b.float) { // Fantasminha: flutua de leve e deixa um rastro fraquinho
     m.group.position.set(b.pos.x, b.pos.y + 0.14 + Math.sin(gameTime * 2.6 + b.floatPh) * 0.07, b.pos.z);
     if (gameTime > b.nextWisp && speed > 1) { b.nextWisp = gameTime + 0.12; wisp(b.pos); }
-  } else m.group.position.set(b.pos.x, b.pos.y + (b.onGround ? Math.abs(Math.sin(b.walk)) * 0.07 : 0), b.pos.z);
+  } else m.group.position.set(b.pos.x, b.pos.y + (!m.cheers3d && b.onGround ? Math.abs(Math.sin(b.walk)) * 0.07 : 0), b.pos.z);
   m.group.rotation.y = b.yaw;
-  m.legs[0].rotation.x = Math.sin(b.walk) * 0.6 * Math.min(1, speed); m.legs[1].rotation.x = -m.legs[0].rotation.x;
+  if (!m.cheers3d) { m.legs[0].rotation.x = Math.sin(b.walk) * 0.6 * Math.min(1, speed); m.legs[1].rotation.x = -m.legs[0].rotation.x; }
   setCrouchPose(m, b.crouch);
+  if (m.cheers3d) updateCheers3D(m, dt, { speed, onGround: b.onGround, emote: '' });
   const sw = b.swingT ?? 9; if (sw < 0.05 && !b.swingFaced) { setExpression(m, 'angry', 0.55); b.swingFaced = true; } else if (sw >= 0.05) b.swingFaced = false; // faca/sabre (local ou online)
   updateExpression(m, dt);
   const flashing = gameTime < b.flashUntil;
@@ -7532,7 +7735,7 @@ function showWardrobeGun(model) {
   const idx = WEAPONS.findIndex((w) => w.key === wardrobeGun.key);
   const i = idx < 0 ? 0 : idx;
   const stamp = `${i}|${wardrobeGun.id || ''}`;
-  const previewScale = { pistol: 2.2, sniper: 1.2, p90: 1.55, carabina: 1.55, rifle: 1.45 }[wardrobeGun.key] || 1.45;
+  const previewScale = { pistol: 2.2, sniper: 1.2, canhao: 1.05, p90: 1.55, carabina: 1.55, rifle: 1.45 }[wardrobeGun.key] || 1.45;
   model.guns.forEach((g, n) => {
     const on = n === i;
     g.visible = on;
@@ -7815,7 +8018,7 @@ function paintPreview(id, persist) {
     try { localStorage.setItem('docao.skin', selectedSkin); } catch (e) { /* sem storage */ }
     saveAcctSkin(selectedSkin);
   } else wardrobeDraft = true;
-  if (preview) showcase.remove(preview.group);
+  if (preview) { preview.disposed = true; showcase.remove(preview.group); }
   preview = makeDocao(shown, { withGun: false, pose: 'idle', hd: gfxPixelRatio() >= 1.5 }); showcase.add(preview.group); // vitrine do menu: rosto e camiseta em 2× quando a tela é densa
   $('skinName').textContent = skin.name;
   $('wardrobePreview').setAttribute('aria-label', `Prévia do visual ${skin.name}`);
@@ -8996,8 +9199,8 @@ function loop() {
     if (!camera.view || !camera.view.enabled || Math.abs(camera.view.offsetX - offX) > 0.5 || camera.view.fullWidth !== innerWidth || camera.view.fullHeight !== innerHeight) camera.setViewOffset(innerWidth, innerHeight, offX, 0, innerWidth, innerHeight);
     if (!showDrag) { showSpin += showSpinVel * dt; showSpinVel *= Math.exp(-6 * dt); if (Math.abs(showSpinVel) < 0.02) showSpinVel = 0; }
     const showIdle = showDrag || Math.abs(showSpinVel) > 0.05 ? 0 : Math.sin(menuT * 1.8) * 0.12;
-    showcase.rotation.y = showCamYaw + 0.15 + showSpin + showIdle; showcase.position.y = showBaseY + (getSkin(selectedSkin).float ? 0.1 + Math.sin(menuT * 10) * 0.06 : Math.abs(Math.sin(menuT * 6)) * 0.06);
-    if (preview) blinkTick(preview, dt); // vitrine do menu: Docão pisca de tempos em tempos
+    showcase.rotation.y = showCamYaw + 0.15 + showSpin + showIdle; showcase.position.y = showBaseY + (preview && preview.cheers3d ? 0 : (getSkin(selectedSkin).float ? 0.1 + Math.sin(menuT * 10) * 0.06 : Math.abs(Math.sin(menuT * 6)) * 0.06));
+    if (preview) { if (preview.cheers3d) updateCheers3D(preview, dt, { speed: 0, onGround: true }); else blinkTick(preview, dt); } // vitrine do menu: anima 3D ou pisca
     for (const p of pickups) p.mesh.rotation.y += dt;
     updateDeathSkinFx(dt);
     renderDanceShadows(danceT);
@@ -9069,7 +9272,7 @@ function loop() {
   jetHum(!!(state === 'playing' && player && player.alive && player.jet && (spaceHold || padHold.jump)));
   try { tickAudio(); } catch (e) { /* áudio falho não trava o quadro */ }
   mgWhirr.set(state === 'playing' && player && player.alive && player.weapon === MINIGUN && !gunner ? player.mgSpin || 0 : 0, !!(player && player.mgFiring)); // giro da minigun (zera fora do jogo: nunca fica zumbindo)
-  if (state !== 'menu' && (state !== 'over' || (matchEnding && matchEnding.firstPerson && !victory.on)) && !emote.on && player && player.alive && !camO && !(hideS && player.hider)) { if (subidoOn) subidoBind(renderer); renderer.clearDepth(); renderer.render(fpScene, fpCam); } // no fim suave a arma continua na mão
+  if (state !== 'menu' && (state !== 'over' || (matchEnding && matchEnding.firstPerson && !victory.on)) && !emote.on && player && player.alive && !camO && !(hideS && player.hider)) { if (subidoOn) subidoBind(renderer); renderer.clearDepth(); renderer.render(fpScene, fpCam); } else if (cookieRl.active && !(online && state === 'paused')) cookieReloadReset(); // pausa/menu/morte: pacote some e a arma volta ao normal // no fim suave a arma continua na mão
   if (subidoOn) subidoPresent(renderer, gameTime, !subidoMotionOk());
 }
 mountUav();
@@ -10589,6 +10792,7 @@ function applySnapshot(s) {
     }
     e.invulnUntil = fl & 2 ? gameTime + 0.15 : 0; e.reloadEnd = fl & 8 ? gameTime + 0.15 : 0;
     if ((fl & 8) && !e.wasRl) { e.reloadStartT = gameTime; const W = WEAPONS[w]; if (W && !W.shellReload && !W.melee) at3(e.pos, () => reloadSfx(W, distVol(e.pos) * 0.5, e.pos.distanceTo(player.pos), stereoPan(e.pos))); } e.wasRl = !!(fl & 8);
+    if (e.wasRl !== !!e.natalRl) { natalReloadFx(e, !e.wasRl); e.natalRl = e.wasRl; }
     e.buf.push({ t: now, x, y, z, yaw, crouch: crouchAmount(crouch) });
     if (e.buf.length > 30) e.buf.shift();
   }
@@ -11341,6 +11545,7 @@ function updateGraveView() {
   camera.position.set(player.pos.x + Math.sin(ang) * 3.3, player.pos.y + 1.6, player.pos.z + Math.cos(ang) * 3.3);
   camera.lookAt(player.pos.x, player.pos.y + 0.9, player.pos.z);
   if (fp.root) fp.root.visible = false;
+  cookieReloadReset();
   digView = true;
 }
 function invTick(dt) {

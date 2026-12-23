@@ -37,6 +37,24 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'docao-shooter-server' });
+    if (url.pathname === '/api/config' && req.method === 'GET') {
+      const config = { docao_default_model: 'legacy' };
+      try {
+        if (env.DB) {
+          const { results } = await env.DB.prepare('SELECT key, value FROM game_config').all();
+          for (const row of results || []) {
+            if (!row || typeof row.key !== 'string') continue;
+            if (row.key === 'docao_default_model') {
+              const v = String(row.value || '').trim().toLowerCase();
+              config.docao_default_model = v === 'cheers_3d' ? 'cheers_3d' : 'legacy';
+            } else {
+              config[row.key] = row.value;
+            }
+          }
+        }
+      } catch (e) { /* tabela ainda não criada ou erro transitório: fica no padrão legacy */ }
+      return json({ ok: true, ...config }, 200, { 'Cache-Control': 'no-store' });
+    }
     if (url.pathname === '/api/truco/rooms' && req.method === 'POST') {
       if (!env.TRUCO_ROOMS) return json({ error: 'Sala de truco indisponível' }, 503);
       let body = {}; try { body = await req.json(); } catch (e) { /* corpo vazio */ }

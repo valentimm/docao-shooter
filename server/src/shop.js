@@ -7,7 +7,7 @@
 import { SKINS, skinOk } from '../../skins.js';
 import { ITEMS, itemById, parseLook, lookItemIds, isFreeItem, knifeKind, sniperKind, gunKey, parseGuns, GUN_EQUIP_KEYS, EARN } from '../../shared/closet.js';
 import { spDay, parseChal, applyChal, chalView } from '../../shared/challenges.js';
-import { rollBox, BOX_NAME, BOX_PRICE, lootCollection, wheelInputs, rollWheel } from '../../shared/lootbox.js';
+import { rollBox, BOX_ID, BOX_NAME, NATAL_BOX_NAME, BOX_PRICE, lootCollection, wheelInputs, rollWheel } from '../../shared/lootbox.js';
 import { PROMO_ID, PROMO_NAME, PROMO_COINS, PROMO_BOXES, PROMO_CONFIG_ID, promoFromConfig, publicPromo, SARKAO_GIFT_ID, SARKAO_GIFT_NICK, SARKAO_GIFT_ACCOUNT_ID, SARKAO_GIFT_BOXES, SARKAO_GIFT_TEXT } from '../../shared/promo.js';
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -98,7 +98,7 @@ export async function equipKnife(env, id, itemId) {
 // compra: erro amigável por pré-leitura, segurança por lote atômico (INSERT condicional + débito condicional; chave primária barra compra dupla)
 export async function buyItem(env, id, itemId) {
   const it = typeof itemId === 'string' ? itemById(itemId) : null; if (!it) return { status: 400, error: 'Item inexistente' };
-  if (it.loot) return { status: 400, error: `Essa skin não se compra. Ela sai no ${BOX_NAME}.` };
+  if (it.loot || it.collection) return { status: 400, error: `Essa skin não se compra. Ela sai no ${it.collection === 'natal1' ? NATAL_BOX_NAME : BOX_NAME}.` };
   if (it.pass) return { status: 400, error: 'Esse prêmio não se compra. Ele sai no Passe de Batalha.' };
   if (isFreeItem(it.id)) return { status: 409, error: 'Esse item já é seu: é padrão e de graça' }; // sem escrita no D1, sem debitar Docoin
   const t = now();
@@ -239,10 +239,12 @@ function cryptoRand() {
 const dropView = (it) => ({ id: it.id, name: it.name, emoji: it.emoji, weight: it.weight, gun: it.gun || '', knife: it.knife || '', paint: it.paint || it.finish || '' });
 
 // Abre um caixote. O servidor sorteia. Skin repetida soma qty na mochila (não vira Docoin). O débito do caixote é condicional.
-export async function openBox(env, id) {
+export async function openBox(env, id, collectionId = BOX_ID) {
+  const collection = lootCollection(collectionId || BOX_ID);
+  if (!collection) return { status: 400, error: 'Coleção de caixote inválida' };
   const inv = await env.DB.prepare('SELECT item FROM inventory WHERE account_id = ?').bind(id).all();
   const owned = new Set((inv.results || []).map((x) => x.item));
-  const it = rollBox(cryptoRand);
+  const it = rollBox(cryptoRand, collection);
   if (!it) return { status: 500, error: 'O caixote veio vazio' };
   const dupe = owned.has(it.id);
   const dec = await env.DB.prepare('UPDATE accounts SET boxes = boxes - 1 WHERE id = ?1 AND boxes >= 1').bind(id).run();
