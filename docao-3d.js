@@ -225,10 +225,28 @@ function mountOrLoadCheers3D(entry) {
   });
 }
 
+// Pré-carrega no menu/lobby (só quando cheers_3d está ativo): animações, modelo base e a skin escolhida pelo jogador,
+// para o começo da partida não travar baixando vários GLBs.
+function lobbySelectedSkin() {
+  try {
+    return (typeof localStorage !== 'undefined' && localStorage.getItem('docao.skin')) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function preloadLobbyCheers3D() {
+  loadCheersAnims();
+  loadCheersSkinScene(CHEERS_MODEL_URL);
+  const skin = lobbySelectedSkin();
+  const resolved = skin ? resolveCheers3DSkin(skin) : null;
+  if (resolved && resolved.url !== CHEERS_MODEL_URL) loadCheersSkinScene(resolved.url);
+}
+
 function finishConfigInit() {
   configResolved = true;
   if (activeMode === 'cheers_3d') {
-    loadCheersAnims();
+    preloadLobbyCheers3D();
     for (const entry of pendingModels) {
       mountOrLoadCheers3D(entry);
     }
@@ -322,8 +340,11 @@ function mountCheers3D(entry, sourceScene, clips) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
-    o.receiveShadow = true;
-    o.frustumCulled = false;
+    o.receiveShadow = false; // sem auto-sombra nas malhas toon com skin (caro e feio); igual ao legacy, que não recebe sombra
+    // Culling ligado com esfera envolvente ampliada: a esfera do bind pose não acompanha as animações (corrida, agachar,
+    // danças), então uma esfera folgada centrada no corpo evita sumiço de jogadores sem desligar o culling.
+    if (o.isSkinnedMesh) o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.5);
+    o.frustumCulled = true;
     if (o.material) {
       const cloned = Array.isArray(o.material)
         ? o.material.map((m) => m.clone())
@@ -517,6 +538,8 @@ function applyCheers3DCrouchPose(c3) {
   const bones = c3.bones;
   const hips = bones.Hips && bones.Hips.bone;
   if (k <= 0) return;
+  // Uma única atualização completa por quadro (antes eram ~7 por jogador agachado); depois só o osso alterado
+  // atualiza a si e aos filhos com bone.updateMatrixWorld(true), que reaproveita a matrixWorld do pai já atual.
   c3.root.updateMatrixWorld(true);
   // Chamado logo após mixer.update(), que reescreve Hips.translation todo quadro: a posição atual é a da animação.
   if (hips) {
@@ -531,20 +554,20 @@ function applyCheers3DCrouchPose(c3) {
     hips.position.addScaledVector(_cv, -drop / parentScale);
     _cv.set(0, 0, -1).applyQuaternion(c3.root.getWorldQuaternion(_cw)).applyQuaternion(_cp);
     hips.position.addScaledVector(_cv, (CROUCH_HIP_BACK * k) / parentScale);
+    hips.updateMatrixWorld(true);
   }
   for (const side of ['Left', 'Right']) {
     const up = bones[`${side}UpLeg`] && bones[`${side}UpLeg`].bone;
     const leg = bones[`${side}Leg`] && bones[`${side}Leg`].bone;
     const foot = bones[`${side}Foot`] && bones[`${side}Foot`].bone;
-    c3.root.updateMatrixWorld(true);
     // coxa para frente (-X), joelho dobra para trás (+X), tornozelo compensa para manter o pé no chão
     addCurrentWorldRot(up, _axisX, -CROUCH_THIGH_DEG * k);
-    c3.root.updateMatrixWorld(true);
+    if (up) up.updateMatrixWorld(true);
     addCurrentWorldRot(leg, _axisX, CROUCH_KNEE_DEG * k);
-    c3.root.updateMatrixWorld(true);
+    if (leg) leg.updateMatrixWorld(true);
     addCurrentWorldRot(foot, _axisX, -CROUCH_ANKLE_DEG * k);
   }
-  c3.root.updateMatrixWorld(true);
+  // Sem update final: o renderer recalcula as matrixWorld da cena antes de desenhar.
 }
 
 export function applyCheers3DRotten(model) {

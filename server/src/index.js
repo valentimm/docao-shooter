@@ -32,6 +32,10 @@ const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { 
 const guestName = (raw) => cleanName(Array.from(cleanName(raw)).slice(0, NAME_MAX - 7).join('').trim() + ' (conv)'); // convidado com apelido de conta vira "Nome (conv)"
 const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 
+// Salas nascem na América do Sul (locationHint 'sam'). O prefixo 'sam:' no nome interno cria Durable Objects novos,
+// longe das salas antigas presas em Miami/Singapura; o código da sala mostrado ao jogador não muda.
+const SAM_LOCATION = { locationHint: 'sam' };
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -60,7 +64,7 @@ export default {
       let body = {}; try { body = await req.json(); } catch (e) { /* corpo vazio */ }
       const seats = body.seats === 2 ? 2 : 4;
       for (let i = 0; i < 12; i++) {
-        const code = newCode(); const stub = env.TRUCO_ROOMS.get(env.TRUCO_ROOMS.idFromName('truco:' + code));
+        const code = newCode(); const stub = env.TRUCO_ROOMS.get(env.TRUCO_ROOMS.idFromName('sam:truco:' + code), SAM_LOCATION);
         const r = await stub.fetch('https://truco/init', { method: 'POST', body: JSON.stringify({ code, seats }) });
         if (r.status === 200) return json({ code });
       }
@@ -69,14 +73,14 @@ export default {
     const trucoInfo = url.pathname.match(/^\/api\/truco\/rooms\/([A-Za-z]{4})\/?$/);
     if (trucoInfo) {
       if (!env.TRUCO_ROOMS) return json({ exists: false }, 503);
-      const code = trucoInfo[1].toUpperCase(); const stub = env.TRUCO_ROOMS.get(env.TRUCO_ROOMS.idFromName('truco:' + code));
+      const code = trucoInfo[1].toUpperCase(); const stub = env.TRUCO_ROOMS.get(env.TRUCO_ROOMS.idFromName('sam:truco:' + code), SAM_LOCATION);
       const r = await stub.fetch('https://truco/info'); return json(await r.json(), r.status);
     }
     const trucoWs = url.pathname.match(/^\/ws\/truco\/([A-Za-z]{4})\/?$/);
     if (trucoWs) {
       if (!env.TRUCO_ROOMS) return json({ error: 'Sala de truco indisponível' }, 503);
       if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'Esperado WebSocket' }, 426);
-      const code = trucoWs[1].toUpperCase(); const stub = env.TRUCO_ROOMS.get(env.TRUCO_ROOMS.idFromName('truco:' + code));
+      const code = trucoWs[1].toUpperCase(); const stub = env.TRUCO_ROOMS.get(env.TRUCO_ROOMS.idFromName('sam:truco:' + code), SAM_LOCATION);
       return stub.fetch(new Request('https://truco/ws' + url.search, { method: 'GET', headers: req.headers }));
     }
     if (url.pathname === '/api/uno/rooms' && req.method === 'POST') {
@@ -86,7 +90,7 @@ export default {
       const target = Number(body.target) === 200 ? 200 : 500;
       const level = body.level === 'facil' || body.level === 'pro' ? body.level : 'medio';
       for (let i = 0; i < 12; i++) {
-        const code = newCode(); const stub = env.UNO_ROOMS.get(env.UNO_ROOMS.idFromName('uno:' + code));
+        const code = newCode(); const stub = env.UNO_ROOMS.get(env.UNO_ROOMS.idFromName('sam:uno:' + code), SAM_LOCATION);
         const r = await stub.fetch('https://uno/init', { method: 'POST', body: JSON.stringify({ code, seats, target, level }) });
         if (r.status === 200) return json({ code });
       }
@@ -95,14 +99,14 @@ export default {
     const unoInfo = url.pathname.match(/^\/api\/uno\/rooms\/([A-Za-z]{4})\/?$/);
     if (unoInfo) {
       if (!env.UNO_ROOMS) return json({ exists: false }, 503);
-      const code = unoInfo[1].toUpperCase(); const stub = env.UNO_ROOMS.get(env.UNO_ROOMS.idFromName('uno:' + code));
+      const code = unoInfo[1].toUpperCase(); const stub = env.UNO_ROOMS.get(env.UNO_ROOMS.idFromName('sam:uno:' + code), SAM_LOCATION);
       const r = await stub.fetch('https://uno/info'); return json(await r.json(), r.status);
     }
     const unoWs = url.pathname.match(/^\/ws\/uno\/([A-Za-z]{4})\/?$/);
     if (unoWs) {
       if (!env.UNO_ROOMS) return json({ error: 'Sala de UNO indisponível' }, 503);
       if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'Esperado WebSocket' }, 426);
-      const code = unoWs[1].toUpperCase(); const stub = env.UNO_ROOMS.get(env.UNO_ROOMS.idFromName('uno:' + code));
+      const code = unoWs[1].toUpperCase(); const stub = env.UNO_ROOMS.get(env.UNO_ROOMS.idFromName('sam:uno:' + code), SAM_LOCATION);
       return stub.fetch(new Request('https://uno/ws' + url.search, { method: 'GET', headers: req.headers }));
     }
     if (url.pathname === '/ws/xadrez') {
@@ -125,13 +129,13 @@ export default {
         }
       }
       h.set('x-docao-chess', JSON.stringify({ acct, nick, rating, games }));
-      const stub = env.XADREZ.get(env.XADREZ.idFromName('xadrez'));
+      const stub = env.XADREZ.get(env.XADREZ.idFromName('sam:xadrez'), SAM_LOCATION);
       return stub.fetch(new Request('https://xadrez/ws', { method: 'GET', headers: h }));
     }
     if (url.pathname === '/api/rooms' && req.method === 'POST') {
       let body = {}; try { body = await req.json(); } catch (e) { /* corpo vazio */ }
       for (let i = 0; i < 12; i++) {
-        const code = newCode(); const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+        const code = newCode(); const stub = env.ROOMS.get(env.ROOMS.idFromName('sam:' + code), SAM_LOCATION);
         const r = await stub.fetch('https://room/init', { method: 'POST', body: JSON.stringify({ ...body, code }) });
         if (r.status === 200) return json({ code });
       }
@@ -141,7 +145,7 @@ export default {
     const friendsRes = await handleFriendsRoute(req, env, url, json); if (friendsRes) return friendsRes;
     const m = url.pathname.match(/^\/(api\/rooms|ws)\/([A-Za-z]{4})\/?$/);
     if (m) {
-      const code = m[2].toUpperCase(); const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+      const code = m[2].toUpperCase(); const stub = env.ROOMS.get(env.ROOMS.idFromName('sam:' + code), SAM_LOCATION);
       if (m[1] === 'ws') {
         if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'Esperado WebSocket' }, 426);
         // Conta (opcional): o token vem no subprotocolo "tk.<token>" (fora da URL, pra não cair em log). Só o Worker confere o token;
