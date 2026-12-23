@@ -1691,6 +1691,7 @@ function beginMatchEnding() {
   if (online) online.evq = [];
   ['pause', 'gameover', 'tabboard', 'teamPick'].forEach((id) => $(id).classList.add('hidden'));
   document.body.classList.add('match-ended'); // o HUD some (style.css), o mundo fica na câmera atual
+  if (!online) ksJuggernaut.reset(); // fim de partida: tira o capacete e a barra CALOR da minigun (o loop para de atualizar o juggernaut)
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function presentMatchResult(outcome) {
@@ -4243,7 +4244,7 @@ function updateHeli(dt) {
 // Míssil da granja: o de 5. Abre o laptop e você pilota um míssil que desce do céu.
 const PREDATOR = { radius: 26, maxDmg: 460, selfMul: 0.4, knock: 20, lift: 14, speed: 28, boost: 1.85, life: 16, height: 98 };
 const streakPrompt = (id) => STREAK_PROMPT[id] || (ksInfo(id) ? 'F · ' + ksInfo(id).name.split(' · ')[0] : 'F · killstreak');
-const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', carepackage: 'F · Caixa da granja', juggernaut: 'F · Docão Blindado (Juggernaut)', dogs: 'F · Porquinhos da Granja', dragonfire: 'F · Marimbondo', swarm: 'F · Enxame da granja', emp: 'F · Curto-circuito (EMP)', nuke: 'F · Fim da chapa', ...KS_GRUPO1_PROMPTS };
+const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', carepackage: 'F · Caixa da granja', juggernaut: 'F · Docão Blindado', dogs: 'F · Porquinhos da Granja', dragonfire: 'F · Marimbondo', swarm: 'F · Enxame da granja', emp: 'F · Curto-circuito (EMP)', nuke: 'F · Fim da chapa', ...KS_GRUPO1_PROMPTS };
 const ksGrupo1 = createKillstreaksGrupo1({
   THREE, V3, scene, camera, toon, outline,
   getPlayer: () => player,
@@ -4530,7 +4531,7 @@ function useStreak() {
   if (ksInfo(id) && !ksInfo(id).ready) { flashMsg(ksInfo(id).name.split(' · ')[0] + ' ainda não está disponível'); return; } // killstreak novo ainda sem efeito
   if (id === 'uav' || id === 'heli' || id === 'gunner' || id === 'ac130' || id === 'carepackage' || id === 'juggernaut' || id === 'dogs' || id === 'swarm' || id === 'emp') {
     radioCall = { id, at: gameTime + RADIO_CALL }; radioWant = 1; sfx.radioCall();
-    flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : id === 'carepackage' ? 'Chamando a Caixa da granja...' : id === 'juggernaut' ? 'Vestindo Docão Blindado (Juggernaut)...' : id === 'dogs' ? 'Soltando os Porquinhos da Granja...' : id === 'swarm' ? 'Chamando o Enxame da granja...' : id === 'emp' ? 'Disparando Curto-circuito (EMP)...' : 'Chamando o Chopper...');
+    flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : id === 'carepackage' ? 'Chamando a Caixa da granja...' : id === 'juggernaut' ? 'Vestindo o Docão Blindado...' : id === 'dogs' ? 'Soltando os Porquinhos da Granja...' : id === 'swarm' ? 'Chamando o Enxame da granja...' : id === 'emp' ? 'Disparando Curto-circuito (EMP)...' : 'Chamando o Chopper...');
   }
   else if (id === 'missile') grantPredator();
   else if (id === 'dragonfire') ksDragonfire.grant(player);
@@ -4541,7 +4542,7 @@ function finishRadioCall() {
   const id = radioCall.id; radioCall = null; radioWant = 0; sfx.radioOk();
   if (id === 'uav') grantUav();
   else if (id === 'carepackage') { if (online) flashMsg('Caixa da granja ainda é só offline'); else ksCarePackage.spawn(player); }
-  else if (id === 'juggernaut') { if (online) flashMsg('Juggernaut ainda é só offline'); else ksJuggernaut.activate(player); }
+  else if (id === 'juggernaut') { if (online) flashMsg('Docão Blindado ainda é só offline'); else ksJuggernaut.activate(player); }
   else if (id === 'dogs') { if (online) flashMsg('Porquinhos da Granja ainda é só offline'); else ksDogs.spawnPack(player); }
   else if (id === 'gunner') { if (online) { netEv(['ks', 'g']); flashMsg('Chopper a caminho'); } else grantGunner(); }
   else if (id === 'ac130') { if (online) { netEv(['ks', 'a']); flashMsg('Grelha a caminho'); } else grantAc130(); }
