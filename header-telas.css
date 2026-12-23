@@ -790,3 +790,332 @@ html body[data-header-tela="passe"] #passTrack .pass-thumb {
   border: 0 !important;
   box-shadow: none !important;
 }
+
+/* =====================================================================
+   PASSE DE BATALHA · concept 1 (trilha horizontal), 23/12/2026
+   Fundo da fazenda limpo (sem camada escura na tela toda); só a trilha de
+   recompensas embaixo fica sobre um bloco escuro. Textos do topo com sombra.
+   ===================================================================== */
+html body[data-header-tela="passe"] #menu:not([data-crate-state]),
+html.ui2 body[data-header-tela="passe"] #menu:not([data-crate-state]) {
+  background: none !important;
+}
+html.ui2 body[data-header-tela="passe"] #passModal:not(.hidden),
+html body[data-header-tela="passe"] #passModal:not(.hidden) {
+  padding: 0 !important;
+}
+html.ui2 body[data-header-tela="passe"] #passModal .pass-panel,
+html body[data-header-tela="passe"] #passModal .pass-panel {
+  position: relative !important;
+  display: block !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+}
+body[data-header-tela="passe"] #passModal .pass-panel { --ht-sh: 0 1px 2px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.45); }
+
+/* ---------- Topo: kicker + título ---------- */
+body[data-header-tela="passe"] #passModal .pass-title-row {
+  position: absolute !important; left: clamp(24px, 2.9vw, 56px) !important; right: clamp(24px, 2.9vw, 56px) !important;
+  top: clamp(14px, 3.1vh, 30px) !important; padding: 0 !important; z-index: 3;
+}
+body[data-header-tela="passe"] #passModal .pass-season {
+  font-size: clamp(12px, 0.8vw, 15px) !important; letter-spacing: 2.4px !important;
+  text-shadow: var(--ht-sh) !important;
+}
+body[data-header-tela="passe"] #passModal #passTitle {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(38px, 3.35vw, 64px) !important; line-height: .95 !important; letter-spacing: .5px !important;
+  text-transform: uppercase !important; color: #f8ecd2 !important; margin-top: 4px !important;
+  text-shadow: 0 2px 3px rgba(0,0,0,.7), 0 0 18px rgba(0,0,0,.45) !important;
+}
+body[data-header-tela="passe"] .ht-pass-title-right { gap: clamp(16px, 1.5vw, 28px) !important; padding-bottom: 8px; }
+body[data-header-tela="passe"] .ht-pass-pages { display: flex; gap: clamp(14px, 1.2vw, 22px); }
+body[data-header-tela="passe"] .ht-pass-tab {
+  width: auto !important; white-space: nowrap; margin: 0; padding: 0 0 6px; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; font-size: clamp(15px, 1vw, 19px);
+  letter-spacing: 1.4px; text-transform: uppercase; color: #c9ad84; cursor: pointer; text-shadow: var(--ht-sh);
+  box-shadow: none;
+}
+body[data-header-tela="passe"] .ht-pass-tab:hover { color: #f8ecd2; }
+body[data-header-tela="passe"] .ht-pass-tab.on { color: #f8ecd2; border-bottom-color: #f2c14e; }
+body[data-header-tela="passe"] .ht-pass-rules {
+  width: auto !important; white-space: nowrap; margin: 0; padding: 0 0 6px; background: none; border: 0; box-shadow: none; cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: clamp(15px, 1vw, 19px);
+  letter-spacing: 1.2px; text-transform: uppercase; color: #e6d2ae; text-shadow: var(--ht-sh);
+}
+body[data-header-tela="passe"] .ht-pass-rules:hover { color: #fff4dc; }
+body[data-header-tela="passe"] .ht-pass-rules i {
+  font-style: normal; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #c9ad84;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 16px; background: rgba(14,9,6,.28);
+}
+
+/* ---------- Progresso (nível, barra, XP) + resgatar ---------- */
+body[data-header-tela="passe"] #passMain,
+body[data-header-tela="passe"] #passBody { display: block !important; position: absolute !important; inset: 0 !important; }
+body[data-header-tela="passe"] .ht-pass-prog {
+  position: absolute; left: clamp(24px, 2.9vw, 56px); top: clamp(110px, 17.8vh, 172px); z-index: 3;
+  display: flex; align-items: center; gap: clamp(16px, 1.4vw, 26px);
+}
+body[data-header-tela="passe"] #passHead {
+  display: flex !important; align-items: center !important; gap: clamp(16px, 1.4vw, 26px) !important;
+  padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+body[data-header-tela="passe"] #passHead .pass-level {
+  width: auto !important; height: auto !important; border: 0 !important; border-radius: 0 !important; background: none !important;
+  flex-direction: row !important; align-items: baseline !important; gap: 10px !important;
+}
+body[data-header-tela="passe"] #passHead .pass-level small:first-child {
+  order: -1; font-weight: 800 !important; font-size: clamp(14px, 0.95vw, 18px) !important; letter-spacing: 2px !important;
+  text-shadow: var(--ht-sh);
+}
+body[data-header-tela="passe"] #passHead .pass-level b {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(48px, 4vw, 76px) !important; line-height: .85 !important; color: #f6cd55 !important;
+  text-shadow: 0 2px 3px rgba(0,0,0,.7), 0 0 16px rgba(0,0,0,.4) !important;
+}
+body[data-header-tela="passe"] #passHead .pass-level small:last-child {
+  font-weight: 700 !important; font-size: clamp(16px, 1.15vw, 22px) !important; letter-spacing: .5px !important; text-shadow: var(--ht-sh);
+}
+body[data-header-tela="passe"] #passHead .pass-xp {
+  flex: none !important; width: clamp(320px, 26vw, 500px) !important;
+  display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important;
+}
+body[data-header-tela="passe"] #passHead .pass-xp-top {
+  font-size: clamp(16px, 1.05vw, 20px) !important; letter-spacing: .6px !important; text-shadow: var(--ht-sh);
+}
+body[data-header-tela="passe"] #passHead .pass-xp-top b { font-weight: 800 !important; color: #f8ecd2 !important; }
+body[data-header-tela="passe"] #passHead .pass-xp-top span { display: none !important; }
+body[data-header-tela="passe"] #passHead .pass-bar {
+  height: 6px !important; margin: 8px 0 0 !important; border: 0 !important; border-radius: 3px !important;
+  background: rgba(20,12,8,.55) !important; box-shadow: 0 0 0 1px rgba(246,231,200,.14), 0 1px 3px rgba(0,0,0,.4) !important;
+}
+body[data-header-tela="passe"] #passHead .pass-bar i { background: #f2c14e !important; border-radius: 3px !important; }
+body[data-header-tela="passe"] #passHead .pass-xp > small {
+  margin-top: 8px; font-family: 'Space Grotesk', 'Barlow Condensed', sans-serif !important; font-weight: 500 !important;
+  font-size: clamp(12px, 0.75vw, 14px) !important; text-shadow: var(--ht-sh);
+}
+body[data-header-tela="passe"] #passHead .pass-2x { display: none !important; }
+
+/* coluna da direita do progresso: bônus de XP + resgatar tudo */
+body[data-header-tela="passe"] .ht-pass-prog { flex-wrap: nowrap; }
+body[data-header-tela="passe"] .ht-pass-prog #passClaimAll {
+  position: relative; height: auto !important; padding: 0 0 0 clamp(16px, 1.4vw, 26px) !important;
+  background: none !important; border: 0 !important; border-left: 1px solid rgba(246,231,200,.35) !important; border-radius: 0 !important;
+  box-shadow: none !important; color: #e6d2ae !important; text-shadow: var(--ht-sh);
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 700 !important;
+  font-size: clamp(15px, 1vw, 19px) !important; letter-spacing: .8px !important; text-transform: none !important;
+}
+body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:disabled { opacity: 1 !important; filter: none !important; }
+body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:not(:disabled) {
+  padding: 6px 14px !important; margin-left: clamp(16px, 1.4vw, 26px) !important; border: 0 !important; border-radius: 6px !important;
+  background: linear-gradient(#f6cd55, #e3a92c) !important; color: #3a2208 !important; text-shadow: none !important;
+  font-weight: 800 !important; text-transform: uppercase !important; box-shadow: 0 3px 10px rgba(0,0,0,.35) !important; cursor: pointer;
+}
+
+/* bônus 4× XP: fica acima da coluna, como texto (no concept é a linha de cima da coluna lateral) */
+body[data-header-tela="passe"] .ht-pass-prog #passClaimAll::before { content: none; }
+
+/* ---------- Destaque: próxima recompensa (alto à direita) ---------- */
+body[data-header-tela="passe"] .ht-pass-stage { display: contents !important; }
+body[data-header-tela="passe"] .pass-mid {
+  position: absolute !important; right: clamp(28px, 3.6vw, 70px) !important; top: clamp(96px, 15.5vh, 150px) !important; z-index: 3;
+  width: auto !important; max-width: 46vw !important; margin: 0 !important; padding: 0 !important;
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  display: flex !important; flex-direction: row-reverse !important; align-items: center !important; justify-content: flex-start !important;
+  gap: clamp(16px, 1.6vw, 30px) !important; text-align: right !important; overflow: visible !important;
+}
+body[data-header-tela="passe"] .pass-preview {
+  flex: none !important; width: clamp(110px, 8.9vw, 170px) !important; height: clamp(110px, 8.9vw, 170px) !important;
+  min-height: 0 !important; max-height: none !important; border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(242,193,78,.22), rgba(242,193,78,0) 70%) !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+}
+html.ui2 body[data-header-tela="passe"] #passModal .pass-preview canvas,
+html body[data-header-tela="passe"] #passModal .pass-preview canvas { height: 100% !important; }
+body[data-header-tela="passe"] .pass-big span { font-size: clamp(70px, 5.8vw, 112px) !important; }
+body[data-header-tela="passe"] .pass-detail { width: auto !important; text-align: right !important; }
+body[data-header-tela="passe"] .pass-kicker {
+  display: block; font-size: clamp(13px, 0.85vw, 16px) !important; letter-spacing: 2.4px !important; color: #f6cd55 !important;
+  text-shadow: var(--ht-sh);
+}
+body[data-header-tela="passe"] .pass-detail h3 {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(30px, 2.4vw, 46px) !important; line-height: .98 !important; text-transform: uppercase !important;
+  color: #f8ecd2 !important; margin: 6px 0 0 !important; max-width: 22ch; margin-left: auto !important;
+  text-shadow: 0 2px 3px rgba(0,0,0,.7), 0 0 18px rgba(0,0,0,.45) !important;
+}
+body[data-header-tela="passe"] .pass-detail p {
+  font-family: 'Space Grotesk', 'Barlow Condensed', sans-serif !important; font-weight: 500 !important;
+  font-size: clamp(13px, 0.85vw, 16px) !important; color: #e6d2ae !important; margin: 10px 0 0 !important; text-shadow: var(--ht-sh);
+}
+body[data-header-tela="passe"] .pass-detail .closet-note { display: none !important; }
+body[data-header-tela="passe"] .pass-status { background: none !important; padding: 0 !important; }
+body[data-header-tela="passe"] .pass-status.open, body[data-header-tela="passe"] .pass-status.got { background: none !important; }
+body[data-header-tela="passe"] .pass-detail .ticket-btn { font-family: 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; }
+
+/* ---------- Trilha horizontal embaixo, sobre bloco escuro ---------- */
+body[data-header-tela="passe"] .pass-track-wrap {
+  position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+  height: clamp(300px, 40vh, 390px) !important;
+  display: block !important;
+  background: linear-gradient(180deg, rgba(14,9,6,0) 0%, rgba(14,9,6,.62) 16%, rgba(14,9,6,.86) 40%, rgba(14,9,6,.9) 100%) !important;
+  pointer-events: none;
+}
+body[data-header-tela="passe"] .pass-track-wrap > * { pointer-events: auto; }
+body[data-header-tela="passe"] #passTrack {
+  position: absolute !important; left: clamp(60px, 4.4vw, 84px) !important; right: clamp(60px, 4.4vw, 84px) !important;
+  top: clamp(36px, 5.5vh, 56px) !important; bottom: clamp(14px, 3.5vh, 34px) !important;
+  display: flex !important; flex-direction: row !important; align-items: stretch !important;
+  gap: 0 !important; overflow-x: auto !important; overflow-y: hidden !important;
+  scrollbar-width: none; scroll-behavior: auto;
+}
+body[data-header-tela="passe"] #passTrack::-webkit-scrollbar { display: none; }
+body[data-header-tela="passe"] #passTrack::before,
+body[data-header-tela="passe"] #passTrack::after {
+  content: ''; position: absolute; top: calc(clamp(16px, 1.05vw, 20px) + 14px + 7px); height: 3px; pointer-events: none;
+}
+body[data-header-tela="passe"] #passTrack::before {
+  left: var(--ht-line-left, 0px); width: var(--ht-line-width, 0px); background: rgba(246,231,200,.18);
+}
+body[data-header-tela="passe"] #passTrack::after {
+  left: var(--ht-line-left, 0px); width: var(--ht-line-done, 0px); background: #9fd06a; opacity: .8;
+}
+body[data-header-tela="passe"] #passTrack .pass-card,
+body[data-header-tela="passe"] #passTrack .pass-card:hover,
+body[data-header-tela="passe"] #passTrack .pass-card.sel,
+body[data-header-tela="passe"] #passTrack .pass-card.open,
+body[data-header-tela="passe"] #passTrack .pass-card.got,
+body[data-header-tela="passe"] #passTrack .pass-card.locked,
+body[data-header-tela="passe"] #passTrack .pass-card.final {
+  position: relative !important; flex: none !important;
+  width: clamp(170px, 11.4vw, 219px) !important; height: 100% !important;
+  padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  display: block !important; overflow: visible !important; opacity: 1 !important; transform: none !important;
+  text-align: center !important;
+}
+body[data-header-tela="passe"] #passTrack .pass-card.locked { opacity: 1 !important; }
+body[data-header-tela="passe"] #passTrack .pass-card.locked .pass-thumb { filter: saturate(.75) !important; opacity: .82 !important; }
+body[data-header-tela="passe"] #passTrack .pass-card.got .pass-thumb { opacity: .6 !important; }
+body[data-header-tela="passe"] #passTrack .pass-num {
+  position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(16px, 1.05vw, 20px) !important; color: #c9ad84 !important; text-align: center !important;
+}
+body[data-header-tela="passe"] #passTrack .pass-card.got .pass-num { color: #9fd06a !important; }
+body[data-header-tela="passe"] #passTrack .pass-card.next .pass-num { color: #f6cd55 !important; }
+/* bolinha da linha do tempo */
+body[data-header-tela="passe"] #passTrack .pass-card::before {
+  content: ''; position: absolute; z-index: 1;
+  top: calc(clamp(16px, 1.05vw, 20px) + 14px); left: 50%; margin-left: -9px;
+  width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box;
+  background: #2a1d12; border: 3px solid rgba(246,231,200,.38);
+}
+body[data-header-tela="passe"] #passTrack .pass-card.got::before,
+body[data-header-tela="passe"] #passTrack .pass-card.open::before { background: #9fd06a; border-color: #9fd06a; }
+body[data-header-tela="passe"] #passTrack .pass-card.next::before { background: #f2c14e; border-color: #f2c14e; box-shadow: 0 0 0 7px rgba(242,193,78,.22); }
+body[data-header-tela="passe"] #passTrack .pass-thumb {
+  position: absolute !important; left: 0 !important; right: 0 !important;
+  top: calc(clamp(16px, 1.05vw, 20px) + 56px) !important;
+  height: auto !important; bottom: 84px !important; width: 100% !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+}
+body[data-header-tela="passe"] #passTrack .pass-thumb img { max-height: 100% !important; max-width: 70% !important; object-fit: contain !important; filter: drop-shadow(0 8px 12px rgba(0,0,0,.4)); }
+body[data-header-tela="passe"] #passTrack .pass-emoji { font-size: clamp(50px, 7.2vh, 70px) !important; line-height: 1 !important; filter: drop-shadow(0 8px 12px rgba(0,0,0,.4)); }
+body[data-header-tela="passe"] #passTrack .pass-card.next .pass-thumb { transform: scale(1.12); }
+body[data-header-tela="passe"] #passTrack .pass-name {
+  position: absolute !important; left: 14px !important; right: 14px !important;
+  top: auto !important; bottom: 34px !important; min-height: 42px !important; display: flex !important; align-items: flex-start !important; justify-content: center !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 700 !important;
+  font-size: clamp(16px, 1.05vw, 20px) !important; line-height: 1.05 !important; color: #ead9b8 !important;
+  display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important;
+}
+body[data-header-tela="passe"] #passTrack .pass-card.got .pass-name { color: #b9a585 !important; }
+body[data-header-tela="passe"] #passTrack .pass-card.next .pass-name { color: #fff4dc !important; }
+body[data-header-tela="passe"] #passTrack .pass-card.final .pass-name { color: #ffe7a8 !important; }
+body[data-header-tela="passe"] #passTrack .pass-done,
+body[data-header-tela="passe"] #passTrack .pass-lock,
+body[data-header-tela="passe"] #passTrack .pass-card button {
+  position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; margin: 0 auto !important;
+  width: max-content !important; padding: 0 !important; background: none !important; border-radius: 0 !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(12px, 0.8vw, 15px) !important; letter-spacing: 1.4px !important; text-transform: uppercase !important;
+}
+body[data-header-tela="passe"] #passTrack .pass-done { color: #9fd06a !important; opacity: .85; }
+body[data-header-tela="passe"] #passTrack .pass-lock { color: #a8906e !important; }
+body[data-header-tela="passe"] #passTrack .pass-card button {
+  padding: 3px 10px !important; border-radius: 4px !important; background: #f2c14e !important; color: #3a2208 !important;
+}
+
+/* setas */
+body[data-header-tela="passe"] .ht-pass-arrow {
+  width: 44px !important; margin: -22px 0 0 !important;
+  position: absolute; z-index: 2; top: 50%; margin-top: -22px;
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(246,231,200,.35);
+  background: rgba(14,9,6,.35); display: flex; align-items: center; justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 700; line-height: 1; color: #f6e7c8;
+  cursor: pointer; box-shadow: none; transition: opacity 140ms ease, background 140ms ease;
+}
+body[data-header-tela="passe"] .ht-pass-arrow:hover { background: rgba(246,231,200,.14); }
+body[data-header-tela="passe"] .ht-pass-arrow.l { left: clamp(12px, 1.15vw, 22px); }
+body[data-header-tela="passe"] .ht-pass-arrow.r { right: clamp(12px, 1.15vw, 22px); }
+body[data-header-tela="passe"] .ht-pass-arrow.off { opacity: .35; }
+
+/* "Como ganhar XP": escondido, abre pelo botão do topo */
+body[data-header-tela="passe"] .pass-foot { display: none !important; }
+body[data-header-tela="passe"] .pass-foot.ht-open {
+  display: flex !important; position: absolute !important; z-index: 6;
+  right: clamp(24px, 2.9vw, 56px) !important; top: clamp(96px, 13vh, 124px) !important;
+  max-width: min(520px, 60vw); flex-direction: column !important; align-items: flex-start !important;
+  padding: 14px 18px !important; border-radius: 10px !important;
+  background: rgba(14,9,6,.9) !important; border: 1px solid rgba(246,231,200,.2) !important;
+}
+body[data-header-tela="passe"] .pass-foot.ht-open #passHow { flex-direction: column !important; align-items: flex-start !important; }
+body[data-header-tela="passe"] .pass-foot.ht-open #passHow ul { flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; }
+body[data-header-tela="passe"] .pass-foot.ht-open #passHow li { white-space: normal !important; }
+
+/* Missão Global: faixa discreta entre o progresso e a trilha */
+body[data-header-tela="passe"] #passGlobal:not(.hidden) {
+  position: absolute !important; left: clamp(24px, 2.9vw, 56px) !important; top: clamp(200px, 31vh, 290px) !important;
+  width: min(560px, 40vw); z-index: 3;
+}
+
+/* ajustes: corda do título, botões com estilo de placa, bônus de XP */
+html.ui2 body[data-header-tela="passe"] #passModal .pass-title-row,
+html.ui2 body[data-header-tela="passe"] #passModal #passTitle {
+  background: none !important;
+}
+html.ui2 body[data-header-tela="passe"] #passModal #passTitle { padding-bottom: 0 !important; }
+html.ui2 body[data-header-tela="passe"] .ht-pass-prog #passClaimAll,
+html.ui2 body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:disabled {
+  width: auto !important; margin-top: 0 !important;
+  background: none !important; border: 0 !important; border-left: 1px solid rgba(246,231,200,.35) !important;
+  box-shadow: none !important; text-shadow: var(--ht-sh) !important; color: #e6d2ae !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 700 !important;
+  font-size: clamp(15px, 1vw, 19px) !important; letter-spacing: .8px !important; text-transform: none !important;
+  padding: 0 0 0 clamp(16px, 1.4vw, 26px) !important; opacity: 1 !important;
+}
+html.ui2 body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:not(:disabled) {
+  margin-left: clamp(16px, 1.4vw, 26px) !important; padding: 6px 14px !important;
+  border: 0 !important; border-radius: 6px !important;
+  background: linear-gradient(#f6cd55, #e3a92c) !important; color: #3a2208 !important; text-shadow: none !important;
+  font-weight: 800 !important; text-transform: uppercase !important; cursor: pointer;
+}
+body[data-header-tela="passe"] #passHead { position: relative !important; }
+body[data-header-tela="passe"] #passHead .pass-2x {
+  display: block !important; position: absolute !important; left: 100% !important; margin-left: clamp(16px, 1.4vw, 26px) !important;
+  top: -4px !important; transform: translateY(-100%);
+  padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
+  color: #ffb3a3 !important; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(14px, 0.95vw, 18px) !important; letter-spacing: 1px !important; text-transform: uppercase !important;
+  white-space: nowrap; max-width: none !important; text-shadow: var(--ht-sh);
+}
+body[data-header-tela="passe"] #passTrack .pass-lock.ht-missing {
+  padding: 3px 10px !important; border-radius: 4px !important; background: #f2c14e !important; color: #3a2208 !important;
+}
+body[data-header-tela="passe"] .pass-foot.ht-open {
+  right: auto !important; left: 50% !important; transform: translateX(-50%) !important;
+  top: clamp(200px, 30vh, 290px) !important;
+}

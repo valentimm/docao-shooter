@@ -129,12 +129,12 @@ function openBrechoTela() {
   decorateBrecho();
 }
 
-// ---------- Decoração leve do Passe (sem mexer nos IDs ou handlers) ----------
+// ---------- Decoração leve do Passe (sem mexer nos IDs ou handlers) · concept 1: trilha horizontal ----------
 function decoratePass() {
   const panel = document.querySelector('#passModal .pass-panel');
   if (!panel) return;
 
-  // 1. Organiza cabeçalho: kicker + título à esquerda, páginas (1–30 / 31–45) + Resgatar Tudo à direita
+  // 1. Cabeçalho: kicker + título à esquerda; abas 1–30 / 31–45 e "Como ganhar XP" à direita
   const titleRow = panel.querySelector('.pass-title-row');
   if (titleRow && !titleRow.querySelector('.ht-pass-title-left')) {
     const left = document.createElement('div');
@@ -148,41 +148,98 @@ function decoratePass() {
     right.className = 'ht-pass-title-right';
     const pages = document.createElement('div');
     pages.className = 'ht-pass-pages';
+    pages.setAttribute('role', 'tablist');
     pages.innerHTML =
-      '<button type="button" class="ht-chip on" data-ht-pass-page="1">1–30 · Ano do Porco</button>' +
-      '<button type="button" class="ht-chip" data-ht-pass-page="2">31–45 · Passe Marvel</button>';
+      '<button type="button" class="ht-pass-tab on" data-ht-pass-page="1">1–30 · Ano do Porco</button>' +
+      '<button type="button" class="ht-pass-tab" data-ht-pass-page="2">31–45 · Passe Marvel</button>';
     pages.addEventListener('click', (e) => {
       const b = e.target.closest('[data-ht-pass-page]');
       if (!b) return;
       passPage = b.dataset.htPassPage;
       syncPassPage();
+      scrollTrackTo(passPage === '2' ? 30 : 0, true);
     });
     right.appendChild(pages);
-    const claimAll = $('passClaimAll');
-    if (claimAll) right.appendChild(claimAll);
+    const rules = document.createElement('button');
+    rules.type = 'button';
+    rules.className = 'ht-pass-rules';
+    rules.setAttribute('aria-expanded', 'false');
+    rules.innerHTML = '<i aria-hidden="true">?</i>Como ganhar XP';
+    rules.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const foot = panel.querySelector('.pass-foot');
+      if (!foot) return;
+      const open = foot.classList.toggle('ht-open');
+      rules.setAttribute('aria-expanded', String(open));
+    });
+    right.appendChild(rules);
 
     titleRow.innerHTML = '';
     titleRow.appendChild(left);
     titleRow.appendChild(right);
   }
 
-  // 2. Agrupa .pass-mid (prévia esquerda) e .pass-track-wrap (grade direita) em .ht-pass-stage
-  const body = $('passBody');
-  if (body && !body.querySelector('.ht-pass-stage')) {
-    const mid = body.querySelector('.pass-mid');
-    const trackWrap = body.querySelector('.pass-track-wrap');
-    if (mid && trackWrap) {
-      const stage = document.createElement('div');
-      stage.className = 'ht-pass-stage';
-      body.insertBefore(stage, mid);
-      stage.appendChild(mid);
-      stage.appendChild(trackWrap);
+  // 2. "Resgatar tudo" vai para a coluna ao lado do progresso (vira "Nada para resgatar" quando não há nada)
+  // (o #passHead é reescrito a cada render, então o botão fica ao lado dele, dentro de um grupo)
+  const head = $('passHead');
+  const claimAll = $('passClaimAll');
+  if (head && claimAll && !head.parentElement.classList.contains('ht-pass-prog')) {
+    const prog = document.createElement('div');
+    prog.className = 'ht-pass-prog';
+    head.parentElement.insertBefore(prog, head);
+    prog.appendChild(head);
+    prog.appendChild(claimAll);
+  }
+
+  // 3. Setas laterais da trilha
+  const wrap = panel.querySelector('.pass-track-wrap');
+  if (wrap && !wrap.querySelector('.ht-pass-arrow')) {
+    for (const dir of [-1, 1]) {
+      const a = document.createElement('button');
+      a.type = 'button';
+      a.className = 'ht-pass-arrow ' + (dir < 0 ? 'l' : 'r');
+      a.setAttribute('aria-label', dir < 0 ? 'Recompensas anteriores' : 'Próximas recompensas');
+      a.textContent = dir < 0 ? '‹' : '›';
+      a.addEventListener('click', () => {
+        const t = $('passTrack');
+        if (t) t.scrollBy({ left: dir * Math.max(240, t.clientWidth * 0.75), behavior: 'smooth' });
+      });
+      wrap.appendChild(a);
     }
+    const t = $('passTrack');
+    if (t) t.addEventListener('scroll', syncArrows, { passive: true });
   }
 
   syncPassPage();
+  syncPassTexts();
 }
 
+function trackCards() {
+  const t = $('passTrack');
+  return t ? [...t.querySelectorAll('.pass-card')] : [];
+}
+
+// Leva o nível de índice "index" para perto do centro, deixando alguns níveis anteriores à esquerda (como no concept: 9 a 16 com o 13 no meio)
+function scrollTrackTo(index, smooth = true) {
+  const t = $('passTrack');
+  const cards = trackCards();
+  const c = cards[index];
+  if (!t || !c) return;
+  const w = c.offsetWidth;
+  const left = index <= 0 ? 0 : c.offsetLeft - w * 3.5 - Math.max(0, (t.clientWidth - w * 8) / 2);
+  t.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+}
+
+function syncArrows() {
+  const t = $('passTrack');
+  const wrap = t && t.closest('.pass-track-wrap');
+  if (!wrap) return;
+  const l = wrap.querySelector('.ht-pass-arrow.l'), r = wrap.querySelector('.ht-pass-arrow.r');
+  if (l) l.classList.toggle('off', t.scrollLeft <= 2);
+  if (r) r.classList.toggle('off', t.scrollLeft + t.clientWidth >= t.scrollWidth - 2);
+}
+
+let passCentered = false;
 function syncPassPage() {
   const track = $('passTrack');
   if (track) {
@@ -191,18 +248,91 @@ function syncPassPage() {
     const pagesWrap = document.querySelector('#passModal .ht-pass-pages');
     if (pagesWrap) pagesWrap.style.display = hasPage2 ? '' : 'none';
     if (!hasPage2) passPage = '1';
-    track.dataset.passPage = passPage;
-    // Garante rótulo "🔒 NÍVEL X" nos cards bloqueados
+    // Trilha única horizontal com os 45 níveis (as abas só levam até o começo de cada trecho)
+    delete track.dataset.passPage;
+    // Linha do tempo: até onde o jogador chegou (último nível resgatado ou liberado)
+    let reached = -1;
     cards.forEach((card, idx) => {
+      if (card.classList.contains('got') || card.classList.contains('open')) reached = idx;
       const lock = card.querySelector('.pass-lock');
-      if (lock && lock.textContent.trim() === '🔒') {
-        lock.textContent = '🔒 NÍVEL ' + (idx + 1);
-      }
+      if (lock && !lock.classList.contains('ht-missing') && !/^🔒 NÍVEL/.test(lock.textContent.trim())) lock.textContent = '🔒 NÍVEL ' + (idx + 1);
     });
+    if (cards.length) {
+      const w = cards[0].offsetWidth || 1;
+      track.style.setProperty('--ht-line-left', (cards[0].offsetLeft + w / 2) + 'px');
+      track.style.setProperty('--ht-line-width', ((cards.length - 1) * w) + 'px');
+      const frac = reached < 0 ? 0 : Math.min(cards.length - 1, reached + 0.5);
+      track.style.setProperty('--ht-line-done', (frac * w) + 'px');
+    }
+    const modal = $('passModal');
+    if (cards.length && !passCentered && modal && !modal.classList.contains('hidden')) {
+      passCentered = true;
+      const next = [...cards].findIndex((c) => c.classList.contains('next'));
+      const target = next >= 0 ? next : Math.max(0, reached);
+      requestAnimationFrame(() => { scrollTrackTo(target, false); syncArrows(); });
+    }
+    syncArrows();
   }
   document.querySelectorAll('#passModal [data-ht-pass-page]').forEach((b) => {
     b.classList.toggle('on', b.dataset.htPassPage === passPage);
   });
+}
+
+// Textos no formato do concept (sem mexer na lógica do Passe)
+function syncPassTexts() {
+  const title = $('passTitle');
+  if (title) {
+    const clean = title.textContent.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim();
+    if (clean && clean !== title.textContent) title.textContent = clean;
+  }
+  const season = $('passSeason');
+  if (season) {
+    const endsEl = document.querySelector('#passHead .pass-xp-top span');
+    const ends = endsEl ? endsEl.textContent.trim() : '';
+    if (!season.dataset.htBase) season.dataset.htBase = season.textContent;
+    const txt = season.dataset.htBase.replace(/:\s*/, ' · ') + (ends ? ' · ' + ends : '');
+    if (season.textContent !== txt) season.textContent = txt;
+  }
+  const small = document.querySelector('#passHead .pass-level small:last-child');
+  if (small && /^de /.test(small.textContent)) small.textContent = small.textContent.replace(/^de /, '/ ');
+  // bônus do dia em texto curto, como no concept ("4× XP · Natal na Pocilga até 31/12")
+  const bonus = document.querySelector('#passHead .pass-2x');
+  if (bonus && !bonus.dataset.htShort) {
+    const t = bonus.textContent;
+    const short = /4×/.test(t) ? '🎄 4× XP · Natal na Pocilga até 31/12' : /2×/.test(t) ? '⚡ 2× XP hoje' : '';
+    if (short) { bonus.textContent = short; bonus.dataset.htShort = '1'; }
+  }
+  // próximo nível bloqueado: mostra quanto falta de XP, como no concept ("Faltam 532 XP")
+  const nextCard = document.querySelector('#passTrack .pass-card.next');
+  const topB = document.querySelector('#passHead .pass-xp-top b');
+  if (nextCard && topB && nextCard.classList.contains('locked')) {
+    const m = topB.textContent.match(/([\d.]+)\s*\/\s*([\d.]+)\s*XP/);
+    const lock = nextCard.querySelector('.pass-lock');
+    if (m && lock) {
+      const into = +m[1].replace(/\./g, ''), need = +m[2].replace(/\./g, '');
+      const txt = 'Faltam ' + Math.max(0, need - into).toLocaleString('pt-BR') + ' XP';
+      if (lock.textContent !== txt) { lock.textContent = txt; lock.classList.add('ht-missing'); }
+    }
+  }
+  const claim = $('passClaimAll');
+  if (claim && claim.disabled && claim.textContent !== 'Nada para resgatar') claim.textContent = 'Nada para resgatar';
+
+  // Destaque da direita: por padrão a próxima recompensa; se o jogador clicar em outro nível, mostra o escolhido
+  const detail = $('passDetail');
+  if (detail) {
+    const selCard = document.querySelector('#passTrack .pass-card.sel');
+    const kicker = detail.querySelector('.pass-kicker');
+    if (kicker && selCard) {
+      const n = selCard.querySelector('.pass-num')?.textContent.trim();
+      const label = selCard.classList.contains('next') ? 'Próxima recompensa · nível ' + n : 'Nível ' + n;
+      if (kicker.textContent !== label) kicker.textContent = label;
+    }
+    const h3 = detail.querySelector('h3');
+    if (h3 && h3.firstChild && h3.firstChild.nodeType === 3) {
+      const t = h3.firstChild.textContent.replace(/^\s*[\u{1F300}-\u{1FAFF}\u2600-\u27BF]\uFE0F?\s*/u, '');
+      if (t !== h3.firstChild.textContent) h3.firstChild.textContent = t;
+    }
+  }
 }
 
 // ---------- Decoração leve do Brechó (sem mexer nos IDs ou handlers) ----------
@@ -358,6 +488,9 @@ function initHeaderTelas() {
         decoratePass();
       } else if (activeTela === 'passe') {
         applyTelaState('');
+        passCentered = false;
+        const foot = document.querySelector('#passModal .pass-foot');
+        if (foot) foot.classList.remove('ht-open');
       }
     }).observe(passModal, { attributes: true, attributeFilter: ['class'] });
   }
@@ -365,7 +498,11 @@ function initHeaderTelas() {
   // Observa re-render da trilha do Passe para manter página e rótulos
   const passTrack = $('passTrack');
   if (passTrack) {
-    new MutationObserver(() => syncPassPage()).observe(passTrack, { childList: true });
+    new MutationObserver(() => { syncPassPage(); syncPassTexts(); }).observe(passTrack, { childList: true, subtree: true });
+    const passDetail = $('passDetail');
+    if (passDetail) new MutationObserver(() => syncPassTexts()).observe(passDetail, { childList: true, subtree: true });
+    const passHeadEl = $('passHead');
+    if (passHeadEl) new MutationObserver(() => syncPassTexts()).observe(passHeadEl, { childList: true, subtree: true });
   }
 
   // Observa #closetModal (cobre Desafios, Caixotes, Esc, etc.)
