@@ -911,3 +911,14 @@ html.ui2:not(.is-touch) #menu:not([data-crate-state]) .playrow{gap:12px}
 /* Abas TIROTEIO / COMPETITIVO / TRUCO / UNO: sem o pontilhado interno do ui2.css (o foco de teclado dos botões continua pelo box-shadow de :focus-visible) */
 html.ui2 #menu:not([data-crate-state=inside]):not([data-crate-state]) #gameSwitch,
 html #menu:not([data-crate-state]) #gameSwitch{outline:none}
+
+/* Blocos de explicação do modo saem da home em todos os modos (Treino, Invasão/Survival, Competitivo e UNO).
+   Só CSS: o JS continua escrevendo nesses elementos. Controles ficam (#menuPit mapas do Pistoleiro, #menuTeam time, #compSide jogadores por time). */
+html #menu:not([data-crate-state]) #menu-match>#menuTrain,
+html.ui2 #menu:not([data-crate-state]) #menu-match>#menuTrain,
+html #menu:not([data-crate-state]) #menu-match>#survNote,
+html.ui2 #menu:not([data-crate-state]) #menu-match>#survNote,
+html #menu:not([data-crate-state]) #menu-match #compPanel>.diffnote,
+html.ui2 #menu:not([data-crate-state]) #menu-match #compPanel>.diffnote,
+html #menu:not([data-crate-state]) #menu-match #unoPanel .uno-blurb,
+html.ui2 #menu:not([data-crate-state]) #menu-match #unoPanel .uno-blurb{display:none!important}
