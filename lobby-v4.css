@@ -112,8 +112,8 @@ html #lobby.lobby-v4 .lv4-h1 {
   padding: 0;
   background: none;
   border: 0;
-  font-family: 'Rye', serif;
-  font-weight: 400;
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
+  font-weight: 800;
   font-size: clamp(24px, 2.8vh, 30px);
   color: #f0d9a8;
   letter-spacing: 0.8px;
@@ -202,7 +202,8 @@ html #lobby.lobby-v4 .lv4-thumb {
   align-items: center;
   justify-content: center;
   color: #f0d9a8;
-  font-family: 'Rye', serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
+  font-weight: 800;
   font-size: 36px;
 }
 html #lobby.lobby-v4 .lv4-mf {
@@ -570,8 +571,8 @@ html #lobby.lobby-v4 #lobbyWait.lv4-wait {
   text-align: center;
 }
 html #lobby.lobby-v4 .lv4-wait b {
-  font-family: 'Rye', serif;
-  font-weight: 400;
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
+  font-weight: 800;
   font-size: clamp(17px, 2vh, 20px);
   color: #f0d9a8;
   letter-spacing: 0.4px;
@@ -652,7 +653,8 @@ html #lobby.lobby-v4 .lv4-lh {
   padding: 0 6px clamp(8px, 1.1vh, 13px);
 }
 html #lobby.lobby-v4 .lv4-lh .t {
-  font-family: 'Rye', serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Fredoka', sans-serif;
+  font-weight: 800;
   font-size: clamp(20px, 2.3vh, 24px);
   color: #f6e7c8;
   text-shadow: 0 3px 8px rgba(0, 0, 0, 0.72);
