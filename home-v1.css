@@ -948,3 +948,11 @@ html #menu:not([data-crate-state]) #menu-match #compPanel>.diffnote,
 html.ui2 #menu:not([data-crate-state]) #menu-match #compPanel>.diffnote,
 html #menu:not([data-crate-state]) #menu-match #unoPanel .uno-blurb,
 html.ui2 #menu:not([data-crate-state]) #menu-match #unoPanel .uno-blurb{display:none!important}
+
+/* ---------- Claro/escuro do fundo da home (ao lado dos Ajustes) ---------- */
+html #menu:not([data-crate-state]) .menu-tools .theme-toggle svg.theme-sun path,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .theme-toggle svg.theme-sun path{fill:none;stroke:#f6e7c8}
+html #menu:not([data-crate-state]) .menu-tools .theme-toggle svg,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .theme-toggle svg{transition:transform .35s ease}
+html #menu:not([data-crate-state]) .menu-tools .theme-toggle:hover svg,
+html.ui2 #menu:not([data-crate-state]) .menu-tools .theme-toggle:hover svg{transform:rotate(20deg)}
