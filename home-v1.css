@@ -956,3 +956,10 @@ html #menu:not([data-crate-state]) .menu-tools .theme-toggle svg,
 html.ui2 #menu:not([data-crate-state]) .menu-tools .theme-toggle svg{transition:transform .35s ease}
 html #menu:not([data-crate-state]) .menu-tools .theme-toggle:hover svg,
 html.ui2 #menu:not([data-crate-state]) .menu-tools .theme-toggle:hover svg{transform:rotate(20deg)}
+
+/* O botão claro/escuro entrou na barra de ferramentas: reserva mais espaço à direita do cabeçalho para RECAP e VER OUTROS JOGOS não ficarem por baixo. */
+html #menu:not([data-crate-state]) .menu-header,
+html.ui2 #menu:not([data-crate-state]) .menu-header{padding-right:160px}
+@media(max-width:720px){
+  html #menu:not([data-crate-state]) .menu-header{padding-right:150px}
+}
