@@ -1,11 +1,14 @@
 // ============================================================
-//  Killstreak: Caixa da granja (Care Package) — id: 'carepackage'
-//  Módulo autocontido. Uma caixa cai de paraquedas num ponto do mapa;
+//  Killstreak: Caixa da granja — id: 'carepackage'
+//  Módulo autocontido. Ao ativar, o jogador mira no chão e clica pra escolher onde a caixa pousa;
+//  o personagem joga um sinalizador de fumaça (mesmo arremesso do Copo Bomba) até o ponto,
+//  o sinalizador solta fumaça colorida e a caixa cai de paraquedas ali;
 //  ao abrir (tecla E), entrega um killstreak aleatório (ou bônus).
 //  Se um inimigo chegar e ficar perto, ele rouba o conteúdo.
 // ============================================================
 import * as THREE from 'three';
 import { CARE_PACKAGE } from './shared/killstreaks.js';
+import { makeFPForearm, poseFPForearm } from './docao.js';
 
 const REWARD_TABLE = [
   { id: 'uav', weight: 22, label: 'Olho da granja (UAV)' },
@@ -140,16 +143,188 @@ function ensurePromptUi() {
       #cpPrompt{
         position:fixed;left:50%;bottom:136px;transform:translateX(-50%);z-index:22;
         padding:8px 16px;border-radius:8px;pointer-events:none;user-select:none;
-        background:rgba(16,12,10,.86);border:2px solid #e6c34a;color:#fff2d6;
+        background:rgba(74,46,30,.92);border:2px solid #C9A26B;color:#F6E7C8;
         font-family:var(--font);font-size:15px;letter-spacing:.4px;
         text-shadow:0 2px 0 #000;box-shadow:0 8px 22px rgba(0,0,0,.45);
       }
       #cpPrompt[hidden]{display:none!important}
-      #cpPrompt small{display:block;font-size:11px;color:#9df5b6;text-align:center;margin-top:2px}
+      #cpPrompt small{display:block;font-size:11px;color:#F2B33D;text-align:center;margin-top:2px}
     `;
     document.head.appendChild(st);
   }
   return el;
+}
+
+// ---------------- Sinalizador de fumaça (arremesso igual ao do Copo Bomba) ----------------
+const FLARE_COLOR = 0xff4fa3; // fumaça rosa de sinalização
+const AIM_RANGE = 70; // alcance máximo da mira no chão (m)
+const AIM_MIN = 2.2; // distância mínima do jogador (m)
+
+function makeFlareMesh(scale = 1) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.26, 8), new THREE.MeshLambertMaterial({ color: 0xd8324f }));
+  body.position.y = 0.13;
+  g.add(body);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.05, 8), new THREE.MeshLambertMaterial({ color: 0xf6e7c8 }));
+  band.position.y = 0.15;
+  g.add(band);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.046, 0.04, 8), new THREE.MeshLambertMaterial({ color: 0x3b2a22 }));
+  cap.position.y = 0.28;
+  g.add(cap);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+let puffTex = null;
+function smokeTexture() {
+  if (puffTex) return puffTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const gr = x.createRadialGradient(32, 32, 3, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.5, 'rgba(255,255,255,0.75)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 64, 64);
+  puffTex = new THREE.CanvasTexture(c);
+  puffTex.colorSpace = THREE.SRGBColorSpace;
+  return puffTex;
+}
+
+// coluna de fumaça colorida: bolhas que sobem, crescem e somem em ciclo
+function makeSmokeColumn() {
+  const g = new THREE.Group();
+  const puffs = [];
+  const tex = smokeTexture();
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: i % 3 === 0 ? 0xff8cc4 : FLARE_COLOR, transparent: true, opacity: 0.8, depthWrite: false }));
+    const p = { m, k: i / 16, dx: (Math.random() - 0.5) * 0.5, dz: (Math.random() - 0.5) * 0.5 };
+    puffs.push(p);
+    g.add(m);
+  }
+  g.userData = { puffs };
+  return g;
+}
+
+function animateSmokeColumn(g, t, dt, strength = 1) {
+  for (const p of g.userData.puffs) {
+    p.k += dt * 0.32;
+    if (p.k > 1) p.k -= 1;
+    const k = p.k;
+    p.m.position.set(p.dx * (0.4 + k * 2.2) + Math.sin(t * 1.7 + k * 9) * 0.18 * k, 0.25 + k * 6.5, p.dz * (0.4 + k * 2.2));
+    p.m.scale.setScalar((0.55 + k * 1.9) * strength);
+    p.m.material.opacity = 0.85 * (1 - k * 0.85) * Math.min(1, k * 6 + 0.2) * strength;
+  }
+}
+
+function ensureAimUi() {
+  let el = document.getElementById('cpAim');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'cpAim';
+    el.hidden = true;
+    el.innerHTML = '<b>Caixa da granja</b><span>Mire no chão e <em>clique</em> onde a caixa deve pousar</span><small>Botão direito cancela · o killstreak volta pra você</small>';
+    document.body.appendChild(el);
+    const st = document.createElement('style');
+    st.textContent = `
+      #cpAim{
+        position:fixed;left:50%;top:17%;transform:translateX(-50%);z-index:23;
+        padding:10px 20px 9px;border-radius:9px;pointer-events:none;user-select:none;text-align:center;
+        background:rgba(74,46,30,.92);border:2px solid #C9A26B;color:#F6E7C8;
+        font-family:var(--font);text-shadow:0 2px 0 #000;box-shadow:0 8px 22px rgba(0,0,0,.45);
+      }
+      #cpAim[hidden]{display:none!important}
+      #cpAim b{display:block;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:#F2B33D}
+      #cpAim span{display:block;font-size:17px;margin-top:2px}
+      #cpAim em{font-style:normal;color:#F2B33D;font-weight:800}
+      #cpAim small{display:block;font-size:11px;opacity:.85;margin-top:3px}
+    `;
+    document.head.appendChild(st);
+  }
+  return el;
+}
+
+function makeAimMarker() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: 0xf2b33d, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.55, 32), mat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  g.add(ring);
+  const inner = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.34, 20), mat);
+  inner.rotation.x = -Math.PI / 2;
+  inner.position.y = 0.06;
+  g.add(inner);
+  for (let i = 0; i < 4; i++) {
+    const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.7), mat);
+    tick.rotation.x = -Math.PI / 2;
+    const a = (i * Math.PI) / 2;
+    tick.position.set(Math.sin(a) * 1.95, 0.06, Math.cos(a) * 1.95);
+    tick.rotation.z = -a;
+    g.add(tick);
+  }
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 9, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xf2b33d, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+  );
+  beam.position.y = 4.5;
+  g.add(beam);
+  g.userData = { mat };
+  return g;
+}
+
+
+// mão em 1ª pessoa segurando o sinalizador, com o mesmo movimento de braço do arremesso do Copo Bomba
+let deps0Skin = () => undefined;
+function createFlareHand(fpScene, getSkin) {
+  if (getSkin) deps0Skin = getSkin;
+  const hand = makeFPForearm(deps0Skin());
+  hand.visible = false;
+  fpScene.add(hand);
+  const flare = makeFlareMesh(0.8);
+  flare.visible = false;
+  fpScene.add(flare);
+  const s = 0.62;
+  // pose de "granada na mão": punho no canto inferior direito, antebraço descendo para fora pela borda de baixo
+  const HOLD = new THREE.Vector3(0.27, -0.2, -0.56);
+  const SHOULDER = new THREE.Vector3(0.5, -0.66, -0.12);
+  function poseArm(from, flick) {
+    const whip = flick > 0 ? Math.sin(Math.min(1, flick) * Math.PI) : 0;
+    const idle = from === 0 && flick === 0 ? Math.sin(performance.now() / 420) : 0;
+    const fist = HOLD.clone().add(new THREE.Vector3(
+      from * 0.03 - whip * 0.06,
+      from * 0.05 + idle * 0.006 + whip * 0.1,
+      from * 0.06 - whip * 0.16
+    ));
+    hand.scale.setScalar(s);
+    hand.position.copy(fist);
+    hand.rotation.set(0, 0, 0);
+    poseFPForearm(hand, fist.clone().lerp(SHOULDER, 1 / s));
+    return fist;
+  }
+  return {
+    get visible() { return hand.visible; },
+    set visible(v) {
+      hand.visible = !!v;
+      flare.visible = !!v;
+      if (v) {
+        const fist = poseArm(0.25, 0);
+        flare.position.copy(fist).add(new THREE.Vector3(-0.015, 0.0, -0.035));
+        flare.rotation.set(-0.12, -0.3, 0.18);
+      }
+    },
+    flick(k, holdFlare = false) { // k: 0..1 do movimento de arremesso; holdFlare: ainda não soltou
+      hand.visible = true;
+      const fist = poseArm(0.25 * (1 - k), k);
+      flare.visible = !!holdFlare;
+      if (holdFlare) {
+        flare.position.copy(fist).add(new THREE.Vector3(-0.015, 0.0, -0.035));
+        flare.rotation.set(-0.12, -0.3, 0.18);
+      }
+    },
+    hide() { hand.visible = false; flare.visible = false; },
+  };
 }
 
 export function createCarePackageSystem(deps) {
@@ -176,13 +351,13 @@ export function createCarePackageSystem(deps) {
     if (idx >= 0) crates.splice(idx, 1);
   }
 
-  function spawn(owner, customPos = null) {
+  function dropCrate(owner, customPos = null) {
     if (!owner || !deps.getMap()) return null;
     const ahead = CARE_PACKAGE.dropAhead;
     const rawX = customPos ? customPos.x : owner.pos.x - Math.sin(owner.yaw) * ahead;
     const rawZ = customPos ? customPos.z : owner.pos.z - Math.cos(owner.yaw) * ahead;
     const pt = clampToMap(rawX, rawZ);
-    const gy = deps.groundAt(pt.x, pt.z, (owner.pos.y || 0) + 6);
+    const gy = customPos && customPos.y != null ? customPos.y : deps.groundAt(pt.x, pt.z, (owner.pos.y || 0) + 6);
     const reward = rollReward();
 
     const mesh = makeCrateMesh();
@@ -210,10 +385,23 @@ export function createCarePackageSystem(deps) {
       stealProg: 0,
     };
     crates.push(crate);
-    if (owner.isPlayer) {
-      deps.flashMsg('Caixa da granja (Care Package) a caminho!');
-    }
+    if (owner.isPlayer && customPos && customPos.quiet) { /* aviso já saiu quando o sinalizador caiu */ }
+    else if (owner.isPlayer) deps.flashMsg('Caixa da granja a caminho!');
     return crate;
+  }
+
+  // Ativar o streak: o jogador escolhe onde a caixa pousa (mira no chão + clique).
+  // Com customPos, pula a escolha e já joga o sinalizador naquele ponto.
+  function spawn(owner, customPos = null) {
+    if (!owner || !deps.getMap()) return null;
+    if (customPos) {
+      const c = clampToMap(customPos.x, customPos.z);
+      startThrow(owner, { x: c.x, y: deps.groundAt(c.x, c.z, (owner.pos.y || 0) + 6), z: c.z });
+      return true;
+    }
+    if (owner.isPlayer) return beginAim(owner);
+    const ahead = CARE_PACKAGE.dropAhead;
+    return spawn(owner, { x: owner.pos.x - Math.sin(owner.yaw) * ahead, z: owner.pos.z - Math.cos(owner.yaw) * ahead });
   }
 
   function claimCrate(crate, claimer) {
@@ -239,7 +427,7 @@ export function createCarePackageSystem(deps) {
         deps.bankStreak(reward.id);
       }
       if (deps.sfx && deps.sfx.pickup) deps.sfx.pickup();
-      deps.flashMsg(`Care Package aberto: ${reward.label}!`);
+      deps.flashMsg(`Caixa da granja aberta: ${reward.label}!`);
     } else {
       // Inimigo (bot) pegou a caixa: ele fica com o conteúdo!
       const cap = Math.max(claimer.hpCap || 100, 180);
@@ -247,7 +435,7 @@ export function createCarePackageSystem(deps) {
       claimer.hp = cap;
       claimer.cpBuffUntil = deps.getTime() + 18;
       if (deps.sfx && deps.sfx.pop) deps.sfx.pop(0.6);
-      deps.flashMsg(`${claimer.name || 'Inimigo'} roubou o Care Package (${reward.label})!`);
+      deps.flashMsg(`${claimer.name || 'Inimigo'} roubou a Caixa da granja (${reward.label})!`);
     }
 
     removeCrate(crate);
@@ -277,6 +465,7 @@ export function createCarePackageSystem(deps) {
   }
 
   function update(dt) {
+    updateAimAndFlare(dt);
     const now = deps.getTime();
     const player = deps.getPlayer();
     const entities = deps.getEntities();
@@ -341,14 +530,250 @@ export function createCarePackageSystem(deps) {
     const near = player && player.alive ? nearestFor(player, CARE_PACKAGE.grabRadius) : null;
     if (near) {
       prompt.hidden = false;
-      prompt.innerHTML = `[E] Abrir Caixa da granja · Care Package<small>${near.reward.label}</small>`;
+      prompt.innerHTML = `[E] Abrir Caixa da granja<small>${near.reward.label}</small>`;
     } else {
       prompt.hidden = true;
     }
   }
 
+  // ---------------- Escolha do local + sinalizador ----------------
+  // deps extras: { camera, isActive, rayWorld, makeArm, poseArm, playThrowAnim }
+  let aim = null; // { owner, marker, target:{x,y,z}|null }
+  let thr = null; // arremesso em andamento { owner, target, t, released }
+  let throwAnimT = null; // início do movimento de arremesso da mão
+  const THROW_ANIM = 0.32;
+  const flares = []; // sinalizadores voando
+  const smokes = []; // sinalizadores no chão soltando fumaça { mesh, column, x, z, gy, born, crate, owner }
+  const canvasEl = () => (typeof document !== 'undefined' ? document.getElementById('game') : null);
+
+  function onAimMouseDown(e) {
+    if (!aim) return;
+    if (e.button !== 0 && e.button !== 2) return;
+    const c = canvasEl();
+    if (e.target !== c && !(c && c.contains && c.contains(e.target))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    swallowUpUntil = performance.now() + 600;
+    if (e.button === 0) confirmAim();
+    else cancelAim(true);
+  }
+  let swallowUpUntil = 0;
+  function onAimMouseUp(e) {
+    if (!aim && performance.now() > swallowUpUntil) return;
+    if (e.button !== 0 && e.button !== 2) return;
+    e.stopImmediatePropagation();
+  }
+  function onAimContext(e) { if (aim) { e.preventDefault(); e.stopImmediatePropagation(); } }
+  const flareHand = deps.fpScene ? createFlareHand(deps.fpScene, deps.getSkin) : null;
+  let listenersOn = false;
+  function setListeners(on) {
+    if (typeof window === 'undefined' || on === listenersOn) return;
+    listenersOn = on;
+    const m = on ? 'addEventListener' : 'removeEventListener';
+    window[m]('mousedown', onAimMouseDown, true);
+    window[m]('mouseup', onAimMouseUp, true);
+    window[m]('contextmenu', onAimContext, true);
+  }
+
+  function beginAim(owner) {
+    if (!owner || !deps.getMap()) return false;
+    if (aim) return true;
+    const marker = makeAimMarker();
+    marker.visible = false;
+    deps.scene.add(marker);
+    aim = { owner, marker, target: null };
+    setListeners(true);
+    ensureAimUi().hidden = false;
+    deps.flashMsg('Caixa da granja: mire no chão e clique onde ela deve pousar');
+    return true;
+  }
+
+  function endAim() {
+    if (!aim) return;
+    if (aim.marker.parent) aim.marker.parent.remove(aim.marker);
+    aim = null;
+    const ui = document.getElementById('cpAim');
+    if (ui) ui.hidden = true;
+  }
+
+  function cancelAim(refund) {
+    if (!aim) return false;
+    const owner = aim.owner;
+    endAim();
+    if (refund && owner && owner.isPlayer && deps.bankStreak) {
+      deps.bankStreak('carepackage');
+    }
+    return true;
+  }
+
+  // ponto do chão onde a mira (centro da tela) bate
+  function aimPoint() {
+    const cam = deps.camera;
+    if (!cam) return null;
+    const p = deps.getPlayer();
+    const o = cam.position;
+    const d = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).normalize();
+    let hit = null;
+    if (deps.rayWorld) {
+      const t = deps.rayWorld(o, d, AIM_RANGE + 20);
+      if (t != null && Number.isFinite(t) && t > 0) hit = o.clone().addScaledVector(d, t);
+    }
+    if (!hit) {
+      // sem raycast: anda pelo raio até cruzar o chão
+      for (let t = 0.5; t < AIM_RANGE + 20; t += 0.25) {
+        const q = o.clone().addScaledVector(d, t);
+        const g = deps.groundAt(q.x, q.z, q.y + 0.5);
+        if (q.y <= g + 0.05) { hit = q; break; }
+      }
+    }
+    if (!hit && p) {
+      // olhando pro céu/horizonte: usa um ponto à frente
+      const x = p.pos.x - Math.sin(p.yaw) * 14, z = p.pos.z - Math.cos(p.yaw) * 14;
+      hit = new THREE.Vector3(x, 0, z);
+    }
+    if (!hit) return null;
+    let x = hit.x, z = hit.z;
+    if (p) {
+      const dx = x - p.pos.x, dz = z - p.pos.z, dist = Math.hypot(dx, dz);
+      if (dist > AIM_RANGE) { x = p.pos.x + (dx / dist) * AIM_RANGE; z = p.pos.z + (dz / dist) * AIM_RANGE; }
+      else if (dist < AIM_MIN) {
+        const ux = dist > 0.01 ? dx / dist : -Math.sin(p.yaw), uz = dist > 0.01 ? dz / dist : -Math.cos(p.yaw);
+        x = p.pos.x + ux * AIM_MIN; z = p.pos.z + uz * AIM_MIN;
+      }
+    }
+    const c = clampToMap(x, z);
+    const refY = hit.y != null ? hit.y + 1.2 : (p ? p.pos.y + 3 : 6);
+    const gy = deps.groundAt(c.x, c.z, refY);
+    return { x: c.x, y: gy, z: c.z };
+  }
+
+  function confirmAim(pt = null) {
+    if (!aim) return false;
+    const target = pt ? (() => { const c = clampToMap(pt.x, pt.z); return { x: c.x, y: deps.groundAt(c.x, c.z, (pt.y ?? 0) + 3), z: c.z }; })() : aim.target;
+    if (!target) { deps.flashMsg('Mire no chão pra escolher onde a caixa pousa'); return false; }
+    const owner = aim.owner;
+    endAim();
+    startThrow(owner, target);
+    return true;
+  }
+
+  function startThrow(owner, target) {
+    thr = { owner, target, t: deps.getTime(), released: false };
+    // vira o jogador de leve? não: o arremesso sai na direção da mira atual, e o sinalizador vai até o ponto escolhido
+    // animação própria da mão do sinalizador (não usa a do Copo Bomba, que mostrava a mão do copo junto)
+    throwAnimT = deps.getTime();
+    if (deps.sfx && deps.sfx.toss) deps.sfx.toss(1);
+  }
+
+  function releaseFlare() {
+    if (!thr) return;
+    const { owner, target } = thr;
+    thr.released = true;
+    const cam = deps.camera;
+    const from = new THREE.Vector3();
+    if (cam) {
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+      from.copy(cam.position).addScaledVector(right, 0.45).addScaledVector(fwd, 1.5); from.y -= 0.3; // sai da mão no canto inferior direito, longe o bastante pra não aparecer gigante
+    } else from.set(owner.pos.x, owner.pos.y + 1.5, owner.pos.z);
+    const mesh = makeFlareMesh(1.3);
+    mesh.position.copy(from);
+    deps.scene.add(mesh);
+    const dist = Math.hypot(target.x - from.x, target.z - from.z);
+    const T = Math.max(0.55, Math.min(1.9, 0.45 + dist / 22));
+    const g = -20;
+    const to = new THREE.Vector3(target.x, target.y + 0.05, target.z);
+    const vel = new THREE.Vector3((to.x - from.x) / T, (to.y - from.y - 0.5 * g * T * T) / T, (to.z - from.z) / T);
+    flares.push({ mesh, pos: from.clone(), vel, target, owner, age: 0, T, spin: 9 });
+    thr = null;
+  }
+
+  function landFlare(f) {
+    if (f.mesh.parent) f.mesh.parent.remove(f.mesh);
+    const gy = f.target.y;
+    const mesh = makeFlareMesh(1.3);
+    mesh.position.set(f.target.x, gy, f.target.z);
+    mesh.rotation.z = 0.35;
+    deps.scene.add(mesh);
+    const column = makeSmokeColumn();
+    column.position.set(f.target.x, gy, f.target.z);
+    deps.scene.add(column);
+    if (deps.sfx && deps.sfx.pop) deps.sfx.pop(0.5);
+    smokes.push({ mesh, column, x: f.target.x, z: f.target.z, gy, born: deps.getTime(), dropAt: deps.getTime() + 0.9, crate: null, owner: f.owner, target: f.target });
+    if (f.owner && f.owner.isPlayer) deps.flashMsg('Sinalizador no chão · Caixa da granja a caminho!');
+  }
+
+  function removeSmoke(s) {
+    if (s.mesh && s.mesh.parent) s.mesh.parent.remove(s.mesh);
+    if (s.column && s.column.parent) s.column.parent.remove(s.column);
+    const i = smokes.indexOf(s);
+    if (i >= 0) smokes.splice(i, 1);
+  }
+
+  function updateAimAndFlare(dt) {
+    const now = deps.getTime();
+    const p = deps.getPlayer();
+    const active = deps.isActive ? deps.isActive() : true;
+    if (aim) {
+      if (!p || !p.alive || aim.owner !== p || !active) { cancelAim(false); }
+      else {
+        const pt = aimPoint();
+        aim.target = pt;
+        if (pt) {
+          aim.marker.visible = true;
+          aim.marker.position.set(pt.x, pt.y, pt.z);
+          const k = 1 + 0.06 * Math.sin(now * 5);
+          aim.marker.scale.set(k, 1, k);
+          aim.marker.rotation.y += dt * 0.6;
+        } else aim.marker.visible = false;
+      }
+    }
+    if (thr) {
+      if (!p || !p.alive || !active) thr = null; // morreu antes de soltar
+      else if (!thr.released && now - thr.t >= 0.1) releaseFlare();
+    }
+    for (let i = flares.length - 1; i >= 0; i--) {
+      const f = flares[i];
+      f.age += dt;
+      f.vel.y += -20 * dt;
+      f.pos.addScaledVector(f.vel, dt);
+      f.mesh.position.copy(f.pos);
+      f.mesh.rotation.x += f.spin * dt;
+      f.mesh.rotation.z += f.spin * 0.6 * dt;
+      if (f.age >= f.T || (f.age > 0.2 && f.pos.y <= f.target.y + 0.05 && f.vel.y < 0)) {
+        flares.splice(i, 1);
+        landFlare(f);
+      }
+    }
+    for (let i = smokes.length - 1; i >= 0; i--) {
+      const s = smokes[i];
+      if (!s.crate && now >= s.dropAt) {
+        s.crate = dropCrate(s.owner, { ...s.target, quiet: true });
+      }
+      const landed = s.crate && s.crate.state === 'landed';
+      const fade = landed ? Math.max(0, 1 - (now - s.crate.landedAt) / 2.5) : 1;
+      animateSmokeColumn(s.column, now, dt, fade);
+      const gone = (s.crate && !crates.includes(s.crate)) || (landed && fade <= 0) || now - s.born > CARE_PACKAGE.life + 12;
+      if (gone) removeSmoke(s);
+    }
+    if (!aim && listenersOn && performance.now() > swallowUpUntil) setListeners(false);
+    // mão segurando o sinalizador enquanto escolhe o lugar
+    if (flareHand) {
+      const flicking = throwAnimT == null ? 0 : Math.min(1, (now - throwAnimT) / THROW_ANIM);
+      if (throwAnimT != null && now - throwAnimT >= THROW_ANIM) throwAnimT = null;
+      if (flicking > 0 && flicking < 1 && p && p.alive) flareHand.flick(flicking, !!thr && !thr.released);
+      else flareHand.visible = !!aim && !!p && p.alive && active;
+    }
+  }
+
   function reset() {
     while (crates.length) removeCrate(crates[0]);
+    endAim();
+    thr = null; throwAnimT = null;
+    for (const f of flares.splice(0)) if (f.mesh.parent) f.mesh.parent.remove(f.mesh);
+    while (smokes.length) removeSmoke(smokes[0]);
+    setListeners(false);
+    if (flareHand) flareHand.hide();
     const prompt = document.getElementById('cpPrompt');
     if (prompt) prompt.hidden = true;
   }
@@ -365,8 +790,15 @@ export function createCarePackageSystem(deps) {
         stealProg: Number(c.stealProg.toFixed(2)),
       })),
       lastOpened,
+      aiming: !!aim,
+      aimTarget: aim && aim.target ? [aim.target.x, aim.target.y, aim.target.z].map((v) => Number(v.toFixed(2))) : null,
+      throwing: !!thr,
+      flares: flares.map((f) => [f.pos.x, f.pos.y, f.pos.z].map((v) => Number(v.toFixed(2)))),
+      signals: smokes.map((s) => ({ x: +s.x.toFixed(2), z: +s.z.toFixed(2), dropped: !!s.crate })),
     };
   }
 
-  return { spawn, update, tryOpen, nearestFor, claimCrate, reset, getState };
+  const isAiming = () => !!aim;
+  const isBusy = () => !!aim || !!thr || throwAnimT != null; // escolhendo ou arremessando: a arma fica guardada
+  return { spawn, dropCrate, update, tryOpen, nearestFor, claimCrate, reset, getState, isAiming, isBusy, confirmAim, cancelAim };
 }

@@ -58,7 +58,7 @@ export const KS_GRUPO1_META = [
   { id: 'bombing', name: 'Voo do Galinheiro (Bombing Run)', shortName: 'Bombing Run', cost: BOMBING.cost, desc: 'Avião solta fileira de bombas numa linha' },
   { id: 'napalm', name: 'Churrasco Aéreo (Napalm Strike)', shortName: 'Napalm Strike', cost: NAPALM.cost, desc: 'Avião solta napalm que queima o chão ao longo do tempo' },
 ];
-export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja (RC-XD)', morteiros: 'Morteiros do Celeiro (Morteiros)', bombing: 'Voo do Galinheiro (Bombing Run)', napalm: 'Churrasco Aéreo (Napalm Strike)' , cp: 'Caixa da granja (Care Package)', jg: 'Docão Blindado (Juggernaut)', dg: 'Matilha da granja (Attack Dogs)' , df: 'Marimbondo (Dragonfire)', sw: 'Enxame (Swarm)', em: 'Curto-circuito (EMP)' };
+export const KS_KILL_NAME = { p: 'Míssil da granja', h: 'Gavião da granja', x: 'Fim da chapa', g: 'Chopper da granja', a: 'Grelha da granja', pk: 'Pokébola', rcxd: 'Carrinho da Granja (RC-XD)', morteiros: 'Morteiros do Celeiro (Morteiros)', bombing: 'Voo do Galinheiro (Bombing Run)', napalm: 'Churrasco Aéreo (Napalm Strike)' , cp: 'Caixa da granja', jg: 'Docão Blindado (Juggernaut)', dg: 'Matilha da granja (Attack Dogs)' , df: 'Marimbondo (Dragonfire)', sw: 'Enxame (Swarm)', em: 'Curto-circuito (EMP)' };
 
 // ---------- catálogo de killstreaks e escolha do jogador (menu) ----------
 // O jogador equipa sempre exatamente KS_SLOTS (3) killstreaks. A sequência de abates libera os 3 equipados, em ordem crescente de custo.
@@ -69,7 +69,7 @@ export const KS_SLOTS = 3;
 export const KS_CATALOG = [
   { id: 'rcxd', name: 'RCXD', cost: 2, ready: true },
   { id: 'uav', name: 'UAV · Olho da granja', cost: 3, ready: true },
-  { id: 'carepackage', name: 'Care Package', cost: 4, ready: true },
+  { id: 'carepackage', name: 'Caixa da granja', cost: 4, ready: true },
   { id: 'missile', name: 'Predator Missile · Míssil da granja', cost: 5, ready: true },
   { id: 'morteiros', name: 'Morteiros', cost: 6, ready: true },
   { id: 'heli', name: 'Ataque de Helicóptero · Gavião da granja', cost: 7, ready: true },
