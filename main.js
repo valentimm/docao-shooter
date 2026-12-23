@@ -1739,7 +1739,7 @@ function deathFx(e) { // dispara uma vez por morte (offline: kill(); online: eve
   if (!reducedAnims()) {
     // Local: conta (comportamento atual). Remoto/bot: sniper/guns da própria entidade.
     const show = deathSkinShow(e.isPlayer ? (getAccount() || e) : e);
-    if (show.dragon || show.coins) {
+    if (show.dragon || show.coins || show.sleigh) {
       const yaw = e.isPlayer ? deathCamState.ang : (Number.isFinite(e.yaw) ? e.yaw : 0);
       deathSkinFx.play(e.pos, show, scene, yaw);
     }
@@ -5232,6 +5232,12 @@ function lootGloveModel(it) {
   outline(thumb, 0.004);
   g.add(thumb);
   gloveSparkles(fist, part, 0.12);
+  if (part.santa) {
+    const fur = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.038, 10, 18), gloveMat(part.fur || '#f6f1e6', { color: part.fur || '#f6f1e6' }));
+    fur.rotation.x = Math.PI / 2; fur.position.y = -0.08; outline(fur, 0.005); g.add(fur);
+    const stitch = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.01, 8, 16), gloveMat('#f2c14e', { gold: true }));
+    stitch.rotation.x = Math.PI / 2; stitch.position.y = -0.03; g.add(stitch);
+  }
   lootGloveModels.set(it.id, g);
   return g;
 }
@@ -7539,7 +7545,7 @@ function showWardrobeGun(model) {
   const idx = WEAPONS.findIndex((w) => w.key === wardrobeGun.key);
   const i = idx < 0 ? 0 : idx;
   const stamp = `${i}|${wardrobeGun.id || ''}`;
-  const previewScale = { pistol: 2.2, sniper: 1.2, p90: 1.55, carabina: 1.55, rifle: 1.45 }[wardrobeGun.key] || 1.45;
+  const previewScale = { pistol: 2.2, sniper: 1.2, canhao: 1.05, p90: 1.55, carabina: 1.55, rifle: 1.45 }[wardrobeGun.key] || 1.45;
   model.guns.forEach((g, n) => {
     const on = n === i;
     g.visible = on;

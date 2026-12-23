@@ -86,6 +86,18 @@ Object.assign(PARTS, {
       fist.material = gm; thumb.material = gm; fist.scale.multiplyScalar(1.04);
       gloveSparkles(fist, o, 0.158);
       const cuff = M(new THREE.TorusGeometry(0.12, 0.03, seg(8), seg(18)), gm, rig.arms[i], 0.008); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.45;
+      if (o.santa) {
+        const fur = toonWarm(o.fur || '#f6f1e6', 0.18, {}, '#ffffff');
+        const gold = toonWarm('#f2c14e', 0.28, {}, '#fff1b8');
+        const fluff = M(new THREE.TorusGeometry(0.135, 0.048, seg(10), seg(20)), fur, rig.arms[i], 0.01); fluff.rotation.x = Math.PI / 2; fluff.position.y = -0.45;
+        const stitch = M(new THREE.TorusGeometry(0.118, 0.01, seg(8), seg(18)), gold, rig.arms[i], 0); stitch.rotation.x = Math.PI / 2; stitch.position.y = -0.4;
+        const seam = M(new THREE.TorusGeometry(0.09, 0.008, seg(6), seg(16)), gold, fist, 0); seam.rotation.x = Math.PI / 2; seam.position.y = 0.02;
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * TAU;
+          const puff = M(new THREE.SphereGeometry(0.028, seg(8), seg(6)), fur, rig.arms[i], 0.004);
+          puff.position.set(Math.cos(a) * 0.13, -0.45, Math.sin(a) * 0.13);
+        }
+      }
     }
     return null;
   },
