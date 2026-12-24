@@ -73,7 +73,7 @@ import { createSfxBank } from './sfx-bank.js';
 import { createMusic, musicForMap } from './music.js';
 import { SEND_HZ, INTERP_DELAY } from './config.js';
 import { cleanName, NAME_MAX } from './shared/names.js';
-import { createPhysics, mapSolids, mapEdge, rayHitboxes } from './shared/physics.js?v=galpao-chiqueiro-1';
+import { createPhysics, mapSolids, mapEdge, outlineInside, rayHitboxes } from './shared/physics.js?v=galpao-chiqueiro-1';
 import { CROUCH, crouchAmount, stanceScale, eyeHeight, stepCrouch } from './shared/stance.js';
 import { footstepVolume, takeFootstep, makesFootsteps } from './shared/footsteps.js';
 import { explosionHits, rayCapsule, ROCKET_PAD, sniperSpread, shotKnock } from './shared/combat.js';
@@ -128,7 +128,7 @@ import { HIDE, isHide, HIDE_PROPS, PROP_NAMES, ROLE_NAMES, hiderTeam, newHideSta
 import { X1, isX1, rollX1Weapon, x1SpawnSide } from './shared/x1.js';
 import { GF_MODE, GF_LIVE, GF_STUB_NOTICE, GF_TO_WIN, normFormat, mountGunfightHud, renderGunfightHud, syncGunfightHud, resetGunfightHud, tickGunfightBanner, spectatePool, cycleSpectate, spectateCaption, normalizeGunfight, adaptGunfightHud } from './gunfight-hud.js';
 import { normBotDiff, botDiffMeta, applyBotDiff, profileOf, nextThink, considerTarget, hitscanAim, nadeChoice, nadeWaitFor, nadeCooldown, rollStrafe, wantPanicReload, wantSafeReload, refreshCover, refreshFlank, hearGunshot, scopeDelay, noteFootstep, canSpot } from './shared/bot-difficulty.js';
-import { SHIELD, isShieldW, shieldRaised, shieldOnBack, resetShield, shieldStage, bulletOnShield, splashOnShield, meleeOnShield, hurtShield, noteBlocked, shieldBashHit, classifyRay, raisedAt, shieldAim, aimOffset, botWantsShield } from './shared/shield.js';
+import { SHIELD, isShieldW, shieldRaised, shieldOnBack, resetShield, shieldStage, bulletOnShield, splashOnShield, meleeOnShield, hurtShield, noteBlocked, shieldBashHit, classifyRay, raisedAt, shieldAim, aimOffset } from './shared/shield.js';
 import { makeFPShield } from './shield-view.js';
 import { rounds, spendRound, drumsFull, drumsEmpty, refillDrums, resetDrums, setDrum, rollFumble, pickBotSecondary, akimboReady, ammoLow } from './shared/revolver.js';
 import { getAccount, getItems, getToken, onAccount, loadMe, equipKnife, equipSniper, equipGun, saveSkin as saveAcctSkin } from './account.js';
@@ -424,7 +424,7 @@ function paintNoclip() {
 function noclipInsideMap(x, z) {
   if (!currentMap) return false;
   const [hx, hz] = currentMap.size;
-  if (currentMap.bounds) { const [x0, x1, z0, z1] = mapEdge(currentMap); return x >= x0 + RADIUS + 0.35 && x <= x1 - RADIUS - 0.35 && z >= z0 + RADIUS + 0.35 && z <= z1 - RADIUS - 0.35; }
+  if (currentMap.bounds) { const e = mapEdge(currentMap), [x0, x1, z0, z1] = e; return x >= x0 + RADIUS + 0.35 && x <= x1 - RADIUS - 0.35 && z >= z0 + RADIUS + 0.35 && z <= z1 - RADIUS - 0.35 && (!e.outline || outlineInside(e.outline, x, z)); }
   return Math.abs(x) <= hx - RADIUS - 0.35 && Math.abs(z) <= hz - RADIUS - 0.35;
 }
 function noclipFloor(x, z, y) {
@@ -1406,8 +1406,7 @@ function respawn(e) {
   if (isHistoria(mode)) { const porta = portaTime(e); if (porta > 0) { e.hImmuneUntil = gameTime + porta; if (!online) historiaRing(e.pos, '#ffe7c2', 1.6); } }
   if (e.isPlayer) keys.Space = false;
   if (!compOn()) {
-  if (!e.isPlayer && !e.dummy && botWantsShield(e.id) && weaponAllowed(TAMPA)) e.nextPrimary = TAMPA; // o mesmo bot nasce com a Tampa do Tacho
-  else if (!e.isPlayer && (Math.random() < 0.3 || !weaponAllowed(e.nextPrimary))) e.nextPrimary = pickBotPrimary(); // bots às vezes trocam de primária, e nunca ficam com arma banida na sala
+  if (!e.isPlayer && (Math.random() < 0.3 || !weaponAllowed(e.nextPrimary))) e.nextPrimary = pickBotPrimary(); // bots às vezes trocam de primária, e nunca ficam com arma banida na sala
   e.primary = e.nextPrimary; e.secondary = e.nextSecondary ?? PISTOL; e.melee = e.nextMelee ?? KNIFE;
   e.slots = [e.primary, e.secondary, e.melee];
   } else if (!e.slots || e.slots.length < 3) e.slots = [PISTOL, PISTOL, KNIFE];
@@ -5015,9 +5014,7 @@ function updateHud(dt) {
     $('hpfill').style.background = p.hp > (p.tank ? 350 : 35) ? '' : 'linear-gradient(#ff7b7b,#e63946)';
   }
   paintGtaHud(p);
-  { const box = $('shieldbox'), has = !!(p.slots && isShieldW(p.slots[0]) && !p.shieldBroken && p.shieldHp > 0);
-    if (box) { box.classList.toggle('hidden', !has); if (has) { const k = p.shieldHp / SHIELD.hp; $('shieldfill').style.width = (k * 100).toFixed(1) + '%'; $('shieldtext').textContent = Math.ceil(p.shieldHp); box.classList.toggle('dent', k <= 0.66); box.classList.toggle('crack', k <= 0.33); const cd = Math.max(0, (p.shieldDashAt || 0) - gameTime); $('shieldcd').textContent = shieldRaised(p) ? (cd > 0.05 ? `investida ${cd.toFixed(1)}s` : 'botão direito: investida') : 'tampa nas costas'; } }
-    if (crossEl) crossEl.classList.toggle('shield', !!(w.shield || fp.breakT > 0)); }
+  if (crossEl) crossEl.classList.toggle('shield', !!(w.shield || fp.breakT > 0));
   hpBar.classList.toggle('regen', !!(p.alive && p.regenOn)); // brilho verde + "+" pulsando enquanto regenera
   const ammoEl = $('ammo'); if (ammoEl) ammoEl.classList.toggle('dual', !!w.akimbo);
   $('mag').textContent = p.down ? (p.downMag | 0) : w.shield ? Math.ceil(p.shieldHp || 0) : w.melee ? '∞' : w.akimbo ? `${rounds(p, p.weapon, 0)}·${rounds(p, p.weapon, 1)}` : p.mag[p.weapon]; $('reserve').textContent = p.down ? ' / chão' : w.shield ? ' TAMPA' : w.melee ? '' : endlessReserve() ? ' / ∞' : ' / ' + p.reserve[p.weapon];
@@ -9667,7 +9664,7 @@ function loop() {
     }
     // Passe (layout v4 aprovado em 23/12/2026): o boneco do Docão e a sombra dele não aparecem no meio da tela do Passe
     // Arsenal e Brechó sem o boneco (João, 23/12/2026): nessas duas telas o Docão da vitrine e a sombra de contato dele não aparecem; o resto do cenário fica igual.
-    const hideMenuPig = ['passe', 'arsenal', 'brecho'].includes(document.body.dataset.headerTela || '');
+    const hideMenuPig = ['passe', 'arsenal', 'brecho', 'ranking'].includes(document.body.dataset.headerTela || '');
     const pigWasVisible = showcase.visible, shadowWasVisible = stageShadow.visible;
     if (hideMenuPig) { showcase.visible = false; stageShadow.visible = false; }
     renderAA(menuScene, camera);

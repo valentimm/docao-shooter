@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from './vendor/BufferGeometryUtils.js';
 import { toon, outlineMat } from './docao.js';
-import { mapEdge } from './shared/physics.js';
+import { mapEdge, mapOutline, outlineWalls } from './shared/physics.js';
 
 let styleOn = true, bevelSegs = 2;
 try {
@@ -298,6 +298,10 @@ const scaleN = (map, base) => Math.round(base * Math.min(2.2, Math.max(0.8, (map
 
 // ---------- acabamento da parede de borda ----------
 function wallSides(map) {
+  const ol = mapOutline(map);
+  if (ol) return outlineWalls(ol).map(([x0, z0, x1, z1]) => (x1 - x0) < (z1 - z0)
+    ? { ax: 'z', c: (x0 + x1) / 2, a0: z0, a1: z1, inner: x0 }
+    : { ax: 'x', c: (z0 + z1) / 2, a0: x0, a1: x1, inner: z0 });
   const [x0, x1, z0, z1] = mapEdge(map), f = map.fall || {}, out = [];
   if (!f.openSouth) out.push({ ax: 'x', c: z0 - 0.5, a0: x0 - 1, a1: x1 + 1, inner: z0 });
   if (!f.openNorth) out.push({ ax: 'x', c: z1 + 0.5, a0: x0 - 1, a1: x1 + 1, inner: z1 });

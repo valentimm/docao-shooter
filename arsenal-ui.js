@@ -30,7 +30,7 @@ export function createArsenal(host, api) {
     const c = api.snapshot().classes[api.snapshot().index];
     weapon = c[slot];
     if (weapon === KNIFE) knifeModel = api.skins(weapon).items.find(item => item.id === api.skins(weapon).equipped)?.knife || 'chef';
-    category = CATEGORIES.find(c => c.pick === slot && c.weapons.includes(weapon))?.id;
+    category = CATEGORIES.find(c => c.pick === slot && c.weapons.includes(weapon))?.id ?? CATEGORIES.find(c => c.pick === slot)?.id; // arma fora das categorias (ex.: escudo removido) abre na primeira
     step = 2; render();
   }
   function customize() {

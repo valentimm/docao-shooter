@@ -102,8 +102,9 @@ function init() {
     if (m) {
       const st = (n, l) => '<span class="st"><b>' + esc(n) + '</b><small>' + l + '</small></span>';
       html = st(m[1], 'ABATES') + st(m[2], 'MORTES') + (m[3] != null ? st(m[3], 'PONTOS') : '');
+      // seguidos sempre aparece, mesmo com 0 ou 1 (João, 24/12/2026)
       const k = seguidos();
-      if (k >= 2) html += '<span class="st stk"><b>' + k + '</b><small>SEGUIDOS</small></span>';
+      html += '<span class="st stk"><b>' + k + '</b><small>SEGUIDOS</small></span>';
     } else if (text.trim()) {
       html = '<span class="plain">' + esc(text.trim()) + '</span>';
     }
@@ -123,4 +124,13 @@ function init() {
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+
+  // O jogo escreve $('score').textContent dentro do loop dele (rAF). Se o loop rodar DEPOIS deste tick no mesmo
+  // quadro, o texto antigo "Abates: 4 · Mortes: 0 · Pontos: 600" voltava e era ele que aparecia na tela (a ordem
+  // dos rAF muda conforme o navegador e o caminho até a partida). O MutationObserver refaz a linha logo depois
+  // de qualquer escrita no #score, ainda antes de o quadro ser pintado, então a linha nova aparece sempre.
+  if (typeof MutationObserver === 'function') {
+    const mo = new MutationObserver(() => updateStats());
+    mo.observe(score, { childList: true, characterData: true, subtree: true });
+  }
 }

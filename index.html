@@ -50,6 +50,8 @@
 <link rel="stylesheet" href="quartel.css?v=vila-live-1">
 <link rel="stylesheet" href="bingo-vila.css?v=1">
 <link rel="stylesheet" href="header-telas.css?v=menu-transicao-2">
+<link rel="stylesheet" href="amigos-conta.css?v=1">
+<link rel="stylesheet" href="ranking-tela.css?v=ranking-home-1">
 <link rel="stylesheet" href="lobby-v4.css?v=sala-bg1">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -151,7 +153,6 @@
   <div id="bottomleft">
     <div class="label">VIDA</div>
     <div id="hpbar"><div id="hpfill"></div><span id="hptext">100</span><span id="hpregen">+</span></div>
-    <div id="shieldbox" class="hidden"><div id="shieldbar"><div id="shieldfill"></div><span id="shieldtext">720</span></div><div id="shieldcd"></div></div>
   </div>
   <div id="bottomright">
     <div id="ammo">
@@ -413,7 +414,6 @@
       <div>Pistoleiro: T recomeça a corrida a qualquer momento. Na chegada, R também volta pra largada.</div>
       <div>Clique atirar · R recarregar · 1 primária / 2 pistola / 3 faca (ou rodinha) · V faca rápida · I inspecionar · B dança (sem atirar até acabar)</div>
       <div>Na morte, na Bomba e entre waves a lista de classes abre na tela cheia. Na pausa, Trocar classe abre a mesma lista. 1–5 escolhe, W/S ou setas andam, U volta pra última, Espaço nasce</div>
-      <div>Tampa do Tacho: clique dá a porrada · botão direito investe · no celular, um dedo golpeia e dois dedos investem</div>
       <div>Sabre: botão direito guarda · C investida · Z arremesso (duplo: giro). Animações reduzidas: Ajustes, ou a preferência de menos movimento do sistema. O tempo de tiro e recarga não muda.</div>
       <div>Segure Q: Copo Bomba · solte para arremessar · H liga/desliga as vozes da granada</div>
       <div>4: fumaça · 5: atordoamento · F: usa o reforço que estiver pronto (o de 5 abre o laptop do míssil)</div>
@@ -555,7 +555,11 @@
 
 <div id="acctModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
   <div class="ticket-panel">
-    <h2 id="acctTitle">Comanda do Docão</h2>
+    <div class="acct-head">
+      <h2 id="acctTitle">Comanda do Docão</h2>
+      <button type="button" id="acctX" class="acct-x" aria-label="Fechar conta">×</button>
+    </div>
+    <div class="acct-body">
     <label class="account-name"><span>Seu nome no jogo</span><input id="nameInput" class="nameField" maxlength="16" value="Docão" autocomplete="nickname" spellcheck="false"><small id="accountNameHint">Como convidado, você pode trocar seu nome aqui.</small></label>
     <div id="acctGuest">
       <div class="otabs" id="acctTabs"><button type="button" id="acctTabLogin" class="otab active">Entrar</button><button type="button" id="acctTabReg" class="otab">Criar conta</button></div>
@@ -601,6 +605,7 @@
       <button type="button" id="acctLogout" class="ticket-btn alt">SAIR DA CONTA</button>
     </div>
     <button type="button" id="acctClose" class="ticket-btn ghost">VOLTAR</button>
+    </div>
   </div>
 </div>
 
@@ -791,11 +796,23 @@
 
 <div id="rankModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
   <div class="ticket-panel wide">
-    <h2 id="rankTitle">Ranking do Chiqueiro</h2>
-    <div class="rank-tabs" id="rankModes"></div>
-    <div class="rank-sort"><span>Ordenar por</span><button type="button" data-sort="kills" class="active">Abates</button><button type="button" data-sort="wins">Vitórias</button></div>
-    <div id="rankBody" class="rank-body"></div>
-    <p class="acct-note">Só contam partidas online com conta (o Treino não vale). Atualiza ao fim de cada partida.</p>
+    <div class="rk-left">
+      <div class="rk-head">
+        <span class="rk-kicker">Ranking online · Top 10</span>
+        <h2 id="rankTitle">Ranking do<br>Chiqueiro</h2>
+      </div>
+      <div class="rk-modes">
+        <span class="rk-lbl">Modo</span>
+        <div class="rank-tabs" id="rankModes"></div>
+      </div>
+      <div class="rk-sortbox">
+        <div class="rank-sort"><span>Ordenar por</span><button type="button" data-sort="kills" class="active">Abates</button><button type="button" data-sort="wins">Vitórias</button></div>
+      </div>
+      <p class="acct-note rk-note">Só contam partidas online com conta (o Treino não vale). Atualiza ao fim de cada partida.</p>
+    </div>
+    <div class="rk-right">
+      <div id="rankBody" class="rank-body"></div>
+    </div>
     <button type="button" id="rankClose" class="ticket-btn ghost">VOLTAR</button>
   </div>
 </div>
@@ -1288,7 +1305,7 @@
 })();
 </script>
 <script type="module" src="main.js?v=passe-v4-cheers-3d-perf"></script>
-<script type="module" src="hud-bl.js?v=hud-c9-seg"></script>
+<script type="module" src="hud-bl.js?v=hud-stats-seg"></script>
 <script src="hud-jarvis.js?v=2" defer></script>
 <script type="module" src="mobile.js"></script>
 <script type="module" src="ui2.js?v=fix1"></script>

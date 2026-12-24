@@ -32,6 +32,11 @@ export const QUARTEL_SIZE = [116, 136];
 // Corte do espaço vazio aprovado em 23/12/2026: tira 60 m do leste e 44 m do norte (oeste e sul ficam). 172 × 228 m.
 // map.bounds abaixo também põe a cerca/colisão da borda leste e norte nesses limites (size continua [116, 136] = metade centrada).
 export const QUARTEL_BOUNDS = { minX: -116, maxX: 56, minZ: -136, maxZ: 92 };
+// Novo corte do espaço vazio, correção aprovada por João em 24/12/2026 ("Constrói a correção, mantendo a Cantina, o Embarque e a lagoa").
+// Contorno em degraus (metros, +X leste, +Z norte), anti-horário. minX/maxX/minZ/maxZ acima seguem o retângulo que envolve o contorno.
+//   oeste da Vila: x -56 entre z -40,5 e 15 (fora da cerca oeste da Vila, x -48,5) · oeste do Pistoleiro: x -27 entre z -136 e -40,5
+//   leste do Pistoleiro: x 36 entre z -136 e -40,5 · norte: z 48 a leste de x -29,5 (a oeste, Treino, segue z 92) · sul: z -136
+export const VILA_OUTLINE = [[-116, 15], [-56, 15], [-56, -40.5], [-27, -40.5], [-27, -136], [36, -136], [36, -40.5], [56, -40.5], [56, 48], [-29.5, 48], [-29.5, 92], [-116, 92]];
 export const VILA_TREINO_BOUNDS = { minX: -110.5, maxX: -29.5, minZ: 15.5, maxZ: 84.0 };
 export const VILA_PISTOLEIRO_BOUNDS = { minX: -16.85, maxX: 25.4, minZ: -128.7, maxZ: -44.0 };
 export const VILA_PISTOLEIRO_ORIGIN = { x: 18.85, y: -3.5, z: -73.2, rotY: Math.PI };
@@ -362,10 +367,26 @@ export function addQuartel(MAPS, kit) {
     B(-16.85, -44.0, 6.3, -41.0, 0.3, '#b08a5a', -0.3), // esp-pass-norte-o
     B(9.6, -44.0, 25.4, -41.0, 0.3, '#b08a5a', -0.3), // esp-pass-norte-l
     B(-17.0, -128.7, -16.85, -44.0, 1.1, '#5a3a1a'), // esp-guard-oeste
-    B(25.4, -128.7, 25.55, -44.0, 1.1, '#5a3a1a'), // esp-guard-leste
+    B(25.4, -128.7, 25.55, -46.5, 1.1, '#5a3a1a'), // esp-guard-leste (aberto de z -46,5 a -44 pro vão da escada nova da arquibancada)
     B(-17.0, -128.85, 25.55, -128.7, 1.1, '#5a3a1a'), // esp-guard-sul
     B(-17.0, -44.0, 6.3, -43.85, 1.1, '#5a3a1a'), // esp-guard-norte-o
     B(9.6, -44.0, 25.55, -43.85, 1.1, '#5a3a1a'), // esp-guard-norte-l
+  );
+
+  // ---------- 10b) Arquibancada no bolso leste do subsolo do Pistoleiro + escada nova (aprovado por João em 24/12/2026) ----------
+  // Vista de cima: 3 fileiras x 19,8–21,6 / 21,6–23,4 / 23,4–25,2, z -88 a -47, viradas pro circuito (oeste).
+  // Corte lateral: topos -2,6 / -1,7 / -0,8 a partir do piso -3,5. Escada nova no retângulo rosa x 22,5–25,4, z -46,5 a -43,0,
+  // descendo da passarela leste (y 0) pra oeste até a fileira de cima (-0,8).
+  boxes.push(
+    B(19.8, -88, 21.6, -47, 0.9, C.wood, PY), // pist-arq-1 (topo -2,6)
+    B(21.6, -88, 23.4, -47, 1.8, C.wood, PY), // pist-arq-2 (topo -1,7)
+    B(23.4, -88, 25.2, -46.5, 2.7, C.wood, PY), // pist-arq-3 (topo -0,8); segue até z -46,5 pra encontrar a escada
+    // escada: 4 espelhos de 0,2 m, descendo pra oeste
+    { ...B(24.675, -46.5, 25.4, -44.0, 3.3, '#8d8378', PY), stair: true },  // topo -0,2
+    { ...B(23.95, -46.5, 24.675, -44.0, 3.1, '#8d8378', PY), stair: true }, // topo -0,4
+    { ...B(23.225, -46.5, 23.95, -44.0, 2.9, '#8d8378', PY), stair: true }, // topo -0,6
+    { ...B(22.5, -46.5, 23.225, -44.0, 2.7, '#8d8378', PY), stair: true },  // topo -0,8
+    B(22.5, -47, 23.4, -46.5, 2.7, C.wood, PY), // ligação (-0,8) do pé da escada até a fileira de cima
   );
 
   // ---------- 11) Cerca da Vila (96 × 80 m; aberta no Treino, na escada do Pistoleiro e nos 2 vãos de 3,3 m para a passarela) ----------
@@ -557,7 +578,7 @@ export function addQuartel(MAPS, kit) {
     shadowProxy: true, mergeProps: true, flatThin: 0.25, cheapBevel: true, mergeModelParts: true,
     navSpacing: 2,
     ...fin(boxes), models, props,
-    zones: treinoZonasGiradas, mesas: QUARTEL_MESAS, alvos: treinoAlvosGirados, bounds: { ...QUARTEL_BOUNDS },
+    zones: treinoZonasGiradas, mesas: QUARTEL_MESAS, alvos: treinoAlvosGirados, bounds: { ...QUARTEL_BOUNDS, outline: VILA_OUTLINE.map((p) => p.slice()) },
     dummies: treinoDummies,
     weather: {
       kind: 'snow', n: 280, fall: 3.6, wind: [-0.45, 0, -0.2], top: 16, color: 0xF7FBFF, size: 0.1,

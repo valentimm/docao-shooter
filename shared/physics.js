@@ -64,19 +64,76 @@ export function hfSteep(s, x, z) {
 }
 const box = (x0, y0, z0, x1, y1, z1, ramp = null, cover = false) => ({ min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 }, ramp, ...(cover ? { cover: true } : {}) });
 
+// Contorno em degraus (Vila, corte aprovado em 24/12/2026): map.bounds.outline = [[x,z],...] fechado, só arestas alinhadas aos eixos.
+// Sem outline, tudo continua como antes (retângulo de mapEdge).
+export function mapOutline(map) {
+  const b = map && map.bounds, o = b && !Array.isArray(b) && b.outline;
+  return Array.isArray(o) && o.length >= 4 ? o : null;
+}
+function outlineArea(p) { let a = 0; for (let i = 0; i < p.length; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % p.length]; a += x0 * z1 - x1 * z0; } return a / 2; }
+export function outlineInside(p, x, z) {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [xi, zi] = p[i], [xj, zj] = p[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+// paredes da borda (1 m pra fora, como as 4 paredes do retângulo). Nas quinas convexas a parede avança 1 m pra fechar a quina;
+// nas côncavas para no vértice, pra não entrar na área que fica.
+export function outlineWalls(poly, t = 1) {
+  const p = outlineArea(poly) < 0 ? poly.slice().reverse() : poly, n = p.length, out = [];
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+  for (let i = 0; i < n; i++) {
+    const a = p[i], b = p[(i + 1) % n], prev = p[(i - 1 + n) % n], next = p[(i + 2) % n];
+    const dx = Math.sign(b[0] - a[0]), dz = Math.sign(b[1] - a[1]);
+    const startConv = cross(prev, a, b) > 0, endConv = cross(a, b, next) > 0;
+    const ax = a[0] - (startConv ? dx * t : 0), az = a[1] - (startConv ? dz * t : 0);
+    const bx = b[0] + (endConv ? dx * t : 0), bz = b[1] + (endConv ? dz * t : 0);
+    const ox = dz * t, oz = -dx * t; // normal pra fora (direita do sentido anti-horário)
+    out.push([Math.min(ax, bx, ax + ox, bx + ox), Math.min(az, bz, az + oz, bz + oz), Math.max(ax, bx, ax + ox, bx + ox), Math.max(az, bz, az + oz, bz + oz)]);
+  }
+  return out;
+}
+// retângulos [x0, z0, x1, z1] que cobrem o interior do contorno (pro chão)
+export function outlineRects(poly) {
+  const xs = [...new Set(poly.map((q) => q[0]))].sort((a, b) => a - b), zs = [...new Set(poly.map((q) => q[1]))].sort((a, b) => a - b), out = [];
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++)
+    if (outlineInside(poly, (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2)) out.push([xs[i], zs[j], xs[i + 1], zs[j + 1]]);
+  return out;
+}
+// dentro do contorno com folga r das bordas (contorno alinhado aos eixos)
+export function outlineAllows(poly, x, z, r) {
+  if (!outlineInside(poly, x, z)) return false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if (xi === xj) { if (z >= Math.min(zi, zj) - r && z <= Math.max(zi, zj) + r && Math.abs(x - xi) < r) return false; }
+    else if (x >= Math.min(xi, xj) - r && x <= Math.max(xi, xj) + r && Math.abs(z - zi) < r) return false;
+  }
+  return true;
+}
+
 // Retângulo da borda do mapa [minX, maxX, minZ, maxZ]. map.bounds { minX, maxX, minZ, maxZ } permite borda fora do centro
 // (Vila cortada só no leste e no norte); sem ele, a borda é a de sempre: [-hx, hx] × [-hz, hz].
 export function mapEdge(map) {
   const [hx, hz] = map.size, b = map && map.bounds;
-  if (b && !Array.isArray(b) && [b.minX, b.maxX, b.minZ, b.maxZ].every(Number.isFinite)) return [b.minX, b.maxX, b.minZ, b.maxZ];
+  if (b && !Array.isArray(b) && [b.minX, b.maxX, b.minZ, b.maxZ].every(Number.isFinite)) {
+    const e = [b.minX, b.maxX, b.minZ, b.maxZ], o = mapOutline(map);
+    if (o) e.outline = o;
+    return e;
+  }
   return [-hx, hx, -hz, hz];
 }
 
 export function mapSolids(map) {
   const out = [], [x0, x1, z0, z1] = mapEdge(map), wh = map.wallH || 4;
   const add = (x0, y0, z0, x1, y1, z1, ramp = null, top = null, cover = false) => out.push(box(x0, y0, z0, x1, top ?? y1, z1, ramp, cover));
+  const outline = mapOutline(map);
+  if (outline) { for (const [wx0, wz0, wx1, wz1] of outlineWalls(outline)) add(wx0, 0, wz0, wx1, wh, wz1, null, WALL_COLLIDE_H); }
+  else {
   add(x0 - 1, 0, z0 - 1, x1 + 1, wh, z0, null, WALL_COLLIDE_H); add(x0 - 1, 0, z1, x1 + 1, wh, z1 + 1, null, WALL_COLLIDE_H);
   add(x0 - 1, 0, z0, x0, wh, z1, null, WALL_COLLIDE_H); add(x1, 0, z0, x1 + 1, wh, z1, null, WALL_COLLIDE_H);
+  }
   for (const o of map.boxes) { const [x0, y0, z0, x1, y1, z1] = o.b; if (x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01) continue; add(x0, y0, z0, x1, y1, z1, o.ramp || null, null, !!o.cover); }
   for (const p of map.props || []) {
     const y = p.y || 0;
@@ -122,6 +179,8 @@ export function mapSolids(map) {
 export function createPhysics(solids, size, fall = null, edge = null) {
   const [hx, hz] = size;
   const [ex0, ex1, ez0, ez1] = edge || [-hx, hx, -hz, hz];
+  const eo = edge && edge.outline ? edge.outline : null; // contorno em degraus: além do retângulo, o corpo não passa das bordas do contorno
+  const inEdge = (x, z, r) => x >= ex0 + r && x <= ex1 - r && z >= ez0 + r && z <= ez1 - r && (!eo || outlineAllows(eo, x, z, r));
   const GRID = 4, grid = new Map(), NONE = [];
   const key = (ix, iz) => ix * 100003 + iz;
   for (const s of solids) for (let ix = Math.floor((s.min.x - 1) / GRID); ix <= Math.floor((s.max.x + 1) / GRID); ix++)
@@ -209,7 +268,7 @@ export function createPhysics(solids, size, fall = null, edge = null) {
       let ok = false;
       for (const [dx, dy, dz] of c) {
         const nx = x + dx, nz = z + dz; let ny = y + dy;
-        if (nx < ex0 + radius || nx > ex1 - radius || nz < ez0 + radius || nz > ez1 - radius) continue;
+        if (!inEdge(nx, nz, radius)) continue;
         const g = groundAt(nx, nz, ny, radius); if (g > ny) ny = g; // degrau/rampa no lugar novo: sobe nele (groundAt só acha até STEP acima)
         if (ny < groundAt(nx, nz, ny, radius) - 1e-4) continue;
         const o = overlapping(nx, ny, nz, 0, height, radius); if (o === s) continue;

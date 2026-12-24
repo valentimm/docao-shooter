@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { HTTP_URL } from './config.js';
 import { QUARTEL, zoneAt, zonePrompt, ZONE_ACTIONS, EMBARQUE_MODES, embarqueMode } from './shared/quartel.js';
-import { QUARTEL_ZONES as MAP_ZONES, QUARTEL_BOUNDS, VILA_TREINO_BOUNDS, VILA_PISTOLEIRO_BOUNDS } from './maps-quartel.js?v=vila-live-1';
+import { QUARTEL_ZONES as MAP_ZONES, QUARTEL_BOUNDS, VILA_OUTLINE, VILA_TREINO_BOUNDS, VILA_PISTOLEIRO_BOUNDS } from './maps-quartel.js?v=vila-live-1';
 import { makeDocao, updateCheers3D } from './docao.js';
 import { SKINS } from './skins.js';
 import { loadRank } from './account.js';
@@ -166,6 +166,11 @@ function paintMap() {
   const X = (x) => 8 + (x - B.x0) * s, Z = (z) => 8 + (z - B.z0) * s;
   g.clearRect(0, 0, W, Hh); g.fillStyle = '#7f9142'; g.strokeStyle = '#3D2412'; g.lineWidth = 3;
   g.beginPath(); g.roundRect ? g.roundRect(4, 4, W - 8, Hh - 8, 12) : g.rect(4, 4, W - 8, Hh - 8); g.fill(); g.stroke();
+  if (VILA_OUTLINE) { // chão do mapa segue o contorno em degraus; o que saiu fica na cor de fora
+    g.fillStyle = '#8fc262'; g.fillRect(5, 5, W - 10, Hh - 10);
+    g.beginPath(); VILA_OUTLINE.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath();
+    g.fillStyle = '#7f9142'; g.fill(); g.strokeStyle = '#3D2412'; g.lineWidth = 2; g.stroke();
+  }
   g.font = '700 10px Fredoka, system-ui, sans-serif'; g.textAlign = 'center';
   for (const z of Q.zones) { const x = X(z.pos[0]), y = Z(z.pos[2]); g.fillStyle = ZONE_COLORS[z.id] || '#FFF4DA'; g.beginPath(); g.arc(x, y, Q.zone === z ? 7 : 5, 0, Math.PI * 2); g.fill(); g.lineWidth = 2; g.stroke(); g.fillStyle = '#FFF4DA'; g.fillText(z.label.split(' ')[0], x, y - 8); }
   for (const e of H.entities()) { if (!e || e.isPlayer || !e.alive || !e.remote) continue; g.fillStyle = '#FFF4DA'; g.beginPath(); g.arc(X(e.pos.x), Z(e.pos.z), 4, 0, Math.PI * 2); g.fill(); g.stroke(); }

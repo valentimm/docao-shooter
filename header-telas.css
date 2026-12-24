@@ -407,10 +407,12 @@ html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-header p {
   font-size: clamp(11px, 0.85vw, 14px) !important; letter-spacing: 2.2px !important;
   color: #c9ad84 !important; text-transform: uppercase !important; margin: 0 0 2px !important;
 }
+/* Título igual ao do Passe de Batalha (João, 24/12/2026), nos três passos do Arsenal. */
 html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-header h1 {
-  font-family: 'Rye', serif !important; font-weight: 400 !important;
-  font-size: clamp(24px, 2.2vw, 38px) !important; line-height: 1.05 !important;
-  color: #f6e7c8 !important; text-shadow: 0 2px 0 rgba(0,0,0,.45) !important; margin: 0 !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(38px, 3.35vw, 64px) !important; line-height: .95 !important; letter-spacing: .5px !important;
+  text-transform: uppercase !important; color: #f8ecd2 !important; margin: 4px 0 0 !important;
+  text-shadow: 0 2px 3px rgba(0,0,0,.7), 0 0 18px rgba(0,0,0,.45) !important;
 }
 html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-actions { display: flex !important; gap: 8px !important; align-items: center !important; }
 html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-actions [data-action="close"] { display: none !important; }
@@ -603,17 +605,22 @@ body[data-header-tela="brecho"] #closetCloseBox { display: none !important; }
 
 body[data-header-tela="brecho"] .ht-brecho-head { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 0 4px; }
 body[data-header-tela="brecho"] .ht-brecho-title-left { display: flex; flex-direction: column; gap: 2px; }
+/* Título igual ao do Passe de Batalha (João, 24/12/2026). */
 html.ui2 body[data-header-tela="brecho"] #closetTitle,
 html body[data-header-tela="brecho"] #closetTitle {
-  font-family: 'Rye', serif !important; font-weight: 400 !important;
-  font-size: clamp(24px, 2.2vw, 38px) !important; line-height: 1.05 !important;
-  color: #f6e7c8 !important; text-shadow: 0 2px 0 rgba(0,0,0,.45) !important;
-  margin: 0 !important; padding: 0 !important; border: 0 !important; text-align: left !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(38px, 3.35vw, 64px) !important; line-height: .95 !important; letter-spacing: .5px !important;
+  text-transform: uppercase !important; color: #f8ecd2 !important;
+  text-shadow: 0 2px 3px rgba(0,0,0,.7), 0 0 18px rgba(0,0,0,.45) !important;
+  margin: 4px 0 0 !important; padding: 0 !important; border: 0 !important; text-align: left !important;
+  background: none !important; white-space: nowrap !important;
 }
 body[data-header-tela="brecho"] .ht-brecho-right { display: flex; align-items: center; gap: 10px; flex: none; }
 html.ui2 body[data-header-tela="brecho"] #closetModal .otabs,
 html body[data-header-tela="brecho"] #closetModal .otabs {
   display: flex !important; gap: 6px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important;
+  /* tira o contorno pontilhado e a sombra interna da "correia" de abas do ui2.css (João, 24/12/2026) */
+  outline: none !important; box-shadow: none !important; border-radius: 0 !important;
 }
 html.ui2 body[data-header-tela="brecho"] #closetModal button.otab,
 html body[data-header-tela="brecho"] #closetModal button.otab {
@@ -630,9 +637,10 @@ html.ui2 body[data-header-tela="brecho"] #closetModal button.otab.active,
 html body[data-header-tela="brecho"] #closetModal button.otab.active {
   background: #f6e7c8 !important; color: #3a2314 !important; border-color: #f6e7c8 !important; box-shadow: none !important;
 }
+/* Docões com a mesma forma, altura, raio, borda e fundo das abas inativas (João, 24/12/2026). */
 body[data-header-tela="brecho"] .ht-coins {
-  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 17px;
-  background: rgba(22,13,9,.75); border: 1px solid rgba(242,193,78,.55);
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 6px;
+  background: rgba(246,231,200,.08); border: 1px solid rgba(246,231,200,.22);
   font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: .8px; color: #f6e7c8; white-space: nowrap;
 }
 body[data-header-tela="brecho"] .ht-coins b { color: #f6cd55; }
@@ -1239,3 +1247,44 @@ html.ui2 #menu:not([data-crate-state]) .ht-stage-in {
 }
 /* Passe · foto da trilha ainda sendo preparada: espaço reservado, sem ícone de imagem quebrada */
 #passTrack .pass-thumb img[data-pass-wait] { opacity: 0 !important; }
+
+/* =====================================================================
+   Arsenal passo 2/3 · contraste (João, 24/12/2026): abas de categoria inativas
+   com fundo escuro translúcido, e descrições dos cartões mais claras.
+   ===================================================================== */
+html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-tabs .ar-button:not(.active):not(.selected) {
+  background: rgba(22,13,9,.62) !important; border-color: rgba(246,231,200,.3) !important; color: #f8ecd2 !important;
+  outline: none !important; text-shadow: 0 1px 2px rgba(0,0,0,.6) !important;
+}
+html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-tabs .ar-button:not(.active):not(.selected):hover {
+  background: rgba(22,13,9,.8) !important; color: #fff6e0 !important;
+}
+html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-weapon-card > span:not(.ar-photo) {
+  color: #ecdcb8 !important;
+}
+html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-preview > p {
+  color: #ecdcb8 !important;
+}
+
+/* Passe · recompensas da trilha inteiras no Safari (24/12/2026): no print do João a arte aparecia cortada embaixo
+   (Monge só a cabeça, Sniper sem o cano, milho e envelope só a parte de cima), sinal de arte maior que a caixa da miniatura
+   e presa no topo. A caixa passa a ter a altura pelo top + bottom (sem depender de % da altura do card), e a imagem
+   é presa às bordas da caixa (top/bottom/left/right), com object-fit contain, em vez de height:100% de item flex. */
+body[data-header-tela="passe"] #passTrack .pass-card .pass-thumb {
+  top: calc(clamp(16px, 1.05vw, 20px) + 56px) !important;
+  bottom: 84px !important;
+  height: auto !important;
+}
+body[data-header-tela="passe"] #passTrack .pass-thumb img,
+body[data-header-tela="passe"] #passTrack .pass-thumb img.gun {
+  position: absolute !important;
+  top: 0 !important; bottom: 0 !important; left: 4% !important; right: 4% !important;
+  width: 92% !important; height: 100% !important;
+  max-width: 92% !important; max-height: 100% !important;
+  margin: 0 !important;
+  object-fit: contain !important; object-position: center center !important;
+}
+body[data-header-tela="passe"] #passTrack .pass-thumb .pass-emoji {
+  max-height: none !important; overflow: visible !important;
+  line-height: 1 !important;
+}

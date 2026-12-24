@@ -9,7 +9,7 @@ import { CURRENCY, COIN_ICON } from './shared/closet.js';
 
 const $ = (id) => document.getElementById(id);
 
-let activeTela = ''; // '' | 'passe' | 'arsenal' | 'brecho'
+let activeTela = ''; // '' | 'passe' | 'arsenal' | 'brecho' | 'ranking'
 let passPage = '1';
 
 function navButtons() {
@@ -33,8 +33,9 @@ function syncHeaderNav() {
     passe: btns.passe,
     arsenal: btns.arsenal,
     brecho: btns.brecho,
+    ranking: btns.ranking,
   };
-  for (const key of ['', 'passe', 'arsenal', 'brecho']) {
+  for (const key of ['', 'passe', 'arsenal', 'brecho', 'ranking']) {
     const b = map[key];
     if (!b) continue;
     const isOn = activeTela === key;
@@ -75,6 +76,18 @@ function closeBrechoSilently() {
   }
 }
 
+function closeRankSilently() {
+  const modal = $('rankModal');
+  if (modal && !modal.classList.contains('hidden')) modal.classList.add('hidden');
+}
+
+// Ranking aberto pela home vira tela integrada (concept 3). Fora da home
+// (telão do Quartel, com o menu fechado) continua o modal de antes.
+function rankAsTela() {
+  const menu = $('menu');
+  return !!menu && !menu.classList.contains('hidden');
+}
+
 function closeArsenalSilently() {
   const sec = $('menu-arsenal');
   const match = $('menu-match');
@@ -90,12 +103,14 @@ function closeAllTelas() {
   if (prev === 'passe' || ($('passModal') && !$('passModal').classList.contains('hidden'))) closePassSilently();
   if (prev === 'brecho' || ($('closetModal') && !$('closetModal').classList.contains('hidden'))) closeBrechoSilently();
   if (prev === 'arsenal' || ($('menu-arsenal') && !$('menu-arsenal').hidden)) closeArsenalSilently();
+  if (prev === 'ranking' || ($('rankModal') && !$('rankModal').classList.contains('hidden'))) closeRankSilently();
 }
 
 function openPasseTela() {
   if (activeTela === 'passe') return;
   closeBrechoSilently();
   closeArsenalSilently();
+  closeRankSilently();
   applyTelaState('passe');
   const trigger = $('passBtn');
   if (trigger) trigger.click();
@@ -106,6 +121,7 @@ function openArsenalTela() {
   if (activeTela === 'arsenal') return;
   closePassSilently();
   closeBrechoSilently();
+  closeRankSilently();
   const menu = $('menu');
   for (const name of ['match', 'operator', 'settings']) {
     const el = $('menu-' + name);
@@ -123,10 +139,42 @@ function openBrechoTela() {
   if (activeTela === 'brecho') return;
   closePassSilently();
   closeArsenalSilently();
+  closeRankSilently();
   applyTelaState('brecho');
   const trigger = $('closetBtn');
   if (trigger) trigger.click();
   decorateBrecho();
+}
+
+function openRankingTela() {
+  if (activeTela === 'ranking') return;
+  closePassSilently();
+  closeBrechoSilently();
+  closeArsenalSilently();
+  applyTelaState('ranking');
+  const trigger = $('rankBtn');
+  if (trigger) trigger.click();
+  decorateRank();
+}
+
+// Destaque da coluna pela qual o ranking está ordenado + seta do modo ativo (via CSS)
+function decorateRank() {
+  const body = $('rankBody');
+  if (!body) return;
+  const sortBtn = document.querySelector('#rankModal .rank-sort button.active');
+  const pit = !!body.querySelector('td.stars') || !!document.querySelector('#rankModal .rank-sort.hidden');
+  if (pit) delete body.dataset.sort;
+  else body.dataset.sort = sortBtn ? sortBtn.dataset.sort : 'kills';
+  // Números com separador de milhar pt-BR, como no concept (7243 -> 7.243)
+  if (!pit) {
+    for (const tr of body.querySelectorAll('tbody tr')) {
+      const tds = tr.children;
+      for (const i of [2, 3, 5]) {
+        const td = tds[i];
+        if (td && /^\d{4,}$/.test(td.textContent.trim())) td.textContent = Number(td.textContent.trim()).toLocaleString('pt-BR');
+      }
+    }
+  }
 }
 
 // ---------- Decoração leve do Passe (sem mexer nos IDs ou handlers) · concept 1: trilha horizontal ----------
@@ -432,7 +480,13 @@ function initHeaderTelas() {
         openBrechoTela();
         return;
       }
-      // Ranking, Amigos, Conta: fecha tela ativa e deixa o fluxo original agir
+      if (btn.dataset.v1Click === 'rankBtn') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openRankingTela();
+        return;
+      }
+      // Amigos, Conta: fecha tela ativa e deixa o fluxo original agir
       if (activeTela) closeAllTelas();
     }, true);
   }
@@ -490,6 +544,7 @@ function initHeaderTelas() {
       if (open) {
         if (activeTela === 'brecho') closeBrechoSilently();
         if (activeTela === 'arsenal') closeArsenalSilently();
+        if (activeTela === 'ranking') closeRankSilently();
         applyTelaState('passe');
         decoratePass();
       } else if (activeTela === 'passe') {
@@ -519,6 +574,7 @@ function initHeaderTelas() {
       if (open) {
         if (activeTela === 'passe') closePassSilently();
         if (activeTela === 'arsenal') closeArsenalSilently();
+        if (activeTela === 'ranking') closeRankSilently();
         applyTelaState('brecho');
         decorateBrecho();
       } else if (activeTela === 'brecho') {
@@ -532,12 +588,40 @@ function initHeaderTelas() {
     new MutationObserver(() => syncBrechoCoins()).observe(closetWallet, { childList: true, subtree: true, characterData: true });
   }
 
+  // Observa #rankModal (cobre a aba Ranking, VER RANKING da Conta, Esc, etc.)
+  const rankModal = $('rankModal');
+  if (rankModal) {
+    new MutationObserver(() => {
+      const open = !rankModal.classList.contains('hidden');
+      if (open) {
+        if (!rankAsTela()) return;
+        if (activeTela === 'passe') closePassSilently();
+        if (activeTela === 'brecho') closeBrechoSilently();
+        if (activeTela === 'arsenal') closeArsenalSilently();
+        applyTelaState('ranking');
+        decorateRank();
+      } else if (activeTela === 'ranking') {
+        applyTelaState('');
+      }
+    }).observe(rankModal, { attributes: true, attributeFilter: ['class'] });
+    const rankBodyEl = $('rankBody');
+    if (rankBodyEl) new MutationObserver(() => { if (activeTela === 'ranking') decorateRank(); }).observe(rankBodyEl, { childList: true, subtree: true });
+    const rankSortEl = rankModal.querySelector('.rank-sort');
+    if (rankSortEl) new MutationObserver(() => { if (activeTela === 'ranking') decorateRank(); }).observe(rankSortEl, { attributes: true, subtree: true, attributeFilter: ['class'] });
+  }
+
+  // Esc na tela do Ranking volta para Jogar
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || activeTela !== 'ranking') return;
+    closeAllTelas();
+  }, true);
+
   // Volta para Jogar vindo de Passe, Arsenal ou Brechó: a Home entra com a mesma
   // transição leve das outras telas (htStageIn). Não roda se Ranking, Conta ou
   // Amigos abriram por cima, nem na primeira carga.
   {
     const homeBlocks = () => [...document.querySelectorAll('#menu .ticket-board, #menu .menu-side-rail, #menu .showcase-actions, #menu .menu-key-hints, #menu .loadout-dock, #menu .elo-dock, #menu #quartelBtn')];
-    const covered = () => ['rankModal', 'acctModal'].some((id) => { const el = $(id); return el && !el.classList.contains('hidden'); })
+    const covered = () => ['acctModal'].some((id) => { const el = $(id); return el && !el.classList.contains('hidden'); })
       || !!document.querySelector('#friendsDrawer.open');
     const clear = () => homeBlocks().forEach((el) => el.classList.remove('ht-stage-in'));
     let prevTela = activeTela;

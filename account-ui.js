@@ -115,7 +115,21 @@ function onPromoOk() {
   if (guest && !getAccount()) openAcct();
 }
 
-function openAcct() { $('acctErr').textContent = ''; $('acctPass').value = ''; $('acctPass2').value = ''; setForgot(false); showMailForm(false); renderUser(); $('acctModal').classList.remove('hidden'); if (getAccount()) refreshStats(); else $('acctNick').focus(); }
+// Mesmo posicionamento do modal de Amigos: preso embaixo do header, centrado no botão CONTA do header.
+function positionAcct() {
+  const panel = document.querySelector('#acctModal > .ticket-panel'); if (!panel) return;
+  const header = document.querySelector('#menu .menu-header');
+  const hRect = header ? header.getBoundingClientRect() : null;
+  const top = hRect && hRect.height > 0 ? Math.round(hRect.bottom) : 64;
+  panel.style.setProperty('--acct-top', top + 'px');
+  const navBtn = document.querySelector('#menu .v1-nav [data-v1-click="acctBtn"]');
+  const w = panel.offsetWidth || 420, margin = 12;
+  const b = navBtn && navBtn.getBoundingClientRect();
+  let left = b && b.width > 0 ? Math.round(b.left + b.width / 2 - w / 2) : Math.round((window.innerWidth - w) / 2);
+  left = Math.max(margin, Math.min(window.innerWidth - w - margin, left));
+  panel.style.setProperty('--acct-left', left + 'px');
+}
+function openAcct() { $('acctErr').textContent = ''; $('acctPass').value = ''; $('acctPass2').value = ''; setForgot(false); showMailForm(false); renderUser(); $('acctModal').classList.remove('hidden'); if (getAccount()) refreshStats(); else $('acctNick').focus(); positionAcct(); }
 const closeAcct = () => $('acctModal').classList.add('hidden');
 
 async function submit(ev) {
@@ -418,7 +432,8 @@ export function initAccountUI() {
   $('rankModes').innerHTML = RANK_MODES.map(([id, nm]) => `<button type="button" data-mode="${id}"${id === rankMode ? ' class="active"' : ''}>${nm}</button>`).join('');
   $('rankModes').onclick = (e) => { const b = e.target.closest('button[data-mode]'); if (!b) return; rankMode = b.dataset.mode; $('rankModes').querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b)); renderRank(); };
   document.querySelector('.rank-sort').onclick = (e) => { const b = e.target.closest('button[data-sort]'); if (!b) return; rankSort = b.dataset.sort; document.querySelectorAll('.rank-sort button').forEach((x) => x.classList.toggle('active', x === b)); renderRank(); };
-  $('acctBtn').onclick = openAcct; $('acctClose').onclick = closeAcct; $('rankBtn').onclick = openRank; $('rankClose').onclick = () => $('rankModal').classList.add('hidden');
+  $('acctBtn').onclick = openAcct; $('acctClose').onclick = closeAcct; if ($('acctX')) $('acctX').onclick = closeAcct;
+  window.addEventListener('resize', () => { if (!$('acctModal').classList.contains('hidden')) positionAcct(); }); $('rankBtn').onclick = openRank; $('rankClose').onclick = () => $('rankModal').classList.add('hidden');
   $('acctRank').onclick = openRank;
   if ($('compEloBtn')) $('compEloBtn').onclick = openElo;
   if ($('eloStripBtn')) $('eloStripBtn').onclick = openElo;

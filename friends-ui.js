@@ -95,7 +95,7 @@ function positionDrawer() {
   drawerEl.style.setProperty('--friends-top', top + 'px');
 
   const btnRect = navBtn.getBoundingClientRect();
-  const drawerW = 352;
+  const drawerW = Math.min(drawerEl.offsetWidth || 420, window.innerWidth - 24);
   const margin = 12;
   let left = Math.round(btnRect.left + btnRect.width / 2 - drawerW / 2);
   left = Math.max(margin, Math.min(window.innerWidth - drawerW - margin, left));
