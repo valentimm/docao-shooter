@@ -11,6 +11,20 @@ const CLASSIC_REWARDS = [
 // cards da barra: por padrão o ciclo antigo (online); offline o main.js troca pelos 3 equipados (setStreakRewards)
 let REWARDS = CLASSIC_REWARDS;
 const ICON_BY_ID = { uav: 'eye', missile: 'missiles', heli: 'heli', gunner: 'heli gunner', ac130: 'plane' };
+// ícones próprios dos reforços que não têm glifo em CSS (antes caíam no quadradinho vazio .ks).
+// SVG inline 32×24, preenchido com currentColor, pra seguir a cor e a sombra dos glifos clássicos.
+const KS_SVG = {
+  rcxd: '<path fill-rule="evenodd" d="M2.5 13.4h3.4l2-3.7c.4-.7 1.1-1.1 1.9-1.1h8.4c.8 0 1.5.4 1.9 1.1l2 3.7h7.4a1.2 1.2 0 0 1 0 2.4H2.5a1.2 1.2 0 0 1 0-2.4zm9.3-3.1h6.4l1.3 2.5h-9z"/><path d="M21.3 8.6V3.2" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="21.3" cy="2.6" r="1.5"/><path fill-rule="evenodd" d="M9 15a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0 2.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/><path fill-rule="evenodd" d="M23 15a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0 2.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/>',
+  carepackage: '<path d="M16 1.2c-5 0-8.6 2.7-9 6.3h2.4c.5-2.2 3.1-4 6.6-4s6.1 1.8 6.6 4h2.4c-.4-3.6-4-6.3-9-6.3z"/><path d="M8.2 7.6 12.6 12.2M23.8 7.6 19.4 12.2M16 3.8v8.4" stroke="currentColor" stroke-width="1.1" fill="none"/><path fill-rule="evenodd" d="M5.5 12.2h21V22h-21zm9.1 0h2.8V22h-2.8zM5.5 16h21v1.6h-21z"/>',
+  morteiros: '<path d="M8.2 17.2 18.6 4.6l3.4 2.8L11.6 20z"/><path d="M17.2 3.2 20 1l2.6 2.1-2.8 2.2z"/><path d="M4 19.4h12.5V22H4z"/><path d="M12.6 20.4 20 12.6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M25.5 3.2c.2 2.4 1.4 3.4 3 4.2-1.8.3-3 .2-4.2-.6.2 1.6 1 2.6 2.4 3.4-2.6.4-4.6-.8-5-3-.3-1.8.8-3.4 3.8-4z"/>',
+  dogs: '<path d="M5.2 8.2 3.4 2.6l6 2.6zM26.8 8.2l1.8-5.6-6 2.6z"/><path fill-rule="evenodd" d="M16 4.4c7 0 11.6 3.9 11.6 9.2 0 5.1-4.8 8.6-11.6 8.6S4.4 18.7 4.4 13.6C4.4 8.3 9 4.4 16 4.4zm-5.2 7.2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10.4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM16 14.6c-3.1 0-5 1.4-5 3.1s1.9 3 5 3 5-1.3 5-3-1.9-3.1-5-3.1zm-2 2.2a1 1.2 0 1 0 0 2.4 1 1.2 0 0 0 0-2.4zm4 0a1 1.2 0 1 0 0 2.4 1 1.2 0 0 0 0-2.4z"/>',
+  bombing: '<path d="M2 8.2h20.5l6.5 1.8-6.5 1.8H2z"/><path d="M12 3.2h4.2l3.2 5H10.6zM12 16.6h4.2l3.2-5H10.6z"/><path d="M2 6.4h3.2v7.2H2z"/><ellipse cx="12" cy="19.6" rx="1.6" ry="2.2"/><ellipse cx="17.4" cy="20.4" rx="1.6" ry="2.2"/><ellipse cx="22.6" cy="19.2" rx="1.6" ry="2.2"/>',
+  dragonfire: '<mask id="ksdf-m" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="24"><rect width="32" height="24" fill="#fff"/><path d="M14.6 7.6h1.5v8.8h-1.5zM18 8.2h1.5v7.6H18z" fill="#000"/></mask><g mask="url(#ksdf-m)"><ellipse cx="6.6" cy="8" rx="5.2" ry="2.6" transform="rotate(-28 6.6 8)"/><ellipse cx="6.6" cy="16" rx="5.2" ry="2.6" transform="rotate(28 6.6 16)"/><path d="M9 12c0-3 2.4-4.6 6-4.6 2.6 0 4.4.8 5.6 2.2L26 6.4l-3.6 5.6L26 17.6l-5.4-3.2c-1.2 1.4-3 2.2-5.6 2.2-3.6 0-6-1.6-6-4.6z"/></g>',
+  napalm: '<path fill-rule="evenodd" d="M16 1.4c.6 3.6 4.2 5.2 4.2 8.6 0 1.2-.5 2.2-1.2 3 .9-.3 1.7-1 2.2-2 .9 1.4 1.4 2.9 1.4 4.4 0 4.2-3 6.8-6.6 6.8s-6.6-2.6-6.6-6.8c0-3.2 1.8-5 3.4-7.2.3 1.6.9 2.6 1.8 3.2C13.6 8.2 14.4 4.8 16 1.4zm0 11.2c1.6 1.8 2.6 3.2 2.6 4.8 0 1.7-1.1 2.9-2.6 2.9s-2.6-1.2-2.6-2.9c0-1.6 1-3 2.6-4.8z"/>',
+  swarm: '<g><path d="M1.5 4.2h7M5 2.6v3.2" stroke="currentColor" stroke-width="1.2"/><rect x="3.2" y="4.6" width="3.6" height="2.6" rx=".8"/></g><g><path d="M23.5 3.2h7M27 1.6v3.2" stroke="currentColor" stroke-width="1.2"/><rect x="25.2" y="3.6" width="3.6" height="2.6" rx=".8"/></g><g><path d="M12 8.6h8M16 6.8v3.6" stroke="currentColor" stroke-width="1.3"/><rect x="13.8" y="9" width="4.4" height="3" rx=".9"/></g><g><path d="M3 15.6h8M7 13.8v3.6" stroke="currentColor" stroke-width="1.3"/><rect x="4.8" y="16" width="4.4" height="3" rx=".9"/></g><g><path d="M21.5 14.6h8M25.5 12.8v3.6" stroke="currentColor" stroke-width="1.3"/><rect x="23.3" y="15" width="4.4" height="3" rx=".9"/></g><g><path d="M12.5 20.4h7M16 18.8v3.2" stroke="currentColor" stroke-width="1.2"/><rect x="14.2" y="20.6" width="3.6" height="2.4" rx=".8"/></g>',
+  juggernaut: '<path d="M6 9.5C6 4.6 10.2 1.6 16 1.6s10 3 10 7.9v2.2H6z"/><path d="M4 11.2h24v3.2H4z"/><path fill-rule="evenodd" d="M6.5 15h19v6.8h-19zm3.2 2h4.2v2.2H9.7zm8.4 0h4.2v2.2h-4.2z"/><path d="M2.6 15.6h3v5.4h-3zM26.4 15.6h3v5.4h-3z"/>',
+  emp: '<circle cx="16" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3.2 2.4"/><path d="M17.8 2.6 9.6 13.2h5.2l-1.6 8.2 8.6-10.8h-5.4z"/>'
+};
 
 const CSS = `
 #streakCount{
@@ -120,6 +134,8 @@ const CSS = `
   border:2px solid currentColor;border-radius:3px;
 }
 #streakBar .streak-glyph.ks{color:#ffe1b0}
+#streakBar .streak-glyph.ksvg{width:28px;height:21px}
+#streakBar .streak-glyph.ksvg svg{display:block;width:100%;height:100%;overflow:visible}
 #streakBar .streak-glyph.plane{width:26px;height:16px}
 #streakBar .streak-glyph.plane i{
   display:block;position:absolute;left:0;top:6px;width:26px;height:3px;
@@ -261,6 +277,8 @@ function makeGlyph(icon) {
     glyph.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
   }
   if (icon === 'plane') glyph.append(document.createElement('i'));
+  const svgId = icon.startsWith('ksvg ') ? icon.slice(5) : '';
+  if (KS_SVG[svgId]) glyph.innerHTML = '<svg viewBox="0 0 32 24" fill="currentColor" aria-hidden="true">' + KS_SVG[svgId] + '</svg>';
   return glyph;
 }
 
@@ -639,7 +657,7 @@ export function setStreakCycle(cycle) {
 
 // list = [{ id, need, name }] dos killstreaks equipados (null volta ao ciclo antigo de 5)
 export function setStreakRewards(list) {
-  const next = Array.isArray(list) && list.length ? list.map((r) => ({ id: r.id, need: Number(r.need), name: r.name, icon: ICON_BY_ID[r.id] || 'ks' })) : CLASSIC_REWARDS;
+  const next = Array.isArray(list) && list.length ? list.map((r) => ({ id: r.id, need: Number(r.need), name: r.name, icon: ICON_BY_ID[r.id] || (KS_SVG[r.id] ? 'ksvg ' + r.id : 'ks') })) : CLASSIC_REWARDS;
   if (next.map((r) => (r.id || '') + ':' + r.need).join(',') === REWARDS.map((r) => (r.id || '') + ':' + r.need).join(',')) return;
   REWARDS = next;
   ensureDom();
