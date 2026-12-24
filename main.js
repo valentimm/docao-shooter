@@ -995,9 +995,9 @@ const SYNTH_LEVEL = {
 const NO_VARY = new Set(['radioOk', 'pickup', 'kill', 'streak', 'giftJingle', 'giftHo', 'oink', 'charge', 'radioCall']);
 // Superfície dos passos por mapa (Kenney "Impact Sounds", CC0)
 const STEP_SURFACE = {
-  'bar-cheers': 'wood', rodizio: 'wood', 'torres-do-barril': 'wood', 'x1-pinguela': 'wood',
+  rodizio: 'wood', 'x1-pinguela': 'wood',
   'posto-nevasca': 'snow',
-  'duas-pocilgas': 'grass', 'fazenda-assombrada': 'grass', 'vizinhanca-cheers': 'grass', 'x1-chiqueiro': 'grass', 'x1-curral': 'grass',
+  'fazenda-assombrada': 'grass', 'vizinhanca-cheers': 'grass', 'x1-chiqueiro': 'grass', 'x1-curral': 'grass',
 };
 const stepSurface = () => STEP_SURFACE[currentMap && currentMap.id] || 'concrete';
 // Tiro gravado (Free Firearm Sound Library, CC0): [corpo, cauda, grave sintetizado [Hz, s, ganho], mecânica]

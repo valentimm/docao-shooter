@@ -15,12 +15,12 @@ const fails = [];
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails.push(m); };
 const byId = new Map(MAPS.map((m) => [m.id, m]));
 const ang = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const OUT = new Set(['hotmilk', 'hotmilk-noite', 'rodizio', 'fazenda-assombrada', 'estande', 'torres-do-barril', 'morro-leitao', 'duas-pocilgas', 'celeiro-industrial', 'mercadao']);
+const OUT = new Set(['hotmilk', 'hotmilk-noite', 'rodizio', 'fazenda-assombrada', 'estande', 'morro-leitao', 'celeiro-industrial', 'mercadao']);
 
 ok(GF_MAPS === GF_MAP_POOL, 'GF_MAPS e GF_MAP_POOL são o mesmo pool');
 for (const fmt of [1, 2, 3, 4]) ok(Array.isArray(GF_MAP_POOL[fmt]) && GF_MAP_POOL[fmt].length >= 3, `formato ${fmt}v${fmt} tem pelo menos 3 mapas`);
 ok(GF_MAP_POOL[1].every((id) => id.startsWith('x1-')) && GF_MAP_POOL[1].length === 3, '1v1: só os 3 currais do X1');
-ok(['galpao-assalto', 'bar-cheers', 'patio-ferrugem'].every((id) => GF_MAP_POOL[2].includes(id)), '2v2: Galpão, Bar e Pátio');
+ok(GF_MAP_POOL[2].includes('galpao-assalto'), '2v2: Galpão');
 ok(GF_MAP_POOL[1].every((id) => GF_MAP_POOL[2].includes(id)), '2v2: currais do X1 como opção apertada');
 for (const id of ['vizinhanca-cheers', 'arena', 'posto-nevasca']) ok(GF_MAP_POOL[3].includes(id) && GF_MAP_POOL[4].includes(id), `${id} entra em 3v3 e 4v4`);
 const pooled = new Set([1, 2, 3, 4].flatMap((f) => GF_MAP_POOL[f]));

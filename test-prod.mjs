@@ -54,7 +54,7 @@ const HUNT = ([target, fire]) => {
 // 1) criar sala
 const A = await client('Ana');
 await A.click('#onlineBtn'); await A.waitForTimeout(300);
-await A.selectOption('#roomMap', 'bar-cheers'); await A.selectOption('#roomMax', '3'); await A.selectOption('#roomBots', '0');
+await A.selectOption('#roomMap', 'vizinhanca-cheers'); await A.selectOption('#roomMax', '3'); await A.selectOption('#roomBots', '0');
 await A.click('#createBtn');
 ok(await until(A, () => window.__docao.online && window.__docao.online.myId > 0), 'Ana criou a sala no servidor');
 const code = await G(A, () => window.__docao.online.code); const link = await A.url(); console.log('sala:', code, '·', link);

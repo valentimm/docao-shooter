@@ -238,15 +238,12 @@ Estilo Valorant, com o Docão. Time **Vermelho × Azul**, um lado **ataca** e o 
 |---|---|---|
 | 🍖 **Rodízio do Docão** *(padrão)* | 21 s / 22 s | 8 s / 8 s |
 | 🥛 **HOTMILK** | 18 s / 17 s | 8 s / 7 s |
-| 🛢️ **Torres Gêmeas do Barril** | 18 s / 18 s | 6 s / 5 s |
 | 🏭 **Celeiro Industrial** | 12 s / 12 s | 4 s / 6 s |
-| 🐖 **Duas Pocilgas** | 11 s / 12 s | 6 s / 7 s |
 | 🏪 **Mercadão** | 9 s / 12 s | 6 s / 5 s |
 | 🏡 **Arena da Fazendinha** | 9 s / 10 s | 4 s / 4 s |
-| 🍻 **Bar Cheers Noturno** | 8 s / 7 s | 4 s / 5 s |
 | 🏘️ **Vizinhança Cheers** | 8 s / 10 s | 3 s / 4 s |
 
-O **Pátio Ferrugem** fica fora porque é pequeno demais, e o **Estande** é só do Treino. Escolher um deles (ou **Aleatório**) no modo Bomba cai num mapa da lista. Pra conferir as distâncias: `node tools/bomb-walk.mjs`.
+O **Estande** fica fora porque é só do Treino. Escolher ele (ou **Aleatório**) no modo Bomba cai num mapa da lista. Pra conferir as distâncias: `node tools/bomb-walk.mjs`.
 
 ---
 
@@ -257,16 +254,12 @@ São **9 mapas** pro Mata-mata, a Dominação e a Exploração, mais o **Rodízi
 | Mapa | Como é |
 |---|---|
 | 🏡 **Arena da Fazendinha** | Três corredores, com bases de dois andares e terraço, celeiro com jirau no meio, galinheiro-túnel ao norte e caixa d'água ao sul. |
-| 🐖 **Duas Pocilgas** | Estilo Dust2: túneis cobertos até o B, meio com portas e linha de Sniper, catwalk alto pro A, longo com portões e casas de dois andares. |
 | 🏭 **Celeiro Industrial** | Estilo Rust/Office: galpão com vão central, mezanino e escritórios, ponte até a torre de contêineres, telhado com casas de máquina e guarita. |
 | 🏪 **Mercadão** | Estilo Mirage: palácio com sacada sobre a rampa do A, apartamentos de dois andares até o B, conector, mercearia e a sala da janela olhando o meio. |
-| 🛢️ **Torres Gêmeas do Barril** | O mapa comprido de Sniper: torres de três andares, ruínas com trincheira, planaltos com ponte e casamata com telhado. |
 | 🏘️ **Vizinhança Cheers** | Estilo Nuketown: duas casas de dois andares frente a frente, garagens com telhado, sacadas, quintais e o ônibus no meio da rua. |
-| 🍻 **Bar Cheers Noturno** | Estilo Office: salão com balcão e palco, VIP com sacada no andar de cima, terraço, banheiros, escritório, sinuca e corredores compridos. |
 | 🥛 **HOTMILK** | O campus inteiro: Bloco 01 ao norte, Bloco 02 ao sul, estacionamento com catraca atrás, praça entre os blocos e portão na frente. |
 | 🍖 **Rodízio do Docão** *(Bomba e Invasão)* | Feito pro modo Bomba: o Ataque nasce num curral ao norte e tem três rotas (Rua do Espeto, Avenida da Linguiça e Beco da Farofa) até o Quintal do Espeto (A) e a Varanda da Costela (B). A Defesa nasce no pátio sul. |
 | 🏚️ **Fazenda Mal-Assombrada** *(Invasão)* | Noite de Halloween na fazenda: casarão de dois andares no meio, celeiro velho, cemitério com mausoléu, capela em ruínas e milharal. Os zumbis saem da névoa, e o mapa é só da Invasão. |
-| 🔩 **Pátio Ferrugem** | Pátio pequeno no estilo do Rust. A torre do meio é a mais alta, com rampa do chão até o topo. |
 | 🎯 **Estande do Docão** *(Treino)* | Raias de 10, 20, 30 e 50 m, alvos andando, área de explosivos e arco, cercadinho da faca e do sabre e arena X1. |
 
 No fim da partida, **PRÓXIMO MAPA ▸** segue a ordem da lista.

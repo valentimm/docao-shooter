@@ -202,67 +202,6 @@ export const MAPS = [];
   });
 }
 
-// ---------- 2) Duas Pocilgas (estilo Dust2: túneis do B, meio com portas, catwalk pro A, longo com portões) ----------
-{
-  const sand = '#d8b077', wall = '#c99a5b', wall2 = '#b98b4e', cr = '#9c6b3a', cr2 = '#b07a45', boxes = [];
-  const casa = { wall: '#e2c18a', wall2: '#d6b47a', inner: '#efd6a8', floor: '#c9a46a', roof: '#a0522d', roof2: '#8b4513', stair: '#9c6b3a', trim: '#fff4e0' };
-  const C = (x, z, s = 2, h = 2, c = cr, y0 = 0) => boxes.push(crate(x, z, s, h, c, y0));
-  // túneis do B (lado oeste, coberto, com parede no meio em zigue-zague)
-  boxes.push(...building(-36, 2, -16, 18, { col: { ...casa, wall: '#b98b4e', wall2: '#a97b40', roof: '#8b6a3e' }, floors: 1, H: 3.4, parapet: 0,
-    ops: [{ s: 's', a: -33, b: -30.5 }, { s: 's', a: -22, b: -19.5 }, { s: 'n', a: -33, b: -30 }, { s: 'e', a: 8, b: 10.5 }],
-    inner: [{ axis: 'z', s0: 2.5, s1: 17.5, line: -26, ops: [{ a: 4, b: 6 }, { a: 13, b: 15 }] }] }));
-  // túnel de baixo: corredor coberto ligando os túneis ao meio
-  boxes.push(B(-16, -4, -5, 7.5, 6, wall), B(-16, 11, -5, 22, 6, wall), B(-16, 7.5, -5, 11, 0.4, wall2, 3.4), { wp: [-10, 0, 9.2] }, { wp: [-6, 0, 9.2] }, { wp: [-14, 0, 9.2] });
-  // meio: portas do meio, caixote "xbox"
-  boxes.push(...wallX(-5, 5, -12, 1, 6, wall2, [door(-1.8, 1.8, 3.4)]), B(-16, -12, -5, -4, 6, wall), C(0, -3, 2, 1.6, cr2), C(-3.5, 14, 1.6, 1.4));
-  // casa do meio (2 andares; janelas pro meio e pro longo)
-  boxes.push(...building(5, 6, 22, 22, { col: casa, floors: 2,
-    ops: [{ s: 'w', a: 13, b: 15 }, { s: 'e', a: 9, b: 11 }, { s: 's', a: 9, b: 11 }, { s: 'w', a: 9, b: 12, f: 1, k: 'win', lo: 0.9 }, { s: 'e', a: 15, b: 19, f: 1, k: 'win', lo: 0.9 }, { s: 'n', a: 10, b: 14, f: 1, k: 'win', lo: 0.9 }],
-    stairs: [{ f: 0, r: [7, 19, 13.5, 21.5], axis: 'x', dir: 1 }, { f: 1, r: [14, 19, 20.2, 21.5], axis: 'x', dir: 1 }],
-    inner: [{ axis: 'z', s0: 6.5, s1: 18.5, line: 15, ops: [{ a: 11.5, b: 13.3 }] }] }));
-  boxes.push(C(19.5, 8.5, 1.4, 1.2, cr2, 7), C(8, 8.5, 1.4, 1.2, cr, 7));
-  // catwalk / curto: rampa do meio até a passarela alta que desce no A
-  boxes.push(B(5, -12, 22, -6, 6, wall), R(5.5, -2, 10, 2, 0, 2.2, 'x', 1, cr2), B(10, -2.5, 19, 2.5, 2.2, wall2), B(10, -2.5, 19, -2.2, 0.9, wall, 2.2), R(19, -2.5, 22.5, 2.5, 0, 2.2, 'x', -1, cr2));
-  boxes.push(B(5, 2.5, 10, 6, 2.2, wall2), B(10, 2.5, 22, 3, 2.2, wall));
-  // longo: portões e muro
-  boxes.push(...wallX(22, 40, 4, 1, 6, wall2, [door(28.5, 31.5, 3.4)]), B(22, 5, 23, 22, 6, wall), C(34, 8, 2, 2), C(37, 15, 2, 1.4, cr2), C(26, 18, 1.6, 1.6), B(36, -8, 40, -4, 1.6, cr));
-  // A: plataforma com caixotes, casa do A (2 andares, janela pra plataforma, terraço)
-  boxes.push(B(22, -26, 36, -12, 1.2, '#e0c08a'), R(28, -12, 32, -8, 0, 1.2, 'z', -1, '#e0c08a'), R(18.5, -23, 22, -19.5, 0, 1.2, 'x', 1, '#d6b47a'), // degrau da plataforma do A pro lado do CT
-   C(26, -18, 2, 2, cr, 1.2), C(31, -22, 2, 1.4, cr2, 1.2), C(33.5, -15, 1.6, 1.6, cr, 1.2), C(24, -14, 1.4, 1.2, cr2, 1.2));
-  boxes.push(...building(22, -35, 36, -26, { col: casa, floors: 2,
-    ops: [{ s: 'w', a: -31, b: -29 }, { s: 's', a: 25, b: 27, f: 0 }, { s: 's', a: 31, b: 35, f: 1, k: 'win', lo: 0.9 }, { s: 's', a: 23, b: 27, f: 1, k: 'win', lo: 0.9 }],
-    stairs: [{ f: 0, r: [29, -34.5, 35, -32.6], axis: 'x', dir: 1 }, { f: 1, r: [23, -34.5, 29, -32.6], axis: 'x', dir: -1 }] }));
-  // CT: casa com janela olhando o meio inteiro (linha de Sniper)
-  boxes.push(...building(-5, -35, 6, -27, { col: casa, floors: 2,
-    ops: [{ s: 'e', a: -32, b: -30 }, { s: 'w', a: -32, b: -30 }, { s: 's', a: -2, b: 2, f: 1, k: 'win', lo: 0.9 }],
-    stairs: [{ f: 0, r: [-3.2, -34.5, 2.8, -32.6], axis: 'x', dir: 1 }] }));
-  boxes.push(C(10, -18, 2, 1.6), C(14, -26, 2, 2, cr2), C(-10, -21, 1.6, 1.4), C(8, -31, 1.4, 1.2));
-  // B: janela do B (prédio de 2 andares entre B e CT), caixotes e plataforma
-  boxes.push(...building(-17, -31, -7, -16, { col: casa, floors: 2,
-    ops: [{ s: 'w', a: -26, b: -24 }, { s: 'e', a: -21, b: -19 }, { s: 'w', a: -21, b: -17.5, f: 1, k: 'win', lo: 0.9 }, { s: 'n', a: -15, b: -11, f: 1, k: 'win', lo: 0.9 }, { s: 's', a: -13, b: -10, k: 'win' }],
-    stairs: [{ f: 0, r: [-15.2, -30.5, -9.2, -28.6], axis: 'x', dir: 1 }, { f: 1, r: [-15.2, -18.4, -9.2, -16.5], axis: 'x', dir: 1 }] }));
-  boxes.push(B(-34, -32, -26, -24, 1.2, '#e0c08a'), R(-26, -32, -23, -28, 0, 1.2, 'x', -1, '#e0c08a'), C(-31, -27, 2, 2, cr, 1.2), C(-28.5, -30.5, 1.6, 1.4, cr2, 1.2), C(-22, -12, 2, 2), C(-30, -14, 2, 1.6, cr2), C(-24, -4, 1.6, 1.2), C(-34, -6, 2, 2), C(-20, -24, 1.4, 1.2, cr2), B(-39, -14.4, -34, -13.6, 1.3, wall2), C(-27, -7, 1.6, 1.4, cr2), C(-19, -3, 2, 2), C(-36, 0, 1.6, 1.2), B(-30, -21, -29.2, -17, 1.3, wall2));
-  // base do T: caixotes e muretas
-  boxes.push(C(-26, 25, 2, 1.6), C(-12, 28, 1.6, 1.4, cr2), C(8, 26, 2, 2), C(18, 31, 1.6, 1.2, cr2), C(30, 26, 2, 1.6), C(-34, 30, 1.6, 1.6), B(-6, 30, 6, 30.8, 1.2, wall2), C(-3, 23, 1.4, 1.2), C(36, 33, 1.4, 1.4), C(-18, 25, 1.6, 1.2), C(25, 24, 1.4, 1.4, cr2), C(13, 31, 1.4, 1.2));
-  MAPS.push({
-    id: 'duas-pocilgas', name: 'Duas Pocilgas', desc: 'Estilo Dust2: túneis cobertos até o B, meio com portas e linha de Sniper, catwalk alto pro A, longo com portões e casas de dois andares.',
-    size: [40, 36], wallH: 6, wallColor: [wall2, wall],
-    palette: { sky: '#a9d6f5', fog: ['#ead9b6', 45, 120], hemi: ['#fff4e0', '#a58a5a', 1.5], sun: ['#fff0d0', 2.4], ground: sand, tiles: ['#e2c18a', '#d6b47a', 80, 20], clouds: true },
-    ...fin(boxes), props: [{ t: 'sign', x: 0, y: 4.6, z: -11.45, w: 5, h: 1.2, rot: 0, text: 'MEIO', bg: '#7a4a1c', fg: '#ffe7b0' },
-      { t: 'sign', x: 30, y: 4.8, z: 4.55, w: 5, h: 1.2, rot: Math.PI, text: 'LONGO', bg: '#7a4a1c', fg: '#ffe7b0' },
-      { t: 'sign', x: 39.9, y: 3.2, z: -18, w: 4, h: 2, rot: -Math.PI / 2, text: 'A', bg: '#e63946', fg: '#fff' },
-      { t: 'sign', x: -39.9, y: 3.2, z: -20, w: 4, h: 2, rot: Math.PI / 2, text: 'B', bg: '#e63946', fg: '#fff' },
-      { t: 'keg', x: -18, z: -34 }, { t: 'keg', x: -16.8, z: -34 }, { t: 'keg', x: 16, z: 33 }],
-    bomb: { sites: [[31.5, 1.2, -19.5], [-33.5, 0, -19]], atk: [[-8, 33], [0, 33.5], [8, 33], [-20, 31], [20, 29], [30, 32]], def: [[-3, -24], [6, -24], [14, -31], [-1, -30, 3.5], [-10, -32], [4, -33]] }, // Bomba: Ataque ao sul, Defesa ao norte; A na plataforma leste, B no fim dos túneis
-    spawns: [[-8, 33], [0, 33.5], [8, 33], [-20, 31], [20, 29], [30, 32], [-30, 24], [-3, -24], [6, -24], [14, -31], [-22, -34], [18, -20], [-1, -30, 3.5]],
-    pickups: [['health', 0, 26], ['health', 0, -22], ['health', 30, 8], ['health', -30, 10], ['health', 12, 14, 3.5],
-      ['ammo', 30, -18, 1.2], ['ammo', -26, -18], ['ammo', 0, 3], ['ammo', -20, 14], ['ammo', 15, 0, 2.2], ['ammo', 30, -30, 3.5],
-      ['grenade', 0, -18], ['grenade', -12, -24, 3.5], ['grenade', 32, 18], ['grenade', -10, 9.2], ['grenade', 18, 9, 7]],
-    showcase: [0, 0, 30], view: [3, 0, 25, 0.1, -0.03], openMax: 7, expMax: 0.3,
-    test: { stairs: { from: [7.4, 0, 20.2], to: [13.7, 3.5, 20.2], level: 3.5 }, roof: { from: [14.4, 3.5, 20.2], to: [21, 7.0, 20.2], level: 7.0 }, under: { from: [-34, 0, 16], to: [-28, 0, 16], ceil: 3.2 } },
-  });
-}
-
 // ---------- 3) Celeiro Industrial (estilo Rust/Office: galpão com mezanino e escritórios, ponte pro pátio de contêineres, telhado) ----------
 {
   const metal = '#7f8c8d', cont = ['#2e86c1', '#28b463', '#d68910', '#c0392b', '#7DF9FF'], boxes = [], H = 3.6;
@@ -384,67 +323,6 @@ export const MAPS = [];
   });
 }
 
-// ---------- 5) Torres Gêmeas do Barril (mapa de Sniper em 3 corredores: torres, ruínas, planaltos com ponte, casamata) ----------
-{
-  const red = '#e63946', red2 = '#c0303c', cyan = '#4fd8e8', cyan2 = '#2fb5c9', rock = '#8d8070', earth = '#a58b5f', floor = '#d9c7a0';
-  const tower = (wc, wc2) => {
-    const o = [];
-    o.push(...wallX(-8, 8, 52.4, 0.8, 4, wc, [door(-2, 2, 4)]), ...wallX(-8, 8, 63.6, 0.8, 4, wc, [door(-2, 2, 4)]));
-    o.push(...wallZ(52.8, 63.2, -7.6, 0.8, 4, wc2, [door(56, 60, 4)]), ...wallZ(52.8, 63.2, 7.6, 0.8, 4, wc2, [door(56, 60, 4)]));
-    o.push(B(-8, 48, 8, 64, 0.4, floor, 4), B(8, 48, 12, 52, 0.4, floor, 4), R(8, 52, 12, 64, 0, 4.4, 'z', -1, wc2));
-    o.push(B(-8, 48, -1.2, 48.4, 0.9, wc, 4.4), B(1.2, 48, 8, 48.4, 0.9, wc, 4.4)); // mureta da varanda
-    o.push(B(-8.3, 48, -8, 64, 1.0, wc, 4.4), B(7.6, 52, 8, 64, 1.0, wc, 4.4), B(-8, 63.6, 8, 64, 1.0, wc, 4.4), B(4.6, 60.5, 6.2, 62.1, 1.2, '#8b5a2b', 4.4), B(1.5, 50, 3.1, 51.6, 1.2, '#8b5a2b', 4.4), B(-5, 63.6, 5, 64, 1.0, wc, 8.4), B(-3.6, 56.4, -2.4, 57.6, 1.0, '#8b5a2b', 8.4));
-    o.push(R(-8, 50, -5, 62, 4.4, 8.4, 'z', 1, wc2), B(-5, 54, 5, 64, 0.4, floor, 8));
-    o.push(B(-5, 54, -0.5, 54.4, 0.9, wc, 8.4), B(0.5, 54, 5, 54.4, 0.9, wc, 8.4), B(4.6, 54, 5, 64, 0.9, wc, 8.4)); // mureta do topo (fresta do sniper)
-    o.push(B(-1, -1, 1, 1, 0, wc)); // (marcador)
-    return o.filter((b) => b.b[4] > b.b[1]);
-  };
-  const boxes = [...tower(red, red2), ...mirrorZ(tower(cyan, cyan2))];
-  const ruin = { wall: '#b8a98f', wall2: '#a89a80', inner: '#c9bba2', floor: '#9c8a6a', stair: '#8b5a2b', trim: '#d9c7a0' };
-  const half = []; // metade norte (z > 0); a sul é espelhada
-  // planaltos + ponte (dá pra passar por baixo) e ruínas em cima
-  half.push(B(-14, 10, 14, 22, 3, earth), R(-3, 22, 3, 31, 0, 3, 'z', -1, earth), R(14, 12, 22, 18, 0, 3, 'x', -1, earth));
-  half.push(B(-11, 13, -7, 13.6, 1.3, rock, 3), B(6, 17, 10, 17.6, 1.3, rock, 3), B(-2, 19, -1.4, 21.5, 1.3, rock, 3), crate(11.5, 12.5, 1.4, 1.2, '#8b5a2b', 3));
-  // corredor oeste: casa em ruínas de 2 andares (sem telhado) e trincheira
-  half.push(...building(-29, 26, -15, 38, { col: ruin, floors: 2, roof: false,
-    ops: [{ s: 'e', a: 30, b: 32 }, { s: 'n', a: -24, b: -21 }, { s: 's', a: -19, b: -17 }, { s: 'e', a: 34, b: 37, k: 'win' }, { s: 'n', a: -28, b: -25, f: 1, k: 'win', lo: 0.6 }, { s: 'e', a: 28, b: 33, f: 1, k: 'win', lo: 0.9 }, { s: 's', a: -26, b: -21, f: 1, k: 'win', lo: 0.9 }],
-    stairs: [{ f: 0, r: [-27.2, 36, -21.2, 37.5], axis: 'x', dir: 1 }], inner: [{ axis: 'x', s0: -28.5, s1: -15.5, line: 31, ops: [{ a: -20, b: -18.2 }] }] }));
-  half.push(B(-25, 6, -24.3, 19, 1.3, '#8b7d5a'), B(-19.7, 6, -19, 19, 1.3, '#8b7d5a'), B(-29, 12, -26, 12.7, 1.2, '#8b7d5a'), crate(-22, 22, 1.4, 1.2, '#8b5a2b'));
-  // corredor leste: paredões de pedra
-  half.push(B(15, 26, 16, 40, 2.6, rock), B(22, 30, 25, 33, 2.2, rock), B(26, 20, 30, 21, 2.6, rock), B(18, 44, 22, 45, 2.0, rock));
-  // ruínas entre o meio e as torres
-  half.push(...wallX(-12, -4, 38, 0.6, 2.4, ruin.wall, [door(-9, -7.4, 1.8)]), ...wallX(2, 9, 42, 0.6, 2.4, ruin.wall), B(-3, 34, -2.4, 37, 1.6, ruin.wall2), crate(5, 34, 1.6, 1.4, '#8b5a2b'), crate(-15.5, 46, 1.4, 1.2, '#8b5a2b'));
-  // laterais perto das torres
-  half.push(B(-26, 48, -22, 49, 2.0, rock), crate(-18, 64, 1.6, 1.6, '#8b5a2b'), crate(22, 64, 1.6, 1.4, '#8b5a2b'), B(14, 56, 15, 62, 1.6, rock), B(-28, 60, -24, 61, 1.4, rock), crate(-17, 54, 1.6, 1.4, '#8b5a2b'));
-  boxes.push(...half, ...mirrorZ(half));
-  boxes.push(B(-3, -10, 3, 10, 0.3, '#8b5a2b', 2.7), B(-3, -10, -2.7, 10, 1.0, '#6b4423', 3), B(2.7, -10, 3, 10, 1.0, '#6b4423', 3), B(-0.5, -0.5, 0.5, 0.5, 2.7, '#6b4423'), B(-0.5, -6.5, 0.5, -5.5, 2.7, '#6b4423'), B(-0.5, 5.5, 0.5, 6.5, 2.7, '#6b4423'));
-  // casamata no meio do corredor leste (telhado pelas rampas das pontas)
-  boxes.push(...building(16, -7, 28, 7, { col: { ...ruin, wall: '#7f8c6d', wall2: '#6f7c5d', roof: '#5f6c4d', roof2: '#4f5c3d' }, floors: 1, H: 3.2,
-    ops: [{ s: 'w', a: -1, b: 1 }, { s: 'e', a: -1, b: 1 }, { s: 'n', a: 19, b: 21 }, { s: 's', a: 23, b: 25 }, { s: 'w', a: -5, b: -3, k: 'win', lo: 1.2, hi: 1.8 }, { s: 'w', a: 3, b: 5, k: 'win', lo: 1.2, hi: 1.8 }],
-    roofGaps: [{ s: 'n', a: 24, b: 27.5 }, { s: 's', a: 16.5, b: 20 }], inner: [{ axis: 'z', s0: -6.5, s1: 6.5, line: 22, ops: [{ a: -4.5, b: -2.7 }, { a: 2.7, b: 4.5 }] }] }));
-  boxes.push(R(24, -12, 27.5, -7, 0, 3.55, 'z', 1, '#7f8c6d'), R(16.5, 7, 20, 12, 0, 3.55, 'z', -1, '#7f8c6d'), crate(20, -2, 1.2, 1.0, '#8b5a2b', 3.55), crate(25, 3, 1.2, 1.0, '#8b5a2b', 3.55));
-  // pedras de cobertura nas laterais
-  for (const [x, z, s, h] of [[-22, 30 - 30, 3, 2], [-10, 4, 2, 1.4], [8, -4, 2, 1.4], [-27, -4, 2, 1.6], [-14, 2, 1.6, 1.2], [10, 6, 1.6, 1.2], [-6, 26, 2, 1.6], [6, -26, 2, 1.6], [-24, -18 - 6, 2.5, 1.8], [24, 18, 2.5, 1.8], [-8, 42, 2, 1.4], [8, -42, 2, 1.4], [-18, -42, 3, 2], [18, 42 - 6, 3, 2]])
-    boxes.push(B(x - s / 2, z - s / 2, x + s / 2, z + s / 2, h, rock), B(x - s / 2, -z - s / 2, x + s / 2, -z + s / 2, h, rock));
-  for (const wp of [[-4.2, 8.4, 61.6], [-4.2, 8.4, -61.6], [0, 8.4, 58], [0, 8.4, -58], [-6.5, 8.3, 61.7], [-6.5, 8.3, -61.7]]) boxes.push({ wp });
-  const kegs = []; for (const [x, z] of [[-12, 46], [-11, 46], [-11.5, 47], [12, 44], [16, 50], [-13, 24.5], [18, 24]]) kegs.push({ t: 'keg', x, z }, { t: 'keg', x, z: -z });
-  MAPS.push({
-    id: 'torres-do-barril', name: 'Torres Gêmeas do Barril', desc: 'Mapa comprido de Sniper em três corredores: torres de três andares, ruínas de dois andares com trincheira, planaltos com ponte e casamata com telhado no corredor leste.',
-    size: [30, 72], wallH: 5, wallColor: [rock, '#7a6e60'],
-    palette: { sky: '#7ec8f2', fog: ['#b8e0f5', 70, 180], hemi: ['#ffffff', '#5a8f3a', 1.6], sun: ['#ffffff', 2.3], ground: '#6cbf4f', tiles: null, clouds: true },
-    ...(() => { const F = fin(boxes); F.boxes = F.boxes.filter((b) => b.b[4] - b.b[1] > 0.05); return F; })(), props: [...kegs, { t: 'tree', x: -26, z: 0 }, { t: 'tree', x: 26, z: 4 }, { t: 'tree', x: -26, z: 50 }, { t: 'tree', x: 26, z: -50 },
-      { t: 'banner', x: 0, y: 6.2, z: 47.9, c: red, rot: Math.PI }, { t: 'banner', x: 0, y: 6.2, z: -47.9, c: cyan, rot: 0 }],
-    bomb: { sites: [[-24, 0, -43], [23, 0, -39.5]], atk: [[0, 58], [-4, 60, 4.4], [20, 60], [-20, 56], [-12, 66], [12, 66]], def: [[0, -58], [4, -60, 4.4], [-20, -60], [20, -56], [-12, -66], [12, -66]] }, // Bomba: Ataque na torre vermelha, Defesa na azul; sites na frente da torre azul
-    spawns: [[0, 58], [-4, 60, 4.4], [20, 60], [-20, 56], [0, -58], [4, -60, 4.4], [-20, -60], [20, -56], [-24, 0], [24, 0]],
-    pickups: [['health', 1.5, 0, 3], ['health', -22, 40], ['health', 22, -40], ['health', 0, 58], ['health', 0, -58],
-      ['ammo', 4, 58, 4.4], ['ammo', -4, -58, 4.4], ['ammo', 0, 60, 8.4], ['ammo', 0, -60, 8.4], ['ammo', -26, -20], ['ammo', 27, 23],
-      ['grenade', -24, 0], ['grenade', 24, 0], ['grenade', 0, 16, 3], ['grenade', 0, -16, 3]],
-    openMax: 7.5, // mapa de Sniper: um pouco mais aberto de propósito
-    showcase: [22, 0, 36], view: [0, 4.4, 50, 0, -0.04],
-    test: { stairs: { from: [10, 0, 63], to: [10, 4.4, 50], level: 4.4 }, roof: { from: [-6.5, 4.4, 50.6], via: [[-6.5, 61.6]], to: [-2.5, 8.4, 61.6], level: 8.4 }, under: { from: [-8, 0, 1.8], to: [8, 0, 1.8], ceil: 2.7 } },
-  });
-}
-
 // ---------- 6) Vizinhança Cheers (inspirado em Nuketown: duas casas frente a frente, garagens, quintais) ----------
 {
   // casa norte (a do sul é a mesma girada 180° em volta do centro)
@@ -493,66 +371,6 @@ export const MAPS = [];
       ['grenade', -9, -13, 7], ['grenade', 9, 13, 7], ['grenade', 10, -15.5], ['grenade', -10, 15.5], ['health', 0, -23], ['health', 0, 23]],
     showcase: [4, 0, -4], view: [22, 0, 5, 1.35, 0.02], openMax: 7,
     test: { stairs: { from: [-9.8, 0, -17.5], via: [[-3.2, -17.5]], to: [-3.2, 3.5, -15.2], level: 3.5 }, under: { from: [-15, 0, -12.5], to: [-10.2, 0, -12.5], ceil: 3.2 }, roof: { from: [-22.4, 3.5, -16.8], to: [-13, 7.0, -16.8], level: 7.0 } },
-  });
-}
-
-// ---------- 7) Bar Cheers Noturno (estilo Office: salão com balcão, ala de 2 andares com cozinha/depósito e VIP, banheiros, escritório, sinuca, corredores laterais) ----------
-{
-  const wood = '#5a3420', dark = '#2a2238', neon = '#7DF9FF', pink = '#ff5fa2', boxes = [], H = 3.3;
-  const col = { wall: '#3b2a4a', wall2: '#33243f', inner: '#4a3a5a', floor: '#4a2e1e', roof: '#231c30', roof2: '#1b1626', stair: wood, trim: neon };
-  const C = (x, z, s = 1.4, h = 1.2, c = '#6b4423', y0 = 0) => boxes.push(crate(x, z, s, h, c, y0));
-  // ala norte (2 andares): cozinha | corredor | depósito no térreo; VIP com janelões e sacada em cima; terraço no telhado
-  boxes.push(...building(-21, -20, 21, -10, { col, floors: 2, H,
-    ops: [{ s: 's', a: -15, b: -13 }, { s: 's', a: -1.5, b: 1.5 }, { s: 's', a: 12, b: 14 }, { s: 'w', a: -16, b: -14 }, { s: 'e', a: -16, b: -14 },
-      { s: 's', a: -2, b: 2, f: 1 }, { s: 's', a: -18, b: -8, f: 1, k: 'win', lo: 0.9 }, { s: 's', a: 7, b: 17, f: 1, k: 'win', lo: 0.9 }, { s: 'w', a: -17, b: -13, f: 1, k: 'win', lo: 0.9 }, { s: 'e', a: -17, b: -13, f: 1, k: 'win', lo: 0.9 }],
-    stairs: [{ f: 0, r: [-4.5, -19.5, 1.5, -17.6], axis: 'x', dir: 1 }, { f: 1, r: [9, -19.5, 15, -17.6], axis: 'x', dir: 1 }],
-    inner: [{ axis: 'z', s0: -19.5, s1: -10.5, line: -6, ops: [{ a: -14.5, b: -12.7 }] }, { axis: 'z', s0: -19.5, s1: -10.5, line: 6, ops: [{ a: -14.5, b: -12.7 }] },
-      { axis: 'z', s0: -19.5, s1: -10.5, line: -8, f: 1, ops: [{ a: -15, b: -13.2 }] }] }));
-  boxes.push(B(-19, -19.5, -14, -18.5, 1.0, '#8a8a9a'), B(-12, -14, -9, -12.5, 1.0, '#8a8a9a'), C(9, -16, 1.6, 1.6), C(16, -12.5, 1.4, 1.4), C(18.5, -18, 1.4, 1.2)); // fogão, bancada, caixas do depósito
-  boxes.push(B(-18, -16, -15, -14.6, 0.9, '#7a2d5a', H), B(-4, -14.5, 0, -13, 0.9, '#7a2d5a', H), B(14, -12.6, 18, -11.4, 1.0, '#1b1626', H), C(-12, -12, 1.2, 1.0, wood, 2 * H), C(4, -15, 1.4, 1.2, wood, 2 * H), C(-16, -16, 1.4, 1.2, wood, 2 * H));
-  // sacada do VIP + escada pro salão
-  boxes.push(B(-4, -10, 4, -7.6, 0.25, wood, H - 0.25), B(-4, -7.75, 4, -7.6, 1.0, '#1b1626', H), B(-4, -10, -3.85, -7.6, 1.0, '#1b1626', H), R(4, -10, 9.5, -7.6, 0, H, 'x', -1, wood), { wp: [0, H, -8.8] }, { wp: [6.8, 1.65, -8.8] });
-  // salão: balcão em U, mesas, palco com DJ
-  boxes.push(B(-7, -4, 7, -2.8, 1.2, wood), B(5.8, -4, 7, 2, 1.2, wood), B(-7, -4, -5.8, 0, 1.2, wood));
-  boxes.push(B(-8, 13, 8, 19.5, 1.0, '#3a2a48'), R(8, 13, 11, 19.5, 0, 1, 'x', -1, '#3a2a48'), R(-11, 13, -8, 19.5, 0, 1, 'x', 1, '#3a2a48'));
-  boxes.push(B(-2, 16.5, 2, 18, 1.2, '#1b1626', 1), B(-6.5, 17, -5, 18.6, 2.4, '#111', 1), B(5, 17, 6.5, 18.6, 2.4, '#111', 1));
-  for (const [x, z] of [[-9, 4], [-4, 8], [4, 8], [9, 4], [-9, -6.5], [10, -2]]) boxes.push(B(x - 0.7, z - 0.7, x + 0.7, z + 0.7, 0.95, '#6b4423'));
-  // banheiros (oeste): corredor + cabines
-  boxes.push(...building(-21, -7, -12, 7, { col: { ...col, wall: '#4a5a6a', wall2: '#3f4f5f', inner: '#9aa9b9' }, floors: 1, H: 3.0, parapet: 0,
-    ops: [{ s: 'e', a: -1, b: 1 }, { s: 'w', a: 3, b: 5 }, { s: 'n', a: -15, b: -13 }],
-    inner: [{ axis: 'z', s0: -6.5, s1: 6.5, line: -16.5, ops: [{ a: -5, b: -3.4 }, { a: -0.8, b: 0.8 }, { a: 3.4, b: 5 }] }, { axis: 'x', s0: -20.5, s1: -16.5, line: -2, ops: [] }, { axis: 'x', s0: -20.5, s1: -16.5, line: 2, ops: [] }] }));
-  // escritório (leste)
-  boxes.push(...building(12, -7, 21, 7, { col, floors: 1, H: 3.0, parapet: 0,
-    ops: [{ s: 'w', a: -1, b: 1 }, { s: 'e', a: -5, b: -3 }, { s: 's', a: 17, b: 19 }, { s: 'w', a: 3, b: 5.5, k: 'win' }],
-    inner: [{ axis: 'x', s0: 12.5, s1: 20.5, line: 0, ops: [{ a: 17, b: 18.8 }] }] }));
-  C(14.5, -4.5, 1.8, 0.9, '#6b4423'); C(18.5, 4, 1.6, 0.9, '#6b4423');
-  // sinuca (sudeste) e camarotes (sudoeste)
-  boxes.push(...building(12, 9, 21, 19.6, { col, floors: 1, H: 3.0, parapet: 0, ops: [{ s: 'w', a: 13, b: 15 }, { s: 'e', a: 11, b: 13 }, { s: 'n', a: 14, b: 16 }, { s: 'w', a: 16.5, b: 18.5, k: 'win' }] }));
-  boxes.push(B(14.5, 13, 18.5, 15, 0.9, '#1e7a4a'));
-  boxes.push(B(-20, 9, -14, 10, 1.3, '#7a2d5a'), B(-20, 14, -14, 15, 1.3, '#7a2d5a'), B(-12.5, 11, -11.7, 17, 1.3, '#7a2d5a'), C(-17, 12, 1.2, 0.9, wood), C(-17, 17.5, 1.2, 0.9, wood));
-  // corredores laterais (linha longa do Sniper): barris encostados
-  C(-22.8, -4, 1.2, 1.2); C(-22.8, 12, 1.2, 1.2); C(22.8, 4, 1.2, 1.2); C(22.8, -12, 1.2, 1.2);
-  const props = [];
-  for (const [x, z] of [[-3, -6], [-1.8, -6], [3, -6], [1.8, -6.2], [-22.6, 1], [22.6, 10], [-11, -8.5], [11, 11]]) props.push({ t: 'keg', x, z });
-  props.push({ t: 'keg', x: 6, z: -16, y: H }, { t: 'keg', x: -10, z: -16, y: H });
-  props.push({ t: 'cup', x: -9.5, z: 11, s: 4 }, { t: 'cup', x: 10, z: 8, s: 4 }, { t: 'cup', x: -3, z: -3.4, s: 0.6, y: 1.2, deco: true }, { t: 'cup', x: 2, z: -3.4, s: 0.6, y: 1.2, deco: true });
-  props.push({ t: 'neon', x: 0, y: 5.6, z: -9.9, w: 8, h: 1.6, rot: Math.PI, text: 'CHEERS', c: neon });
-  props.push({ t: 'neon', x: -11.9, y: 2.6, z: -4, w: 3, h: 1.4, rot: -Math.PI / 2, text: 'WC', c: pink });
-  props.push({ t: 'neon', x: 11.9, y: 2.6, z: 4, w: 3.5, h: 1.4, rot: Math.PI / 2, text: 'BAR', c: neon });
-  props.push({ t: 'neon', x: 0, y: 4.4, z: 19.9, w: 7, h: 1.6, rot: Math.PI, text: 'OINK!', c: pink });
-  props.push({ t: 'strip', x0: -7, z0: -2.78, x1: 7, z1: -2.78, y: 1.0, c: neon }, { t: 'strip', x0: -8, z0: 12.98, x1: 8, z1: 12.98, y: 0.9, c: pink });
-  MAPS.push({
-    id: 'bar-cheers', name: 'Bar Cheers Noturno', desc: 'Estilo Office: salão com balcão e palco, cozinha e depósito, VIP no andar de cima com sacada, terraço, banheiros, escritório, sinuca e corredores laterais compridos.',
-    size: [24, 20], wallH: 6, wallColor: [dark, '#231c30'], laneMin: 35,
-    palette: { sky: '#0b0e22', fog: ['#161236', 30, 90], hemi: ['#9a9aff', '#3a1c50', 1.6], sun: ['#b8c4ff', 1.1], ground: '#3a2418', tiles: ['#4a2e1e', '#3c2618', 48, 24], clouds: false, stars: true,
-      lights: [[neon, 0, 4.5, -2, 40, 22], [pink, -16, 3, 12, 30, 18], [neon, 16, 3, 0, 30, 18], ['#ffd27a', 0, 3, 16, 25, 14], ['#ffd27a', 0, 3, -15, 25, 14]] },
-    ...fin(boxes), props,
-    bomb: { sites: [[17, 0, -3.5], [13.5, 0, 14]], atk: [[-22.5, -18], [-22.5, 18], [-16, -12], [-18.5, 0], [-14.5, 12], [-12, -15, H]], def: [[22.5, -18], [22.5, 18], [22.5, 1.5], [22.5, -9], [22.5, 9], [16, -15]] }, // Bomba: Ataque a oeste, Defesa a leste; A no escritório, B na sinuca
-    spawns: [[-22.5, -18], [22.5, 18], [-22.5, 18], [22.5, -18], [-16, -12], [16, -15], [-18.5, 0], [16, 3], [16, 17], [-14.5, 12], [0, 10], [-12, -15, H], [12, -14, H]],
-    pickups: [['health', 0, -7], ['health', -18.5, -4.5], ['health', 16, -2], ['ammo', 2, -12, H], ['ammo', 15, -16, 2 * H], ['ammo', 16, 11], ['ammo', -22.6, 6],
-      ['grenade', 8, 2], ['grenade', -8, 2], ['grenade', 0, 15, 1], ['grenade', -2, -16, 2 * H]],
-    showcase: [0, 0, 6], view: [-2, 1, 13, -0.08, -0.08], openMax: 7,
-    test: { stairs: { from: [-4.2, 0, -18.5], to: [2.2, H, -18.5], level: H }, under: { from: [-4.5, 0, -15], to: [4.5, 0, -15], ceil: 3.0 }, roof: { from: [9.3, H, -18.5], to: [15.7, 2 * H, -18.5], level: 2 * H } },
   });
 }
 
@@ -1007,109 +825,6 @@ function flipHotmilkZ(part, cz) {
   });
 }
 
-// =====================================================================
-// MAPA 8: Pátio Ferrugem. Rust do Call of Duty, em escala menor:
-// pátio quadrado e curto. A torre do meio é a coisa mais alta (meio em 6 m, topo em 13 m).
-// Sobe pela rampa laranja do sul (o duto de exaustão) até o meio, e por outra rampa até o topo.
-// Em volta: bomba a noroeste, duto ao norte (dá para andar em cima e por baixo),
-// contêineres, tanques a leste e uma salinha a sudoeste.
-{
-  const boxes = [];
-  const steel = '#5a626a', rust = '#8d5a34', pipe = '#c4783a', conc = '#b7b1a6', sand = '#c4a574';
-  const redC = '#c44536', blueC = '#3d6ea8';
-  const fenceOp = [door(-14, -10, 2.2), door(-2, 2, 2.2), door(10, 14, 2.2)];
-  boxes.push(...wallX(-20, 20, -20.5, 0.28, 1.5, sand, fenceOp));
-  boxes.push(...wallX(-20, 20, 20.5, 0.28, 1.5, sand, fenceOp));
-  boxes.push(...wallZ(-20, 20, -20.5, 0.28, 1.5, sand, fenceOp));
-  boxes.push(...wallZ(-20, 20, 20.5, 0.28, 1.5, sand, fenceOp));
-
-  // pernas da torre, mais altas que o topo, para o mastro aparecer de longe
-  boxes.push(B(-4.6, 2.9, -3.4, 4.05, 16.6, steel), B(3.3, 2.9, 4.5, 4.05, 16.6, steel));
-  boxes.push(B(-4.6, -4.3, -3.4, -3.15, 16.6, steel), B(3.3, -4.3, 4.5, -3.15, 16.6, steel));
-  // meio da torre, em 6 m. A borda sul para exatamente onde a rampa chega.
-  boxes.push(B(-5.1, -4.55, 4.7, 4.15, 0.4, '#6a727a', 5.6));
-  boxes.push(B(-4.5, -2.2, -3.4, 0.4, 1.15, steel, 6));
-  // passarela leste, ao sul da perna, até o pé da rampa de cima
-  boxes.push(B(4.7, -2.45, 13.5, 0.35, 0.35, '#5c656e', 5.65));
-  boxes.push(B(12.8, -7.35, 13.5, -2.45, 0.35, '#5c656e', 5.65));
-  // rampa do sul: chão → meio. Sobe andando para o norte.
-  boxes.push(R(-1.65, 4.15, 1.65, 12.4, 0, 6, 'z', -1, pipe));
-  // rampa do lado: meio → topo. Longa de propósito: se for íngreme, o corpo bate na quina da laje.
-  boxes.push(R(3.55, -7.25, 13.5, -4.85, 6, 13, 'x', -1, pipe));
-  boxes.push(B(-3.1, -2.4, 2.65, 2.7, 0.35, '#4e565e', 12.65));
-  boxes.push(B(-0.6, -7.25, 3.55, -2.4, 0.35, '#4e565e', 12.65));
-  boxes.push(B(-2.7, 0.8, -1.4, 2.2, 1.15, steel, 13));
-  boxes.push(B(-0.4, -0.4, 0.4, 0.4, 5.2, '#3e454c', 13)); // mastro, topo em 18 m
-  boxes.push(
-    { wp: [0, 3, 8.4] }, { wp: [0, 6, 2.2] }, { wp: [3.2, 6, -1.2] }, { wp: [13.1, 6, -1.2] },
-    { wp: [13.1, 6, -6.05] }, { wp: [8, 9.9, -6.05] }, { wp: [1.6, 13, -5.2] }, { wp: [1.4, 13, 1] },
-  );
-
-  // bomba de óleo (noroeste), mais baixa que a torre
-  boxes.push(B(-18.2, -19.2, -10.2, -15.4, 0.35, rust, 4.65));
-  for (const [x, z] of [[-17.6, -18.7], [-11.5, -18.7], [-17.6, -16.5], [-11.5, -16.5]]) boxes.push(B(x, z, x + 0.9, z + 0.9, 5.1, '#4a4038'));
-  boxes.push(B(-16.4, -18.5, -13.4, -16.4, 1.25, '#6a4a30', 5));
-  boxes.push(R(-10.2, -18.6, -4.2, -16.2, 0, 5, 'x', -1, rust));
-  boxes.push({ wp: [-14, 5, -17.2] }, { wp: [-7, 2.4, -17.4] });
-
-  // duto do norte: anda em cima e passa por baixo. Liga na bomba.
-  boxes.push(B(-16.5, -13.6, 11.2, -11.6, 0.42, pipe, 2.95));
-  boxes.push(R(-16, -15.4, -12.2, -13.6, 3.37, 5, 'z', -1, pipe));
-  boxes.push(R(11.2, -13.6, 16.4, -11.6, 0, 3.37, 'x', -1, pipe));
-  for (const x of [-14, -9, -4, 1, 6]) boxes.push(B(x, -13.55, x + 0.4, -13.15, 1.1, steel, 3.37));
-  boxes.push({ wp: [-8, 3.37, -12.6] }, { wp: [2, 3.37, -12.6] }, { wp: [13.5, 1.6, -12.6] });
-
-  // geradores ao sul da torre, um de cada lado da rampa
-  boxes.push(B(-9.2, 6.2, -4.0, 10.2, 2.15, '#c8962e'));
-  boxes.push(B(4.0, 6.0, 8.8, 9.6, 2.15, '#c8962e'));
-
-  // contêineres: vermelho a leste, azul a oeste
-  boxes.push(B(13.2, 1.5, 18.4, 6.2, 2.55, redC));
-  boxes.push(R(13.6, 6.2, 17.8, 9.4, 0, 2.55, 'z', -1, conc));
-  boxes.push(B(-18.6, 2, -13.2, 7.2, 2.55, blueC));
-  boxes.push(R(-13.2, 2.4, -10, 6.6, 0, 2.55, 'x', -1, conc));
-
-  // salinha coberta (sudoeste): o interior do mapa
-  boxes.push(...building(-18.5, 8.2, -9.2, 15.8, {
-    col: { wall: '#d2c2a4', wall2: '#c4b496', floor: '#8d8a84', roof: '#6e5438', roof2: '#5c4630', stair: rust, inner: '#e4d8c4', trim: '#6e5438' },
-    floors: 1, H: 3.3,
-    ops: [{ s: 'n', a: -15.2, b: -12.2 }, { s: 'e', a: 10.4, b: 13.2 }],
-  }));
-
-  // caixotes baixos para ninguém ficar no meio do areal
-  boxes.push(B(6.2, 2.2, 7.6, 4.8, 2.45, conc), B(-8.2, -6.4, -6.6, -4.4, 2.45, conc), B(10.2, 7.4, 11.8, 9.6, 3.4, steel));
-  boxes.push(B(8.4, -10.6, 10.1, -8.5, 2.7, steel), B(-8.1, -1.2, -6.4, 1.4, 2.55, conc));
-  for (const [x, z, h] of [[0, 16.2, 2.35], [7.5, 16.5, 2.35], [-7.2, 16.6, 2.35], [16.2, 12.5, 2.35], [17.4, -8.5, 2.35], [5, -15.6, 1.15], [-7, -16, 1.15], [-15.2, -4.5, 1.15], [-4, 15.6, 1.15], [6.2, 13.6, 1.15]]) {
-    boxes.push(B(x - 0.6, z - 0.6, x + 0.6, z + 0.6, h, '#cbb892'));
-  }
-
-  const props = [
-    { t: 'silo', x: 16.5, z: -8, r: 1.45, h: 5.2, c: '#8d8f86' },
-    { t: 'silo', x: 18.2, z: -1.5, r: 1.3, h: 4.6, c: '#7e8680' },
-    { t: 'truck', x: 4.5, z: 18.2, c: '#c44536' },
-    { t: 'truck', x: 11.5, z: 18.2, c: '#3d6ea8' },
-    { t: 'sign', x: 0, y: 3.1, z: -20.2, w: 5.4, h: 1.3, rot: 0, text: 'FERRUGEM', bg: '#c44536', fg: '#fff6e4' },
-    { t: 'keg', x: -6, z: -9 }, { t: 'keg', x: 6, z: -9 }, { t: 'keg', x: 10, z: 4 }, { t: 'keg', x: -11, z: 0 }, { t: 'keg', x: 2, z: 15 },
-  ];
-  MAPS.push({
-    id: 'patio-ferrugem', name: 'Pátio Ferrugem', desc: 'Pátio pequeno no estilo do Rust: a torre do meio é a mais alta, com rampa do chão até o topo.',
-    size: [24, 24], wallH: 3, wallColor: ['#d7c49a', '#c9b48a'], navSpacing: 1.5, expMax: 0.36,
-    palette: { ...DAY({ ground: '#e4cc90', tiles: ['#edd7a6', '#d8c08a', 56, 16] }), sky: '#8ec8ea', fog: ['#e7d7b0', 34, 88], hemi: ['#fff4e0', '#c4a36a', 1.55], sun: ['#fff6e4', 2.25] },
-    ...fin(boxes), props,
-    spawns: [[-18, -5], [2, -19], [12, -18.5], [19, -12], [19.2, 9], [-2, 19.2], [8, 14.5], [-15, 18.2], [-19.2, 2], [-6, 12.4], [18.4, 14.5], [-10, -9]],
-    pickups: [['health', 0, 1.2, 6], ['health', 1.2, 0.4, 13], ['health', -14, -6], ['health', -2, 16.2],
-      ['ammo', -12.2, -17.4, 5], ['ammo', 0, -12.6, 3.37], ['ammo', -6, 12.6], ['ammo', 15.6, 3.6, 2.55],
-      ['grenade', -1.4, -0.6, 13], ['grenade', 0, -8.4], ['grenade', 8.5, -18.6], ['grenade', -13.2, -2]],
-    showcase: [0, 0, 9], view: [15, 2.4, 17, 0.75, -0.22],
-    test: {
-      stairs: { from: [0, 0, 12], to: [0, 6, 2.2], level: 6 },
-      roof: { from: [0, 6, 2.2], via: [[3.2, -1.2], [13.1, -1.2], [13.1, -6.05], [1.5, -6.05]], to: [1.4, 13, 1], level: 13 },
-      under: { from: [-5, 0, -12.6], to: [5, 0, -12.6], ceil: 3.05 },
-    },
-  });
-}
-
-
 // ---------- 9) Estande do Docão (modo Treino: alvos que não atacam, só renascem) ----------
 // Linha de tiro em z = 22 (os jogadores atiram pra -z). Raias separadas por muretas baixas:
 //  A (oeste) distâncias 10/20/30/50 m · B alvos andando · C explosivos e arco · D faca e sabre (perto da linha).
@@ -1215,4 +930,4 @@ export const PLAY_MAPS = MAPS.filter((m) => !m.training && !m.invasionOnly && !m
 export const BOMB_MAPS = MAPS.filter((m) => m.bomb && !m.training && !m.invasionOnly);
 export const INV_MAPS = [...MAPS.filter((m) => INV_ONLY.has(m.id)), ...PLAY_MAPS];
 // mapas do Modo Infecção (até 50): a Fazendona primeiro, depois os maiores de sempre (o Rodízio, que é da Invasão/Bomba, também serve)
-export const INF_MAPS = ['fazendona', 'hotmilk', 'rodizio', 'torres-do-barril', 'celeiro-industrial', 'duas-pocilgas'].map((id) => MAPS.find((m) => m.id === id)).filter(Boolean);
+export const INF_MAPS = ['fazendona', 'hotmilk', 'rodizio', 'celeiro-industrial'].map((id) => MAPS.find((m) => m.id === id)).filter(Boolean);

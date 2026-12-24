@@ -13,7 +13,7 @@
 // Por formato (jogadores de cada time). 2v2 inclui os currais do X1 como opção apertada.
 export const GF_MAP_POOL = {
   1: ['x1-chiqueiro', 'x1-curral', 'x1-pinguela'],
-  2: ['galpao-assalto', 'bar-cheers', 'patio-ferrugem', 'x1-chiqueiro', 'x1-curral', 'x1-pinguela'],
+  2: ['galpao-assalto', 'x1-chiqueiro', 'x1-curral', 'x1-pinguela'],
   3: ['vizinhanca-cheers', 'arena', 'posto-nevasca', 'breeze-standoff', 'dust2'],
   4: ['vizinhanca-cheers', 'arena', 'posto-nevasca', 'breeze-standoff', 'dust2'], // Breeze/Dust 2: ficam fora do sorteio por serem pesados
 };

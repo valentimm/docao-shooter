@@ -85,8 +85,8 @@ export function createMusic() {
 
 // Cena -> faixa. Mapas sem entrada usam 'faroeste'.
 export const MAP_MUSIC = {
-  'duas-pocilgas': 'fazenda', 'x1-chiqueiro': 'fazenda', 'x1-curral': 'fazenda',
-  'bar-cheers': 'bar', rodizio: 'bar',
+  'x1-chiqueiro': 'fazenda', 'x1-curral': 'fazenda',
+  rodizio: 'bar',
   'posto-nevasca': 'natal',
   'vizinhanca-cheers': 'jazz', mercadao: 'jazz', hotmilk: 'jazz',
   'fazenda-assombrada': '', 'hotmilk-noite': '', estande: '', // noite e treino: só ambiente

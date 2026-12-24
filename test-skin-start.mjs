@@ -34,8 +34,8 @@ const pigPixels = async (page) => {
   }, buf.toString('base64'));
   return { n, p };
 };
-const MAP_IDS = ['arena', 'duas-pocilgas', 'celeiro-industrial', 'mercadao', 'torres-do-barril', 'vizinhanca-cheers', 'bar-cheers'];
-for (const [w, h, maps] of [[1024, 554, MAP_IDS], [1280, 720, ['vizinhanca-cheers', 'arena']], [1440, 900, ['vizinhanca-cheers', 'bar-cheers']]]) {
+const MAP_IDS = ['arena', 'celeiro-industrial', 'mercadao', 'vizinhanca-cheers', 'galpao-assalto'];
+for (const [w, h, maps] of [[1024, 554, MAP_IDS], [1280, 720, ['vizinhanca-cheers', 'arena']], [1440, 900, ['vizinhanca-cheers', 'mercadao']]]) {
   for (const m of maps) {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
     page.on('pageerror', (e) => errors.push(`[${w} ${m}] ${e.message}`));

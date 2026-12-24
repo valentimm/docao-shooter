@@ -31,16 +31,12 @@ export function setMapDetail(level) { bevelSegs = level === 'low' ? 1 : 2; }
 const FARM_X1 = { ground: 'dirt', groundColor: '#c89a5c', outside: '#8fc262', tiles: false, wall: 'fence', wallColor: ['#cf9152', '#c08345'], decor: 'farm' };
 export const MAP_LOOKS = {
   arena: { outside: '#8fc262', wall: 'fence', wood: 'wood', decor: 'farm', barn: true },
-  'duas-pocilgas': { ground: 'dirt', outside: '#8fc262', wall: 'fence', boxes: { d6b47a: 'plank', e2c18a: 'plank' }, decor: 'farm', barn: true },
   'celeiro-industrial': { outside: '#9cbf6a', wall: 'metal', gray: 'metal', boxes: { c0392b: 'fence', a93226: 'fence', e8d5b0: 'plaster' }, decor: 'industrial' },
   mercadao: { outside: '#b7aa98', outsideLook: 'cobble', wall: 'brick', boxes: { c96f4a: 'brick', d9825b: 'brick', '9c4532': 'brick', f0c08a: 'plaster', e6d3b3: 'plaster' }, decor: 'city' },
-  'torres-do-barril': { outside: '#7cc35a', wall: 'stone', gray: 'stone', boxes: { '8d8070': 'stone', b8a98f: 'stone', a89a80: 'stone', c9bba2: 'stone' }, decor: 'countryside' },
   'vizinhanca-cheers': { outside: '#8fc262', wall: 'fence', paint: 'plaster', decor: 'suburb' },
-  'bar-cheers': { ground: 'woodfloor', wall: 'wallpaper', paint: 'wallpaper', gray: 'metal', decor: 'bar' },
   rodizio: { outside: '#8fc262', wall: 'brick', boxes: { b5523b: 'brick', '9c4532': 'brick', d9825b: 'brick', e3c99a: 'plaster', f0dcb4: 'plaster', cfc2a8: 'stone' }, decor: 'countryside' },
   'fazenda-assombrada': { outside: '#3f4a2e', ground: 'dirt', wall: 'fence', gray: 'stone', decor: 'spooky' },
   hotmilk: { outside: '#8fc262', wall: 'concrete', gray: 'concrete', boxes: { cfc6b8: 'concrete', d7c4a4: 'plaster', e7e1d6: 'plaster', d5cfc4: 'concrete' }, decor: 'city' },
-  'patio-ferrugem': { ground: 'dirt', outside: '#d9c48c', outsideLook: 'dirt', wall: 'rust', gray: 'metal', boxes: { c4a574: 'crate', c4783a: 'rust', '5a626a': 'metal', '4a4038': 'rust' }, decor: 'industrial' },
   'galpao-assalto': { ground: 'dirt', outside: '#8ea367', wall: 'fence', boxes: { b58a52: 'plank', '8a6a45': 'wood', '9c6b3a': 'crate', b9a894: 'plaster', a39584: 'plaster', a89174: 'wood', '9a8872': 'plank', '8d9499': 'metal', '7d8a86': 'metal', c4a574: 'hay' }, decor: 'farm' },
   estande: { outside: '#8fc262', wall: 'fence', gray: 'stone', decor: 'farm', barn: true },
   'x1-curral': { ...FARM_X1, boxes: { '9c6b3a': 'crate', c4a574: 'hay' }, tufts: true, barn: true },
