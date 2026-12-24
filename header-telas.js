@@ -532,6 +532,31 @@ function initHeaderTelas() {
     new MutationObserver(() => syncBrechoCoins()).observe(closetWallet, { childList: true, subtree: true, characterData: true });
   }
 
+  // Volta para Jogar vindo de Passe, Arsenal ou Brechó: a Home entra com a mesma
+  // transição leve das outras telas (htStageIn). Não roda se Ranking, Conta ou
+  // Amigos abriram por cima, nem na primeira carga.
+  {
+    const homeBlocks = () => [...document.querySelectorAll('#menu .ticket-board, #menu .menu-side-rail, #menu .showcase-actions, #menu .menu-key-hints, #menu .loadout-dock, #menu .elo-dock, #menu #quartelBtn')];
+    const covered = () => ['rankModal', 'acctModal'].some((id) => { const el = $(id); return el && !el.classList.contains('hidden'); })
+      || !!document.querySelector('#friendsDrawer.open');
+    const clear = () => homeBlocks().forEach((el) => el.classList.remove('ht-stage-in'));
+    let prevTela = activeTela;
+    new MutationObserver(() => {
+      const now = activeTela;
+      const was = prevTela;
+      prevTela = now;
+      if (now || !was) return;
+      setTimeout(() => {
+        if (activeTela || covered() || menu.classList.contains('hidden')) return;
+        const blocks = homeBlocks();
+        clear();
+        void menu.offsetWidth;
+        blocks.forEach((el) => el.classList.add('ht-stage-in'));
+        setTimeout(clear, 320);
+      }, 0);
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-header-tela'] });
+  }
+
   // Se o menu fechar (entrou em partida/lobby/quartel), fecha qualquer tela do header
   new MutationObserver(() => {
     if (menu.classList.contains('hidden') && activeTela) closeAllTelas();

@@ -1199,3 +1199,41 @@ body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:not(:disabled) {
 }
 html.ui2 body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:disabled,
 body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:disabled { opacity: .55 !important; filter: none !important; cursor: default; }
+
+/* =====================================================================
+   Transição entre as abas do menu — mantém a atual (a mais leve: só a tela
+   que entra aparece com fade + 8px, 200 ms, opacity/transform).
+   Completa a volta para Jogar e a entrada de Ranking e Conta com a mesma
+   animação. Cabeçalho nunca anima.
+   ===================================================================== */
+html #menu:not([data-crate-state]) .ht-stage-in,
+html.ui2 #menu:not([data-crate-state]) .ht-stage-in {
+  animation: htStageIn 200ms cubic-bezier(.22,1,.36,1) both;
+}
+#rankModal:not(.hidden) > .ticket-panel,
+#acctModal:not(.hidden) > .ticket-panel {
+  animation: htStageIn 200ms cubic-bezier(.22,1,.36,1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ui2 body[data-header-tela="passe"] #passModal:not(.hidden),
+  html body[data-header-tela="passe"] #passModal:not(.hidden),
+  body[data-header-tela="arsenal"] #menu-arsenal,
+  html.ui2 body[data-header-tela="brecho"] #closetModal:not(.hidden),
+  html body[data-header-tela="brecho"] #closetModal:not(.hidden),
+  html #menu:not([data-crate-state]) .ht-stage-in,
+  html.ui2 #menu:not([data-crate-state]) .ht-stage-in,
+  #rankModal:not(.hidden) > .ticket-panel,
+  #acctModal:not(.hidden) > .ticket-panel {
+    animation: none !important;
+  }
+  html #menu:not([data-crate-state]) .ticket-board,
+  html #menu:not([data-crate-state]) .menu-side-rail,
+  html #menu:not([data-crate-state]) .showcase-actions,
+  html #menu:not([data-crate-state]) .menu-key-hints,
+  html #menu:not([data-crate-state]) .loadout-dock,
+  html #menu:not([data-crate-state]) .elo-dock,
+  html #menu:not([data-crate-state]) #quartelBtn,
+  .friends-drawer {
+    transition: none !important;
+  }
+}
