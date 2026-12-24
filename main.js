@@ -73,7 +73,7 @@ import { createSfxBank } from './sfx-bank.js';
 import { createMusic, musicForMap } from './music.js';
 import { SEND_HZ, INTERP_DELAY } from './config.js';
 import { cleanName, NAME_MAX } from './shared/names.js';
-import { createPhysics, mapSolids, mapEdge, rayHitboxes } from './shared/physics.js?v=galpao-chiqueiro-1';
+import { createPhysics, mapSolids, mapEdge, outlineInside, rayHitboxes } from './shared/physics.js?v=galpao-chiqueiro-1';
 import { CROUCH, crouchAmount, stanceScale, eyeHeight, stepCrouch } from './shared/stance.js';
 import { footstepVolume, takeFootstep, makesFootsteps } from './shared/footsteps.js';
 import { explosionHits, rayCapsule, ROCKET_PAD, sniperSpread, shotKnock } from './shared/combat.js';
@@ -424,7 +424,7 @@ function paintNoclip() {
 function noclipInsideMap(x, z) {
   if (!currentMap) return false;
   const [hx, hz] = currentMap.size;
-  if (currentMap.bounds) { const [x0, x1, z0, z1] = mapEdge(currentMap); return x >= x0 + RADIUS + 0.35 && x <= x1 - RADIUS - 0.35 && z >= z0 + RADIUS + 0.35 && z <= z1 - RADIUS - 0.35; }
+  if (currentMap.bounds) { const e = mapEdge(currentMap), [x0, x1, z0, z1] = e; return x >= x0 + RADIUS + 0.35 && x <= x1 - RADIUS - 0.35 && z >= z0 + RADIUS + 0.35 && z <= z1 - RADIUS - 0.35 && (!e.outline || outlineInside(e.outline, x, z)); }
   return Math.abs(x) <= hx - RADIUS - 0.35 && Math.abs(z) <= hz - RADIUS - 0.35;
 }
 function noclipFloor(x, z, y) {

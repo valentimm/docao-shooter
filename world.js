@@ -11,7 +11,7 @@ import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, chamferBoxGeo, dec
 import { mountNevasca } from './nevasca-show.js';
 import { elevatorPose, gondolaPose } from './shared/nevasca.js';
 import { mountBlockModels } from './block-models.js';
-import { mapEdge } from './shared/physics.js';
+import { mapEdge, mapOutline, outlineWalls, outlineRects } from './shared/physics.js';
 // camadas finas no chão (piso xadrez, asfalto, meio-fio, faixa) ficam a 1–2 cm do chão: de longe a profundidade não separa e pisca.
 // polygonOffset empurra cada camada pra frente no depth buffer (camada maior = mais na frente), sem mexer na posição.
 function decal(m, layer) { m.polygonOffset = true; m.polygonOffsetFactor = -1 * layer; m.polygonOffsetUnits = -4 * layer; return m; }
@@ -531,7 +531,8 @@ export function buildWorld(map) {
   }
   if (look && look.ground) { // piso do mapa (terra batida etc.) por cima do chão de fora (respeita voids e cuts de subsolo)
     const [gx0, gx1, gz0, gz1] = mapEdge(map);
-    let innerRects = [[gx0, gz0, gx1, gz1]];
+    const outlineG = mapOutline(map);
+    let innerRects = outlineG ? outlineRects(outlineG) : [[gx0, gz0, gx1, gz1]];
     for (const v of [...voids, ...cuts]) innerRects = punchRect(innerRects, v);
     for (const [x0, z0, x1, z1] of innerRects) {
       if (x1 - x0 < 0.2 || z1 - z0 < 0.2) continue;
@@ -553,6 +554,10 @@ export function buildWorld(map) {
   // limites do mapa (visual na altura wallH; colisão bem alta). map.bounds: borda fora do centro (Vila cortada no leste e no norte)
   const [bx0, bx1, bz0, bz1] = mapEdge(map);
   const wh = map.wallH || 4, [wc1, wc2] = (look && look.wallColor) || map.wallColor || ['#e86a5c', '#d85a4c'], wl = look && look.wall;
+  const outline = mapOutline(map);
+  if (outline) { // contorno em degraus (Vila): cerca de borda segue o polígono
+    for (const [wx0, wz0, wx1, wz1] of outlineWalls(outline)) add(wx0, 0, wz0, wx1, wh, wz1, (wx1 - wx0) < (wz1 - wz0) ? wc2 : wc1, null, WALL_COLLIDE_H, null, wl);
+  } else {
   if (map.fall && map.fall.openSouth) solid(bx0 - 1, 0, bz0 - 1, bx1 + 1, WALL_COLLIDE_H, bz0);
   else add(bx0 - 1, 0, bz0 - 1, bx1 + 1, wh, bz0, wc1, null, WALL_COLLIDE_H, null, wl);
   if (map.fall && map.fall.openNorth) solid(bx0 - 1, 0, bz1, bx1 + 1, WALL_COLLIDE_H, bz1 + 1);
@@ -561,6 +566,7 @@ export function buildWorld(map) {
   else add(bx0 - 1, 0, bz0, bx0, wh, bz1, wc2, null, WALL_COLLIDE_H, null, wl);
   if (map.fall && map.fall.openEast) solid(bx1, 0, bz0, bx1 + 1, WALL_COLLIDE_H, bz1);
   else add(bx1, 0, bz0, bx1 + 1, wh, bz1, wc2, null, WALL_COLLIDE_H, null, wl);
+  }
   // caixas e rampas do mapa
   // caixas e rampas do mapa. Pisos e paredes no mesmo plano saem uns milímetros pra fora só na malha.
   // hide: colisor do penhasco, sem malha.
