@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from './vendor/BufferGeometryUtils.js';
 import { toon, outlineMat } from './docao.js';
+import { mapEdge } from './shared/physics.js';
 
 let styleOn = true, bevelSegs = 2;
 try {
@@ -301,11 +302,11 @@ const scaleN = (map, base) => Math.round(base * Math.min(2.2, Math.max(0.8, (map
 
 // ---------- acabamento da parede de borda ----------
 function wallSides(map) {
-  const [hx, hz] = map.size, f = map.fall || {}, out = [];
-  if (!f.openSouth) out.push({ ax: 'x', c: -(hz + 0.5), a0: -hx - 1, a1: hx + 1, inner: -hz });
-  if (!f.openNorth) out.push({ ax: 'x', c: hz + 0.5, a0: -hx - 1, a1: hx + 1, inner: hz });
-  if (!f.openWest) out.push({ ax: 'z', c: -(hx + 0.5), a0: -hz, a1: hz, inner: -hx });
-  if (!f.openEast) out.push({ ax: 'z', c: hx + 0.5, a0: -hz, a1: hz, inner: hx });
+  const [x0, x1, z0, z1] = mapEdge(map), f = map.fall || {}, out = [];
+  if (!f.openSouth) out.push({ ax: 'x', c: z0 - 0.5, a0: x0 - 1, a1: x1 + 1, inner: z0 });
+  if (!f.openNorth) out.push({ ax: 'x', c: z1 + 0.5, a0: x0 - 1, a1: x1 + 1, inner: z1 });
+  if (!f.openWest) out.push({ ax: 'z', c: x0 - 0.5, a0: z0, a1: z1, inner: x0 });
+  if (!f.openEast) out.push({ ax: 'z', c: x1 + 0.5, a0: z0, a1: z1, inner: x1 });
   return out;
 }
 const box = (ax, c, a0, a1, y0, y1, half) => (ax === 'x' ? [a0, y0, c - half, a1, y1, c + half] : [c - half, y0, a0, c + half, y1, a1]);

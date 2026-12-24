@@ -29,7 +29,9 @@ import { modelBoxes } from './shared/block-models.js';
 
 export const QUARTEL_ID = 'quartel';
 export const QUARTEL_SIZE = [116, 136];
-export const QUARTEL_BOUNDS = { minX: -116, maxX: 116, minZ: -136, maxZ: 136 };
+// Corte do espaço vazio aprovado em 23/12/2026: tira 60 m do leste e 44 m do norte (oeste e sul ficam). 172 × 228 m.
+// map.bounds abaixo também põe a cerca/colisão da borda leste e norte nesses limites (size continua [116, 136] = metade centrada).
+export const QUARTEL_BOUNDS = { minX: -116, maxX: 56, minZ: -136, maxZ: 92 };
 export const VILA_TREINO_BOUNDS = { minX: -110.5, maxX: -29.5, minZ: 15.5, maxZ: 84.0 };
 export const VILA_PISTOLEIRO_BOUNDS = { minX: -16.85, maxX: 25.4, minZ: -128.7, maxZ: -44.0 };
 export const VILA_PISTOLEIRO_ORIGIN = { x: 18.85, y: -3.5, z: -73.2, rotY: Math.PI };

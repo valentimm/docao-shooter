@@ -11,6 +11,7 @@ import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, chamferBoxGeo, dec
 import { mountNevasca } from './nevasca-show.js';
 import { elevatorPose, gondolaPose } from './shared/nevasca.js';
 import { mountBlockModels } from './block-models.js';
+import { mapEdge } from './shared/physics.js';
 // camadas finas no chão (piso xadrez, asfalto, meio-fio, faixa) ficam a 1–2 cm do chão: de longe a profundidade não separa e pisca.
 // polygonOffset empurra cada camada pra frente no depth buffer (camada maior = mais na frente), sem mexer na posição.
 function decal(m, layer) { m.polygonOffset = true; m.polygonOffsetFactor = -1 * layer; m.polygonOffsetUnits = -4 * layer; return m; }
@@ -529,7 +530,8 @@ export function buildWorld(map) {
     group.add(peaks);
   }
   if (look && look.ground) { // piso do mapa (terra batida etc.) por cima do chão de fora (respeita voids e cuts de subsolo)
-    let innerRects = [[-hx, -hz, hx, hz]];
+    const [gx0, gx1, gz0, gz1] = mapEdge(map);
+    let innerRects = [[gx0, gz0, gx1, gz1]];
     for (const v of [...voids, ...cuts]) innerRects = punchRect(innerRects, v);
     for (const [x0, z0, x1, z1] of innerRects) {
       if (x1 - x0 < 0.2 || z1 - z0 < 0.2) continue;
@@ -548,16 +550,17 @@ export function buildWorld(map) {
     }
     const t = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hz * 2), decal(toon(0xffffff, { map: tex }), 1)); t.rotation.x = -Math.PI / 2; t.position.y = 0.01; t.receiveShadow = true; group.add(t);
   }
-  // limites do mapa (visual na altura wallH; colisão bem alta)
+  // limites do mapa (visual na altura wallH; colisão bem alta). map.bounds: borda fora do centro (Vila cortada no leste e no norte)
+  const [bx0, bx1, bz0, bz1] = mapEdge(map);
   const wh = map.wallH || 4, [wc1, wc2] = (look && look.wallColor) || map.wallColor || ['#e86a5c', '#d85a4c'], wl = look && look.wall;
-  if (map.fall && map.fall.openSouth) solid(-hx - 1, 0, -hz - 1, hx + 1, WALL_COLLIDE_H, -hz);
-  else add(-hx - 1, 0, -hz - 1, hx + 1, wh, -hz, wc1, null, WALL_COLLIDE_H, null, wl);
-  if (map.fall && map.fall.openNorth) solid(-hx - 1, 0, hz, hx + 1, WALL_COLLIDE_H, hz + 1);
-  else add(-hx - 1, 0, hz, hx + 1, wh, hz + 1, wc1, null, WALL_COLLIDE_H, null, wl);
-  if (map.fall && map.fall.openWest) solid(-hx - 1, 0, -hz, -hx, WALL_COLLIDE_H, hz);
-  else add(-hx - 1, 0, -hz, -hx, wh, hz, wc2, null, WALL_COLLIDE_H, null, wl);
-  if (map.fall && map.fall.openEast) solid(hx, 0, -hz, hx + 1, WALL_COLLIDE_H, hz);
-  else add(hx, 0, -hz, hx + 1, wh, hz, wc2, null, WALL_COLLIDE_H, null, wl);
+  if (map.fall && map.fall.openSouth) solid(bx0 - 1, 0, bz0 - 1, bx1 + 1, WALL_COLLIDE_H, bz0);
+  else add(bx0 - 1, 0, bz0 - 1, bx1 + 1, wh, bz0, wc1, null, WALL_COLLIDE_H, null, wl);
+  if (map.fall && map.fall.openNorth) solid(bx0 - 1, 0, bz1, bx1 + 1, WALL_COLLIDE_H, bz1 + 1);
+  else add(bx0 - 1, 0, bz1, bx1 + 1, wh, bz1 + 1, wc1, null, WALL_COLLIDE_H, null, wl);
+  if (map.fall && map.fall.openWest) solid(bx0 - 1, 0, bz0, bx0, WALL_COLLIDE_H, bz1);
+  else add(bx0 - 1, 0, bz0, bx0, wh, bz1, wc2, null, WALL_COLLIDE_H, null, wl);
+  if (map.fall && map.fall.openEast) solid(bx1, 0, bz0, bx1 + 1, WALL_COLLIDE_H, bz1);
+  else add(bx1, 0, bz0, bx1 + 1, wh, bz1, wc2, null, WALL_COLLIDE_H, null, wl);
   // caixas e rampas do mapa
   // caixas e rampas do mapa. Pisos e paredes no mesmo plano saem uns milímetros pra fora só na malha.
   // hide: colisor do penhasco, sem malha.

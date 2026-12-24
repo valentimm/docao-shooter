@@ -43,7 +43,7 @@ import { clampKitMap, defaultKit, resolveWeapon } from '../../shared/attachments
 import { DANCE_TIME, danceId } from '../../shared/emote.js';
 import { emptyFun, notePodiumKill, notePodiumHurt, notePodiumDeath, awardPodium } from '../../shared/podium.js';
 import { meleeHit, MELEE_KINDS } from '../../shared/melee.js';
-import { mapSolids, createPhysics, raySphere, HITBOXES, rayHitboxes, fellOff, resolveFall, acceptFloorY } from '../../shared/physics.js';
+import { mapSolids, mapEdge, createPhysics, raySphere, HITBOXES, rayHitboxes, fellOff, resolveFall, acceptFloorY } from '../../shared/physics.js';
 import { POWERS, powerOf, rollPowerDrop, newPowerSlot, canUsePower, spendPower, packPowerSlot, aimTarget, beamTargets, beamKnock, venomPull, webZip, POWER_GRAB_R, chuteIndex, isChuteId, CHUTE_SKINS } from '../../shared/br-powers.js';
 import { stanceScale, stanceHeight, stepCrouch } from '../../shared/stance.js';
 import { takeFootstep } from '../../shared/footsteps.js';
@@ -361,7 +361,7 @@ export class Game {
     if (this.surv && isHistoria(this.cfg.mode)) openStoryCampus(map, this.surv);
     this.fall = resolveFall(map);
     const hc = map.heavy && !this.surv ? HEAVY_CACHE.get(map.id) : null; // mapa GLB (Breeze, 14 mil caixas): física e nav montadas uma vez por isolate
-    const solids = hc ? hc.solids : mapSolids(map).concat(this.surv ? closedDoorSolids(map, this.surv.open) : []); this.P = hc ? hc.P : createPhysics(solids, map.size, this.fall);
+    const solids = hc ? hc.solids : mapSolids(map).concat(this.surv ? closedDoorSolids(map, this.surv.open) : []); this.P = hc ? hc.P : createPhysics(solids, map.size, this.fall, map.bounds ? mapEdge(map) : null);
     this.adoors = createAutoDoors(map);
     if (this.P.setMovers && this.adoors) this.P.setMovers(this.adoors.solids());
     const spawnSrc = this.survival && map.survival ? map.survival.playerSpawns : map.spawns;
@@ -2777,7 +2777,7 @@ startMsg() {
   rebuildDoors() {
     if (!this.map || !this.surv) return;
     const solids = mapSolids(this.map).concat(closedDoorSolids(this.map, this.surv.open));
-    this.P = createPhysics(solids, this.map.size, this.fall || resolveFall(this.map));
+    this.P = createPhysics(solids, this.map.size, this.fall || resolveFall(this.map), this.map.bounds ? mapEdge(this.map) : null);
     const seeds = this.map.spawns.map(([x, z, y = 0]) => [x, this.P.groundAt(x, z, y + 0.3), z]);
     this.nav = buildNav({ hx: this.map.size[0], hz: this.map.size[1], spacing: this.map.navSpacing || 2, collides: this.P.collides, groundAt: this.P.groundAt, solids, topAt: this.P.topAt, seeds, extra: this.map.waypoints || [], avoid: this.map.navAvoid || [], solidsAt: this.P.solidsAt, snap: !!this.map.navSnap });
     if (this.inv) { this.inv.A.P = this.P; this.inv.A.nav = this.nav; this.inv.rev = null; for (const z of this.inv.zombies) z.node = null; }

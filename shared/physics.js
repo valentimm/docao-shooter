@@ -64,11 +64,19 @@ export function hfSteep(s, x, z) {
 }
 const box = (x0, y0, z0, x1, y1, z1, ramp = null, cover = false) => ({ min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 }, ramp, ...(cover ? { cover: true } : {}) });
 
+// Retângulo da borda do mapa [minX, maxX, minZ, maxZ]. map.bounds { minX, maxX, minZ, maxZ } permite borda fora do centro
+// (Vila cortada só no leste e no norte); sem ele, a borda é a de sempre: [-hx, hx] × [-hz, hz].
+export function mapEdge(map) {
+  const [hx, hz] = map.size, b = map && map.bounds;
+  if (b && !Array.isArray(b) && [b.minX, b.maxX, b.minZ, b.maxZ].every(Number.isFinite)) return [b.minX, b.maxX, b.minZ, b.maxZ];
+  return [-hx, hx, -hz, hz];
+}
+
 export function mapSolids(map) {
-  const out = [], [hx, hz] = map.size, wh = map.wallH || 4;
+  const out = [], [x0, x1, z0, z1] = mapEdge(map), wh = map.wallH || 4;
   const add = (x0, y0, z0, x1, y1, z1, ramp = null, top = null, cover = false) => out.push(box(x0, y0, z0, x1, top ?? y1, z1, ramp, cover));
-  add(-hx - 1, 0, -hz - 1, hx + 1, wh, -hz, null, WALL_COLLIDE_H); add(-hx - 1, 0, hz, hx + 1, wh, hz + 1, null, WALL_COLLIDE_H);
-  add(-hx - 1, 0, -hz, -hx, wh, hz, null, WALL_COLLIDE_H); add(hx, 0, -hz, hx + 1, wh, hz, null, WALL_COLLIDE_H);
+  add(x0 - 1, 0, z0 - 1, x1 + 1, wh, z0, null, WALL_COLLIDE_H); add(x0 - 1, 0, z1, x1 + 1, wh, z1 + 1, null, WALL_COLLIDE_H);
+  add(x0 - 1, 0, z0, x0, wh, z1, null, WALL_COLLIDE_H); add(x1, 0, z0, x1 + 1, wh, z1, null, WALL_COLLIDE_H);
   for (const o of map.boxes) { const [x0, y0, z0, x1, y1, z1] = o.b; if (x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01) continue; add(x0, y0, z0, x1, y1, z1, o.ramp || null, null, !!o.cover); }
   for (const p of map.props || []) {
     const y = p.y || 0;
@@ -110,8 +118,10 @@ export function mapSolids(map) {
   return out;
 }
 
-export function createPhysics(solids, size, fall = null) {
+// edge: [minX, maxX, minZ, maxZ] da borda (mapEdge(map)); sem ele vale [-hx, hx] × [-hz, hz].
+export function createPhysics(solids, size, fall = null, edge = null) {
   const [hx, hz] = size;
+  const [ex0, ex1, ez0, ez1] = edge || [-hx, hx, -hz, hz];
   const GRID = 4, grid = new Map(), NONE = [];
   const key = (ix, iz) => ix * 100003 + iz;
   for (const s of solids) for (let ix = Math.floor((s.min.x - 1) / GRID); ix <= Math.floor((s.max.x + 1) / GRID); ix++)
@@ -199,7 +209,7 @@ export function createPhysics(solids, size, fall = null) {
       let ok = false;
       for (const [dx, dy, dz] of c) {
         const nx = x + dx, nz = z + dz; let ny = y + dy;
-        if (Math.abs(nx) > hx - radius || Math.abs(nz) > hz - radius) continue;
+        if (nx < ex0 + radius || nx > ex1 - radius || nz < ez0 + radius || nz > ez1 - radius) continue;
         const g = groundAt(nx, nz, ny, radius); if (g > ny) ny = g; // degrau/rampa no lugar novo: sobe nele (groundAt só acha até STEP acima)
         if (ny < groundAt(nx, nz, ny, radius) - 1e-4) continue;
         const o = overlapping(nx, ny, nz, 0, height, radius); if (o === s) continue;
@@ -215,8 +225,8 @@ export function createPhysics(solids, size, fall = null) {
     const height = e.bodyH > 0 ? e.bodyH : stanceHeight(e);
     const radius = e.bodyR > 0 ? e.bodyR : RADIUS;
     if (e.hPhase) {
-      e.pos.x = clamp(e.pos.x + e.vel.x * dt, -hx + radius, hx - radius);
-      e.pos.z = clamp(e.pos.z + e.vel.z * dt, -hz + radius, hz - radius);
+      e.pos.x = clamp(e.pos.x + e.vel.x * dt, ex0 + radius, ex1 - radius);
+      e.pos.z = clamp(e.pos.z + e.vel.z * dt, ez0 + radius, ez1 - radius);
       if (!e.fly) e.vel.y += GRAV * dt;
       const ny = e.pos.y + e.vel.y * dt;
       if (collides(e.pos.x, e.pos.y, e.pos.z, height, radius)) {
@@ -250,7 +260,7 @@ export function createPhysics(solids, size, fall = null) {
       if (!collides(e.pos.x, e.pos.y, e.pos.z + d.z * k, height, radius)) e.pos.z += d.z * k;
       const g2 = groundAt(e.pos.x, e.pos.z, e.pos.y, radius); if (g2 < e.pos.y && e.pos.y - g2 < STEP) e.pos.y = g2;
     } else e.sliding = false; }
-    e.pos.x = clamp(e.pos.x, -hx + radius, hx - radius); e.pos.z = clamp(e.pos.z, -hz + radius, hz - radius);
+    e.pos.x = clamp(e.pos.x, ex0 + radius, ex1 - radius); e.pos.z = clamp(e.pos.z, ez0 + radius, ez1 - radius);
     return blocked;
   }
   // raio contra o mundo: chão (y=0) + caixas; rampas são cunhas (resolve a interseção com o plano inclinado)

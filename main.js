@@ -73,7 +73,7 @@ import { createSfxBank } from './sfx-bank.js';
 import { createMusic, musicForMap } from './music.js';
 import { SEND_HZ, INTERP_DELAY } from './config.js';
 import { cleanName, NAME_MAX } from './shared/names.js';
-import { createPhysics, mapSolids, rayHitboxes } from './shared/physics.js?v=galpao-chiqueiro-1';
+import { createPhysics, mapSolids, mapEdge, rayHitboxes } from './shared/physics.js?v=galpao-chiqueiro-1';
 import { CROUCH, crouchAmount, stanceScale, eyeHeight, stepCrouch } from './shared/stance.js';
 import { footstepVolume, takeFootstep, makesFootsteps } from './shared/footsteps.js';
 import { explosionHits, rayCapsule, ROCKET_PAD, sniperSpread, shotKnock } from './shared/combat.js';
@@ -355,7 +355,7 @@ function placeNameTags() {
 let solids = [], worldMeshes = [], SPAWNS = [], nav = null, currentMap = null, worldGroup = null, mapBounds = [36, 36], nevascaShow = null;
 // Física/colisão: a MESMA implementação do servidor (shared/physics.js) — a predição online bate com o servidor.
 let PHYS = createPhysics([], mapBounds);
-function indexSolids(map = currentMap) { PHYS = createPhysics(solids, mapBounds, map && resolveFall(map)); } // broadphase em grade 4 m + movimento compartilhado
+function indexSolids(map = currentMap) { PHYS = createPhysics(solids, mapBounds, map && resolveFall(map), map && map.bounds ? mapEdge(map) : null); } // broadphase em grade 4 m + movimento compartilhado
 const solidsAt = (x, z) => PHYS.solidsAt(x, z);
 const topAt = (s, x, z) => PHYS.topAt(s, x, z);
 // AABB completo: só bloqueia se o corpo (pés..cabeça) cruza a caixa; dá pra andar debaixo de lajes e 2º andar
@@ -424,6 +424,7 @@ function paintNoclip() {
 function noclipInsideMap(x, z) {
   if (!currentMap) return false;
   const [hx, hz] = currentMap.size;
+  if (currentMap.bounds) { const [x0, x1, z0, z1] = mapEdge(currentMap); return x >= x0 + RADIUS + 0.35 && x <= x1 - RADIUS - 0.35 && z >= z0 + RADIUS + 0.35 && z <= z1 - RADIUS - 0.35; }
   return Math.abs(x) <= hx - RADIUS - 0.35 && Math.abs(z) <= hz - RADIUS - 0.35;
 }
 function noclipFloor(x, z, y) {
