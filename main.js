@@ -94,7 +94,7 @@ import { mountKsMenu, mountPauseKsMenu, getKsLoadout, onKsLoadoutChange } from '
 import { createKillstreaksGrupo1, KS_GRUPO1_IDS, KS_GRUPO1_PROMPTS } from './killstreaks/grupo1.js?v=notebook-mapa';
 import { createCarePackageSystem } from './ks-carepackage.js';
 import { createJuggernautSystem } from './ks-juggernaut.js';
-import { createDogsSystem } from './ks-dogs.js';
+import { createDogsSystem } from './ks-dogs.js?v=porquinhos-separacao';
 import { createDragonfire } from './ks-dragonfire.js';
 import { createSwarm } from './ks-swarm.js';
 import { createEmp } from './ks-emp.js';
@@ -1771,7 +1771,7 @@ const ksJuggernaut = createJuggernautSystem({
   restoreWeapon: (p, slot0, prevW) => { p.slots[0] = slot0; const targetW = p.slots.includes(prevW) ? prevW : slot0; switchWeapon(p, targetW); },
 });
 const ksDogs = createDogsSystem({
-  scene, groundAt, collides: (x, y, z) => collides(x, y, z), los: (a, b) => losClear(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z)), getMap: () => currentMap, getEntities: () => entities, getPlayer: () => player,
+  scene, groundAt, collides: (x, y, z, h, r) => PHYS.collides(x, y, z, h, r), getNav: () => nav, los: (a, b) => losClear(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z)), getMap: () => currentMap, getEntities: () => entities, getPlayer: () => player,
   friends, flashMsg, sfx, getTime: () => gameTime,
   damageEnemy: (target, dmg, owner) => {
     if (!target || !target.alive || gameTime < target.invulnUntil) return false;

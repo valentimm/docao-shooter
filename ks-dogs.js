@@ -136,8 +136,11 @@ export function createDogsSystem(deps) {
   function clampToMap(x, z) {
     const map = deps.getMap();
     if (!map || !map.size) return { x, z };
-    const hx = Math.max(4, (map.size[0] || 24) - 1.5);
-    const hz = Math.max(4, (map.size[1] || 24) - 1.5);
+    // Antes: size − 1,5 m. Isso cortava faixas andáveis junto às paredes externas (ex.: a passagem ao sul do
+    // caixote na Vizinhança, em z ≈ −25), e o porquinho ficava preso na borda invisível tentando seguir a rota.
+    // As paredes externas já bloqueiam pela colisão; aqui só impede sair do mapa.
+    const hx = Math.max(4, (map.size[0] || 24) - 0.35);
+    const hz = Math.max(4, (map.size[1] || 24) - 0.35);
     return {
       x: Math.max(-hx, Math.min(hx, x)),
       z: Math.max(-hz, Math.min(hz, z)),
@@ -311,32 +314,167 @@ export function createDogsSystem(deps) {
     return best;
   }
 
-  function tryMove(dog, dx, dz, dt) {
-    const step = DOGS.speed * dt;
-    const len = Math.hypot(dx, dz) || 1;
-    const ux = dx / len;
-    const uz = dz / len;
+  // ---- Movimento: colisão com o corpo do porquinho, descida de beiradas, rota pelo grafo dos bots e desatolamento ----
+  const PIG_R = 0.3;        // raio do corpo do porquinho (jogador: 0,42). Com o raio do jogador, um passo de 1 quadro (0,077 m)
+  const PIG_H = 0.85;       // ao sair da beirada de um caixote/muro ainda encosta na lateral e a descida era recusada.
+  const MAX_STEP_UP = 1.25; // mesmo limite de subida de antes
+  const hits = (x, y, z) => !!deps.collides && deps.collides(x, y, z, PIG_H, PIG_R);
 
-    // Tenta linha reta; se bater em obstáculo, desliza lateralmente
-    const tries = [
-      [ux, uz],
-      [ux * 0.7 - uz * 0.7, uz * 0.7 + ux * 0.7],
-      [ux * 0.7 + uz * 0.7, uz * 0.7 - ux * 0.7],
-      [-uz, ux],
-      [uz, -ux],
-    ];
-    for (const [tx, tz] of tries) {
-      const nx = dog.pos.x + tx * step;
-      const nz = dog.pos.z + tz * step;
-      const pt = clampToMap(nx, nz);
-      const ny = deps.groundAt(pt.x, pt.z, dog.pos.y + 1.4);
-      if (ny - dog.pos.y <= 1.25 && (!deps.collides || !deps.collides(pt.x, ny, pt.z))) {
-        dog.pos.set(pt.x, ny, pt.z);
+  // Onde o porquinho ficaria andando até (x, z) a partir da altura y. null = bloqueado.
+  function probe(x, z, y) {
+    const pt = clampToMap(x, z);
+    // groundAt devolve o topo mais alto até a altura pedida + 0,45 (STEP). Pedindo y + 1,4 ele enxergava lajes/tetos
+    // até y + 1,85: embaixo de uma laje baixa o "chão" virava o topo da laje e todo passo era recusado (preso).
+    // Com y + 0,8 ele só enxerga até y + 1,25, o mesmo limite de subida.
+    const ny = deps.groundAt(pt.x, pt.z, y + 0.8);
+    if (ny - y > MAX_STEP_UP) return null;
+    if (hits(pt.x, ny, pt.z)) return null;
+    return { x: pt.x, y: ny, z: pt.z };
+  }
+
+  // Caminhada livre entre dois pontos (amostra a cada 0,25 m, mesma regra de subida/descida do passo)
+  function clearLine(a, b) {
+    const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 0.25));
+    let y = a.y;
+    for (let i = 1; i <= n; i++) {
+      const p = probe(a.x + dx * i / n, a.z + dz * i / n, y);
+      if (!p) return false;
+      y = p.y;
+    }
+    if (Math.abs(y - b.y) >= 0.6) return false;
+    // Destino mais alto (subindo escada/rampa): a linha reta não pode descer no caminho. Sem isso, no meio da escada o
+    // porquinho "via" o topo da plataforma em linha reta, cortava pela lateral da escada e caía de volta no chão,
+    // repetindo a subida sem nunca chegar (ficava preso embaixo do alvo).
+    if (b.y > a.y + 0.3) {
+      let yy = a.y;
+      for (let i = 1; i <= n; i++) {
+        const p = probe(a.x + dx * i / n, a.z + dz * i / n, yy);
+        if (!p || p.y < yy - 0.3) return false;
+        yy = p.y;
+      }
+    }
+    return true;
+  }
+
+  // Tenta andar 'step' metros na direção (dx, dz); se bater, desliza para os lados (mantém o lado que vinha contornando).
+  function tryMove(dog, dx, dz, dt, speed = DOGS.speed, noDrop = false) {
+    const step = speed * dt;
+    const len = Math.hypot(dx, dz) || 1;
+    const ux = dx / len, uz = dz / len;
+    const side = dog.side || 1;
+    const rot = (a) => [ux * Math.cos(a) - uz * Math.sin(a), uz * Math.cos(a) + ux * Math.sin(a)];
+    const tries = [[ux, uz], rot(side * 0.78), rot(-side * 0.78), rot(side * Math.PI / 2), rot(-side * Math.PI / 2)];
+    for (let i = 0; i < tries.length; i++) {
+      const [tx, tz] = tries[i];
+      const p = probe(dog.pos.x + tx * step, dog.pos.z + tz * step, dog.pos.y);
+      // Subindo para um ponto mais alto da rota: não aceita passo que cai da escada/rampa pela lateral
+      if (p && noDrop && p.y < dog.pos.y - 0.3) continue;
+      if (p) {
+        dog.pos.set(p.x, p.y, p.z);
         dog.yaw = Math.atan2(tx, tz);
+        if (i > 0) dog.side = i % 2 === 1 ? side : -side;
         return true;
       }
     }
     return false;
+  }
+
+  // Tira o porquinho de dentro de geometria (nasceu encostado em parede/caixa): vai para o ponto livre mais perto.
+  function freeIfEmbedded(dog) {
+    if (!hits(dog.pos.x, dog.pos.y, dog.pos.z)) return false;
+    for (let r = 0.15; r <= 2.4; r += 0.15) {
+      let best = null, bd = Infinity;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2 + dog.id;
+        const pt = clampToMap(dog.pos.x + Math.sin(a) * r, dog.pos.z + Math.cos(a) * r);
+        const ny = deps.groundAt(pt.x, pt.z, dog.pos.y + 1.0);
+        if (Math.abs(ny - dog.pos.y) > 1.0 || hits(pt.x, ny, pt.z)) continue;
+        const d = Math.hypot(pt.x - dog.pos.x, pt.z - dog.pos.z);
+        if (d < bd) { bd = d; best = { x: pt.x, y: ny, z: pt.z }; }
+      }
+      if (best) { dog.pos.set(best.x, best.y, best.z); return true; }
+    }
+    return false;
+  }
+
+  // Rota pelo grafo de navegação dos bots (quando o jogo passa deps.getNav). Devolve o ponto para onde andar.
+  function routeGoal(dog, goal, now) {
+    const nav = deps.getNav && deps.getNav();
+    if (!nav || !nav.path) return goal;
+    const stale = !dog.path || now >= dog.repathAt || !dog.pathGoal || Math.hypot(dog.pathGoal.x - goal.x, dog.pathGoal.z - goal.z) > 2.5;
+    if (stale) {
+      dog.repathAt = now + 0.6 + (dog.id % 4) * 0.1;
+      dog.pathGoal = { x: goal.x, y: goal.y, z: goal.z };
+      dog.path = nav.path(dog.pos, goal) || [];
+      dog.pathIdx = 0;
+    }
+    const P = dog.path;
+    if (!P || P.length < 2) return goal;
+    while (dog.pathIdx < P.length - 1 && Math.hypot(P[dog.pathIdx].x - dog.pos.x, P[dog.pathIdx].z - dog.pos.z) < 0.3 && Math.abs(P[dog.pathIdx].y - dog.pos.y) < 1.0) dog.pathIdx++;
+    let idx = Math.min(dog.pathIdx, P.length - 1);
+    // Não pula pontos quando o próximo ponto da rota está mais alto (escada/rampa): o atalho cortava a lateral da escada
+    for (let j = P[idx].y > dog.pos.y + 0.3 ? idx : Math.min(P.length - 1, idx + 3); j > idx; j--) {
+      if (clearLine(dog.pos, P[j])) { idx = j; break; }
+    }
+    dog.pathIdx = idx;
+    if (idx >= P.length - 1 && clearLine(dog.pos, goal)) return goal;
+    return P[idx];
+  }
+
+  // Desatolamento: parado há tempo demais, procura uma saída (descer da beirada, contornar) e anda até ela por um instante.
+  function pickEscape(dog, gx, gz) {
+    let best = null, bs = -Infinity;
+    const base = Math.atan2(gx, gz);
+    for (const r of [0.9, 1.5, 2.2]) {
+      for (let i = 0; i < 16; i++) {
+        const a = base + (i / 16) * Math.PI * 2;
+        const x = dog.pos.x + Math.sin(a) * r, z = dog.pos.z + Math.cos(a) * r;
+        const p = probe(x, z, dog.pos.y);
+        if (!p) continue;
+        if (Math.hypot(p.x - dog.pos.x, p.z - dog.pos.z) < 0.6) continue; // saída tem que tirar do lugar
+        if (!clearLine(dog.pos, p)) continue;
+        const score = -Math.hypot(p.x - gx, p.z - gz) - Math.abs(p.y - dog.pos.y) * 0.2 - r * 0.1;
+        if (score > bs) { bs = score; best = p; }
+      }
+    }
+    return best;
+  }
+
+  // Separação suave entre porquinhos: quem está perto demais se afasta aos poucos, sem empurrão brusco.
+  const SEP_DIST = 1.2;     // distância desejada entre centros (corpo ~0,56 de largura e ~1,4 de comprimento)
+  const SEP_SPEED = 5.0;    // m/s máximos do afastamento (anda a 4,6 m/s: precisa conseguir abrir espaço enquanto correm juntos)
+  function separate(dt) {
+    const pushX = dogs.map(() => 0), pushZ = dogs.map(() => 0);
+    for (let i = 0; i < dogs.length; i++) {
+      const a = dogs[i];
+      if (!a.alive) continue;
+      for (let j = i + 1; j < dogs.length; j++) {
+        const b = dogs[j];
+        if (!b.alive || Math.abs(a.pos.y - b.pos.y) > 0.8) continue;
+        let dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
+        let d = Math.hypot(dx, dz);
+        if (d >= SEP_DIST) continue;
+        if (d < 1e-3) { const ang = (a.id * 2.399) % (Math.PI * 2); dx = Math.sin(ang); dz = Math.cos(ang); d = 1; }
+        // quanto mais perto, mais rápido se afastam (mas sempre aos poucos, no máximo SEP_SPEED)
+        const w = (SEP_DIST - d) / SEP_DIST;
+        const v = SEP_SPEED * Math.min(1, w * 1.6) * dt;
+        pushX[i] += dx / d * v; pushZ[i] += dz / d * v;
+        pushX[j] -= dx / d * v; pushZ[j] -= dz / d * v;
+      }
+    }
+    for (let i = 0; i < dogs.length; i++) {
+      const a = dogs[i];
+      let sx = pushX[i], sz = pushZ[i];
+      const L = Math.hypot(sx, sz);
+      if (L < 1e-5) continue;
+      const maxPush = SEP_SPEED * dt;
+      if (L > maxPush) { sx *= maxPush / L; sz *= maxPush / L; }
+      // tenta o afastamento; se tiver parede, desliza pela parede em vez de atravessar
+      let p = probe(a.pos.x + sx, a.pos.z + sz, a.pos.y);
+      if (!p && Math.abs(sx) > 1e-5) p = probe(a.pos.x + sx, a.pos.z, a.pos.y);
+      if (!p && Math.abs(sz) > 1e-5) p = probe(a.pos.x, a.pos.z + sz, a.pos.y);
+      if (p && Math.abs(p.y - a.pos.y) < 0.6) a.pos.set(p.x, p.y, p.z);
+    }
   }
 
   function update(dt) {
@@ -356,18 +494,31 @@ export function createDogsSystem(deps) {
       d.targetName = target ? (target.name || 'inimigo') : '';
 
       let moving = false;
-      if (target) {
+      let wantsMove = false, gx = d.pos.x, gz = d.pos.z;
+      freeIfEmbedded(d);
+      if (d.escUntil && now < d.escUntil && d.esc) {
+        // seguindo uma saída escolhida pelo desatolamento
+        const ex = d.esc.x - d.pos.x, ez = d.esc.z - d.pos.z;
+        if (Math.hypot(ex, ez) > 0.25) { moving = tryMove(d, ex, ez, dt); wantsMove = true; gx = d.esc.x; gz = d.esc.z; }
+        else d.escUntil = 0;
+      }
+      if (!wantsMove && target) {
         const dx = target.pos.x - d.pos.x;
         const dz = target.pos.z - d.pos.z;
         const dist = Math.hypot(dx, dz);
+        const dy = Math.abs(target.pos.y - d.pos.y);
 
-        if (dist > DOGS.biteRange * 0.85) {
-          moving = tryMove(d, dx, dz, dt);
+        // Perto no plano, mas em outro andar (em cima de caixa/plataforma/telhado, ou o alvo em cima): não fica parado, procura como chegar
+        if (dist > DOGS.biteRange * 0.85 || dy >= 1.2) {
+          const wp = routeGoal(d, target.pos, now);
+          let wx = wp.x - d.pos.x, wz = wp.z - d.pos.z;
+          if (Math.hypot(wx, wz) < 0.05) { wx = dx; wz = dz; }
+          if (Math.hypot(wx, wz) > 0.05) { moving = tryMove(d, wx, wz, dt, DOGS.speed, wp.y > d.pos.y + 0.3); wantsMove = true; gx = target.pos.x; gz = target.pos.z; }
         } else {
           d.yaw = Math.atan2(dx, dz);
         }
 
-        if (dist <= DOGS.biteRange && Math.abs(target.pos.y - d.pos.y) < 2.2 && now >= d.nextBite) {
+        if (dist <= DOGS.biteRange && dy < 2.2 && now >= d.nextBite) {
           d.nextBite = now + DOGS.biteRate;
           d.lunge = 0.22;
           totalBites++;
@@ -375,14 +526,30 @@ export function createDogsSystem(deps) {
           if (killed) totalKills++;
           if (deps.sfx && deps.sfx.pop) deps.sfx.pop(0.5);
         }
-      } else if (d.owner && d.owner.alive) {
+      } else if (!wantsMove && !target && d.owner && d.owner.alive) {
         // Sem inimigos vivos: acompanha o dono em patrulha
         const dx = d.owner.pos.x - d.pos.x;
         const dz = d.owner.pos.z - d.pos.z;
         if (Math.hypot(dx, dz) > 3.5) {
-          moving = tryMove(d, dx, dz, dt);
+          const wp = routeGoal(d, d.owner.pos, now);
+          let wx = wp.x - d.pos.x, wz = wp.z - d.pos.z;
+          if (Math.hypot(wx, wz) < 0.05) { wx = dx; wz = dz; }
+          moving = tryMove(d, wx, wz, dt, DOGS.speed, wp.y > d.pos.y + 0.3); wantsMove = true; gx = d.owner.pos.x; gz = d.owner.pos.z;
         }
       }
+
+      // Sem progresso rumo ao destino (parado, indo e voltando na frente de um obstáculo, circulando): escolhe uma saída
+      if (wantsMove) {
+        const gd = Math.hypot(gx - d.pos.x, gz - d.pos.z) + Math.abs((target ? target.pos.y : (d.owner ? d.owner.pos.y : 0)) - d.pos.y);
+        if (!d.prog || d.prog.gx !== gx || d.prog.gz !== gz || gd < d.prog.best - 0.4) d.prog = { t: now, best: gd, gx, gz };
+        else if (now - d.prog.t > 1.2 && !(d.escUntil && now < d.escUntil)) {
+          const esc = pickEscape(d, gx, gz);
+          if (esc) { d.esc = esc; d.escUntil = now + 0.9; d.path = null; }
+          d.side = -(d.side || 1);
+          d.prog = { t: now, best: gd, gx, gz };
+        }
+      } else d.prog = null;
+
 
       // Animação de trote das quatro patas, rabinho e bote
       d.phase += dt * (moving ? 14 : 4);
@@ -404,6 +571,8 @@ export function createDogsSystem(deps) {
       d.mesh.position.set(d.pos.x, d.pos.y + hop, d.pos.z);
       d.mesh.rotation.y = d.yaw;
     }
+
+    separate(dt);
 
     // HUD compacto enquanto houver porquinhos do jogador ativos
     const hud = ensureDogsHud();
