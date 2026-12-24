@@ -10,7 +10,7 @@ import { morroLeitao } from './favela-map.js';
 import { breezeStandoff } from './breeze-data.js';
 import { dust2 } from './dust2-data.js';
 import { DECK, ELEVATOR } from './shared/nevasca.js';
-import { stairs } from './shared/structures.js';
+import { stairs, rampsToStairs } from './shared/structures.js';
 // ============================================================
 //  MAPAS DO DOCÃO SHOOTER: só dados (geometria original).
 //  Cada mapa: id, name (pt-BR), desc, size [meia-largura X, meia-profundidade Z], wallH (muro do limite),
@@ -196,11 +196,14 @@ export const MAPS = [];
   boxes.push(B(-3, 16, 3, 22, 0.4, '#a0682f', 4.0), B(-1.5, 17.6, 1.5, 20.4, 2.6, '#bdc3c7', 4.4), R(3, 17.6, 9, 20.4, 0, 4.4, 'x', -1, '#b5793e'), { wp: [-2.3, 4.4, 19] }, { wp: [-2.3, 4.4, 17] }, { wp: [-2.3, 4.4, 21] });
   boxes.push(B(-3, 16, 3, 16.2, 1.0, '#8b5a2b', 4.4), B(-3, 21.8, 3, 22, 1.0, '#8b5a2b', 4.4));
   for (const sx of [-3.5, 3.5]) for (const sz of [-27.7, 27.7]) boxes.push(B(sx - 0.2, sz - 0.2, sx + 0.2, sz + 0.2, 2.8, '#8b5a2b', 4));
+  // escadas no lugar das rampas (pedido de 23/12): as 11 cunhas viram degraus iguais aos do battle royale (rampsToStairs),
+  // com a mesma pegada, altura, sentido e cor; degraus maciços até a base, como a cunha antiga. A Fazendona (Infecção) herda.
+  const stairsBoxes = rampsToStairs(boxes);
   MAPS.push({
     id: 'arena', name: 'Arena da Fazendinha', desc: 'Três corredores: bases de dois andares com terraço, celeiro com jirau no meio, galinheiro-túnel ao norte e caixa d\'água ao sul.',
     size: [32, 28], wallH: 4, wallColor: ['#e86a5c', '#d85a4c'],
     palette: DAY({ ground: '#7cc95a', tiles: ['#a9e07f', '#9bd972', 64, 14] }),
-    ...fin(boxes), props: [{ t: 'logoSign', x: 0, y: 5.2, z: -27.98, rot: 0 }, { t: 'logoSign', x: 0, y: 5.2, z: 27.98, rot: Math.PI },
+    ...fin(stairsBoxes), props: [{ t: 'logoSign', x: 0, y: 5.2, z: -27.98, rot: 0 }, { t: 'logoSign', x: 0, y: 5.2, z: 27.98, rot: Math.PI },
       { t: 'hay', x: -19, z: -26.5 }, { t: 'hay', x: 19, z: 26.5 }, { t: 'hay', x: -3, z: 25 }, { t: 'hay', x: 3, z: -25.5 }, { t: 'truck', x: -16, z: 21, c: '#e63946' }, { t: 'truck', x: 16, z: -21, c: '#2f80ed' },
       { t: 'tree', x: -24.5, z: -21.5 }, { t: 'tree', x: 24.5, z: 21.5 }, { t: 'tree', x: -9, z: -26 }, { t: 'tree', x: 9, z: 26 }],
     bomb: { sites: [[21, 0, -17], [22.5, 0, 16.5]], atk: [[-28, 0], [-26.5, -10], [-26.5, 10], [-28, -3, 3.5], [-30, 20], [-30, -20]], def: [[28, 0], [26.5, 10], [26.5, -10], [28, 3, 3.5], [30, -4], [30, 5]] }, // Bomba: Ataque na base oeste, Defesa na leste; A nordeste, B sudeste
