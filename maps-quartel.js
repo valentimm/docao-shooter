@@ -387,6 +387,23 @@ export function addQuartel(MAPS, kit) {
   ];
 
   const spawns = QUARTEL_SPAWNS.map((s) => [s.pos[0], s.pos[2]]);
+
+  // ---------- Treino da Vila girado 180° (aprovado por João em 23/12/2026, 23:21) ----------
+  // Só o INTERIOR do Treino gira 180° em volta do centro (-70; 49,5): (x, z) → (-140 - x, 99 - z).
+  // As paredes-limite (treino-limite-*), o vão de 6 m da entrada no sul (x -36 a -30), o caminho de terra e a cerca da Vila ficam onde estão.
+  // Resultado: a posição de tiro (área de renascimento + Arena X1 do Estande) fica no SUL, logo depois da entrada, e os alvos no NORTE.
+  const TREINO_C = { x: -70, z: 49.5 };
+  const treinoGirar = (x, z) => [Math.round((2 * TREINO_C.x - x) * 1000) / 1000, Math.round((2 * TREINO_C.z - z) * 1000) / 1000];
+  const noTreino = (x, z) => x >= VILA_TREINO_BOUNDS.minX && x <= VILA_TREINO_BOUNDS.maxX && z >= VILA_TREINO_BOUNDS.minZ && z <= VILA_TREINO_BOUNDS.maxZ;
+  const giroPI = (r) => { let a = (r || 0) + Math.PI; if (a > Math.PI + 1e-9) a -= 2 * Math.PI; return Math.round(a * 1e6) / 1e6; };
+  for (const o of boxes) {
+    if (!o.b || o.model || o.c === '#d8b24a') continue; // paredes-limite e colisão dos modelos da Vila (pinheiro, pilha de lenha) não giram
+    const [x0, y0, z0, x1, y1, z1] = o.b;
+    if (!(x0 >= -110.01 && x1 <= -29.99 && z0 >= 15.49 && z1 <= 83.51)) continue;
+    const [ax, az] = treinoGirar(x1, z1), [bx, bz] = treinoGirar(x0, z0);
+    o.b = [ax, y0, az, bx, y1, bz];
+    if (o.ramp && !o.ramp.hf) o.ramp = { ...o.ramp, dir: -o.ramp.dir }; // 180° inverte o sentido da subida
+  }
   // Placas e props 1:1 do Estande do Docão (translação DX = -70, DZ = +49,5)
   const TDX = -70, TDZ = 49.5;
   for (const [d, x] of [[10, -36], [20, -31], [30, -26], [50, -22]]) {
@@ -429,6 +446,33 @@ export function addQuartel(MAPS, kit) {
     { name: 'Rodando', x: 31 + TDX, z: 4.8 + TDZ, move: { amp: 4, speed: 1.6, ph: 0 } },
   ];
 
+  // Interior do Treino girado 180°: placas, props, decals das raias, alvos, pickups, nascimentos, marcadores e zona.
+  for (const p of props) {
+    if (p.t === 'decal') {
+      if (p.look) continue; // caminhos de terra da Vila não giram
+      if (!(p.x0 >= -110.01 && p.x1 <= -29.99 && p.z0 >= 15.49 && p.z1 <= 83.51)) continue;
+      const [ax, az] = treinoGirar(p.x1, p.z1), [bx, bz] = treinoGirar(p.x0, p.z0);
+      p.x0 = ax; p.z0 = az; p.x1 = bx; p.z1 = bz;
+      continue;
+    }
+    if (typeof p.x !== 'number' || !noTreino(p.x, p.z)) continue;
+    [p.x, p.z] = treinoGirar(p.x, p.z);
+    if (p.t === 'sign' || p.t === 'logoSign') p.rot = giroPI(p.rot); // a frente da placa acompanha o giro
+  }
+  for (const d of treinoDummies) {
+    [d.x, d.z] = treinoGirar(d.x, d.z);
+    d.yaw = giroPI(d.yaw); // alvos continuam de frente pra linha de tiro (e o "De Costas" continua de costas)
+  }
+  const treinoPickups = (list) => list.map((k) => { if (!noTreino(k[1], k[2])) return k; const [x, z] = treinoGirar(k[1], k[2]); return [k[0], x, z, ...k.slice(3)]; });
+  const treinoSpawnsGirados = [[-65, 75.5], [-60, 79.5], [-55, 75.5], [-50, 79.5], [-45, 75.5], [-40, 79.5], [-35, 75.5], [-62, 82], [-76, 75.5], [-84, 81.5], [-100, 82.5], [-107, 74]].map(([x, z]) => treinoGirar(x, z));
+  const treinoAlvosGirados = QUARTEL_ALVOS.map((a) => { const [x, z] = treinoGirar(a.pos[0], a.pos[2]); return { ...a, pos: [x, a.pos[1], z] }; });
+  const treinoZonasGiradas = QUARTEL_ZONES.map((zz) => {
+    if (zz.id !== 'estande') return zz;
+    const [x, z] = treinoGirar(zz.pos[0], zz.pos[2]);
+    const look = zz.look.map((v) => -v + 0);
+    return { ...zz, pos: [x, zz.pos[1], z], look, facing: yawTo(look[0], look[1]) };
+  });
+
   MAPS.push({
     id: QUARTEL_ID, name: 'Quartel do Docão',
     desc: 'O hub social: vila com coreto, Estande de Tiro, Arena X1, Brechó, Arsenal, Mural, Cantina, Telão e o Embarque das partidas. Sem tiro.',
@@ -443,20 +487,20 @@ export function addQuartel(MAPS, kit) {
     shadowProxy: true, mergeProps: true, flatThin: 0.25, cheapBevel: true, mergeModelParts: true,
     navSpacing: 2,
     ...fin(boxes), models, props,
-    zones: QUARTEL_ZONES, mesas: QUARTEL_MESAS, alvos: QUARTEL_ALVOS, bounds: { ...QUARTEL_BOUNDS },
+    zones: treinoZonasGiradas, mesas: QUARTEL_MESAS, alvos: treinoAlvosGirados, bounds: { ...QUARTEL_BOUNDS },
     dummies: treinoDummies,
     weather: {
       kind: 'snow', n: 280, fall: 3.6, wind: [-0.45, 0, -0.2], top: 16, color: 0xF7FBFF, size: 0.1,
       bounds: [-17, 26, -130, -44],
       roofs: [[-1.45, -128.6, 25.45, -120.4, 5.35]],
     },
-    spawns, pickups: [
+    spawns, pickups: treinoPickups([
       ['ammo', -8, 27.2], ['ammo', 8, 26.8], ['ammo', 0, 30.6], ['ammo', 0, 23.6],
       ['grenade', 8 + TDX, 23.8 + TDZ], ['grenade', 16 + TDX, 23.8 + TDZ], ['ammo', 24 + TDX, 23.8 + TDZ],
       ['health', -20 + TDX, 32.5 + TDZ], ['health', 34 + TDX, 32.5 + TDZ], ['ammo', -28 + TDX, 24.5 + TDZ],
-    ],
+    ]),
     pinguelaSpawns: [[-13.1, 25.4], [-13.1, 28.8], [13.1, 28.6], [13.1, 25.2]],
-    treinoSpawns: [[-65, 75.5], [-60, 79.5], [-55, 75.5], [-50, 79.5], [-45, 75.5], [-40, 79.5], [-35, 75.5], [-62, 82], [-76, 75.5], [-84, 81.5], [-100, 82.5], [-107, 74]],
+    treinoSpawns: treinoSpawnsGirados,
     pistoleiroSpawn: [4.25, -55.2],
     pistoleiroAlvos: [
       { id: 'pist-e1', kind: 'enemy', pos: [7.85, 0.01, -69.2] },
