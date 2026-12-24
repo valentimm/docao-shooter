@@ -1656,6 +1656,62 @@ addForjaHefesto(MAPS, { B, R, building, balcony, fin, DAY });
 // ---------- 14) Quartel do Docão: hub social (maps-quartel.js; social = fora de todos os rodízios de combate) ----------
 addQuartel(MAPS, { B, R, building, fin, DAY });
 
+// ---------- Espelho horizontal (x -> -x) do Pátio Ferrugem e do Galpão do Chiqueiro ----------
+// A câmera em primeira pessoa (fwd = (-sin yaw, 0, -cos yaw), direita = (cos yaw, 0, -sin yaw)) mostra à direita da tela
+// o que está em -X quando o jogador olha para +Z (norte das plantas). As plantas aprovadas e os originais do Combat Arms
+// (Junk Flea: tanques no noroeste; Death Room: escada da Sala A a oeste, da Sala B a leste) ficam com esses pontos à esquerda.
+// Por isso só estes dois mapas são espelhados em X; câmera e controles continuam iguais para todos os mapas.
+// Giro em Y: um ponto girado por rot e depois espelhado equivale ao espelho girado por -rot (rot -> -rot).
+// Direção de olhar (yaw): frente (-sin yaw, -cos yaw) espelhada vira (sin yaw, -cos yaw) = yaw -> -yaw.
+function mirrorMapX(map) {
+  const nx = (v) => (v === 0 ? 0 : -v);
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  map.boxes = map.boxes.map((o) => {
+    const [x0, y0, z0, x1, y1, z1] = o.b;
+    const ramp = o.ramp ? { ...o.ramp, dir: o.ramp.axis === 'x' ? -o.ramp.dir : o.ramp.dir } : undefined;
+    const out = { ...o, b: [nx(x1), y0, z0, nx(x0), y1, z1] };
+    if (ramp) out.ramp = ramp;
+    return out;
+  });
+  if (map.waypoints) map.waypoints = map.waypoints.map(([x, y, z, ...rest]) => [nx(x), y, z, ...rest]);
+  if (map.models) map.models = map.models.map((m) => ({ ...m, x: nx(m.x), rot: r3(nx(m.rot || 0)) }));
+  if (map.props) map.props = map.props.map((p) => {
+    const q = { ...p };
+    if (q.x != null) q.x = nx(q.x);
+    if (q.x0 != null || q.x1 != null) { const a = q.x0, b = q.x1; q.x0 = nx(b); q.x1 = nx(a); }
+    if (q.rot != null) q.rot = nx(q.rot);
+    return q;
+  });
+  if (map.autoDoors) map.autoDoors = map.autoDoors.map((d) => ({ ...d, id: d.id === 'oeste' ? 'leste' : d.id === 'leste' ? 'oeste' : d.id, x0: nx(d.x1), x1: nx(d.x0) }));
+  const pt = (a) => { // [x, z] · [x, z, y] · [x, z, y, yaw]
+    const c = a.slice(); c[0] = nx(c[0]); if (c.length > 3) c[3] = r3(nx(c[3])); return c;
+  };
+  if (map.spawns) map.spawns = map.spawns.map(pt);
+  if (map.pickups) map.pickups = map.pickups.map(([t, x, z, y]) => (y == null ? [t, nx(x), z] : [t, nx(x), z, y]));
+  if (map.gf) {
+    const gf = { ...map.gf };
+    if (gf.a) gf.a = gf.a.map(pt);
+    if (gf.b) gf.b = gf.b.map(pt);
+    if (gf.zone) gf.zone = { ...gf.zone, x: nx(gf.zone.x) };
+    map.gf = gf;
+  }
+  if (map.showcase) map.showcase = [nx(map.showcase[0]), map.showcase[1], map.showcase[2]];
+  if (map.view) map.view = [nx(map.view[0]), map.view[1], map.view[2], nx(map.view[3]), map.view[4]];
+  if (map.test) {
+    const t = {};
+    for (const [k, v] of Object.entries(map.test)) {
+      const w = { ...v };
+      if (w.from) w.from = w.from.map((c, i) => (i === 0 ? nx(c) : c));
+      if (w.to) w.to = w.to.map((c, i) => (i === 0 ? nx(c) : c));
+      if (w.via) w.via = w.via.map(([x, z]) => [nx(x), z]);
+      t[k] = w;
+    }
+    map.test = t;
+  }
+  return map;
+}
+for (const id of ['patio-ferrugem', 'galpao-assalto']) mirrorMapX(MAPS.find((m) => m.id === id));
+
 export const getMap = (id) => MAPS.find((m) => m.id === id) || MAPS[0];
 // mapas jogáveis nas listas/rodízio (o Estande só abre no modo Treino; os currais do X1 só abrem no X1)
 // Modo Invasão: o Rodízio do Docão e a Fazenda Mal-Assombrada só abrem na Invasão (os outros modos continuam com os mapas de sempre)
