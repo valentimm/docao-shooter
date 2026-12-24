@@ -52,11 +52,11 @@ const ease = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 -
 
 let deps = null, root = null, boards = [], zeds = [], run = null, coach = null, natal = null, bits = null, arrival = null;
 let xf = null, embedded = false, engaged = true, specBoard = null, specT = 0, lastSpecFinish = null;
-const toLocalPt = (x, y, z) => (xf ? { x: xf.x - x, y, z: xf.z - z } : { x, y, z });
-const toWorldPt = (x, y, z) => (xf ? { x: xf.x - x, y, z: xf.z - z } : { x, y, z });
+const toLocalPt = (x, y, z) => (xf ? { x: xf.x - x, y: y - (xf.y || 0), z: xf.z - z } : { x, y, z });
+const toWorldPt = (x, y, z) => (xf ? { x: xf.x - x, y: y + (xf.y || 0), z: xf.z - z } : { x, y, z });
 const toLocalDir = (dx, dy, dz) => (xf ? { x: -dx, y: dy, z: -dz } : { x: dx, y: dy, z: dz });
 const toLocalYaw = (yaw) => (xf ? yaw + Math.PI : yaw);
-const groundAtLocal = (lx, lz, y) => { const w = toWorldPt(lx, 0, lz); return deps.groundAt(w.x, w.z, y); };
+const groundAtLocal = (lx, lz, y) => { const y0 = (xf && xf.y) || 0; const w = toWorldPt(lx, y, lz); return deps.groundAt(w.x, w.z, w.y) - y0; };
 let bannerUntil = 0, bannerText = '', warned = false, gen = 0, lineAt = 0;
 let shout = '', shoutUntil = 0;
 let ghost = null;
@@ -838,7 +838,7 @@ function paintHud() {
   else timer.textContent = clockText;
   let lead = PIT.leadIdle || 'O Barriguinha explica. Camisa vermelha cai. Azul é civil.';
   if (run.done) lead = 'Missão cumprida. R ou T tenta de novo.';
-  else if (run.started && onSprint(deps.player().pos.x, deps.player().pos.y, deps.player().pos.z)) lead = 'CRUZE A LINHA';
+  else if (run.started && (() => { const lp = toLocalPt(deps.player().pos.x, deps.player().pos.y, deps.player().pos.z); return onSprint(lp.x, lp.y, lp.z); })()) lead = 'CRUZE A LINHA';
   else if (run.started) {
     const left = view ? view.missed.length : 0;
     lead = left ? (left === 1 ? 'Falta 1 Barriguinha' : `Faltam ${left} Barriguinhas`) : 'Barriguinhas no chão';
@@ -1570,8 +1570,8 @@ function mountSpecBoard() {
   tex.anisotropy = 4;
   const g = new THREE.Group();
   g.name = 'pistoleiro-placar-vivo';
-  // Em coordenadas locais do Pistoleiro: entrada em mundo (7,95; -44,2) -> local (10,9; -29,0), voltado pra Vila (+Z mundo = -Z local)
-  g.position.set(10.9, 3.85, -29.0);
+  // Em coordenadas locais do Pistoleiro: entrada em mundo (7,95; -44,2) -> local (10,9; -29,0), voltado pra Vila (+Z mundo = -Z local); fica em y=3,85 no mundo (acima da passarela)
+  g.position.set(10.9, 3.85 - ((xf && xf.y) || 0), -29.0);
   g.rotation.y = Math.PI;
   const frame = own(new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.85, 0.14), new THREE.MeshLambertMaterial({ color: 0x4e3424 })));
   const face = own(new THREE.Mesh(new THREE.PlaneGeometry(5.35, 1.65), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
@@ -1727,7 +1727,7 @@ export function beginCourse(next) {
   root = new THREE.Group();
   root.name = PIT.map === 'granja' ? 'granja' : 'pocilga';
   if (xf) {
-    root.position.set(xf.x, 0, xf.z);
+    root.position.set(xf.x, xf.y || 0, xf.z);
     root.rotation.y = xf.rotY != null ? xf.rotY : Math.PI;
   }
   deps.scene.add(root);
@@ -1819,7 +1819,7 @@ export function restartCourse() {
     const p = deps.player();
     const [sx, sz] = PIT.spawn;
     const w = toWorldPt(sx, 0, sz);
-    const y = deps.groundAt(w.x, w.z, 1);
+    const y = deps.groundAt(w.x, w.z, w.y + 1);
     p.pos.set(w.x, y, w.z);
     p.vel.set(0, 0, 0);
     p.yaw = PIT.spawnYaw + Math.PI;

@@ -314,8 +314,9 @@ function mergedLook(list, color, look, th = 0.025) {
   const m = new THREE.Mesh(mergeGeometries(list.map((b) => decorateGeo(roundedBoxGeo(...b), look, b)), false), lookMat(color, look));
   m.castShadow = m.receiveShadow = true; hullOutline(m, th); return m;
 }
+const hasAbyss = (map) => !!(map.fall && (map.fall.margin || (map.fall.rects && map.fall.rects.length) || map.fall.openSouth || map.fall.openNorth || map.fall.openWest || map.fall.openEast));
 function wallTrim(map, root, look) {
-  if (map.fall || !look.wall) return;
+  if (hasAbyss(map) || !look.wall) return;
   const wh = map.wallH || 4, sides = wallSides(map);
   const wc = new THREE.Color((look.wallColor || map.wallColor || ['#e86a5c'])[0]);
   if (look.wall === 'fence') { // moirões + tábua de cima (no miolo da parede de 1 m; saem 6 cm pra dentro)
@@ -443,7 +444,7 @@ export function buildDecor(map, group, look) {
   const root = new THREE.Group(); root.name = 'decor:' + map.id; const R = rng(77 + map.id.length * 13);
   wallTrim(map, root, look);
   if (look.tufts) tufts(map, root, R);
-  const f = DECOR[look.decor]; if (f && !map.fall) f(map, root, R, look);
+  const f = DECOR[look.decor]; if (f && !hasAbyss(map)) f(map, root, R, look);
   group.add(noRay(root));
 }
 

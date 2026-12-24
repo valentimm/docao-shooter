@@ -31,8 +31,8 @@ export const QUARTEL_ID = 'quartel';
 export const QUARTEL_SIZE = [116, 136];
 export const QUARTEL_BOUNDS = { minX: -116, maxX: 116, minZ: -136, maxZ: 136 };
 export const VILA_TREINO_BOUNDS = { minX: -110.5, maxX: -29.5, minZ: 15.5, maxZ: 84.0 };
-export const VILA_PISTOLEIRO_BOUNDS = { minX: -17.5, maxX: 26.0, minZ: -130.0, maxZ: -44.2 };
-export const VILA_PISTOLEIRO_ORIGIN = { x: 18.85, z: -73.2, rotY: Math.PI };
+export const VILA_PISTOLEIRO_BOUNDS = { minX: -16.85, maxX: 25.4, minZ: -128.7, maxZ: -44.0 };
+export const VILA_PISTOLEIRO_ORIGIN = { x: 18.85, y: -3.5, z: -73.2, rotY: Math.PI };
 
 // yaw de quem olha pra (dx, dz) (mesma conta do player.yaw no main.js)
 const yawTo = (dx, dz) => Math.round(Math.atan2(-dx, -dz) * 1e4) / 1e4;
@@ -44,8 +44,8 @@ const Z = (id, label, kind, x, z, radius, look) => ({ id, label, kind, pos: [x, 
 export const QUARTEL_ZONES = [
   Z('coreto', 'Coreto', 'praca', 0, -6.5, 5, N),
   { ...Z('estande', 'Treino', 'treino', -65, 68, 5, N), passive: true },
-  { ...Z('pistoleiro', 'Pistoleiro', 'pistoleiro', 7.95, -52, 5, S), passive: true },
-  Z('x1', 'Arena X1', 'arena', 0, 20.5, 3.5, N),
+  { ...Z('pistoleiro', 'Pistoleiro', 'pistoleiro', 7.95, -52, 5, S), pos: [7.95, -3.5, -52], passive: true },
+  Z('x1', 'Arena X1', 'arena', 0, 15.5, 3.5, N),
   Z('brecho', 'Brechó', 'loja', 31, 24.5, 4, N),
   Z('arsenal', 'Arsenal', 'arsenal', 31.5, 0, 3.5, E),
   Z('mural', 'Mural', 'mural', 24, -16.5, 3.5, S),
@@ -189,19 +189,45 @@ export function addQuartel(MAPS, kit) {
     B(-30, 15, -29.5, 15.5, 4, '#d8b24a'), // treino-limite-s-l
     R(-88, 76.3, -84, 78.7, 0, 2.4, 'x', -1, '#9c6b3a'), // treino-37
   );
-  // ---------- 3) Arena X1 = Pinguela 1:1 (norte, 32 × 14 m; com muros de 3 m: 34 × 16 m) + arquibancada ----------
-  // Cercado, portão e placa antigos marcados como saída na planta aprovada; muro norte de 3 m mantido como na planta.
+  // ---------- 3) Arena X1 = Pinguela 1:1 no subsolo (y = -3,5 m; 32 × 14 m; com muros de 3 m: 34 × 16 m) + arquibancada em volta ----------
+  // Fonte de verdade: /workspace/docao-vila-subsolo/planta.json (aprovado em 23/12/2026). Arquibancada antiga do norte removida.
+  const X1Y = -3.5;
   boxes.push(
-    B(-17, 19, -16, 35, 3, '#c9844a'), // ping-muro-oeste
-    B(16, 19, 17, 35, 3, '#c9844a'), // ping-muro-leste
-    B(-17, 19, 17, 20, 3, '#c9844a'), // ping-muro-sul
-    B(-17, 34, 17, 35, 3, '#c9844a'), // ping-muro-norte
-    B(-2.4, 25.5, -0.7, 31.4, 1.25, '#9c6b3a'), // ping-cob-oeste
-    B(0.7, 22.6, 2.4, 28.5, 1.25, '#9c6b3a'), // ping-cob-leste
-    B(-6.9, 28.7, -5.5, 30.1, 1.15, '#c9b458'), // ping-feno-oeste
-    B(5.5, 23.9, 6.9, 25.3, 1.15, '#c9b458'), // ping-feno-leste
+    B(-17, 19, 17, 35, 0.3, '#d7b56a', X1Y - 0.3), // piso do subsolo do X1 (topo em y = -3,5)
+    // contenção do fosso do X1 (fora de [-17,19,17,35], de y=-3,8 até y=0 sob a arquibancada)
+    B(-17.3, 19, -17, 35, 3.8, '#6a5648', X1Y - 0.3),
+    B(17, 19, 17.3, 35, 3.8, '#6a5648', X1Y - 0.3),
+    B(-17.3, 18.7, 17.3, 19, 3.8, '#6a5648', X1Y - 0.3),
+    B(-17.3, 35, 17.3, 35.3, 3.8, '#6a5648', X1Y - 0.3),
+    // Pinguela 1:1 no subsolo (y0 = -3,5)
+    B(-17, 19, -16, 35, 3, '#c9844a', X1Y), // ping-muro-oeste
+    B(16, 19, 17, 35, 3, '#c9844a', X1Y), // ping-muro-leste
+    B(-17, 19, 17, 20, 3, '#c9844a', X1Y), // ping-muro-sul
+    B(-17, 34, 17, 35, 3, '#c9844a', X1Y), // ping-muro-norte
+    B(-2.4, 25.5, -0.7, 31.4, 1.25, '#9c6b3a', X1Y), // ping-cob-oeste
+    B(0.7, 22.6, 2.4, 28.5, 1.25, '#9c6b3a', X1Y), // ping-cob-leste
+    B(-6.9, 28.7, -5.5, 30.1, 1.15, '#c9b458', X1Y), // ping-feno-oeste
+    B(5.5, 23.9, 6.9, 25.3, 1.15, '#c9b458', X1Y), // ping-feno-leste
+    B(-1.5, 20.375, 1.5, 20.525, 1.2, '#6b4423', -1.5), // ping-placa
+    // Arquibancada de 3 fileiras em volta do X1 (nível da Vila, y0 = 0: +0,45 junto ao campo / +0,90 / +1,35 fora)
+    B(-18.95, 17.05, 18.95, 17.7, 1.35, C.wood), // x1-arq-sul-1
+    B(-18.95, 17.7, 18.95, 18.35, 0.9, C.wood),  // x1-arq-sul-2
+    B(-18.95, 18.35, 18.95, 19.0, 0.45, C.wood), // x1-arq-sul-3
+    B(-18.95, 36.3, 18.95, 36.95, 1.35, C.wood), // x1-arq-norte-1
+    B(-18.95, 35.65, 18.95, 36.3, 0.9, C.wood),  // x1-arq-norte-2
+    B(-18.95, 35.0, 18.95, 35.65, 0.45, C.wood), // x1-arq-norte-3
+    B(-18.95, 19.0, -18.3, 35.0, 1.35, C.wood),  // x1-arq-oeste-1
+    B(-18.3, 19.0, -17.65, 35.0, 0.9, C.wood),   // x1-arq-oeste-2
+    B(-17.65, 19.0, -17.0, 35.0, 0.45, C.wood),  // x1-arq-oeste-3
+    B(18.3, 19.0, 18.95, 35.0, 1.35, C.wood),    // x1-arq-leste-1
+    B(17.65, 19.0, 18.3, 35.0, 0.9, C.wood),     // x1-arq-leste-2
+    B(17.0, 19.0, 17.65, 35.0, 0.45, C.wood),    // x1-arq-leste-3
+    // Guarda-corpo de 1,1 m atrás da fileira de fora da arquibancada do X1
+    B(-19.1, 16.9, 19.1, 17.05, 1.1, '#5a3a1a'),   // x1-guard-sul
+    B(-19.1, 36.95, 19.1, 37.1, 1.1, '#5a3a1a'),   // x1-guard-norte
+    B(-19.1, 17.05, -18.95, 36.95, 1.1, '#5a3a1a'), // x1-guard-oeste
+    B(18.95, 17.05, 19.1, 36.95, 1.1, '#5a3a1a'),   // x1-guard-leste
   );
-  boxes.push(B(-8, 35, 8, 36.2, 0.45, C.wood), B(-8, 36.2, 8, 37.4, 0.9, C.wood), B(-8, 37.4, 8, 38.6, 1.35, C.wood)); // arquibancada atual (fica)
   // ---------- 4) Brechó (nordeste): balcão + toldo roxo ----------
   boxes.push(B(26, 26, 36, 27.2, 1.0, C.wood));
   boxes.push(B(25, 27.2, 25.4, 33.5, 2.8, C.purple), B(36.6, 27.2, 37, 33.5, 2.8, C.purple), B(25, 33.5, 37, 34, 2.8, C.purple));
@@ -253,58 +279,100 @@ export function addQuartel(MAPS, kit) {
   boxes.push(B(-33.5, -38.5, -33.2, -30.5, 0.9, C.wood2, 0.4), B(-26.8, -38.5, -26.5, -30.5, 0.9, C.wood2, 0.4), B(-33.2, -38.5, -26.8, -38.2, 0.9, C.wood2, 0.4)); // guarda-corpo
   boxes.push(B(-48, -29.9, -33.5, -29.6, 0.9, C.plank), B(-26.5, -29.9, -18, -29.6, 0.9, C.plank), B(-18.15, -40, -17.85, -29.9, 0.9, C.plank)); // cerca da margem
 
-  // ---------- 10) Pistoleiro da Pocilga 1:1 (anexo sul, girado 180°, largada em (4,25; -55,2)) ----------
+  // ---------- 10) Pistoleiro da Pocilga 1:1 no subsolo (y = -3,5 m, girado 180°, largada em (4,25; -3,5; -55,2)) ----------
+  // Fonte de verdade: /workspace/docao-vila-subsolo/planta.json (aprovado em 23/12/2026).
   // Nota: pist-8 (portão dos fundos, door:true no modo Pocilga) fica aberto para permitir entrar pela Vila e percorrer o circuito.
+  const PY = -3.5;
+  const PB = (x0, z0, x1, z1, h, c, y0 = 0) => B(x0, z0, x1, z1, h, c, y0 + PY);
   boxes.push(
-    B(9.7, -51.5, 11.65, -50.85, 6.2, '#8d8a82'), // pist-0
-    B(2.35, -51.5, 3.5, -50.85, 6.2, '#8d8a82'), // pist-1
-    B(3.5, -51.55, 9.7, -50.65, 2.3, '#8d8a82', 3.9), // pist-2
-    B(11.2, -59.8, 11.65, -50.9, 6.2, '#8d8a82'), // pist-3
-    B(11.2, -63.05, 11.65, -59.8, 2.8, '#8d8a82'), // pist-4
-    B(2.35, -63.05, 2.8, -50.9, 2.8, '#8d8a82'), // pist-5
-    B(6.35, -63.05, 11.2, -62.6, 2.8, '#8d8a82'), // pist-6
-    B(2.8, -63.05, 3.35, -62.6, 2.8, '#8d8a82'), // pist-7
-    B(7.6, -56.1, 8, -55.65, 2.42, '#8d6240'), // pist-9
-    B(6.6, -56.1, 7, -55.65, 2.42, '#8d6240'), // pist-10
-    B(6.5, -57.05, 8.15, -55.5, 0.28, '#c4a574', 2.42), // pist-11
-    B(-0.85, -63.05, 2.8, -62.6, 2.8, '#8d8a82'), // pist-12
-    B(9.25, -76.9, 9.7, -63.05, 2.8, '#8d8a82'), // pist-13
-    B(-0.4, -76.9, 0.05, -63.05, 2.8, '#8d8a82'), // pist-14
-    B(9.25, -93.3, 9.7, -76.9, 2.8, '#8d8a82'), // pist-15
-    B(9.25, -103.35, 9.7, -100.9, 2.8, '#8d8a82'), // pist-16
-    B(9.7, -91.5, 25.05, -91.05, 2.9, '#8d8a82'), // pist-17
-    B(-0.85, -76.95, -0.4, -76.5, 2.9, '#8d8a82'), // pist-18
-    B(24.6, -103.35, 25.05, -91.05, 2.9, '#8d8a82'), // pist-19
-    B(-0.85, -103.35, -0.4, -76.5, 2.9, '#8d8a82'), // pist-20
-    B(23.2, -103.35, 25.05, -102.9, 2.9, '#8d8a82'), // pist-21
-    B(-0.85, -103.35, 14.5, -102.9, 2.9, '#8d8a82'), // pist-22
-    B(24, -101.4, 24.6, -97.6, 0.16, '#b7b3ac', 2.74), // pist-23
-    B(4.65, -102.9, 10.65, -102.35, 0.16, '#b7b3ac', 2.74), // pist-24
-    B(24.95, -128.7, 25.4, -101.2, 8, '#8d8a82'), // pist-26
-    B(12.3, -120.4, 12.75, -101.2, 8, '#8d8a82'), // pist-27
-    B(1.65, -119.4, 12.3, -103.6, 7.6, '#8d8a82'), // pist-28
-    B(12.15, -128.7, 25.4, -120.4, 0.28, '#d5dee6', 4.92), // pist-29
-    B(-9.3, -128.7, 12.3, -119.4, 5.2, '#d5dee6'), // pist-30
-    B(-2.7, -121.65, -1.5, -120.35, 1.15, '#8d6240', 5.2), // pist-31
-    B(-9.3, -128.65, 25.4, -128.15, 2.7, '#d5dee6', 5.2), // pist-32
-    B(-9.3, -119.25, 12.3, -118.75, 2.7, '#d5dee6', 5.2), // pist-33
-    B(-16.85, -128.65, -9.3, -128.15, 8.6, '#8d8a82'), // pist-34
-    B(-10.15, -119.25, -9.3, -118.75, 8.6, '#8d8a82'), // pist-35
-    B(-16.85, -119.25, -15.85, -118.75, 8.6, '#8d8a82'), // pist-36
-    B(-9.75, -118.75, -9.3, -51, 2.8, '#6a5648'), // pist-37
-    B(-16.75, -118.75, -16.3, -44, 2.8, '#6a5648'), // pist-38
-    B(-16.75, -44.45, 6.3, -44, 2.8, '#6a5648'), // pist-39-o
-    B(9.6, -44.45, 10.85, -44, 2.8, '#6a5648'), // pist-39-l
-    B(10.4, -50.9, 10.85, -44, 2.8, '#6a5648'), // pist-40
-    B(-9.3, -51.35, 2.35, -50.85, 6.2, '#8d8a82'), // pist-41
-    R(12.85, -121.2, 24.85, -101.2, 0, 5.2, 'z', -1, '#b5793e'), // pist-25
+    // piso do subsolo do Pistoleiro (topo em y = -3,5) + contenção do fosso sob a passarela (fora de [-16,85,-128,7,25,4,-44])
+    B(-16.85, -128.7, 25.4, -44.0, 0.3, '#a8a29a', PY - 0.3),
+    B(-17.15, -128.7, -16.85, -44.0, 3.5, '#6a5648', PY - 0.3),
+    B(25.4, -128.7, 25.7, -44.0, 3.5, '#6a5648', PY - 0.3),
+    B(-17.15, -129.0, 25.7, -128.7, 3.5, '#6a5648', PY - 0.3),
+    B(-17.15, -44.0, 6.3, -43.7, 3.5, '#6a5648', PY - 0.3),
+    B(9.6, -44.0, 25.7, -43.7, 3.5, '#6a5648', PY - 0.3),
+    // circuito 1:1 da Pocilga deslocado -3,5 m em Y
+    PB(9.7, -51.5, 11.65, -50.85, 6.2, '#8d8a82'), // pist-0
+    PB(2.35, -51.5, 3.5, -50.85, 6.2, '#8d8a82'), // pist-1
+    PB(3.5, -51.55, 9.7, -50.65, 2.3, '#8d8a82', 3.9), // pist-2
+    PB(11.2, -59.8, 11.65, -50.9, 6.2, '#8d8a82'), // pist-3
+    PB(11.2, -63.05, 11.65, -59.8, 2.8, '#8d8a82'), // pist-4
+    PB(2.35, -63.05, 2.8, -50.9, 2.8, '#8d8a82'), // pist-5
+    PB(6.35, -63.05, 11.2, -62.6, 2.8, '#8d8a82'), // pist-6
+    PB(2.8, -63.05, 3.35, -62.6, 2.8, '#8d8a82'), // pist-7
+    PB(7.6, -56.1, 8, -55.65, 2.42, '#8d6240'), // pist-9
+    PB(6.6, -56.1, 7, -55.65, 2.42, '#8d6240'), // pist-10
+    PB(6.5, -57.05, 8.15, -55.5, 0.28, '#c4a574', 2.42), // pist-11
+    PB(-0.85, -63.05, 2.8, -62.6, 2.8, '#8d8a82'), // pist-12
+    PB(9.25, -76.9, 9.7, -63.05, 2.8, '#8d8a82'), // pist-13
+    PB(-0.4, -76.9, 0.05, -63.05, 2.8, '#8d8a82'), // pist-14
+    PB(9.25, -93.3, 9.7, -76.9, 2.8, '#8d8a82'), // pist-15
+    PB(9.25, -103.35, 9.7, -100.9, 2.8, '#8d8a82'), // pist-16
+    PB(9.7, -91.5, 25.05, -91.05, 2.9, '#8d8a82'), // pist-17
+    PB(-0.85, -76.95, -0.4, -76.5, 2.9, '#8d8a82'), // pist-18
+    PB(24.6, -103.35, 25.05, -91.05, 2.9, '#8d8a82'), // pist-19
+    PB(-0.85, -103.35, -0.4, -76.5, 2.9, '#8d8a82'), // pist-20
+    PB(23.2, -103.35, 25.05, -102.9, 2.9, '#8d8a82'), // pist-21
+    PB(-0.85, -103.35, 14.5, -102.9, 2.9, '#8d8a82'), // pist-22
+    PB(24, -101.4, 24.6, -97.6, 0.16, '#b7b3ac', 2.74), // pist-23
+    PB(4.65, -102.9, 10.65, -102.35, 0.16, '#b7b3ac', 2.74), // pist-24
+    PB(24.95, -128.7, 25.4, -101.2, 8, '#8d8a82'), // pist-26
+    PB(12.3, -120.4, 12.75, -101.2, 8, '#8d8a82'), // pist-27
+    PB(1.65, -119.4, 12.3, -103.6, 7.6, '#8d8a82'), // pist-28
+    PB(12.15, -128.7, 25.4, -120.4, 0.28, '#d5dee6', 4.92), // pist-29
+    PB(-9.3, -128.7, 12.3, -119.4, 5.2, '#d5dee6'), // pist-30
+    PB(-2.7, -121.65, -1.5, -120.35, 1.15, '#8d6240', 5.2), // pist-31
+    PB(-9.3, -128.65, 25.4, -128.15, 2.7, '#d5dee6', 5.2), // pist-32
+    PB(-9.3, -119.25, 12.3, -118.75, 2.7, '#d5dee6', 5.2), // pist-33
+    PB(-16.85, -128.65, -9.3, -128.15, 8.6, '#8d8a82'), // pist-34
+    PB(-10.15, -119.25, -9.3, -118.75, 8.6, '#8d8a82'), // pist-35
+    PB(-16.85, -119.25, -15.85, -118.75, 8.6, '#8d8a82'), // pist-36
+    PB(-9.75, -118.75, -9.3, -51, 2.8, '#6a5648'), // pist-37
+    PB(-16.75, -118.75, -16.3, -44, 2.8, '#6a5648'), // pist-38
+    PB(-16.75, -44.45, 6.3, -44, 2.8, '#6a5648'), // pist-39-o
+    PB(9.6, -44.45, 10.85, -44, 2.8, '#6a5648'), // pist-39-l
+    PB(10.4, -50.9, 10.85, -44, 2.8, '#6a5648'), // pist-40
+    PB(-9.3, -51.35, 2.35, -50.85, 6.2, '#8d8a82'), // pist-41
+    R(12.85, -121.2, 24.85, -101.2, PY, PY + 5.2, 'z', -1, '#b5793e'), // pist-25
+    // Entrada alongada: escada de 12 degraus (6,0 m, x 6,3 a 9,6, z -31,5 a -37,5) + corredor rebaixado (z -37,5 a -44,45) + paredes laterais
+    { ...B(6.3, -32.0, 9.6, -31.5, 3.208, '#8d8378', -3.5), stair: true }, // pist-esc-00
+    { ...B(6.3, -32.5, 9.6, -32.0, 2.917, '#8d8378', -3.5), stair: true }, // pist-esc-01
+    { ...B(6.3, -33.0, 9.6, -32.5, 2.625, '#8d8378', -3.5), stair: true }, // pist-esc-02
+    { ...B(6.3, -33.5, 9.6, -33.0, 2.333, '#8d8378', -3.5), stair: true }, // pist-esc-03
+    { ...B(6.3, -34.0, 9.6, -33.5, 2.042, '#8d8378', -3.5), stair: true }, // pist-esc-04
+    { ...B(6.3, -34.5, 9.6, -34.0, 1.750, '#8d8378', -3.5), stair: true }, // pist-esc-05
+    { ...B(6.3, -35.0, 9.6, -34.5, 1.458, '#8d8378', -3.5), stair: true }, // pist-esc-06
+    { ...B(6.3, -35.5, 9.6, -35.0, 1.167, '#8d8378', -3.5), stair: true }, // pist-esc-07
+    { ...B(6.3, -36.0, 9.6, -35.5, 0.875, '#8d8378', -3.5), stair: true }, // pist-esc-08
+    { ...B(6.3, -36.5, 9.6, -36.0, 0.583, '#8d8378', -3.5), stair: true }, // pist-esc-09
+    { ...B(6.3, -37.0, 9.6, -36.5, 0.292, '#8d8378', -3.5), stair: true }, // pist-esc-10
+    { ...B(6.3, -37.5, 9.6, -37.0, 0.050, '#8d8378', -3.55), stair: true }, // pist-esc-11
+    B(6.3, -44.45, 9.6, -37.5, 0.3, '#a8875a', -3.8), // pist-corredor-rebaixado
+    B(5.9, -37.5, 6.3, -31.5, 3.5, '#6a5648', -3.5), // pist-lat-o
+    B(5.9, -44.0, 6.3, -37.5, 3.5, '#6a5648', -3.5), // pist-lat-o-cor
+    B(9.6, -37.5, 10.0, -31.5, 3.5, '#6a5648', -3.5), // pist-lat-l
+    B(9.6, -44.0, 10.0, -37.5, 3.5, '#6a5648', -3.5), // pist-lat-l-cor
+    // Passarela de espectador (3,0 m de largura, topo em y = 0) + guarda-corpo de 1,1 m na borda do vão
+    B(-19.85, -131.7, -16.85, -41.0, 0.3, '#b08a5a', -0.3), // esp-pass-oeste
+    B(25.4, -131.7, 28.4, -41.0, 0.3, '#b08a5a', -0.3), // esp-pass-leste
+    B(-16.85, -131.7, 25.4, -128.7, 0.3, '#b08a5a', -0.3), // esp-pass-sul
+    B(-16.85, -44.0, 6.3, -41.0, 0.3, '#b08a5a', -0.3), // esp-pass-norte-o
+    B(9.6, -44.0, 25.4, -41.0, 0.3, '#b08a5a', -0.3), // esp-pass-norte-l
+    B(-17.0, -128.7, -16.85, -44.0, 1.1, '#5a3a1a'), // esp-guard-oeste
+    B(25.4, -128.7, 25.55, -44.0, 1.1, '#5a3a1a'), // esp-guard-leste
+    B(-17.0, -128.85, 25.55, -128.7, 1.1, '#5a3a1a'), // esp-guard-sul
+    B(-17.0, -44.0, 6.3, -43.85, 1.1, '#5a3a1a'), // esp-guard-norte-o
+    B(9.6, -44.0, 25.55, -43.85, 1.1, '#5a3a1a'), // esp-guard-norte-l
   );
 
-  // ---------- 11) Cerca da Vila (96 × 80 m; aberta onde o Treino cresce e no vão de 3,3 m do Pistoleiro em z -40) ----------
+  // ---------- 11) Cerca da Vila (96 × 80 m; aberta no Treino, na escada do Pistoleiro e nos 2 vãos de 3,3 m para a passarela) ----------
   boxes.push(
     B(-48.5, -40.5, -48, 15.5, 1.2, '#cf9152'),  // oeste (sul do Treino)
-    B(-48, -40.5, 6.3, -40, 1.2, '#cf9152'),     // sul (oeste da entrada do Pistoleiro)
-    B(9.6, -40.5, 48.5, -40, 1.2, '#cf9152'),    // sul (leste da entrada do Pistoleiro)
+    B(-48, -40.5, 1.5, -40, 1.2, '#cf9152'),     // sul (oeste do acesso esquerdo da passarela, x 1,5 a 4,8)
+    B(4.8, -40.5, 6.3, -40, 1.2, '#cf9152'),     // sul (entre acesso esquerdo da passarela e escada do Pistoleiro)
+    B(9.6, -40.5, 11.1, -40, 1.2, '#cf9152'),    // sul (entre escada do Pistoleiro e acesso direito da passarela)
+    B(14.4, -40.5, 48.5, -40, 1.2, '#cf9152'),   // sul (leste do acesso direito da passarela, x 11,1 a 14,4)
     B(48, -40, 48.5, 40.5, 1.2, '#cf9152'),      // leste
     B(-30, 40, 48, 40.5, 1.2, '#cf9152'),        // norte (leste do Treino)
   );
@@ -335,7 +403,7 @@ export function addQuartel(MAPS, kit) {
   const props = [
     // caminhos de terra saindo da praça (decal: sem colisão) e piso de pedra da praça
     { t: 'decal', x0: -13, z0: -13, x1: 13, z1: 13, c: '#b9a888', look: 'cobble', y: 0.02, layer: 2 },
-    { t: 'decal', x0: -1.8, z0: 13, x1: 1.8, z1: 22, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
+    { t: 'decal', x0: -1.8, z0: 13, x1: 1.8, z1: 17, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
     { t: 'decal', x0: -33, z0: 13, x1: -13, z1: 16.5, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
     { t: 'decal', x0: 13, z0: 13, x1: 33, z1: 16.5, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
     { t: 'decal', x0: 29.2, z0: 16.5, x1: 32.8, z1: 25.5, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
@@ -346,8 +414,7 @@ export function addQuartel(MAPS, kit) {
     { t: 'decal', x0: 9, z0: -18.3, x1: 24, z1: -14.7, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
     { t: 'decal', x0: -31.8, z0: -26, x1: -28.2, z1: -9, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
     { t: 'decal', x0: -28.2, z0: -12.6, x1: -9, z1: -9, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
-    { t: 'decal', x0: -16, z0: 20, x1: 16, z1: 34, c: '#d7b56a', look: 'dirt', y: 0.02, layer: 2 }, // chão de areia da Pinguela 32 × 14 m
-    { t: 'decal', x0: 6.3, z0: -44, x1: 9.6, z1: -40, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 }, // ligação de 4 m entre a Vila e o Pistoleiro
+    { t: 'decal', x0: -16, z0: 20, x1: 16, z1: 34, c: '#d7b56a', look: 'dirt', y: -3.48, layer: 2 }, // chão de areia da Pinguela 32 × 14 m no subsolo
     { t: 'decal', x0: -110, z0: 70.9, x1: -30, z1: 71.2, c: '#f2c94c', y: 0.02, layer: 2 }, // treino-5
     { t: 'decal', x0: -106.7, z0: 60.8, x1: -105.3, z1: 62.2, c: '#f2c94c', y: 0.02, layer: 2 }, // treino-9
     { t: 'decal', x0: -108.5, z0: 62.6, x1: -89.4, z1: 62.8, c: '#fff4e0', y: 0.02, layer: 2 }, // treino-10
@@ -382,8 +449,8 @@ export function addQuartel(MAPS, kit) {
     { t: 'screen', name: 'quartel-embarque-board', x: -21.5, y: 2.2, z: -22.18, rot: 0, w: 4.2, h: 2.2, bg: '#12202a', fg: '#7DF9FF', text: 'PARTIDAS', sub: 'embarque' },
     { t: 'awning', x0: 24.6, z0: 24.9, x1: 37.4, z1: 34, y: 3.0, c: '#7b4bb7' }, // toldo roxo do Brechó
     { t: 'hay', x: -20, z: 30 }, { t: 'hay', x: -20, z: 31.4, y: 0 }, { t: 'hay', x: 22, z: 22 }, { t: 'hay', x: -18, z: -20 },
-    { t: 'keg', x: -10, z: 30.6 }, // ping-barril-0
-    { t: 'keg', x: 10, z: 23.4 }, // ping-barril-1
+    { t: 'keg', x: -10, z: 30.6, y: -3.5 }, // ping-barril-0
+    { t: 'keg', x: 10, z: 23.4, y: -3.5 }, // ping-barril-1
   ];
 
   const spawns = QUARTEL_SPAWNS.map((s) => [s.pos[0], s.pos[2]]);
@@ -482,6 +549,7 @@ export function addQuartel(MAPS, kit) {
     style: { ground: 'grass', tiles: false, outside: '#8fc262', wall: 'fence', wallColor: ['#cf9152', '#c08345'], decor: 'farm', boxes: {
       [C.wood.slice(1)]: 'plank', [C.wood2.slice(1)]: 'wood', [C.plank.slice(1)]: 'plank', [C.roof.slice(1)]: 'plank', [C.stone.slice(1)]: 'stone',
       [C.red.slice(1)]: 'fence', cf9152: 'fence', [C.orange.slice(1)]: 'plaster', [C.cream.slice(1)]: 'paint', [C.dirt.slice(1)]: 'stone', [C.dark.slice(1)]: 'metal',
+      b08a5a: 'plank', '5a3a1a': 'wood', '8d8378': 'stone', '6a5648': 'wood', a8875a: 'stone', a8a29a: 'stone', d7b56a: 'stone',
     } },
     // desempenho (só visual), igual à Ilha Pururuca
     shadowProxy: true, mergeProps: true, flatThin: 0.25, cheapBevel: true, mergeModelParts: true,
@@ -492,10 +560,22 @@ export function addQuartel(MAPS, kit) {
     weather: {
       kind: 'snow', n: 280, fall: 3.6, wind: [-0.45, 0, -0.2], top: 16, color: 0xF7FBFF, size: 0.1,
       bounds: [-17, 26, -130, -44],
-      roofs: [[-1.45, -128.6, 25.45, -120.4, 5.35]],
+      roofs: [[-1.45, -128.6, 25.45, -120.4, 1.85]],
+    },
+    fall: {
+      basins: [
+        [-16.85, -128.7, 25.4, -44.0, -3.5], // subsolo do Pistoleiro
+        [6.3, -44.0, 9.6, -31.5, -3.5],      // escada e corredor rebaixado do Pistoleiro
+        [-17.0, 19.0, 17.0, 35.0, -3.5],     // subsolo da Arena X1 (Pinguela)
+      ],
+      cuts: [
+        [-16.85, -128.7, 25.4, -44.0],
+        [6.3, -44.0, 9.6, -31.5],
+        [-17.0, 19.0, 17.0, 35.0],
+      ],
     },
     spawns, pickups: treinoPickups([
-      ['ammo', -8, 27.2], ['ammo', 8, 26.8], ['ammo', 0, 30.6], ['ammo', 0, 23.6],
+      ['ammo', -8, 27.2, -3.5], ['ammo', 8, 26.8, -3.5], ['ammo', 0, 30.6, -3.5], ['ammo', 0, 23.6, -3.5],
       ['grenade', 8 + TDX, 23.8 + TDZ], ['grenade', 16 + TDX, 23.8 + TDZ], ['ammo', 24 + TDX, 23.8 + TDZ],
       ['health', -20 + TDX, 32.5 + TDZ], ['health', 34 + TDX, 32.5 + TDZ], ['ammo', -28 + TDX, 24.5 + TDZ],
     ]),
@@ -503,36 +583,36 @@ export function addQuartel(MAPS, kit) {
     treinoSpawns: treinoSpawnsGirados,
     pistoleiroSpawn: [4.25, -55.2],
     pistoleiroAlvos: [
-      { id: 'pist-e1', kind: 'enemy', pos: [7.85, 0.01, -69.2] },
-      { id: 'pist-e2', kind: 'enemy', pos: [1.85, 0.01, -73.4] },
-      { id: 'pist-c1', kind: 'civil', pos: [8.05, 0.01, -77.6] },
-      { id: 'pist-e3', kind: 'enemy', pos: [1.65, 0.01, -81.8] },
-      { id: 'pist-e4', kind: 'enemy', pos: [7.45, 0.01, -85.8] },
-      { id: 'pist-e5', kind: 'enemy', pos: [1.55, 0.01, -89.8] },
-      { id: 'pist-e6', kind: 'enemy', pos: [7.85, 0.01, -98.7] },
-      { id: 'pist-e7', kind: 'enemy', pos: [14.35, 0.01, -98.7] },
-      { id: 'pist-e8', kind: 'enemy', pos: [20.05, 0.01, -99] },
-      { id: 'pist-c2', kind: 'civil', pos: [11.35, 0.01, -99.8] },
-      { id: 'pist-e9', kind: 'enemy', pos: [24.27, 2.91, -99.4] },
-      { id: 'pist-e10', kind: 'enemy', pos: [7.65, 2.91, -102.62] },
-      { id: 'pist-e12', kind: 'enemy', pos: [22.25, 1.36, -106.4] },
-      { id: 'pist-e13', kind: 'enemy', pos: [15.65, 2.97, -112.6] },
-      { id: 'pist-e14', kind: 'enemy', pos: [21.65, 4.33, -117.8] },
-      { id: 'pist-c3', kind: 'civil', pos: [5.45, 5.21, -120.6] },
-      { id: 'pist-e15', kind: 'enemy', pos: [3.05, 6.56, -127.45] },
-      { id: 'pist-z1', kind: 'enemy', pos: [-7.35, 5.21, -122.3] },
-      { id: 'pist-z2', kind: 'enemy', pos: [-8.25, 5.21, -125.4] },
-      { id: 'pist-c4', kind: 'civil', pos: [-0.75, 5.21, -126.8] },
-      { id: 'pist-e16', kind: 'enemy', pos: [-3.65, 5.21, -120.9] },
-      { id: 'pist-e17', kind: 'enemy', pos: [-5.75, 5.21, -126.6] },
-      { id: 'pist-e18', kind: 'enemy', pos: [-10.95, 0.01, -105.2] },
-      { id: 'pist-e19', kind: 'enemy', pos: [-14.95, 0.01, -99.2] },
-      { id: 'pist-e20', kind: 'enemy', pos: [-10.85, 0.01, -93.2] },
-      { id: 'pist-c5', kind: 'civil', pos: [-15.15, 0.01, -87.2] },
-      { id: 'pist-e21', kind: 'enemy', pos: [-10.95, 0.01, -79.2] },
-      { id: 'pist-e22', kind: 'enemy', pos: [-14.95, 0.01, -71.2] },
-      { id: 'pist-e23', kind: 'enemy', pos: [-10.95, 0.01, -63.2] },
-      { id: 'pist-e24', kind: 'enemy', pos: [-15.05, 0.01, -55.2] },
+      { id: 'pist-e1', kind: 'enemy', pos: [7.85, -3.49, -69.2] },
+      { id: 'pist-e2', kind: 'enemy', pos: [1.85, -3.49, -73.4] },
+      { id: 'pist-c1', kind: 'civil', pos: [8.05, -3.49, -77.6] },
+      { id: 'pist-e3', kind: 'enemy', pos: [1.65, -3.49, -81.8] },
+      { id: 'pist-e4', kind: 'enemy', pos: [7.45, -3.49, -85.8] },
+      { id: 'pist-e5', kind: 'enemy', pos: [1.55, -3.49, -89.8] },
+      { id: 'pist-e6', kind: 'enemy', pos: [7.85, -3.49, -98.7] },
+      { id: 'pist-e7', kind: 'enemy', pos: [14.35, -3.49, -98.7] },
+      { id: 'pist-e8', kind: 'enemy', pos: [20.05, -3.49, -99] },
+      { id: 'pist-c2', kind: 'civil', pos: [11.35, -3.49, -99.8] },
+      { id: 'pist-e9', kind: 'enemy', pos: [24.27, -0.59, -99.4] },
+      { id: 'pist-e10', kind: 'enemy', pos: [7.65, -0.59, -102.62] },
+      { id: 'pist-e12', kind: 'enemy', pos: [22.25, -2.14, -106.4] },
+      { id: 'pist-e13', kind: 'enemy', pos: [15.65, -0.53, -112.6] },
+      { id: 'pist-e14', kind: 'enemy', pos: [21.65, 0.83, -117.8] },
+      { id: 'pist-c3', kind: 'civil', pos: [5.45, 1.71, -120.6] },
+      { id: 'pist-e15', kind: 'enemy', pos: [3.05, 3.06, -127.45] },
+      { id: 'pist-z1', kind: 'enemy', pos: [-7.35, 1.71, -122.3] },
+      { id: 'pist-z2', kind: 'enemy', pos: [-8.25, 1.71, -125.4] },
+      { id: 'pist-c4', kind: 'civil', pos: [-0.75, 1.71, -126.8] },
+      { id: 'pist-e16', kind: 'enemy', pos: [-3.65, 1.71, -120.9] },
+      { id: 'pist-e17', kind: 'enemy', pos: [-5.75, 1.71, -126.6] },
+      { id: 'pist-e18', kind: 'enemy', pos: [-10.95, -3.49, -105.2] },
+      { id: 'pist-e19', kind: 'enemy', pos: [-14.95, -3.49, -99.2] },
+      { id: 'pist-e20', kind: 'enemy', pos: [-10.85, -3.49, -93.2] },
+      { id: 'pist-c5', kind: 'civil', pos: [-15.15, -3.49, -87.2] },
+      { id: 'pist-e21', kind: 'enemy', pos: [-10.95, -3.49, -79.2] },
+      { id: 'pist-e22', kind: 'enemy', pos: [-14.95, -3.49, -71.2] },
+      { id: 'pist-e23', kind: 'enemy', pos: [-10.95, -3.49, -63.2] },
+      { id: 'pist-e24', kind: 'enemy', pos: [-15.05, -3.49, -55.2] },
     ],
     showcase: [0, 0.4, -6], view: [0, 24, -44, Math.PI, -0.42],
   });

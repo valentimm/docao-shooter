@@ -528,9 +528,15 @@ export function buildWorld(map) {
     ring.forEach(([x, z], i) => { dummy.position.set(x, -8, z); dummy.scale.set(1, 0.7 + (i % 3) * 0.25, 1); dummy.updateMatrix(); peaks.setMatrixAt(i, dummy.matrix); });
     group.add(peaks);
   }
-  if (look && look.ground) { // piso do mapa (terra batida etc.) por cima do chão de fora
-    const gm = decal(groundMat(look.groundColor || pal.ground, look.ground), 1); groundRepeat(gm, hx * 2, hz * 2, look.ground);
-    const t = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hz * 2), gm); t.rotation.x = -Math.PI / 2; t.position.y = 0.004; t.receiveShadow = true; t.raycast = () => {}; group.add(t);
+  if (look && look.ground) { // piso do mapa (terra batida etc.) por cima do chão de fora (respeita voids e cuts de subsolo)
+    let innerRects = [[-hx, -hz, hx, hz]];
+    for (const v of [...voids, ...cuts]) innerRects = punchRect(innerRects, v);
+    for (const [x0, z0, x1, z1] of innerRects) {
+      if (x1 - x0 < 0.2 || z1 - z0 < 0.2) continue;
+      const gm = decal(groundMat(look.groundColor || pal.ground, look.ground), 1); groundRepeat(gm, x1 - x0, z1 - z0, look.ground);
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), gm);
+      t.rotation.x = -Math.PI / 2; t.position.set((x0 + x1) / 2, 0.004, (z0 + z1) / 2); t.receiveShadow = true; t.raycast = () => {}; group.add(t);
+    }
   }
   if (pal.tiles && !(look && look.tiles === false)) {
     const [c1, c2, size, count] = pal.tiles, cell = size / count;
