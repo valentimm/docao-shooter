@@ -80,8 +80,8 @@ assert.equal(isGunfight('gf'), true);
 assert.equal(isGunfight('x1'), false);
 assert.equal(isGunfight('bomb'), false);
 assert.deepEqual(PHASES, ['wait', 'prep', 'live', 'ot', 'end', 'over']);
-assert.deepEqual([...GF.CLASS_KEYS], ['knife', 'bazooka', 'minigun', 'sabre', 'tampa', 'shotgun', 'canhao', 'milho', 'disco', 'estilingue', 'capataz2', 'ray', 'saco']);
-assert.equal(GF.CLASSES.length, 13);
+assert.deepEqual([...GF.CLASS_KEYS], ['knife', 'bazooka', 'minigun', 'sabre', 'shotgun', 'canhao', 'milho', 'disco', 'estilingue', 'capataz2', 'ray', 'saco']);
+assert.equal(GF.CLASSES.length, 12);
 for (let i = 0; i < GF.CLASS_KEYS.length; i++) {
   const id = WEAPONS.findIndex((w) => w.key === GF.CLASS_KEYS[i]);
   assert.equal(GF.CLASSES[i], id, GF.CLASS_KEYS[i]);
@@ -442,10 +442,10 @@ for (const name of Object.keys(GF.FORMATS)) {
   assert.deepEqual(e.slots, [mini]);
   assert.equal(e.mg, null);
   assert.equal(e.mgHeat, 0);
-  const tampa = GF.CLASSES[GF.CLASS_KEYS.indexOf('tampa')];
-  equipGunfight(e, tampa);
-  assert.deepEqual(e.slots, [tampa]);
-  assert.ok(e.shieldHp > 0);
+  // Tampa do Tacho removida do jogo (24/12/2026): não entra mais na rotação.
+  assert.ok(!GF.CLASS_KEYS.includes('tampa'));
+  equipGunfight(e, 25);
+  assert.notEqual(e.weapon, 25);
 }
 
 // --- pack / unpack ida e volta, e o estado desembrulhado continua a partida ---

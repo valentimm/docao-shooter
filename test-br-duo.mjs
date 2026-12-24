@@ -91,7 +91,7 @@ ok(!ana.alive && !ana.down && g.brSt(ana) === 'gq', `parceiro caiu de vez: Ana s
   const m = g.brMate(x);
   for (const e of [x, m]) { const p = g.br.players.get(e.id); p.st = 'ground'; if (!e.alive) { e.alive = true; e.hp = 100; } e.down = false; }
   x.pos = { x: sp[0] - 10, y: gy, z: sp[1] }; m.pos = { x: sp[0] - 40, y: gy, z: sp[1] }; x.invulnUntil = 0;
-  const shooter = [...g.ents.values()].find((e) => e !== x && e !== m && e.alive) || null;
+  const shooter = [...g.ents.values()].find((e) => e !== x && e !== m && e.alive && g.brIsland(e)) || null; // quem atira precisa estar na ilha (no avião não machuca); com a tampa removida os bots sorteiam diferente e o primeiro vivo podia estar no avião
   g.damage(x, 200, shooter, 0, false);
   ok(x.down, 'bot caiu com o parceiro de pé');
   g.damage(x, 100, shooter, 0, false);

@@ -58,7 +58,6 @@ const PRICE = {
   0: 2900, // fuzil
   21: 3000, // metralhadora
   15: 3200, // FAMAS
-  25: 1000, // tampa
   2: 4750, // sniper
   5: 5000, // canhão
   8: 0, // sabre

@@ -181,10 +181,10 @@ export const LMG = 21; // Metralhadora do Chiqueiro
 export const COMMANDO = 22; // Commando da Granja
 export const REV = 23; // Revólver do Capataz
 export const REV2 = 24; // Dois Capatazes (akimbo)
-export const TAMPA = 25; // Tampa do Tacho (escudo). 23 e 24 são os revólveres.
+export const TAMPA = 25; // Tampa do Tacho (escudo). 23 e 24 são os revólveres. Removida do jogo em 24/12/2026 (João): o índice fica reservado pra não deslocar 26 e 27, mas ela saiu de PRIMARIES e das categorias.
 export const isSaber = (i) => !!(WEAPONS[i] && WEAPONS[i].saber); // Sabre (8) ou Sabre Duplo (17)
 export const isAssault = (i) => !!(WEAPONS[i] && WEAPONS[i].cat === 'ar');
-export const PRIMARIES = [0, COMMANDO, UZI, P90, FAMAS, 1, 2, 5, 6, 3, SEMI, DISC_W, CORN_W, LMG, TAMPA, GIFT_W], PISTOL = 4, KNIFE = 7, SABER = 8, W_NADE = -1, W_FALL = -5; // -2 troca de time, -3 botijão, -4 gás; -5 = caiu do mapa
+export const PRIMARIES = [0, COMMANDO, UZI, P90, FAMAS, 1, 2, 5, 6, 3, SEMI, DISC_W, CORN_W, LMG, GIFT_W], PISTOL = 4, KNIFE = 7, SABER = 8, W_NADE = -1, W_FALL = -5; // -2 troca de time, -3 botijão, -4 gás; -5 = caiu do mapa
 export const SECONDARIES = [PISTOL, NAIL, CROSS, BOW, EGG_W, REV, REV2];
 export const MELEES = [KNIFE, SABER, SABER2];
 export const BOT_PRIMARIES = [0, COMMANDO, LMG, UZI, P90, FAMAS, 1, SEMI, 2, 5, 6, 3, CORN_W, GIFT_W];
@@ -195,7 +195,6 @@ export const CATEGORIES = [
   { id: 'precisao', title: 'Precisão', pick: 'primary', weapons: [2, 5, 6] },
   { id: 'explosivo', title: 'Explosivo', pick: 'primary', weapons: [3, CORN_W] },
   { id: 'especial', title: 'Especial', pick: 'primary', weapons: [DISC_W, GIFT_W] },
-  { id: 'escudo', title: 'Escudo', pick: 'primary', weapons: [TAMPA] },
   { id: 'faca', title: 'Faca', pick: 'melee', weapons: [KNIFE, SABER, SABER2] },
   { id: 'secundaria', title: 'Secundária', pick: 'secondary', weapons: [PISTOL, NAIL, CROSS, BOW, EGG_W, REV, REV2] },
 ];

@@ -58,7 +58,7 @@ import { WEAPONS, GOLD_KNIFE, resetRegen } from './rules.js';
 import { resetDrums } from './revolver.js';
 import { resetShield } from './shield.js';
 
-const CLASS_KEYS = ['knife', 'bazooka', 'minigun', 'sabre', 'tampa', 'shotgun', 'canhao', 'milho', 'disco', 'estilingue', 'capataz2', 'ray', 'saco'];
+const CLASS_KEYS = ['knife', 'bazooka', 'minigun', 'sabre', 'shotgun', 'canhao', 'milho', 'disco', 'estilingue', 'capataz2', 'ray', 'saco'];
 const CLASS_IDS = CLASS_KEYS.map((key) => {
   const id = WEAPONS.findIndex((w) => w.key === key);
   if (id < 0) throw new Error('Gunfight: arma ausente em WEAPONS: ' + key);
