@@ -8694,18 +8694,21 @@ function mapThumbWaiting(id) {
   return !thumbsReleased && INV_MAPS.some((m) => m.id === id && !m.thumbUrl); // Invasão: miniatura sob demanda, mas ainda vai existir
 }
 function setThumbWait(el, on) { if (el && el.classList.contains('thumb-wait') !== !!on) el.classList.toggle('thumb-wait', !!on); }
+// Lê se a miniatura já tem imagem pelo atributo style, sem passar por el.style.backgroundImage: ler essa propriedade
+// serializa de novo a imagem inteira (data URL de até ~100 KB) de cada uma das ~146 miniaturas, ~25 ms por chamada no total.
+const thumbHasImage = (el) => { const st = el && el.getAttribute('style'); return !!(st && /(?:^|;)\s*background-image\s*:\s*[^;\s]/.test(st)); };
 function syncThumbWaits() {
-  document.querySelectorAll('.wthumb[data-w], .ar-photo[data-w]').forEach((el) => setThumbWait(el, !el.style.backgroundImage && weaponThumbWaiting(+el.dataset.w)));
+  document.querySelectorAll('.wthumb[data-w], .ar-photo[data-w]').forEach((el) => setThumbWait(el, !thumbHasImage(el) && weaponThumbWaiting(+el.dataset.w)));
   document.querySelectorAll('#mapGrid .mapcard').forEach((c) => {
     const th0 = c.querySelector('.thumb'); // a grade só era repintada no fim; agora cada miniatura entra quando fica pronta
-    if (th0 && !th0.style.backgroundImage && c.dataset.map !== 'random' && thumbs[c.dataset.map]) th0.style.backgroundImage = `url(${thumbs[c.dataset.map]})`;
-    const th = c.querySelector('.thumb'); setThumbWait(th, th && !th.style.backgroundImage && !c.classList.contains('random') && mapThumbWaiting(c.dataset.map)); });
+    if (th0 && !thumbHasImage(th0) && c.dataset.map !== 'random' && thumbs[c.dataset.map]) th0.style.backgroundImage = `url(${thumbs[c.dataset.map]})`;
+    const th = c.querySelector('.thumb'); setThumbWait(th, th && !thumbHasImage(th) && !c.classList.contains('random') && mapThumbWaiting(c.dataset.map)); });
   const mb = $('mapBtn') && $('mapBtn').querySelector('.thumb');
-  if (mb) setThumbWait(mb, !mb.style.backgroundImage && !mb.classList.contains('rnd') && !x1Menu() && selectedMap !== 'random' && mapThumbWaiting(selectedMap));
+  if (mb) setThumbWait(mb, !thumbHasImage(mb) && !mb.classList.contains('rnd') && !x1Menu() && selectedMap !== 'random' && mapThumbWaiting(selectedMap));
   const lt = $('lobbyMapThumb');
   if (lt && $('lobby') && !$('lobby').classList.contains('hidden')) {
     const id = (online && online.lobby && online.lobby.cfg ? online.lobby.cfg.map : ($('lobbyMap') ? $('lobbyMap').value : selectedMap));
-    setThumbWait(lt, !lt.style.backgroundImage && mapThumbWaiting(id));
+    setThumbWait(lt, !thumbHasImage(lt) && mapThumbWaiting(id));
   }
 }
 function prioritizeWeaponThumb(i) {
