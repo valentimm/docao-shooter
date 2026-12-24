@@ -51,6 +51,7 @@
 <link rel="stylesheet" href="bingo-vila.css?v=1">
 <link rel="stylesheet" href="header-telas.css?v=menu-transicao-2">
 <link rel="stylesheet" href="amigos-conta.css?v=1">
+<link rel="stylesheet" href="ranking-tela.css?v=ranking-home-1">
 <link rel="stylesheet" href="lobby-v4.css?v=sala-bg1">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -795,11 +796,23 @@
 
 <div id="rankModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
   <div class="ticket-panel wide">
-    <h2 id="rankTitle">Ranking do Chiqueiro</h2>
-    <div class="rank-tabs" id="rankModes"></div>
-    <div class="rank-sort"><span>Ordenar por</span><button type="button" data-sort="kills" class="active">Abates</button><button type="button" data-sort="wins">Vitórias</button></div>
-    <div id="rankBody" class="rank-body"></div>
-    <p class="acct-note">Só contam partidas online com conta (o Treino não vale). Atualiza ao fim de cada partida.</p>
+    <div class="rk-left">
+      <div class="rk-head">
+        <span class="rk-kicker">Ranking online · Top 10</span>
+        <h2 id="rankTitle">Ranking do<br>Chiqueiro</h2>
+      </div>
+      <div class="rk-modes">
+        <span class="rk-lbl">Modo</span>
+        <div class="rank-tabs" id="rankModes"></div>
+      </div>
+      <div class="rk-sortbox">
+        <div class="rank-sort"><span>Ordenar por</span><button type="button" data-sort="kills" class="active">Abates</button><button type="button" data-sort="wins">Vitórias</button></div>
+      </div>
+      <p class="acct-note rk-note">Só contam partidas online com conta (o Treino não vale). Atualiza ao fim de cada partida.</p>
+    </div>
+    <div class="rk-right">
+      <div id="rankBody" class="rank-body"></div>
+    </div>
     <button type="button" id="rankClose" class="ticket-btn ghost">VOLTAR</button>
   </div>
 </div>

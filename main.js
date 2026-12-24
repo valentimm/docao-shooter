@@ -9664,7 +9664,7 @@ function loop() {
     }
     // Passe (layout v4 aprovado em 23/12/2026): o boneco do Docão e a sombra dele não aparecem no meio da tela do Passe
     // Arsenal e Brechó sem o boneco (João, 23/12/2026): nessas duas telas o Docão da vitrine e a sombra de contato dele não aparecem; o resto do cenário fica igual.
-    const hideMenuPig = ['passe', 'arsenal', 'brecho'].includes(document.body.dataset.headerTela || '');
+    const hideMenuPig = ['passe', 'arsenal', 'brecho', 'ranking'].includes(document.body.dataset.headerTela || '');
     const pigWasVisible = showcase.visible, shadowWasVisible = stageShadow.visible;
     if (hideMenuPig) { showcase.visible = false; stageShadow.visible = false; }
     renderAA(menuScene, camera);

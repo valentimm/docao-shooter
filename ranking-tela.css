@@ -1,0 +1,241 @@
+/* =====================================================================
+   Ranking do Chiqueiro — tela dentro da home (concept 3: modos à esquerda,
+   tabela à direita). João, 24/12/2026.
+   Só vale com body[data-header-tela="ranking"] (Ranking aberto pela home).
+   Aberto pelo telão do Quartel, fora da home, o Ranking continua como antes.
+   ===================================================================== */
+html.ui2 body[data-header-tela="ranking"] #rankModal:not(.hidden),
+body[data-header-tela="ranking"] #rankModal:not(.hidden) {
+  position: fixed !important;
+  inset: 64px 0 0 0 !important;
+  z-index: 35 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  display: block !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  animation: htStageIn 200ms cubic-bezier(.22,1,.36,1) both;
+}
+
+html.ui2 body[data-header-tela="ranking"] #rankModal > .ticket-panel,
+body[data-header-tela="ranking"] #rankModal > .ticket-panel {
+  position: absolute !important;
+  inset: clamp(14px, 2.6vh, 30px) clamp(24px, 2.9vw, 56px) clamp(14px, 2.6vh, 30px) !important;
+  width: auto !important; max-width: none !important;
+  height: auto !important; max-height: none !important;
+  margin: 0 !important; padding: 0 !important;
+  background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+  display: grid !important;
+  grid-template-columns: clamp(270px, 22.9vw, 440px) minmax(0, 1fr) !important;
+  gap: clamp(14px, 1.15vw, 22px) !important;
+  overflow: visible !important;
+  color: #f6e7c8 !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+  animation: none !important;
+}
+body[data-header-tela="ranking"] #rankModal > .ticket-panel::before,
+body[data-header-tela="ranking"] #rankModal > .ticket-panel::after { display: none !important; content: none !important; }
+body[data-header-tela="ranking"] #rankClose { display: none !important; }
+
+/* Na tela do Ranking, o conteúdo da home some (como no Passe e no Brechó) */
+html body[data-header-tela="ranking"] #menu:not([data-crate-state]) .ticket-board {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* Fora da tela da home (telão do Quartel) os agrupamentos novos não mudam o modal antigo */
+#rankModal .rk-left, #rankModal .rk-right, #rankModal .rk-head, #rankModal .rk-modes, #rankModal .rk-sortbox { display: contents; }
+#rankModal .rk-kicker, #rankModal .rk-lbl { display: none; }
+
+/* ---------- coluna esquerda ---------- */
+body[data-header-tela="ranking"] #rankModal .rk-left {
+  display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); min-height: 0;
+}
+body[data-header-tela="ranking"] #rankModal .rk-head { display: block; flex: none; }
+body[data-header-tela="ranking"] #rankModal .rk-kicker {
+  display: block;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800;
+  font-size: clamp(11px, 0.85vw, 15px); letter-spacing: 2.4px; text-transform: uppercase;
+  color: #c9ad84; line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.45);
+}
+html.ui2 body[data-header-tela="ranking"] #rankTitle,
+body[data-header-tela="ranking"] #rankTitle {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(38px, 3.35vw, 64px) !important; line-height: .95 !important; letter-spacing: .5px !important;
+  text-transform: uppercase !important; color: #f8ecd2 !important;
+  text-shadow: 0 2px 3px rgba(0,0,0,.7), 0 0 18px rgba(0,0,0,.45) !important;
+  margin: 4px 0 0 !important; padding: 0 !important; border: 0 !important; text-align: left !important;
+  background: none !important;
+}
+body[data-header-tela="ranking"] #rankTitle::before,
+body[data-header-tela="ranking"] #rankTitle::after { display: none !important; content: none !important; }
+
+body[data-header-tela="ranking"] .rk-modes,
+body[data-header-tela="ranking"] .rk-sortbox,
+body[data-header-tela="ranking"] #rankBody {
+  background: rgba(22,13,9,.68) !important;
+  border: 1px solid rgba(246,231,200,.2) !important;
+  border-radius: 12px !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,.3) !important;
+}
+body[data-header-tela="ranking"] #rankModal .rk-modes { display: flex; flex: 0 1 auto; min-height: 0; padding: clamp(10px, 1.6vh, 18px) 14px clamp(8px, 1.3vh, 14px); display: flex; flex-direction: column; }
+body[data-header-tela="ranking"] #rankModal .rk-lbl {
+  display: block; flex: none; padding: 0 12px clamp(6px, 0.9vh, 10px);
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800;
+  font-size: clamp(11px, 0.8vw, 15px); letter-spacing: 2.2px; text-transform: uppercase; color: #c9ad84;
+  text-shadow: 0 1px 2px rgba(0,0,0,.75);
+}
+html.ui2 body[data-header-tela="ranking"] #rankModes,
+body[data-header-tela="ranking"] #rankModes {
+  display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important;
+  gap: 4px !important; margin: 0 !important; min-height: 0;
+}
+html.ui2 body[data-header-tela="ranking"] #rankModes button,
+body[data-header-tela="ranking"] #rankModes button {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  width: 100% !important; height: clamp(36px, 5vh, 54px) !important; margin: 0 !important;
+  padding: 0 14px 0 16px !important;
+  border: 0 !important; border-radius: 8px !important;
+  background: transparent !important; box-shadow: none !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(16px, 1.25vw, 24px) !important; line-height: 1 !important; letter-spacing: 1px !important;
+  text-transform: uppercase !important; color: #e6d2ae !important; text-shadow: none !important;
+  text-align: left !important; cursor: pointer; transform: none !important;
+  transition: background 140ms ease, color 140ms ease;
+}
+html.ui2 body[data-header-tela="ranking"] #rankModes button:hover,
+body[data-header-tela="ranking"] #rankModes button:hover { background: rgba(246,231,200,.12) !important; color: #fff6e0 !important; }
+html.ui2 body[data-header-tela="ranking"] #rankModes button.active,
+body[data-header-tela="ranking"] #rankModes button.active { background: #f6e7c8 !important; color: #3a2314 !important; }
+body[data-header-tela="ranking"] #rankModes button.active::after { content: '›'; font-size: 1.1em; opacity: .8; line-height: 1; }
+
+/* Ordenar por */
+body[data-header-tela="ranking"] #rankModal .rk-sortbox { display: block; flex: none; padding: clamp(10px, 1.5vh, 16px) 18px clamp(10px, 1.6vh, 18px); }
+body[data-header-tela="ranking"] #rankModal .rk-sortbox:has(.rank-sort.hidden) { display: none; }
+html.ui2 body[data-header-tela="ranking"] .rank-sort,
+body[data-header-tela="ranking"] .rank-sort {
+  display: flex !important; align-items: stretch !important; gap: 3px !important; margin: 0 !important;
+  padding: 3px !important; border-radius: 8px !important;
+  background: rgba(14,9,6,.5) !important; border: 1px solid rgba(246,231,200,.2) !important;
+  position: relative;
+}
+body[data-header-tela="ranking"] .rank-sort.hidden { display: none !important; }
+html.ui2 body[data-header-tela="ranking"] .rank-sort > span,
+body[data-header-tela="ranking"] .rank-sort > span {
+  position: absolute; left: 0; top: calc(-1 * clamp(22px, 2.6vh, 30px));
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(11px, 0.8vw, 15px) !important; letter-spacing: 2.2px !important; text-transform: uppercase !important;
+  color: #c9ad84 !important; text-shadow: 0 1px 2px rgba(0,0,0,.75);
+}
+body[data-header-tela="ranking"] #rankModal .rk-sortbox { padding-top: clamp(30px, 3.9vh, 42px); }
+html.ui2 body[data-header-tela="ranking"] .rank-sort button,
+body[data-header-tela="ranking"] .rank-sort button {
+  flex: 1 1 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: auto !important; height: clamp(32px, 3.7vh, 40px) !important; margin: 0 !important; padding: 0 12px !important;
+  border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(14px, 1vw, 19px) !important; letter-spacing: 1.1px !important; text-transform: uppercase !important;
+  color: #e6d2ae !important; text-shadow: none !important; cursor: pointer; transform: none !important;
+}
+html.ui2 body[data-header-tela="ranking"] .rank-sort button.active,
+body[data-header-tela="ranking"] .rank-sort button.active { background: #f6e7c8 !important; color: #3a2314 !important; }
+
+/* Nota de rodapé */
+html.ui2 body[data-header-tela="ranking"] .rk-note,
+body[data-header-tela="ranking"] .rk-note {
+  margin: auto 0 0 !important; padding: 0 4px !important;
+  font-family: 'Space Grotesk', 'Barlow Condensed', sans-serif !important; font-weight: 500 !important;
+  font-size: clamp(11px, 0.78vw, 15px) !important; line-height: 1.45 !important;
+  color: #e6d2ae !important; text-align: left !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.75);
+}
+
+/* ---------- coluna direita: tabela ---------- */
+body[data-header-tela="ranking"] #rankModal .rk-right { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+html.ui2 body[data-header-tela="ranking"] #rankBody,
+body[data-header-tela="ranking"] #rankBody {
+  flex: 1 1 auto; min-height: 0 !important; max-height: none !important;
+  overflow: auto !important;
+  display: block;
+}
+html.ui2 body[data-header-tela="ranking"] #rankBody table,
+body[data-header-tela="ranking"] #rankBody table {
+  width: 100% !important; height: auto; border-collapse: separate !important; border-spacing: 0 !important;
+  color: #f6e7c8 !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+}
+body[data-header-tela="ranking"] #rankBody thead th {
+  position: sticky; top: 0; z-index: 1;
+  height: clamp(38px, 5.2vh, 56px) !important;
+  padding: 0 clamp(8px, 0.8vw, 14px) !important;
+  background: rgba(22,13,9,.55) !important;
+  border-bottom: 1px solid rgba(246,231,200,.22) !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(11px, 0.83vw, 16px) !important; letter-spacing: 2.2px !important; text-transform: uppercase !important;
+  color: #c9ad84 !important; text-shadow: none !important; text-align: right !important;
+}
+body[data-header-tela="ranking"] #rankBody tbody td {
+  height: clamp(40px, 8.35vh, 91px);
+  padding: 0 clamp(8px, 0.8vw, 14px) !important;
+  border-bottom: 1px solid rgba(246,231,200,.10) !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 700 !important;
+  font-size: clamp(18px, 1.56vw, 30px) !important;
+  color: #f6e7c8 !important; text-align: right !important;
+  background: transparent !important;
+}
+body[data-header-tela="ranking"] #rankBody tbody tr:last-child td { border-bottom: 0 !important; }
+body[data-header-tela="ranking"] #rankBody th:first-child,
+body[data-header-tela="ranking"] #rankBody td:first-child { width: clamp(48px, 4.7vw, 90px); padding-left: clamp(14px, 1.35vw, 26px) !important; text-align: left !important; }
+body[data-header-tela="ranking"] #rankBody th:nth-child(2),
+body[data-header-tela="ranking"] #rankBody td:nth-child(2) { text-align: left !important; width: 100%; }
+body[data-header-tela="ranking"] #rankBody th:last-child,
+body[data-header-tela="ranking"] #rankBody td:last-child { padding-right: clamp(14px, 1.35vw, 26px) !important; }
+
+/* posição */
+body[data-header-tela="ranking"] #rankBody tbody td:first-child {
+  font-weight: 800 !important; color: #c9ad84 !important;
+}
+body[data-header-tela="ranking"] #rankBody tbody tr:nth-child(1) td:first-child { color: #f6cd55 !important; font-size: clamp(22px, 1.87vw, 36px) !important; }
+body[data-header-tela="ranking"] #rankBody tbody tr:nth-child(2) td:first-child { color: #e8e2d6 !important; font-size: clamp(21px, 1.77vw, 34px) !important; }
+body[data-header-tela="ranking"] #rankBody tbody tr:nth-child(3) td:first-child { color: #d99a62 !important; font-size: clamp(21px, 1.77vw, 34px) !important; }
+body[data-header-tela="ranking"] #rankBody tbody tr:nth-child(1) td { background: linear-gradient(90deg, rgba(242,193,78,.20), rgba(242,193,78,.04) 60%, rgba(242,193,78,0)) !important; }
+
+/* coluna de ordenação em destaque */
+body[data-header-tela="ranking"] #rankBody[data-sort="kills"] tbody td:nth-child(3),
+body[data-header-tela="ranking"] #rankBody[data-sort="wins"] tbody td:nth-child(6) { font-weight: 800 !important; color: #f8ecd2 !important; }
+body[data-header-tela="ranking"] #rankBody[data-sort="kills"] tbody tr:nth-child(1) td:nth-child(3),
+body[data-header-tela="ranking"] #rankBody[data-sort="wins"] tbody tr:nth-child(1) td:nth-child(6) { color: #f6cd55 !important; }
+
+/* você */
+body[data-header-tela="ranking"] #rankBody tbody tr.me td { background: rgba(242,193,78,.14) !important; }
+body[data-header-tela="ranking"] #rankBody td.stars { color: #f6cd55 !important; letter-spacing: 2px !important; }
+
+/* estados vazios / carregando / avisos */
+html.ui2 body[data-header-tela="ranking"] #rankBody .rank-empty,
+body[data-header-tela="ranking"] #rankBody .rank-empty,
+body[data-header-tela="ranking"] #rankBody .pit-rank-empty {
+  margin: auto !important; padding: 30px 24px !important; text-align: center !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 700 !important;
+  font-size: clamp(18px, 1.3vw, 26px) !important; color: #e6d2ae !important;
+}
+body[data-header-tela="ranking"] #rankBody .pit-rank-warn {
+  margin: 0 !important; padding: 12px 20px 16px !important; text-align: center !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 700 !important;
+  font-size: clamp(14px, 1vw, 19px) !important; color: #f6cd55 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.ui2 body[data-header-tela="ranking"] #rankModal:not(.hidden),
+  body[data-header-tela="ranking"] #rankModal:not(.hidden) { animation: none !important; }
+}
+
+/* Nota de rodapé sem a caixa de juta do estilo antigo */
+html.ui2 body[data-header-tela="ranking"] #rankModal .rk-note,
+body[data-header-tela="ranking"] #rankModal .rk-note {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+}
