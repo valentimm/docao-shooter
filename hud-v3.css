@@ -136,7 +136,7 @@ html #hud #noclipHud, html.ui2 #hud #noclipHud{
 
 /* ======================= KILLFEED (inferior esquerdo, acima da barra de vida) ======================= */
 body:not(.dead) #hud #killfeed, html.ui2 body:not(.dead) #hud #killfeed{
-  left:28px; right:auto; top:auto; bottom:87px; /* concept 9: HUD inferior esquerdo subiu 21px (58611ea); mantém os 8px de respiro acima da foto da skin */
+  left:28px; right:auto; top:auto; bottom:95px; /* concept 9: HUD inferior esquerdo subiu 21px (58611ea); respiro acima da foto da skin passou de 8px para 16px (23/12/2026) */
   align-items:flex-start; gap:4px;
   padding:0; border:0;
 }
@@ -624,7 +624,7 @@ html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #killfeed{
 /* killcam/morto sem o visor: mesmo respiro acima do HUD inferior esquerdo (o visor mantém a regra própria) */
 html body:not(.hud-jarvis):is(.killcam,.deadgray,.dead) #hud #killfeed,
 html.ui2 body:not(.hud-jarvis):is(.killcam,.deadgray,.dead) #hud #killfeed{
-  bottom:87px !important;
+  bottom:95px !important;
 }
 
 /* ======================= MINIMAPA / UAV (Olho da granja) ======================= */
@@ -1348,9 +1348,9 @@ html body:not(.hud-jarvis) #streakCount, html.ui2 body:not(.hud-jarvis) #streakC
 /* escudo (arma escudo) visível: fica embaixo da barra e empurra a barra e a foto 17px pra cima; o killfeed sobe junto */
 html body:not(.hud-jarvis):has(#hud #shieldbox:not(.hidden)) #hud #killfeed,
 html.ui2 body:not(.hud-jarvis):has(#hud #shieldbox:not(.hidden)) #hud #killfeed{
-  bottom:104px;
+  bottom:112px;
 }
 html body:not(.hud-jarvis):is(.killcam,.deadgray,.dead):has(#hud #shieldbox:not(.hidden)) #hud #killfeed,
 html.ui2 body:not(.hud-jarvis):is(.killcam,.deadgray,.dead):has(#hud #shieldbox:not(.hidden)) #hud #killfeed{
-  bottom:104px !important;
+  bottom:112px !important;
 }
