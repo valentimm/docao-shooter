@@ -50,6 +50,7 @@
 <link rel="stylesheet" href="quartel.css?v=vila-live-1">
 <link rel="stylesheet" href="bingo-vila.css?v=1">
 <link rel="stylesheet" href="header-telas.css?v=menu-transicao-2">
+<link rel="stylesheet" href="amigos-conta.css?v=1">
 <link rel="stylesheet" href="lobby-v4.css?v=sala-bg1">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -555,7 +556,11 @@
 
 <div id="acctModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
   <div class="ticket-panel">
-    <h2 id="acctTitle">Comanda do Docão</h2>
+    <div class="acct-head">
+      <h2 id="acctTitle">Comanda do Docão</h2>
+      <button type="button" id="acctX" class="acct-x" aria-label="Fechar conta">×</button>
+    </div>
+    <div class="acct-body">
     <label class="account-name"><span>Seu nome no jogo</span><input id="nameInput" class="nameField" maxlength="16" value="Docão" autocomplete="nickname" spellcheck="false"><small id="accountNameHint">Como convidado, você pode trocar seu nome aqui.</small></label>
     <div id="acctGuest">
       <div class="otabs" id="acctTabs"><button type="button" id="acctTabLogin" class="otab active">Entrar</button><button type="button" id="acctTabReg" class="otab">Criar conta</button></div>
@@ -601,6 +606,7 @@
       <button type="button" id="acctLogout" class="ticket-btn alt">SAIR DA CONTA</button>
     </div>
     <button type="button" id="acctClose" class="ticket-btn ghost">VOLTAR</button>
+    </div>
   </div>
 </div>
 
