@@ -1265,3 +1265,26 @@ html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-weapon-card > sp
 html.ui2 body[data-header-tela="arsenal"] #menu #arsenalApp .ar-preview > p {
   color: #ecdcb8 !important;
 }
+
+/* Passe · recompensas da trilha inteiras no Safari (24/12/2026): no print do João a arte aparecia cortada embaixo
+   (Monge só a cabeça, Sniper sem o cano, milho e envelope só a parte de cima), sinal de arte maior que a caixa da miniatura
+   e presa no topo. A caixa passa a ter a altura pelo top + bottom (sem depender de % da altura do card), e a imagem
+   é presa às bordas da caixa (top/bottom/left/right), com object-fit contain, em vez de height:100% de item flex. */
+body[data-header-tela="passe"] #passTrack .pass-card .pass-thumb {
+  top: calc(clamp(16px, 1.05vw, 20px) + 56px) !important;
+  bottom: 84px !important;
+  height: auto !important;
+}
+body[data-header-tela="passe"] #passTrack .pass-thumb img,
+body[data-header-tela="passe"] #passTrack .pass-thumb img.gun {
+  position: absolute !important;
+  top: 0 !important; bottom: 0 !important; left: 4% !important; right: 4% !important;
+  width: 92% !important; height: 100% !important;
+  max-width: 92% !important; max-height: 100% !important;
+  margin: 0 !important;
+  object-fit: contain !important; object-position: center center !important;
+}
+body[data-header-tela="passe"] #passTrack .pass-thumb .pass-emoji {
+  max-height: none !important; overflow: visible !important;
+  line-height: 1 !important;
+}
