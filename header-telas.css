@@ -820,6 +820,7 @@ body[data-header-tela="passe"] #passModal .pass-title-row {
 body[data-header-tela="passe"] #passModal .pass-season {
   font-size: clamp(12px, 0.8vw, 15px) !important; letter-spacing: 2.4px !important;
   text-shadow: var(--ht-sh) !important;
+  border: 0 !important; /* tira a moldura 2px que sobrava do ui2.css */
 }
 body[data-header-tela="passe"] #passModal #passTitle {
   font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
@@ -1003,6 +1004,7 @@ body[data-header-tela="passe"] #passTrack .pass-num {
   position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important;
   font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
   font-size: clamp(16px, 1.05vw, 20px) !important; color: #c9ad84 !important; text-align: center !important;
+  border: 0 !important; background: none !important; /* tira as caixas 2px que sobravam do ui2.css */
 }
 body[data-header-tela="passe"] #passTrack .pass-card.got .pass-num { color: #9fd06a !important; }
 body[data-header-tela="passe"] #passTrack .pass-card.next .pass-num { color: #f6cd55 !important; }
