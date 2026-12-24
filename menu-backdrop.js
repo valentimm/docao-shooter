@@ -179,6 +179,7 @@ export function makeMenuBackdrop(THREE, scene, camera) {
     mesh.userData.screenUV = screenUV;
   }
   return {
+    nightTextures() { return [nightBoard, nightSmall].filter(Boolean); },
     fit(floorY) {
       syncArtwork();
       stepFade(performance.now());

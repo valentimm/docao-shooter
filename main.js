@@ -9708,6 +9708,30 @@ if (!$('stunFlash')) {
   document.body.appendChild(flash);
 }
 await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
+// Primeiro quadro do menu: as texturas do cenário e do Docão da vitrine só subiam para a GPU dentro do primeiro render,
+// junto com a compilação dos shaders. Aqui elas sobem antes, uma por vez, com pausa para a tela de carregamento pintar.
+{
+  const seen = new Set(), list = [];
+  const take = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); list.push(t); } };
+  const scan = (root) => root && root.traverse((o) => {
+    const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+    for (const m of ms) {
+      for (const k in m) { const v = m[k]; if (v && v.isTexture) take(v); }
+      if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) take(v); }
+    }
+  });
+  scan(menuScene); scan(wardrobePreviewScene); scan(showcase); scan(scene);
+  // o Docão 3D da vitrine (texturas ImageBitmap 1024) monta de forma assíncrona: espera pouco por ele antes de subir as texturas
+  if (preview && !preview.cheers3d) { const tw = performance.now(); while (preview && !preview.cheers3d && performance.now() - tw < 1500) await bootBreath(); }
+  scan(showcase);
+  if (menuBackdrop.nightTextures) for (const t of menuBackdrop.nightTextures()) take(t);
+  for (const t of list) {
+    const img = t.image;
+    if (img && (img.complete === false || (img.width === 0 && !img.data))) continue; // ainda baixando: sobe quando chegar
+    try { renderer.initTexture(t); } catch (e) { /* sobe no primeiro render, como antes */ }
+    await bootBreath();
+  }
+}
 loop();
 
 
