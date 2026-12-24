@@ -5601,10 +5601,15 @@ function applyHeldGun(key, id) {
   if (player && player.model) paintGunMesh(player.model.guns[idx], id);
   if (gun && !gunPaint(id) && player && player.gunKills) applyWeaponCamo(gun, camoLevel(player.gunKills[idx]));
   if (weaponThumbs.length && gun) {
-    try { weaponThumbs[idx] = renderWeaponThumb(gun); thumbCachePut('weapons', idx, weaponThumbs[idx]); } catch (e) { /* miniatura segue a de fábrica */ }
-    paintWeaponThumbs();
+    // refreshStats (ex.: ao abrir o Passe) reaplica as mesmas skins; refazer a foto 3D de cada arma igual custava centenas de ms
+    const sig = `${id || ''}|${(!gunPaint(id) && player && player.gunKills) ? camoLevel(player.gunKills[idx]) : ''}`;
+    if (!(weaponThumbs[idx] && heldThumbSig[idx] === sig)) {
+      try { weaponThumbs[idx] = renderWeaponThumb(gun); heldThumbSig[idx] = sig; thumbCachePut('weapons', idx, weaponThumbs[idx]); } catch (e) { /* miniatura segue a de fábrica */ }
+      paintWeaponThumbs();
+    }
   }
 }
+const heldThumbSig = {}; // índice da arma → assinatura (skin + camuflagem) da última foto feita em applyHeldGun/applyHeldSniper
 function applyHeldGuns(guns) {
   const g = guns || {};
   for (const key of GUN_EQUIP_KEYS) applyHeldGun(key, g[key] || '');
@@ -5628,8 +5633,11 @@ function applyHeldSniper(id) {
   if (gun && !kind && player && player.gunKills) applyWeaponCamo(gun, camoLevel(player.gunKills[SNIPER_W]));
   if (player) paintSniper(player.model, id);
   if (weaponThumbs.length && gun) {
-    try { weaponThumbs[SNIPER_W] = renderWeaponThumb(gun); thumbCachePut('weapons', SNIPER_W, weaponThumbs[SNIPER_W]); } catch (e) { /* miniatura segue a de fábrica */ }
-    paintWeaponThumbs();
+    const sig = `${id || ''}|${(!kind && player && player.gunKills) ? camoLevel(player.gunKills[SNIPER_W]) : ''}`;
+    if (!(weaponThumbs[SNIPER_W] && heldThumbSig[SNIPER_W] === sig)) {
+      try { weaponThumbs[SNIPER_W] = renderWeaponThumb(gun); heldThumbSig[SNIPER_W] = sig; thumbCachePut('weapons', SNIPER_W, weaponThumbs[SNIPER_W]); } catch (e) { /* miniatura segue a de fábrica */ }
+      paintWeaponThumbs();
+    }
   }
 }
 function applyWorldSniper(e, id) {

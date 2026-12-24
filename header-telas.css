@@ -1237,3 +1237,5 @@ html.ui2 #menu:not([data-crate-state]) .ht-stage-in {
     transition: none !important;
   }
 }
+/* Passe · foto da trilha ainda sendo preparada: espaço reservado, sem ícone de imagem quebrada */
+#passTrack .pass-thumb img[data-pass-wait] { opacity: 0 !important; }
