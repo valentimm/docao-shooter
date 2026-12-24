@@ -3,7 +3,7 @@ import { addHotmilkNoite } from './maps-hotmilk-noite.js';
 import { addIlhaPururuca } from './maps-ilha-pururuca.js';
 import { addBattleRoyaleMap } from './maps-br.js';
 import { addForjaHefesto } from './maps-forja-hefesto.js';
-import { addQuartel } from './maps-quartel.js';
+import { addQuartel } from './maps-quartel.js?v=vila-live-1';
 import { PIT, pitPieces } from './shared/pocilga.js';
 import { GRANJA, granjaPieces } from './shared/granja.js';
 import { morroLeitao } from './favela-map.js';

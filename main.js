@@ -57,10 +57,10 @@ import { createInvMusic } from './invasion-music.js';
 import { makeZombie, makeMutant, animateZombie, dieZombie, applyHalloweenPalette, buildHalloween, makeFogWall, makeDropMesh, tickDrop, makeSpitMesh, makePowerPumpkin, makeRing, tickRing, makeLanternCone, setGhostLook, makeCrossMesh, setCrossProgress, tickCross } from './invasion-gfx.js';
 import { TRAIN, isTraining, dummyX } from './shared/training.js';
 import { PIT } from './shared/pocilga.js';
-import { beginCourse, clearCourse, tickCourse, pitRay, pitHit, pitMelee, pitSpeedMul, pitHolding, pitResultOn, pitFinished, pitEscQuiet, dismissResult, restartCourse, courseSnap, courseSamples, paintPitMenu, pitMarkShot, pitMarkReload, sealCourseGhost, setGhostVisible, pitBallShot } from './pocilga.js?v=rank-cartaz';
+import { beginCourse, clearCourse, tickCourse, pitRay, pitHit, pitMelee, pitSpeedMul, pitHolding, pitResultOn, pitFinished, pitEscQuiet, dismissResult, restartCourse, courseSnap, courseSamples, paintPitMenu, pitMarkShot, pitMarkReload, sealCourseGhost, setGhostVisible, pitBallShot, pitEnterEmbedded, pitLeaveEmbedded, pitSpecState } from './pocilga.js?v=vila-live-1';
 import { GRANJA_TITLE } from './shared/granja.js';
 import { fillPitTab } from './pocilga-tab.js';
-import { buildWorld, disposeWorld, applyPalette, renderThumb, buildPropMesh, updateWeather } from './world.js?v=galpao-chiqueiro-1';
+import { buildWorld, disposeWorld, applyPalette, renderThumb, buildPropMesh, updateWeather } from './world.js?v=vila-live-1';
 import { buildGlbWorld, glbMapReady, prepareGlbMap, glbThumbs, glbSizeLabel } from './glb-maps.js';
 import { buildNav } from './nav.js';
 import { initBacon, spawnBacon, updateBacon, clearBacon, popModel, baconStats, activeBacons, edibleBacons, eatBacon, BACON } from './bacon.js';
@@ -151,9 +151,9 @@ try { document.fonts?.load('700 32px Fredoka'); } catch {}
 import { CLASS_COUNT, clampClassIndex, clampKit, classLoad, compare, defaultKit, familyOf, kitIsDefault, normalizeClasses, pieceBlurb, pieceInfo, piecesOf, resolveWeapon, slotsOf, statBars } from './shared/attachments.js';
 import { fillBench, fillChips, fillSheet } from './classes-ui.js';
 import { createArsenal } from './arsenal-ui.js?v=knife-models';
-import { initQuartel, quartelOn, quartelStart, quartelStop, quartelTick, quartelKey, quartelNet, quartelRetry } from './quartel.js?v=quartel-esquerda';
+import { initQuartel, quartelOn, quartelStart, quartelStop, quartelTick, quartelKey, quartelNet, quartelRetry } from './quartel.js?v=vila-live-1';
 import { QUARTEL, isQuartel } from './shared/quartel.js';
-import { QUARTEL_SPAWNS } from './maps-quartel.js';
+import { QUARTEL_SPAWNS, VILA_TREINO_BOUNDS, VILA_PISTOLEIRO_BOUNDS, VILA_PISTOLEIRO_ORIGIN } from './maps-quartel.js?v=vila-live-1';
 import { skinChannel, ownedWeaponSkins, equippedWeaponSkin, unlockedKnifeModels } from './shared/arsenal-skins.js?v=knife-models';
 
 const V3 = THREE.Vector3;
@@ -1234,8 +1234,44 @@ const teamMode = () => mode === 'dom' || armsMode() || mode === 'bomb' || compOn
 const compOn = () => isComp(mode);
 const eloMatch = () => compOn() || !!(online && online.cfg && online.cfg.elo); // killstreak some só quando a partida vale Elo
 const plantOn = () => mode === 'bomb' || compOn();
-const training = () => isTraining(mode); // Estande do Docão: bots viram alvos
-const pitMode = () => mode === PIT.mode;
+let vilaZone = ''; // '' | 'treino' | 'pistoleiro' (área ativa ao vivo dentro da Vila)
+const inBox2 = (pos, b) => !!(pos && b && pos.x >= b.minX && pos.x <= b.maxX && pos.z >= b.minZ && pos.z <= b.maxZ);
+const vilaTraining = () => quartelOn() && vilaZone === 'treino';
+const vilaPit = () => quartelOn() && vilaZone === 'pistoleiro';
+const vilaCombat = () => vilaTraining() || vilaPit();
+const training = () => isTraining(mode) || vilaTraining(); // Estande do Docão (solo ou ao vivo na Vila)
+const pitMode = () => mode === PIT.mode || vilaPit(); // Pistoleiro (solo ou ao vivo na Vila)
+function syncVilaZone() {
+  if (!quartelOn() || !player || !player.alive) return;
+  const next = inBox2(player.pos, VILA_TREINO_BOUNDS) ? 'treino'
+    : inBox2(player.pos, VILA_PISTOLEIRO_BOUNDS) ? 'pistoleiro'
+    : '';
+  if (next === vilaZone) return;
+  const prev = vilaZone;
+  vilaZone = next;
+  if (prev === 'pistoleiro') pitLeaveEmbedded();
+  if (prev === 'treino') { const ti = $('trainInfo'); if (ti) ti.classList.add('hidden'); }
+  document.body.classList.toggle('vila-combat', !!next);
+  document.body.classList.toggle('vila-treino', next === 'treino');
+  document.body.classList.toggle('vila-pit', next === 'pistoleiro');
+  resetAds();
+  if (next === 'treino') {
+    equipClassNow(player, player.primary);
+    trainRefill();
+    applyHeldKnife(getAccount() && getAccount().knife);
+    applyHeldSniper(getAccount() && getAccount().sniper);
+    applyHeldGuns(getAccount() && getAccount().guns);
+    flashMsg('Estande do Docão · B/N/M trocam a arma');
+  } else if (next === 'pistoleiro') {
+    pitEnterEmbedded();
+    applyHeldKnife(getAccount() && getAccount().knife);
+    applyHeldGuns(getAccount() && getAccount().guns);
+    flashMsg('Pistoleiro da Pocilga · só a Pistolinha · T recomeça');
+  } else {
+    mouseDown = false; rightDown = false; utilArm = null;
+    player.reloadEnd = 0; player.charging = false;
+  }
+}
 const exploreMode = () => mode === 'explore';
 let matchVariant = ''; // 'survival' quando a sala é Survival mesmo com mode 'inv'
 let survLive = false;
@@ -2018,7 +2054,7 @@ function stepEmote(dt) {
     if (d > bestD) { bestD = d; bx = camTmp.x; by = camTmp.y; bz = camTmp.z; }
     if (d >= 3.2) break;
   }
-  if (quartelOn()) return; // Quartel: a dança aparece no próprio Docão, mas a câmera continua atrás (3ª pessoa)
+  if (quartelOn() && !vilaCombat()) return; // Quartel fora das áreas de combate: câmera 3ª pessoa
   camera.position.set(bx, by, bz); camera.lookAt(camTgt);
 }
 
@@ -5958,7 +5994,7 @@ function updateFP(dt) {
   stepCapataz(dt, { time: gameTime, dual: revOn && !!w.akimbo, on: revOn, reload: revK, reloadKey: p.reloadStartT || 0, ads, inspect: revOn && fp.ins && !fp.ins.out ? Math.min(1, fp.ins.t / INSPECT_DUR) : -1 });
   fp.flashT -= dt; fp.flash.visible = fp.flashT > 0 && !w.revolver && !w.gift;
   { const nfx = p ? natalFxFor(p, p.weapon) : null; fp.flash.material.color.setHex(nfx ? nfx.flash : 0xfff27a); } fp.flash.position.set(w.rocket ? 0.04 : 0, w.rocket ? 0.056 : 0.01, w.flashZ); fp.flash.scale.setScalar(w.rocket ? 2.2 : w.scope ? 1.6 : w.spin ? 1.4 : 1).z *= 2; fp.flash.rotation.z = Math.random() * 3;
-  fp.root.visible = p.alive && !scoped() && !p.soul && !quartelOn(); // Quartel: mão livre, sem arma // com a luneta a arma some; alma sugada: sem arma na mão
+  fp.root.visible = p.alive && !scoped() && !p.soul && (!quartelOn() || vilaCombat()); // Quartel: mão livre na vila, 1ª pessoa no Treino e Pistoleiro
   sampleSaberTrail();
   tabletK += (tabletWant - tabletK) * Math.min(1, dt * 7);
   radioK += (radioWant - radioK) * Math.min(1, dt * 7);
@@ -6807,7 +6843,7 @@ function steerHistoriaAim(p, dt) {
 }
 function updatePlayer(dt) {
   const p = player;
-  if (quartelOn()) { mouseDown = false; rightDown = false; utilArm = null; } // Quartel: ninguém atira, mira nem saca granada
+  if (quartelOn() && !vilaCombat()) { mouseDown = false; rightDown = false; utilArm = null; } // Quartel: só atira dentro do Treino e Pistoleiro
   if (p && p.demoForward) keys.KeyW = true;
   if (p && p.demoBlock) rightDown = true;
   // Consome o toque mesmo no ar: segurar Espaço não rearma o pulo ao aterrissar.
@@ -6909,7 +6945,7 @@ function updatePlayer(dt) {
   if (gfLock(p)) return;
   if (p.down) { downShoot(p); return; }
   if (hideS && p.hider) hideThirdPerson(p); // Escondido: câmera em 3ª pessoa pra ver o próprio disfarce
-  if (quartelOn() && p.alive) quartelThirdPerson(p, dt); else quartelHideSelf(); // Quartel: 3ª pessoa, vê o próprio Docão
+  if (quartelOn() && !vilaCombat() && p.alive) quartelThirdPerson(p, dt); else quartelHideSelf(); // Quartel: 3ª pessoa na vila, 1ª pessoa no Treino e Pistoleiro
   if (p.alive && p.stunUntil > gameTime && !(p.flashUntil > gameTime)) { camera.rotation.x += rand(-1, 1) * 0.012; camera.rotation.y += rand(-1, 1) * 0.012; } // levou choque: mira tremendo. Flashbang só tapa a tela.
   if (shake > 0) {
     if (!guiding) { camera.position.add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(shake * 0.25)); camera.rotation.z += rand(-1, 1) * shake * 0.05; }
@@ -8231,6 +8267,7 @@ initQuartel({ // Quartel (hub social): ganchos pro quartel.js
   startEmote: () => { if (player && player.alive && !emote.on) startEmote(); },
   send: (o) => { if (online && online.net) online.net.send(o); },
   groundAt: (x, z) => { try { return groundAt(x, z, 3); } catch (e) { return 0; } },
+  vilaCombat: () => vilaCombat(),
 });
 buildSkinPicker(); setPreview(selectedSkin); buildPrimaryPickers(); buildSaberColors();
 function paintWeaponThumbs() {
@@ -8818,19 +8855,38 @@ function startQuartelLocal() {
   mode = QUARTEL.mode; matchVariant = ''; survLive = false; armsWinner = null; teamScore = [0, 0]; zone = null; window.__capLog = [];
   noclipOn = false; noclipSpeed = 22; paintNoclip();
   matchLimits = { weapons: null, powers: null }; rulesLive = false;
+  vilaZone = ''; document.body.classList.remove('vila-combat', 'vila-treino', 'vila-pit');
   player = makeEntity(name, true, selectedSkin, '#ffd27a'); entities.push(player); fp.setSkin(selectedSkin);
+  const legal = clampLoadout(selectedPrimary, selectedSecondary, selectedMelee, matchLimits.weapons);
+  player.nextPrimary = legal.primary; player.nextSecondary = legal.secondary; player.nextMelee = legal.melee;
+  (currentMap.dummies || []).forEach((d, i) => { const b = makeEntity(d.name, false, SKINS[Math.floor(Math.random() * SKINS.length)].id, TAG_COLORS[i % TAG_COLORS.length]); b.dummy = d; entities.push(b); });
   endBomb(); endHide(); player.id = 1; applyTeam(player, -1);
   player.caps = 0; player.alive = false;
-  respawn(player);
+  for (const e of entities) respawn(e);
   const sp0 = QUARTEL_SPAWNS[0];
   if (sp0) { player.pos.set(sp0.pos[0], groundAt(sp0.pos[0], sp0.pos[2], 3), sp0.pos[2]); player.yaw = sp0.yaw; player.pitch = -0.05; }
-  pickups.forEach((p) => { p.active = false; p.mesh.visible = false; p.respawnAt = Infinity; });
+  pickups.forEach((p) => { if (!inBox2(p.pos, VILA_TREINO_BOUNDS)) { p.active = false; p.mesh.visible = false; p.respawnAt = Infinity; } });
   invApplyLook(false); showcase.visible = false; $('killfeed').innerHTML = ''; clearGunfight();
   refreshModeHud();
   $('menu').classList.add('hidden'); $('gameover').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden'); $('socialHud').classList.remove('hidden'); $('voiceHud').classList.add('hidden'); chatSetRoom(true);
   camera.clearViewOffset(); state = 'playing'; cancelCountdown();
   quartelStart();
+  beginCourse({
+    scene, player: () => player, groundAt, weapon: () => player && player.weapon,
+    map: 'pocilga', embedded: true, transform: VILA_PISTOLEIRO_ORIGIN,
+    scoped: () => scoped(), reserveCap: (w) => WEAPONS[w].reserve,
+    armPistol: () => armPit(),
+    reloading: () => !!(player && player.reloadEnd > gameTime),
+    lock: lockPointer, unlock: () => { if (document.pointerLockElement) document.exitPointerLock(); },
+    menu: toMenu,
+    openDoor: () => {},
+    sfx: {
+      hit: () => sfx.hit(), oink: () => sfx.oink(0.9, 1.25), pickup: () => sfx.pickup(), fanfare: () => sfx.kill(),
+      bonusGood: () => { tone('sine', 784, 1318, 0.11, 0.16); tone('triangle', 1568, 2093, 0.16, 0.11, 0.08); },
+      bonusBad: () => { tone('sawtooth', 196, 78, 0.2, 0.15); tone('square', 98, 52, 0.22, 0.09, 0.06); },
+    },
+  });
   lockPointer();
   prewarmShaders();
 }
@@ -9132,7 +9188,7 @@ function toMenu() {
   storyDoorOn = false;
   clearMatchEnding(); deathSkinFx.clear();
   if (online) leaveOnline();
-  quartelStop(); endVictory(); stopEmote(); quartelHideSelf(); document.body.classList.remove('deadgray');
+  vilaZone = ''; document.body.classList.remove('vila-combat', 'vila-treino', 'vila-pit'); quartelStop(); endVictory(); stopEmote(); quartelHideSelf(); document.body.classList.remove('deadgray');
   zone = null; mode = 'dm'; document.body.classList.remove('armsmode'); clearGunfight(); endBomb(); $('domhud').classList.add('hidden'); $('zoneMark').classList.add('hidden'); $('teamPick').classList.add('hidden');
   state = 'menu'; rulesLive = false; survLive = false; matchVariant = ''; surv = null; survClear(); nightAmb.stop(); clearBots(); inv = null; invNet = null; noclipOn = false; paintNoclip(); resetRewards(); if (selectedMap !== 'random') loadMap(selectedMap); invApplyLook(false); showcase.visible = true; pickups.forEach((p) => (p.mesh.visible = false)); camera.clearViewOffset(); refreshSurvPts();
   closePauseClass(); ['pause', 'pauseClass', 'gameover', 'hud'].forEach((id) => { const el = $(id); if (el) el.classList.add('hidden'); }); document.body.classList.remove('cls-on', 'dead', 'killcam'); $('menu').classList.remove('hidden');
@@ -9402,7 +9458,7 @@ document.addEventListener('keydown', (e) => {
       if (exploreMode() && player.alive && !emote.on && !e.repeat && (e.code === 'Comma' || e.code === 'Period' || e.code === 'BracketLeft' || e.code === 'BracketRight')) cycleExplorePrimary(e.code === 'Period' || e.code === 'BracketRight' ? 1 : -1);
     }
     if (!emote.on && !gfLive() && e.code === 'KeyQ' && !e.repeat && !(player && player.down)) { if (player.pokeballs > 0) { cancelUtilPress(); player.utilSel = ''; startCharge(); } else selectUtil('nade'); }
-    if (e.code === 'Tab') { $('tabboard').classList.remove('hidden'); if (pitMode() && !e.repeat) fillPitTab(currentMap && currentMap.id); }
+    if (e.code === 'Tab') { $('tabboard').classList.remove('hidden'); if (pitMode() && !e.repeat) fillPitTab(vilaPit() ? 'pocilga' : (currentMap && currentMap.id)); }
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
     if (e.code === 'Backquote') { e.preventDefault(); softPause(); }
   } else if (state === 'paused' && softPauseOn && e.code === 'Backquote') { e.preventDefault(); resume(); }
@@ -9439,7 +9495,7 @@ function loop() {
     markDiggers();
     if (state === 'playing') { updatePlayer(dt); if (TOUCH_MODE) stepTouchAssist(dt); } else if (player.alive) { stepCrouch(player, 0, dt, PHYS); player.vel.x = player.vel.z = 0; moveEntity(player, dt); }
     if (emote.on && state === 'playing') stepEmote(dt);
-    if (quartelOn()) quartelTick(dt);
+    if (quartelOn()) { syncVilaZone(); quartelTick(dt); }
     xiexieSweep();
     if (online) netTick(dt);
     for (const e of entities) if (!e.isPlayer) updateBot(e, dt);
@@ -9459,7 +9515,7 @@ function loop() {
     if (brView && brView.active) brView.update(dt, gameTime, { entOf, me: player, watch: brWatching && brSpec.id ? entOf(brSpec.id) : null, nameOf: (id) => { const e = entOf(id); return e ? e.name : ''; }, offer: player && player.alive ? groundOfferLine(player) : '', motos: motoView && motoView.active ? motoView.list : [] });
     try { flushSleigh(); } catch (e) { /* trenó espera o contexto */ }
     if (nevascaShow) updateNevasca(nevascaShow, gameTime, dt, () => { flashMsg('O Docão tá passando! 🎅'); msgTimer = 2.4; queueSleigh(); });
-    if (state === 'playing' && pitMode()) tickCourse(dt);
+    if (state === 'playing' && (pitMode() || quartelOn())) tickCourse(dt);
     if (!online && !exploreMode() && !hideMode() && !pitMode() && gameTime >= matchLimit()) endGame(); // Docão Escondido acaba pelo placar das rodadas
   } else if (state === 'menu') {
     menuT += dt * 0.25; danceT += dt;
@@ -13900,7 +13956,7 @@ function invEndText() {
 }
 
 // ganchos para testes automatizados
-window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBrChest: (on) => { brChestOff = !on; for (const g of groundGuns.slice()) showGroundGun(g.id, g.w, g.skin, g.mag, g.reserve, g.x, g.y, g.z); }, /* teste: liga/desliga o baú do BR (comparar com o visual antigo) */ get fpView() { return fp; }, get br() { return brView; }, get brPowers() { return brPowers; }, get motos() { return motoView; }, setChute, get scene() { return scene; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
+window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBrChest: (on) => { brChestOff = !on; for (const g of groundGuns.slice()) showGroundGun(g.id, g.w, g.skin, g.mag, g.reserve, g.x, g.y, g.z); }, /* teste: liga/desliga o baú do BR (comparar com o visual antigo) */ get fpView() { return fp; }, get br() { return brView; }, get brPowers() { return brPowers; }, get motos() { return motoView; }, setChute, get scene() { return scene; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, vilaTp(x, y, z) { if (player) { player.pos.set(x, y, z); player.vel.set(0, 0, 0); } }, get vila() { return { zone: vilaZone, training: training(), pit: pitMode(), spec: pitSpecState(), player: player ? { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), weapon: player.weapon, primary: player.primary, secondary: player.secondary, melee: player.melee, slots: player.slots.slice() } : null, dummies: entities.filter((e) => e.dummy).map((e) => ({ name: e.name, x: +e.pos.x.toFixed(3), y: +e.pos.y.toFixed(2), z: +e.pos.z.toFixed(2), hp: e.hp, alive: e.alive })) }; }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
   set time(v) { gameTime = v; }, get time() { return gameTime; }, get grenades() { return grenades; }, get grenadeAim() { return { origin: throwOrigin().toArray(), velocity: throwVelocity(throwPower()).toArray(), points: Array.from(arcGeo.attributes.position.array.slice(0, arcGeo.drawRange.count * 3)), marker: arcMark.position.toArray(), visible: arcLine.visible, cupVisible: fp.cup.visible, handVisible: fp.cupHand.visible, cupX: heldUtilMesh().position.x, smokeVisible: !!(fp.smokeCan && fp.smokeCan.visible), flashVisible: !!(fp.flashCan && fp.flashCan.visible) }; }, get tacticals() { return tacticals; }, get explosions() { return explosions; }, get pickups() { return pickups; }, get ads() { return ads; }, get noclip() { return noclipLive(); }, get noclipSpeed() { return noclipSpeed; }, get fov() { return camera.fov; }, get rockets() { return rockets; }, get lastKnock() { return lastKnock; }, WEAPONS, setPrimary, tuneClass, armClass, get classes() { return classes; }, get classIndex() { return classIndex; }, get held() { return player ? gunOf(player, player.weapon) : null; }, get scoped() { return scoped(); }, get fpVisible() { return !!(fp.root && fp.root.visible); },
   MAPS, loadMap, selectMap, get map() { return currentMap; }, get autoDoors() { return autoDoors ? autoDoors.doors.map((d) => ({ id: d.id, open: d.open, timer: +d.timer.toFixed(2) })) : []; }, get gas() { return gasSim ? gasSim.list.map((c) => ({ id: c.id, x: c.x, y: c.y, z: c.z, r: c.r, h: c.h, hp: +c.hp.toFixed(1), phase: c.phase, explodeAt: +c.explodeAt.toFixed(2), respawnAt: +c.respawnAt.toFixed(2) })) : []; }, get nav() { return nav; }, get navMs() { return navMs; }, get spawns() { return SPAWNS; }, groundAt, collides, get solids() { return solids; },
   get online() { return online; }, joinRoom, leaveOnline, netEv,
@@ -14091,7 +14147,7 @@ if (TOUCH_MODE) {
         gunner: !!gunner, ac130: !!ac130, predator: !!predator,
         hider: !!(hideS && p && p.hider), hide: !!hideS,
         inv: invMode(), surv: survivalMode(), hist: isHistoria(mode), bomb: isBomb(), comp: compOn(),
-        training: training(), explore: exploreMode(), noclip: !!noclipOn, pit: pitMode(),
+        training: training(), explore: exploreMode(), noclip: !!noclipOn, pit: pitMode(), vilaZone, pitSpec: pitSpecState(),
         melee: !!(p && (isKnife(p.weapon) || (w && (w.saber || w.shield || w.akimbo)))), saber: !!(p && isSaber(p.weapon)),
         gf: gfLive(), online: !!online,
         brPower: !!(brOn() && brPowers && brPowers.active && p && p.alive && brPowers.slot()),
@@ -14258,7 +14314,7 @@ if (TOUCH_MODE) window.__touchAssist = touchAssist;
       padScore = on;
       if (state !== 'playing' && on) return;
       $('tabboard').classList.toggle('hidden', !on);
-      if (on && pitMode()) fillPitTab(currentMap && currentMap.id);
+      if (on && pitMode()) fillPitTab(vilaPit() ? 'pocilga' : (currentMap && currentMap.id));
     },
     resumeSoft: () => { if (state === 'paused' && softPauseOn) resume(); },
     toast: (t) => padToast(t),

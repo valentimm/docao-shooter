@@ -50,7 +50,7 @@ export function zoneAt(pos, zones) {
   if (!pos || !Array.isArray(zones)) return null;
   let best = null, bd = Infinity;
   for (const z of zones) {
-    if (!z || !Array.isArray(z.pos)) continue;
+    if (!z || z.passive || !Array.isArray(z.pos)) continue;
     const d = dist2(pos, z.pos), r = +z.radius || 3;
     if (d <= r * r && d < bd) { bd = d; best = z; }
   }

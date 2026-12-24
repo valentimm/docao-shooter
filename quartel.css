@@ -14,9 +14,10 @@
 .quartel-err { min-height: 0; margin: 4px 2px 0; font: 600 12px var(--q-body); color: #ffd9cf; }
 .quartel-err:empty { display: none; }
 /* no Quartel: some o HUD de combate */
-body.quartel-on #crosshair, body.quartel-on #reddot, body.quartel-on #hitmarker, body.quartel-on #points, body.quartel-on #medals, body.quartel-on #streak,
-body.quartel-on #topbar, body.quartel-on #score, body.quartel-on #killfeed, body.quartel-on #bottomleft, body.quartel-on #bottomright, body.quartel-on #lb,
-body.quartel-on #deathpick, body.quartel-on #streakBar, body.quartel-on #tl, body.quartel-on #hud #tl, body.quartel-on #hud #lb, body.quartel-on #tac, body.quartel-on #slots, body.quartel-on #nades, body.quartel-on #reloadmsg, body.quartel-on #powermeter, body.quartel-on #gear { display: none !important; }
+body.quartel-on:not(.vila-combat) #crosshair, body.quartel-on:not(.vila-combat) #reddot, body.quartel-on:not(.vila-combat) #hitmarker, body.quartel-on:not(.vila-combat) #points, body.quartel-on:not(.vila-combat) #medals, body.quartel-on:not(.vila-combat) #streak,
+body.quartel-on:not(.vila-combat) #topbar, body.quartel-on:not(.vila-combat) #score, body.quartel-on:not(.vila-combat) #killfeed, body.quartel-on:not(.vila-combat) #bottomleft, body.quartel-on:not(.vila-combat) #bottomright, body.quartel-on:not(.vila-combat) #lb,
+body.quartel-on:not(.vila-combat) #deathpick, body.quartel-on:not(.vila-combat) #streakBar, body.quartel-on:not(.vila-combat) #tl, body.quartel-on:not(.vila-combat) #hud #tl, body.quartel-on:not(.vila-combat) #hud #lb, body.quartel-on:not(.vila-combat) #tac, body.quartel-on:not(.vila-combat) #slots, body.quartel-on:not(.vila-combat) #nades, body.quartel-on:not(.vila-combat) #reloadmsg, body.quartel-on:not(.vila-combat) #powermeter, body.quartel-on:not(.vila-combat) #gear { display: none !important; }
+body.quartel-on.vila-combat #quartelHud { display: none !important; }
 .quartel-hud { position: fixed; inset: 0; pointer-events: none; z-index: 30; font-family: var(--q-body); color: var(--q-ink); }
 .quartel-hud.hidden { display: none; }
 .q-card { background: color-mix(in srgb, var(--q-cream) 92%, transparent); border: 4px solid var(--q-ink); border-radius: 14px; box-shadow: 0 4px 0 rgba(61, 36, 18, .55); }
@@ -85,4 +86,4 @@ body.quartel-on #socialHud { top: auto; bottom: 24px; left: 24px; right: auto; w
 /* Brechó/Passe/Ranking abertos por cima da vila: o HUD do Quartel e o chat saem da frente */
 body.quartel-modal #quartelHud, body.quartel-modal #socialHud { visibility: hidden; }
 /* pausa no Quartel: só continuar, opções e sair (reiniciar/classe/salvar não fazem sentido na vila) */
-body.quartel-on #pauseRestartBtn, body.quartel-on #pauseClassBtn, body.quartel-on #saveAdvBtn, body.quartel-on #pauseKsBtn, body.quartel-on #pauseKs { display: none !important; }
+body.quartel-on:not(.vila-combat) #pauseRestartBtn, body.quartel-on:not(.vila-combat) #pauseClassBtn, body.quartel-on #saveAdvBtn, body.quartel-on:not(.vila-combat) #pauseKsBtn, body.quartel-on:not(.vila-combat) #pauseKs { display: none !important; }

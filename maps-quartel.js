@@ -30,6 +30,9 @@ import { modelBoxes } from './shared/block-models.js';
 export const QUARTEL_ID = 'quartel';
 export const QUARTEL_SIZE = [116, 136];
 export const QUARTEL_BOUNDS = { minX: -116, maxX: 116, minZ: -136, maxZ: 136 };
+export const VILA_TREINO_BOUNDS = { minX: -110.5, maxX: -29.5, minZ: 15.5, maxZ: 84.0 };
+export const VILA_PISTOLEIRO_BOUNDS = { minX: -17.5, maxX: 26.0, minZ: -130.0, maxZ: -44.2 };
+export const VILA_PISTOLEIRO_ORIGIN = { x: 18.85, z: -73.2, rotY: Math.PI };
 
 // yaw de quem olha pra (dx, dz) (mesma conta do player.yaw no main.js)
 const yawTo = (dx, dz) => Math.round(Math.atan2(-dx, -dz) * 1e4) / 1e4;
@@ -40,7 +43,8 @@ const Z = (id, label, kind, x, z, radius, look) => ({ id, label, kind, pos: [x, 
 // pos = onde o jogador fica pra interagir (de frente pro balcão/quadro)
 export const QUARTEL_ZONES = [
   Z('coreto', 'Coreto', 'praca', 0, -6.5, 5, N),
-  Z('estande', 'Estande de Tiro', 'treino', -33, 18, 5, N),
+  { ...Z('estande', 'Treino', 'treino', -65, 68, 5, N), passive: true },
+  { ...Z('pistoleiro', 'Pistoleiro', 'pistoleiro', 7.95, -52, 5, S), passive: true },
   Z('x1', 'Arena X1', 'arena', 0, 20.5, 3.5, N),
   Z('brecho', 'Brechó', 'loja', 31, 24.5, 4, N),
   Z('arsenal', 'Arsenal', 'arsenal', 31.5, 0, 3.5, E),
@@ -138,6 +142,21 @@ export function addQuartel(MAPS, kit) {
     B(-77.8, 69.9, -59.2, 70.7, 1, '#b5793e'), // treino-2
     B(-56.8, 69.9, -40.2, 70.7, 1, '#b5793e'), // treino-3
     B(-37.8, 69.9, -30, 70.7, 1, '#b5793e'), // treino-4
+    B(-110, 70.9, -30, 71.2, 0.03, '#f2c94c'), // treino-5 faixa amarela da linha de tiro
+    B(-106.7, 60.8, -105.3, 62.2, 0.12, '#f2c94c'), // treino-9 base 10 m
+    B(-108.5, 62.6, -89.4, 62.8, 0.03, '#fff4e0'), // treino-10 faixa 10 m
+    B(-101.7, 50.8, -100.3, 52.2, 0.12, '#f2c94c'), // treino-12 base 20 m
+    B(-108.5, 52.6, -89.4, 52.8, 0.03, '#fff4e0'), // treino-13 faixa 20 m
+    B(-96.7, 40.8, -95.3, 42.2, 0.12, '#f2c94c'), // treino-15 base 30 m
+    B(-108.5, 42.6, -89.4, 42.8, 0.03, '#fff4e0'), // treino-16 faixa 30 m
+    B(-92.7, 20.8, -91.3, 22.2, 0.12, '#f2c94c'), // treino-18 base 50 m
+    B(-108.5, 22.6, -89.4, 22.8, 0.03, '#fff4e0'), // treino-19 faixa 50 m
+    B(-86.5, 59.25, -71, 59.75, 0.06, '#9c6b3a'), // treino-21 trilho 12 m
+    B(-86.5, 47.25, -71, 47.75, 0.06, '#9c6b3a'), // treino-23 trilho 24 m
+    B(-86.5, 33.25, -71, 33.75, 0.06, '#9c6b3a'), // treino-25 trilho 38 m
+    B(-61.5, 40.9, -54.5, 45.1, 0.12, '#d9c49a'), // treino-28 roda dos três
+    B(-65, 21.8, -63, 23.8, 0.12, '#f2c94c'), // treino-31 base alvo longe
+    B(-44.8, 56.7, -33.2, 63.3, 0.06, '#d9c49a'), // treino-35 piso faca/sabre
     B(-89.3, 15.5, -88.7, 69.9, 1.3, '#a8a29a'), // treino-6
     B(-68.3, 15.5, -67.7, 69.9, 1.3, '#a8a29a'), // treino-7
     B(-48.3, 15.5, -47.7, 69.9, 1.3, '#a8a29a'), // treino-8
@@ -368,6 +387,48 @@ export function addQuartel(MAPS, kit) {
   ];
 
   const spawns = QUARTEL_SPAWNS.map((s) => [s.pos[0], s.pos[2]]);
+  // Placas e props 1:1 do Estande do Docão (translação DX = -70, DZ = +49,5)
+  const TDX = -70, TDZ = 49.5;
+  for (const [d, x] of [[10, -36], [20, -31], [30, -26], [50, -22]]) {
+    props.push({ t: 'sign', x: x + 2.2 + TDX, y: 2.0, z: (22 - d) + 0.06 + TDZ, w: 1.8, h: 0.8, rot: 0, text: d + ' m', bg: '#2f80ed', fg: '#fff6e4' });
+  }
+  for (const [d, tag] of [[12, 'Lento'], [24, 'Médio'], [38, 'Ligeiro']]) {
+    props.push({ t: 'sign', x: -17.2 + TDX, y: 2.0, z: (22 - d) - 1.4 + 0.06 + TDZ, w: 2.4, h: 0.7, rot: 0, text: d + ' m · ' + tag, bg: '#8a6bc6', fg: '#fff6e4' });
+  }
+  props.push(
+    { t: 'sign', x: -29.5 + TDX, y: 3.0, z: -33.9 + TDZ, w: 8, h: 1.6, rot: 0, text: 'DISTÂNCIA', bg: '#2f80ed', fg: '#fff6e4' },
+    { t: 'sign', x: -8.5 + TDX, y: 3.0, z: -33.9 + TDZ, w: 8, h: 1.6, rot: 0, text: 'EM MOVIMENTO', bg: '#8a6bc6', fg: '#fff6e4' },
+    { t: 'sign', x: 12 + TDX, y: 3.0, z: -33.9 + TDZ, w: 8, h: 1.6, rot: 0, text: 'EXPLOSIVOS · ARCO', bg: '#e63946', fg: '#fff6e4' },
+    { t: 'sign', x: 31 + TDX, y: 3.0, z: 2.0 + TDZ, w: 7, h: 1.4, rot: 0, text: 'FACA · SABRE', bg: '#c0392b', fg: '#fff6e4' },
+    { t: 'sign', x: 19 + TDX, y: 3.4, z: 33.9 + TDZ, w: 12, h: 2.0, rot: Math.PI, text: 'ESTANDE DO DOCÃO', bg: '#e63946', fg: '#fff6e4' },
+    { t: 'sign', x: -21 + TDX, y: 3.4, z: 33.9 + TDZ, w: 7, h: 1.6, rot: Math.PI, text: 'ARENA X1', bg: '#1d5f8a', fg: '#fff6e4' },
+    { t: 'sign', x: 19 + TDX, y: 1.75, z: 33.9 + TDZ, w: 12, h: 0.9, rot: Math.PI, text: 'B primária · N secundária · M faca/sabre', bg: '#2a1410', fg: '#ffd27a' },
+    { t: 'logoSign', x: 0 + TDX, y: 5.2, z: -33.98 + TDZ, rot: 0 },
+    { t: 'hay', x: 37 + TDX, z: 31 + TDZ }, { t: 'hay', x: 3 + TDX, z: 32 + TDZ },
+    { t: 'keg', x: 21 + TDX, z: 24 + TDZ }, { t: 'keg', x: 1 + TDX, z: 24 + TDZ },
+    { t: 'tree', x: 38 + TDX, z: -31 + TDZ }, { t: 'tree', x: -38 + TDX, z: -31 + TDZ },
+  );
+  const treinoDummies = [
+    { name: 'Alvo 10 m', x: -36 + TDX, z: 12 + TDZ },
+    { name: 'Alvo 20 m', x: -31 + TDX, z: 2 + TDZ },
+    { name: 'Alvo 30 m', x: -26 + TDX, z: -8 + TDZ },
+    { name: 'Alvo 50 m', x: -22 + TDX, z: -28 + TDZ },
+    { name: 'Corredor Lento', x: -8.5 + TDX, z: 10 + TDZ, move: { amp: 6, speed: 2.0, ph: 0 } },
+    { name: 'Corredor Médio', x: -8.5 + TDX, z: -2 + TDZ, move: { amp: 6, speed: 3.5, ph: 2.1 } },
+    { name: 'Corredor Ligeiro', x: -8.5 + TDX, z: -16 + TDZ, move: { amp: 6, speed: 5.0, ph: 4.2 } },
+    { name: 'Atrás do Muro 1', x: 8.5 + TDX, z: 3.5 + TDZ },
+    { name: 'Atrás do Muro 2', x: 15.5 + TDX, z: 3.5 + TDZ },
+    { name: 'Trio 1', x: 10 + TDX, z: -6 + TDZ },
+    { name: 'Trio 2', x: 12 + TDX, z: -7.2 + TDZ },
+    { name: 'Trio 3', x: 14 + TDX, z: -6 + TDZ },
+    { name: 'Alvo da Torre', x: 17 + TDX, z: -18 + TDZ, y: 4.3 },
+    { name: 'Alvo Longe', x: 6 + TDX, z: -26.7 + TDZ },
+    { name: 'Saco de Faca 1', x: 27 + TDX, z: 12 + TDZ },
+    { name: 'Saco de Faca 2', x: 35 + TDX, z: 12 + TDZ },
+    { name: 'De Costas', x: 31 + TDX, z: 8.5 + TDZ, yaw: Math.PI },
+    { name: 'Rodando', x: 31 + TDX, z: 4.8 + TDZ, move: { amp: 4, speed: 1.6, ph: 0 } },
+  ];
+
   MAPS.push({
     id: QUARTEL_ID, name: 'Quartel do Docão',
     desc: 'O hub social: vila com coreto, Estande de Tiro, Arena X1, Brechó, Arsenal, Mural, Cantina, Telão e o Embarque das partidas. Sem tiro.',
@@ -383,7 +444,17 @@ export function addQuartel(MAPS, kit) {
     navSpacing: 2,
     ...fin(boxes), models, props,
     zones: QUARTEL_ZONES, mesas: QUARTEL_MESAS, alvos: QUARTEL_ALVOS, bounds: { ...QUARTEL_BOUNDS },
-    spawns, pickups: [['ammo', -8, 27.2], ['ammo', 8, 26.8], ['ammo', 0, 30.6], ['ammo', 0, 23.6]],
+    dummies: treinoDummies,
+    weather: {
+      kind: 'snow', n: 280, fall: 3.6, wind: [-0.45, 0, -0.2], top: 16, color: 0xF7FBFF, size: 0.1,
+      bounds: [-17, 26, -130, -44],
+      roofs: [[-1.45, -128.6, 25.45, -120.4, 5.35]],
+    },
+    spawns, pickups: [
+      ['ammo', -8, 27.2], ['ammo', 8, 26.8], ['ammo', 0, 30.6], ['ammo', 0, 23.6],
+      ['grenade', 8 + TDX, 23.8 + TDZ], ['grenade', 16 + TDX, 23.8 + TDZ], ['ammo', 24 + TDX, 23.8 + TDZ],
+      ['health', -20 + TDX, 32.5 + TDZ], ['health', 34 + TDX, 32.5 + TDZ], ['ammo', -28 + TDX, 24.5 + TDZ],
+    ],
     pinguelaSpawns: [[-13.1, 25.4], [-13.1, 28.8], [13.1, 28.6], [13.1, 25.2]],
     treinoSpawns: [[-65, 75.5], [-60, 79.5], [-55, 75.5], [-50, 79.5], [-45, 75.5], [-40, 79.5], [-35, 75.5], [-62, 82], [-76, 75.5], [-84, 81.5], [-100, 82.5], [-107, 74]],
     pistoleiroSpawn: [4.25, -55.2],

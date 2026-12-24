@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { HTTP_URL } from './config.js';
 import { QUARTEL, zoneAt, zonePrompt, ZONE_ACTIONS, EMBARQUE_MODES, embarqueMode } from './shared/quartel.js';
-import { QUARTEL_ZONES as MAP_ZONES, QUARTEL_BOUNDS } from './maps-quartel.js';
+import { QUARTEL_ZONES as MAP_ZONES, QUARTEL_BOUNDS, VILA_TREINO_BOUNDS, VILA_PISTOLEIRO_BOUNDS } from './maps-quartel.js?v=vila-live-1';
 import { makeDocao } from './docao.js';
 import { SKINS } from './skins.js';
 import { loadRank } from './account.js';
@@ -159,7 +159,7 @@ function paintPrompt() {
   const txt = Q.panel ? '' : zonePrompt(Q.zone);
   p.textContent = txt; p.classList.toggle('hidden', !txt); p.classList.toggle('soon', !!(Q.zone && ZONE_ACTIONS[Q.zone.id] && ZONE_ACTIONS[Q.zone.id].soon));
 }
-const ZONE_COLORS = { coreto: '#E7B043', estande: '#B5523E', x1: '#7B3FA0', brecho: '#8CCBEF', arsenal: '#C89358', mural: '#7F9142', cantina: '#E7B043', telao: '#8CCBEF', embarque: '#B5523E' };
+const ZONE_COLORS = { coreto: '#E7B043', estande: '#B5523E', pistoleiro: '#2f80ed', x1: '#7B3FA0', brecho: '#8CCBEF', arsenal: '#C89358', mural: '#7F9142', cantina: '#E7B043', telao: '#8CCBEF', embarque: '#B5523E' };
 function paintMap() {
   const cv = $('qMap'); if (!cv) return; const g = cv.getContext('2d'); const W = cv.width, Hh = cv.height;
   const B0 = QUARTEL_BOUNDS, B = { x0: B0.x0 ?? B0.minX, x1: B0.x1 ?? B0.maxX, z0: B0.z0 ?? B0.minZ, z1: B0.z1 ?? B0.maxZ }, sx = (W - 16) / (B.x1 - B.x0), sz = (Hh - 16) / (B.z1 - B.z0), s = Math.min(sx, sz);
@@ -235,7 +235,7 @@ function act(zone) {
   if (!zone) return;
   switch (zone.id) {
     case 'coreto': H.startEmote(); break;
-    case 'estande': H.leave(false); setTimeout(() => { const s = $('modeSel'); if (s) { s.value = 'treino'; s.dispatchEvent(new Event('change', { bubbles: true })); } const p = $('playBtn'); if (p) p.click(); }, 60); break;
+    case 'estande': break; // Treino funciona ao vivo ao entrar na área
     case 'x1': H.flash('Arena X1 em breve no Quartel. Por enquanto, X1 pelo menu.'); break;
     case 'brecho': H.freeMouse(); Q.openedModal = 'closet'; $('closetBtn') && $('closetBtn').click(); break;
     case 'mural': H.freeMouse(); Q.openedModal = 'pass'; $('passBtn') && $('passBtn').click(); break;
@@ -252,6 +252,7 @@ export function quartelKey(e) {
   if (!Q.on) return false;
   if (bingoOpen()) return bingoKey(e);
   if (Q.panel) { if (e.code === 'Escape') { closePanel(); return true; } return e.code !== 'Tab'; }
+  if (H && H.vilaCombat && H.vilaCombat()) return false;
   if (e.code === 'KeyE' && !e.repeat) { if (Q.zone) act(Q.zone); return true; }
   if (e.code === 'KeyQ' && !e.repeat) { openPanel('embarque'); return true; }
   return COMBAT_KEYS.has(e.code);
@@ -326,7 +327,12 @@ function stepNpcs(dt) {
 // ---------- quadro a quadro ----------
 export function quartelTick(dt) {
   if (!Q.on) return;
-  for (const e of H.entities()) { const m = e && e.model; if (!m || !m.guns) continue; for (const g of m.guns) { if (g && g.visible) g.visible = false; if (g && g.userData && g.userData.twin) g.userData.twin.visible = false; if (g && g.userData && g.userData.extra) g.userData.extra.visible = false; } } // ninguém de arma na vila
+  const inCombatArea = (pos) => !!(pos && ((pos.x >= VILA_TREINO_BOUNDS.minX && pos.x <= VILA_TREINO_BOUNDS.maxX && pos.z >= VILA_TREINO_BOUNDS.minZ && pos.z <= VILA_TREINO_BOUNDS.maxZ) || (pos.x >= VILA_PISTOLEIRO_BOUNDS.minX && pos.x <= VILA_PISTOLEIRO_BOUNDS.maxX && pos.z >= VILA_PISTOLEIRO_BOUNDS.minZ && pos.z <= VILA_PISTOLEIRO_BOUNDS.maxZ)));
+  for (const e of H.entities()) {
+    const m = e && e.model; if (!m || !m.guns) continue;
+    if (e.dummy || inCombatArea(e.pos)) continue; // Treino e Pistoleiro mantêm armas visíveis
+    for (const g of m.guns) { if (g && g.visible) g.visible = false; if (g && g.userData && g.userData.twin) g.userData.twin.visible = false; if (g && g.userData && g.userData.extra) g.userData.extra.visible = false; }
+  }
   const p = H.player();
   const z = p && p.alive ? zoneAt([p.pos.x, p.pos.y, p.pos.z], Q.zones) : null;
   if (z !== Q.zone) { Q.zone = z; paintPrompt(); }

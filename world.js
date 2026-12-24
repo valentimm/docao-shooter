@@ -830,12 +830,13 @@ function buildPines(list, group) {
 // neve leve: um Points só, vento na horizontal, flocos param em cima dos telhados
 function makeWeather(map) {
   const w = map.weather, n = w.n || 1400, [hx, hz] = map.size;
+  const [x0, x1, z0, z1] = Array.isArray(w.bounds) ? w.bounds : [-hx, hx, -hz, hz];
   const pos = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() * 2 - 1) * hx; pos[i * 3 + 1] = Math.random() * (w.top || 28); pos[i * 3 + 2] = (Math.random() * 2 - 1) * hz; }
+  for (let i = 0; i < n; i++) { pos[i * 3] = x0 + Math.random() * (x1 - x0); pos[i * 3 + 1] = Math.random() * (w.top || 28); pos[i * 3 + 2] = z0 + Math.random() * (z1 - z0); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: w.color || 0xF4F7FA, size: w.size || 0.16, transparent: true, opacity: 0.85, depthWrite: false, fog: true }));
   pts.frustumCulled = false; pts.userData.skipOutline = true;
-  return { pts, geo, n, fall: w.fall || 6.5, wind: w.wind || [2, 0, 0.4], top: w.top || 28, hx, hz, roofs: w.roofs || [], t: 0 };
+  return { pts, geo, n, fall: w.fall || 6.5, wind: w.wind || [2, 0, 0.4], top: w.top || 28, x0, x1, z0, z1, roofs: w.roofs || [], t: 0 };
 }
 
 export function updateWeather(group, dt) {
@@ -851,8 +852,8 @@ export function updateWeather(group, dt) {
     }
     if (roofY >= 0 && a[i + 1] <= roofY + 0.35) { a[i] += wx * 0.35; a[i + 2] += wz * 0.35; a[i + 1] = roofY + ((i * 17) % 10) * 0.03; }
     else { a[i] += wx; a[i + 1] -= fy; a[i + 2] += wz; }
-    if (a[i + 1] < 0 || a[i] > w.hx || a[i] < -w.hx || a[i + 2] > w.hz || a[i + 2] < -w.hz) {
-      a[i] = (Math.random() * 2 - 1) * w.hx; a[i + 1] = w.top * (0.65 + Math.random() * 0.35); a[i + 2] = (Math.random() * 2 - 1) * w.hz;
+    if (a[i + 1] < 0 || a[i] > w.x1 || a[i] < w.x0 || a[i + 2] > w.z1 || a[i + 2] < w.z0) {
+      a[i] = w.x0 + Math.random() * (w.x1 - w.x0); a[i + 1] = w.top * (0.65 + Math.random() * 0.35); a[i + 2] = w.z0 + Math.random() * (w.z1 - w.z0);
     }
   }
   w.geo.attributes.position.needsUpdate = true;

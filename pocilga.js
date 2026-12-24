@@ -51,6 +51,12 @@ const starsTxt = (n) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
 const ease = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 
 let deps = null, root = null, boards = [], zeds = [], run = null, coach = null, natal = null, bits = null, arrival = null;
+let xf = null, embedded = false, engaged = true, specBoard = null, specT = 0, lastSpecFinish = null;
+const toLocalPt = (x, y, z) => (xf ? { x: xf.x - x, y, z: xf.z - z } : { x, y, z });
+const toWorldPt = (x, y, z) => (xf ? { x: xf.x - x, y, z: xf.z - z } : { x, y, z });
+const toLocalDir = (dx, dy, dz) => (xf ? { x: -dx, y: dy, z: -dz } : { x: dx, y: dy, z: dz });
+const toLocalYaw = (yaw) => (xf ? yaw + Math.PI : yaw);
+const groundAtLocal = (lx, lz, y) => { const w = toWorldPt(lx, 0, lz); return deps.groundAt(w.x, w.z, y); };
 let bannerUntil = 0, bannerText = '', warned = false, gen = 0, lineAt = 0;
 let shout = '', shoutUntil = 0;
 let ghost = null;
@@ -683,7 +689,11 @@ function wakeZeds() {
   for (const z of zeds) if (z.phase === 'wait') z.phase = 'run';
 }
 export function pitRay(ox, oy, oz, dx, dy, dz, maxT) {
-  if (!run || run.done) return null;
+  if (!run || run.done || (embedded && !engaged)) return null;
+  if (xf) {
+    const lo = toLocalPt(ox, oy, oz), ld = toLocalDir(dx, dy, dz);
+    ox = lo.x; oy = lo.y; oz = lo.z; dx = ld.x; dy = ld.y; dz = ld.z;
+  }
   let best = null;
   for (const z of zeds) {
     if (z.phase !== 'run') continue;
@@ -719,7 +729,11 @@ function shotExtra(shot) {
   return extra;
 }
 export function pitHit(id, weapon, shot) {
-  if (!run || !run.started || run.done) return false;
+  if (!run || !run.started || run.done || (embedded && !engaged)) return false;
+  if (xf && shot) {
+    const lo = toLocalPt(shot.ox, shot.oy, shot.oz), ld = toLocalDir(shot.dx, shot.dy, shot.dz);
+    shot = { ox: lo.x, oy: lo.y, oz: lo.z, dx: ld.x, dy: ld.y, dz: ld.z };
+  }
   if (id === 'bonus') {
     return takeBonusShot(weapon, {
       started: true, done: false,
@@ -760,7 +774,11 @@ export function pitHit(id, weapon, shot) {
 }
 
 export function pitMelee(ox, oy, oz, dx, dy, dz) {
-  if (!run || !run.started || run.done || PIT.knife == null) return false;
+  if (!run || !run.started || run.done || (embedded && !engaged) || PIT.knife == null) return false;
+  if (xf) {
+    const lo = toLocalPt(ox, oy, oz), ld = toLocalDir(dx, dy, dz);
+    ox = lo.x; oy = lo.y; oz = lo.z; dx = ld.x; dy = ld.y; dz = ld.z;
+  }
   let best = null, bestD = 1.9;
   for (const b of boards) {
     if (!standing(b)) continue;
@@ -775,9 +793,11 @@ export function pitMelee(ox, oy, oz, dx, dy, dz) {
 }
 
 export function pitSpeedMul() {
-  if (!run || !run.started || run.done || !deps) return 1;
+  if (!run || !run.started || run.done || !deps || (embedded && !engaged)) return 1;
   const p = deps.player();
-  return p && onSprint(p.pos.x, p.pos.y, p.pos.z) ? PIT.sprint : 1;
+  if (!p) return 1;
+  const lp = toLocalPt(p.pos.x, p.pos.y, p.pos.z);
+  return onSprint(lp.x, lp.y, lp.z) ? PIT.sprint : 1;
 }
 let escQuietUntil = 0;
 const cardOpen = () => {
@@ -925,6 +945,7 @@ async function closeRun() {
   const mine = gen;
   run.done = true;
   run.result = inspectRun(run.events);
+  lastSpecFinish = { nick: localLabel(), final: run.result.final, stars: run.result.stars, at: performance.now() };
   writeBest(run.result);
   const samples = run.samples ? run.samples.slice() : null;
   const map = PIT.map;
@@ -989,8 +1010,9 @@ function stepZeds(dt) {
       animateZombie(z.model, z, dt, lineAt, false);
       continue;
     }
-    if (z.phase !== 'run' || !run.started || run.done || !p) continue;
-    const dx = p.pos.x - z.x, dz = p.pos.z - z.z;
+    if (z.phase !== 'run' || !run.started || run.done || !p || (embedded && !engaged)) continue;
+    const lp = toLocalPt(p.pos.x, p.pos.y, p.pos.z);
+    const dx = lp.x - z.x, dz = lp.z - z.z;
     const dist = Math.hypot(dx, dz) || 1;
     if (dist < PIT.zombie.reach) { grabZed(z); continue; }
     const step = Math.min(dist - 0.2, PIT.zombie.speed * dt);
@@ -1034,10 +1056,11 @@ function pushSample(t, p) {
     run.reload = false;
     return;
   }
+  const lp = toLocalPt(p.pos.x, p.pos.y, p.pos.z);
   run.samples.push({
     t: Math.round(t * 1000) / 1000,
-    x: p.pos.x, y: p.pos.y, z: p.pos.z,
-    yaw: p.yaw || 0, pitch: p.pitch || 0,
+    x: lp.x, y: lp.y, z: lp.z,
+    yaw: toLocalYaw(p.yaw || 0), pitch: p.pitch || 0,
     shot: run.shot ? 1 : 0,
     reload: (run.reload || (deps.reloading && deps.reloading())) ? 1 : 0,
     weapon: deps.weapon() | 0,
@@ -1331,7 +1354,11 @@ async function loadBoard(mine) {
   resolvePick(knownRows, pb, mine);
 }
 export function pitBallShot(ox, oy, oz, dx, dy, dz) {
-  if (!run || run.started || run.done || !board || !BOARD_MAPS.has(PIT.map)) return false;
+  if (!run || run.started || run.done || (embedded && !engaged) || !board || !BOARD_MAPS.has(PIT.map)) return false;
+  if (xf) {
+    const lo = toLocalPt(ox, oy, oz), ld = toLocalDir(dx, dy, dz);
+    ox = lo.x; oy = lo.y; oz = lo.z; dx = ld.x; dy = ld.y; dz = ld.z;
+  }
   let best = null, bestT = 1e9;
   for (const b of board.balls) {
     const t = raySphere(ox, oy, oz, dx, dy, dz, b, BALL_R);
@@ -1380,13 +1407,15 @@ function tickGhost(dt) {
   const t = run && run.started ? run.clock : 0;
   const pose = sampleAt(ghost.samples, t);
   const body = deps && deps.player && deps.player();
-  const eye = body && body.pos ? { x: body.pos.x, y: body.pos.y + 1.6, z: body.pos.z } : null;
+  const blp = body && body.pos ? toLocalPt(body.pos.x, body.pos.y, body.pos.z) : null;
+  const eye = blp ? { x: blp.x, y: blp.y + 1.6, z: blp.z } : null;
   poseGhost(ghost.view, pose, dt || 0, eye);
-  if (!run || !run.started || !deps) { ghost.delta = null; return; }
+  if (!run || !run.started || !deps || (embedded && !engaged)) { ghost.delta = null; return; }
   const p = deps.player();
   const path = coursePath(PIT.map);
   if (!p || !path) return;
-  ghost.hint = projectPath(path, p.pos.x, p.pos.z, ghost.hint);
+  const lp = toLocalPt(p.pos.x, p.pos.y, p.pos.z);
+  ghost.hint = projectPath(path, lp.x, lp.z, ghost.hint);
   ghost.delta = liveDelta(ghost.samples, ghost.hint, run.clock);
 }
 export async function sealCourseGhost() {
@@ -1417,6 +1446,8 @@ export function tickCourse(dt) {
     }
     pose(b);
   }
+  if (specBoard) { specT -= dt; if (specT <= 0) { specT = 0.1; paintSpecBoard(); } }
+  if (embedded && !engaged) { tickBalls(); return; }
   if (run.done) { tickGhost(dt); paintHud(); return; }
   const p = deps.player();
   if (!p) return;
@@ -1425,11 +1456,13 @@ export function tickCourse(dt) {
     const cap = deps.reserveCap(PIT.pistol);
     if (cap > 0 && (p.reserve[PIT.pistol] | 0) < cap) p.reserve[PIT.pistol] = cap;
   }
-  const pos = { x: p.pos.x, y: p.pos.y, z: p.pos.z };
-  const back = pitRescue(pos.x, pos.y, pos.z);
-  if (back) {
-    p.pos.set(back.x, deps.groundAt(back.x, back.z, (back.y || 0) + 1), back.z);
-    p.vel.set(0, 0, 0);
+  const pos = toLocalPt(p.pos.x, p.pos.y, p.pos.z);
+  if (!embedded) {
+    const back = pitRescue(pos.x, pos.y, pos.z);
+    if (back) {
+      p.pos.set(back.x, deps.groundAt(back.x, back.z, (back.y || 0) + 1), back.z);
+      p.vel.set(0, 0, 0);
+    }
   }
   if (!run.started && inGate(pos, PIT.gates[0])) {
     run.started = true;
@@ -1528,9 +1561,163 @@ function mountFarm() {
   root.add(posts, hay, banner);
 }
 
+function mountSpecBoard() {
+  if (!root || !embedded) return;
+  const cv = document.createElement('canvas');
+  cv.width = 1024; cv.height = 320;
+  const tex = new THREE.CanvasTexture(cv);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const g = new THREE.Group();
+  g.name = 'pistoleiro-placar-vivo';
+  // Em coordenadas locais do Pistoleiro: entrada em mundo (7,95; -44,2) -> local (10,9; -29,0), voltado pra Vila (+Z mundo = -Z local)
+  g.position.set(10.9, 3.85, -29.0);
+  g.rotation.y = Math.PI;
+  const frame = own(new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.85, 0.14), new THREE.MeshLambertMaterial({ color: 0x4e3424 })));
+  const face = own(new THREE.Mesh(new THREE.PlaneGeometry(5.35, 1.65), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
+  face.position.z = 0.08;
+  const backFace = own(new THREE.Mesh(new THREE.PlaneGeometry(5.35, 1.65), new THREE.MeshBasicMaterial({ map: tex })));
+  backFace.position.z = -0.08;
+  backFace.rotation.y = Math.PI;
+  g.add(frame, face, backFace);
+  root.add(g);
+  specBoard = { group: g, canvas: cv, ctx: cv.getContext('2d'), tex };
+  paintSpecBoard();
+}
+
+function paintSpecBoard() {
+  if (!specBoard) return;
+  const { canvas, ctx, tex } = specBoard;
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = '#1b110c';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, W - 16, H - 16);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const running = !!(run && run.started && !run.done);
+  const recentDone = lastSpecFinish && (performance.now() - lastSpecFinish.at < 15000);
+  if (running) {
+    const view = run.events.length >= 1 ? inspectRun(run.events) : null;
+    const total = pitEnemiesCount();
+    const down = view && view.down ? view.down.length : 0;
+    const civs = view ? view.civs : 0;
+    ctx.fillStyle = '#ff5252';
+    ctx.font = '700 34px Fredoka, sans-serif';
+    ctx.fillText('● AO VIVO · ' + localLabel().toUpperCase(), W / 2, 54);
+    ctx.fillStyle = '#fff6e4';
+    ctx.font = '800 112px Fredoka, sans-serif';
+    ctx.fillText(formatPit(run.clock), W / 2, 166);
+    ctx.fillStyle = '#ffd27a';
+    ctx.font = '700 34px Fredoka, sans-serif';
+    ctx.fillText('BARRIGUINHAS ' + down + '/' + total + '   ·   CIVIS ' + civs, W / 2, 266);
+  } else if (recentDone) {
+    ctx.fillStyle = '#7cff6b';
+    ctx.font = '700 34px Fredoka, sans-serif';
+    ctx.fillText('ÚLTIMA CORRIDA · ' + lastSpecFinish.nick.toUpperCase(), W / 2, 54);
+    ctx.fillStyle = '#fff6e4';
+    ctx.font = '800 108px Fredoka, sans-serif';
+    ctx.fillText(formatPit(lastSpecFinish.final), W / 2, 166);
+    ctx.fillStyle = '#ffd27a';
+    ctx.font = '700 34px Fredoka, sans-serif';
+    ctx.fillText('★'.repeat(lastSpecFinish.stars || 0) + '☆'.repeat(Math.max(0, 3 - (lastSpecFinish.stars || 0))) + '   ·   ENTRE PARA CORRER', W / 2, 266);
+  } else {
+    const top = knownRows && knownRows[0];
+    ctx.fillStyle = '#ffd27a';
+    ctx.font = '700 44px Fredoka, sans-serif';
+    ctx.fillText('PISTOLEIRO DA POCILGA', W / 2, 68);
+    ctx.fillStyle = '#fff6e4';
+    ctx.font = '700 54px Fredoka, sans-serif';
+    ctx.fillText(engaged ? 'CRUZE A LARGADA!' : 'ENTRE PARA CORRER', W / 2, 164);
+    ctx.fillStyle = '#8ccbef';
+    ctx.font = '600 32px Fredoka, sans-serif';
+    ctx.fillText(top ? ('RECORDE: ' + top.nick + ' · ' + formatPit(top.best)) : 'SÓ A PISTOLINHA · T RECOMEÇA', W / 2, 256);
+  }
+  tex.needsUpdate = true;
+}
+
+function resetEmbeddedRun() {
+  if (!run || !root) return;
+  warned = false;
+  run = { clock: 0, moverT: 0, started: false, done: false, opened: false, events: [], pops: new Set(), said: new Set(), result: null, samples: [], ghostMiss: '' };
+  for (const b of boards) {
+    b.phase = PIT.map === 'granja' ? 'down' : 'up';
+    b.anim = PIT.map === 'granja' ? 0 : 1;
+    if (b.base) {
+      b.x = b.base.x; b.z = b.base.z;
+      b.grp.position.x = b.base.x; b.grp.position.z = b.base.z;
+    }
+    b.grp.visible = true;
+    pose(b);
+  }
+  for (const z of zeds) {
+    z.phase = 'wait';
+    const orig = pitTargets().find((t) => t.id === z.id);
+    if (orig) { z.x = orig.x; z.z = orig.z; z.y = orig.y || 0; }
+    z.pos.x = z.x; z.pos.y = z.y; z.pos.z = z.z;
+    if (z.model && z.model.group) {
+      z.model.group.visible = true;
+      z.model.group.position.set(z.x, z.y, z.z);
+    }
+  }
+  clearBonusTarget();
+  bindCourseBonus({
+    shared: courseMod === granjaMod ? granjaBonus : pitBonus,
+    weapon: () => courseMod.PIT.pistol,
+    inspect: (ev) => courseMod.inspectRun(ev),
+  });
+  mountBonusTarget(root);
+  if (coach && coach.model) setPose(coach.model, 'idle');
+  hideBanner();
+  const over = $('pitOver'); if (over) over.classList.add('hidden');
+  paintSpecBoard();
+}
+
+export function pitEnterEmbedded() {
+  if (!embedded || !run || !deps || engaged) return;
+  engaged = true;
+  if (run.done || run.started) resetEmbeddedRun();
+  deps.armPistol();
+  deps.sfx.oink();
+  document.body.classList.add('pit-on');
+  const p = deps.player();
+  if (p) { p.nades = 0; p.smokeNades = 0; p.stunNades = 0; p.flashNades = 0; }
+  hideBanner();
+  const over = $('pitOver'); if (over) over.classList.add('hidden');
+  paintTalk(true);
+  paintHud();
+  paintSpecBoard();
+}
+
+export function pitLeaveEmbedded() {
+  if (!embedded || !engaged) return;
+  engaged = false;
+  document.body.classList.remove('pit-on');
+  hideBanner();
+  const talk = $('pitTalk'); if (talk) talk.classList.add('hidden');
+  const cod = $('pitCod'); if (cod) cod.classList.add('hidden');
+  const over = $('pitOver'); if (over) over.classList.add('hidden');
+  if (run && (run.started || run.done)) resetEmbeddedRun();
+  paintSpecBoard();
+}
+
+export function pitSpecState() {
+  return {
+    embedded, engaged,
+    started: !!(run && run.started),
+    done: !!(run && run.done),
+    clock: run ? run.clock : 0,
+    specBoard: !!specBoard,
+  };
+}
+
 export function beginCourse(next) {
   clearCourse();
   deps = next;
+  embedded = !!(next && next.embedded);
+  xf = (next && next.transform) || null;
+  engaged = !embedded;
   useCourse(next && next.map);
   bindCourseBonus({
     shared: courseMod === granjaMod ? granjaBonus : pitBonus,
@@ -1539,9 +1726,13 @@ export function beginCourse(next) {
   });
   root = new THREE.Group();
   root.name = PIT.map === 'granja' ? 'granja' : 'pocilga';
+  if (xf) {
+    root.position.set(xf.x, 0, xf.z);
+    root.rotation.y = xf.rotY != null ? xf.rotY : Math.PI;
+  }
   deps.scene.add(root);
   boards = pitTargets().filter((t) => !t.zombie).map((t) => {
-    const floor = deps.groundAt(t.x, t.z, (t.y || 0) + 1);
+    const floor = groundAtLocal(t.x, t.z, (t.y || 0) + 1);
     const ground = (t.y || 0) > floor + 0.8 ? t.y : floor;
     return makeBoard(t, ground);
   });
@@ -1550,25 +1741,33 @@ export function beginCourse(next) {
   placeCoach();
   if (PIT.map === 'granja') mountFarm();
   else mountNatal();
+  if (embedded && arrival) {
+    arrival.left.rotation.y = -1.35;
+    arrival.right.rotation.y = 1.35;
+    arrival.t = 1;
+  }
   mountFinish();
   mountBonusTarget(root);
+  if (embedded) mountSpecBoard();
   run = { clock: 0, moverT: 0, started: false, done: false, opened: false, events: [], pops: new Set(), said: new Set(), result: null, samples: [], ghostMiss: '' };
   gen++;
   lineAt = 0;
   mountBoard();
   loadBoard(gen);
-  deps.armPistol();
-  deps.sfx.oink();
-  document.body.classList.add('pit-on');
-  const p = deps.player();
-  if (p) {
-    p.nades = 0; p.smokeNades = 0; p.stunNades = 0; p.flashNades = 0;
-    p.yaw = PIT.spawnYaw; p.pitch = -0.5;
+  if (!embedded) {
+    deps.armPistol();
+    deps.sfx.oink();
+    document.body.classList.add('pit-on');
+    const p = deps.player();
+    if (p) {
+      p.nades = 0; p.smokeNades = 0; p.stunNades = 0; p.flashNades = 0;
+      p.yaw = PIT.spawnYaw; p.pitch = -0.5;
+    }
+    hideBanner();
+    const over = $('pitOver'); if (over) over.classList.add('hidden');
+    paintTalk(true);
+    paintHud();
   }
-  hideBanner();
-  const over = $('pitOver'); if (over) over.classList.add('hidden');
-  paintTalk(true);
-  paintHud();
 }
 
 export function clearCourse() {
@@ -1576,6 +1775,9 @@ export function clearCourse() {
   dropGhost();
   if (board && board.tex) board.tex.dispose();
   board = null;
+  if (specBoard && specBoard.tex) specBoard.tex.dispose();
+  specBoard = null;
+  xf = null; embedded = false; engaged = true;
   if (root && deps) deps.scene.remove(root);
   if (root) root.traverse((o) => {
     if (!o.userData || !o.userData.own) return;
@@ -1611,6 +1813,27 @@ export function clearCourse() {
 
 export function restartCourse() {
   if (!deps) return;
+  if (embedded) {
+    resetEmbeddedRun();
+    engaged = true;
+    const p = deps.player();
+    const [sx, sz] = PIT.spawn;
+    const w = toWorldPt(sx, 0, sz);
+    const y = deps.groundAt(w.x, w.z, 1);
+    p.pos.set(w.x, y, w.z);
+    p.vel.set(0, 0, 0);
+    p.yaw = PIT.spawnYaw + Math.PI;
+    p.pitch = -0.35;
+    p.alive = true;
+    p.hp = p.hpCap > 100 ? p.hpCap : 100;
+    p.nades = 0; p.smokeNades = 0; p.stunNades = 0; p.flashNades = 0;
+    deps.armPistol();
+    document.body.classList.add('pit-on');
+    paintTalk(true);
+    paintHud();
+    deps.lock();
+    return;
+  }
   const keep = deps;
   beginCourse(keep);
   const p = deps.player();
