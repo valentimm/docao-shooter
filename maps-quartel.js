@@ -28,8 +28,8 @@
 import { modelBoxes } from './shared/block-models.js';
 
 export const QUARTEL_ID = 'quartel';
-export const QUARTEL_SIZE = [48, 40];
-export const QUARTEL_BOUNDS = { minX: -48, maxX: 48, minZ: -40, maxZ: 40 };
+export const QUARTEL_SIZE = [116, 136];
+export const QUARTEL_BOUNDS = { minX: -116, maxX: 116, minZ: -136, maxZ: 136 };
 
 // yaw de quem olha pra (dx, dz) (mesma conta do player.yaw no main.js)
 const yawTo = (dx, dz) => Math.round(Math.atan2(-dx, -dz) * 1e4) / 1e4;
@@ -65,7 +65,26 @@ export const QUARTEL_MESAS = [
   { id: 'xadrez', label: 'Xadrez', pos: [-34.5, 0.8, -4.5], seats: [[-36, -4.5], [-33, -4.5]] },
   { id: 'snooker', label: 'Sinuca', pos: [-34, 0.85, 2.5], seats: [[-34, 0.6], [-34, 4.4]] },
 ];
-export const QUARTEL_ALVOS = [-40.5, -35.5, -30.5, -25.5].map((x, i) => ({ id: 'raia-' + (i + 1), pos: [x, 1.9, 33.85] }));
+export const QUARTEL_ALVOS = [
+  { id: 'treino-alvo-0', pos: [-106, 0, 61.5] },
+  { id: 'treino-alvo-1', pos: [-101, 0, 51.5] },
+  { id: 'treino-alvo-2', pos: [-96, 0, 41.5] },
+  { id: 'treino-alvo-3', pos: [-92, 0, 21.5] },
+  { id: 'treino-alvo-4', pos: [-78.5, 0, 59.5] },
+  { id: 'treino-alvo-5', pos: [-78.5, 0, 47.5] },
+  { id: 'treino-alvo-6', pos: [-78.5, 0, 33.5] },
+  { id: 'treino-alvo-7', pos: [-61.5, 0, 53] },
+  { id: 'treino-alvo-8', pos: [-54.5, 0, 53] },
+  { id: 'treino-alvo-9', pos: [-60, 0, 43.5] },
+  { id: 'treino-alvo-10', pos: [-58, 0, 42.3] },
+  { id: 'treino-alvo-11', pos: [-56, 0, 43.5] },
+  { id: 'treino-alvo-12', pos: [-53, 4.3, 31.5] },
+  { id: 'treino-alvo-13', pos: [-64, 0, 22.8] },
+  { id: 'treino-alvo-14', pos: [-43, 0, 61.5] },
+  { id: 'treino-alvo-15', pos: [-35, 0, 61.5] },
+  { id: 'treino-alvo-16', pos: [-39, 0, 58] },
+  { id: 'treino-alvo-17', pos: [-39, 0, 54.3] },
+];
 
 // ---- modelos GLB (Kenney, CC0): caixa local medida dos arquivos (mesma tabela da Ilha Pururuca) ----
 const GLB = {
@@ -111,21 +130,59 @@ export function addQuartel(MAPS, kit) {
   for (const [x0, z0, x1, z1] of [[-10.5, -1, -10, 1], [10, -1, 10.5, 1], [-1, 10, 1, 10.5]]) boxes.push(B(x0, z0, x1, z1, 0.45, C.wood2));
   for (const a of [0, 1, 2, 3, 4, 5, 6, 7]) { const t = a * Math.PI / 4 + Math.PI / 8, x = r3(Math.sin(t) * 12.5), z = r3(Math.cos(t) * 12.5); boxes.push(post(x, z, 3.0, C.dark, 0.16), B(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 0.4, C.lamp, 3.0)); }
 
-  // ---------- 2) Estande de Tiro (noroeste): 4 raias pro norte, balcão em z 20 ----------
-  boxes.push(B(-43, 19.6, -23, 20.4, 1.0, C.wood));                                    // balcão
-  boxes.push(B(-43.5, 37, -22.5, 38, 3, C.dirt), B(-43.5, 20.4, -43, 37, 2, C.dirt), B(-23, 20.4, -22.5, 37, 2, C.dirt)); // barranco e laterais
-  for (const x of [-38, -33, -28]) boxes.push(B(x - 0.1, 20.4, x + 0.1, 33, 1.0, C.plank)); // divisórias das raias
-  for (const x of [-43.2, -22.8]) boxes.push(post(x, 15.8, 3.2)); // frente: só nos cantos (o meio fica livre pra ver as raias)
-  for (const x of [-43.2, -38, -28, -22.8]) boxes.push(post(x, 21, 3.2));
-  boxes.push(B(-43.5, 15.5, -22.5, 21.3, 0.25, C.roof, 3.2));                          // telhado da linha de tiro
-  for (const { pos: [x] } of QUARTEL_ALVOS) boxes.push(B(x - 0.1, 34, x + 0.1, 34.2, 1.2, C.wood2), B(x - 0.7, 33.9, x + 0.7, 34, 1.4, C.cream, 1.2), B(x - 0.3, 33.82, x + 0.3, 33.9, 0.6, C.target, 1.6));
-
-  // ---------- 3) Arena X1 (norte): cercado 16 × 12 m, portão sul, arquibancada norte ----------
-  boxes.push(B(-8, 33.7, 8, 34, 1.1, C.plank), B(-8, 22.3, -7.7, 33.7, 1.1, C.plank), B(7.7, 22.3, 8, 33.7, 1.1, C.plank));
-  boxes.push(B(-8, 22, -1.9, 22.3, 1.1, C.plank), B(1.9, 22, 8, 22.3, 1.1, C.plank));
-  boxes.push(B(-1.9, 21.8, -1.5, 22.5, 3.6, C.wood2), B(1.5, 21.8, 1.9, 22.5, 3.6, C.wood2), B(-1.9, 21.8, 1.9, 22.5, 0.4, C.wood, 3.6)); // portão
-  boxes.push(B(-8, 35, 8, 36.2, 0.45, C.wood), B(-8, 36.2, 8, 37.4, 0.9, C.wood), B(-8, 37.4, 8, 38.6, 1.35, C.wood)); // arquibancada (degraus de 0,45)
-
+  // ---------- 2) Treino = Estande do Docão 1:1 (noroeste, 80 × 68 m, x -110 a -30, z 15,5 a 83,5) ----------
+  // Fonte de verdade: planta-x1-pinguela/planta.json aprovada em 23/12/2026. Substitui o Estande de Tiro anterior.
+  boxes.push(
+    B(-110, 69.9, -101.2, 70.7, 1, '#b5793e'), // treino-0
+    B(-98.8, 69.9, -80.2, 70.7, 1, '#b5793e'), // treino-1
+    B(-77.8, 69.9, -59.2, 70.7, 1, '#b5793e'), // treino-2
+    B(-56.8, 69.9, -40.2, 70.7, 1, '#b5793e'), // treino-3
+    B(-37.8, 69.9, -30, 70.7, 1, '#b5793e'), // treino-4
+    B(-89.3, 15.5, -88.7, 69.9, 1.3, '#a8a29a'), // treino-6
+    B(-68.3, 15.5, -67.7, 69.9, 1.3, '#a8a29a'), // treino-7
+    B(-48.3, 15.5, -47.7, 69.9, 1.3, '#a8a29a'), // treino-8
+    B(-103.9, 61.4, -103.7, 61.5, 1.6, '#9c6b3a'), // treino-11
+    B(-98.9, 51.4, -98.7, 51.5, 1.6, '#9c6b3a'), // treino-14
+    B(-93.9, 41.4, -93.7, 41.5, 1.6, '#9c6b3a'), // treino-17
+    B(-89.9, 21.4, -89.7, 21.5, 1.6, '#9c6b3a'), // treino-20
+    B(-87.3, 58, -87.1, 58.1, 1.65, '#9c6b3a'), // treino-22
+    B(-87.3, 46, -87.1, 46.1, 1.65, '#9c6b3a'), // treino-24
+    B(-87.3, 32, -87.1, 32.1, 1.65, '#9c6b3a'), // treino-26
+    B(-65, 55.1, -51, 56.1, 1.2, '#c8b07a'), // treino-27
+    B(-55, 29.5, -51, 33.5, 4, '#b5793e'), // treino-29
+    B(-55.2, 29.3, -50.8, 33.3, 0.3, '#e63946', 4), // treino-30
+    B(-66, 37.5, -64, 39.5, 2.2, '#9c6b3a'), // treino-32
+    B(-51.2, 46.8, -49.8, 48.2, 1.2, '#f2c94c'), // treino-33
+    B(-47.7, 51.5, -30, 51.9, 1.1, '#b5793e'), // treino-34
+    B(-94, 75.5, -88, 79.5, 2.4, '#b5793e'), // treino-36
+    B(-94, 75.3, -88, 75.5, 0.9, '#9c6b3a', 2.4), // treino-38
+    B(-104.8, 74.7, -103.2, 76.3, 1.6, '#9c6b3a'), // treino-39
+    B(-100.7, 79.8, -99.3, 81.2, 1.2, '#f2c94c'), // treino-40
+    B(-80.8, 79.2, -79.2, 80.8, 1.6, '#9c6b3a'), // treino-41
+    B(-82.7, 74.3, -81.3, 75.7, 1.2, '#f2c94c'), // treino-42
+    B(-106, 79, -102.6, 79.8, 1.2, '#a8a29a'), // treino-43
+    B(-78, 76.9, -74.6, 77.7, 1.2, '#a8a29a'), // treino-44
+    B(-72.3, 72.1, -71.7, 83.5, 1.3, '#a8a29a'), // treino-45
+    B(-110.5, 83.5, -29.5, 84, 4, '#d8b24a'), // treino-limite-n
+    B(-110.5, 15, -110, 84, 4, '#d8b24a'), // treino-limite-o
+    B(-30, 15.5, -29.5, 84, 4, '#d8b24a'), // treino-limite-l
+    B(-110.5, 15, -36, 15.5, 4, '#d8b24a'), // treino-limite-s-o
+    B(-30, 15, -29.5, 15.5, 4, '#d8b24a'), // treino-limite-s-l
+    R(-88, 76.3, -84, 78.7, 0, 2.4, 'x', -1, '#9c6b3a'), // treino-37
+  );
+  // ---------- 3) Arena X1 = Pinguela 1:1 (norte, 32 × 14 m; com muros de 3 m: 34 × 16 m) + arquibancada ----------
+  // Cercado, portão e placa antigos marcados como saída na planta aprovada; muro norte de 3 m mantido como na planta.
+  boxes.push(
+    B(-17, 19, -16, 35, 3, '#c9844a'), // ping-muro-oeste
+    B(16, 19, 17, 35, 3, '#c9844a'), // ping-muro-leste
+    B(-17, 19, 17, 20, 3, '#c9844a'), // ping-muro-sul
+    B(-17, 34, 17, 35, 3, '#c9844a'), // ping-muro-norte
+    B(-2.4, 25.5, -0.7, 31.4, 1.25, '#9c6b3a'), // ping-cob-oeste
+    B(0.7, 22.6, 2.4, 28.5, 1.25, '#9c6b3a'), // ping-cob-leste
+    B(-6.9, 28.7, -5.5, 30.1, 1.15, '#c9b458'), // ping-feno-oeste
+    B(5.5, 23.9, 6.9, 25.3, 1.15, '#c9b458'), // ping-feno-leste
+  );
+  boxes.push(B(-8, 35, 8, 36.2, 0.45, C.wood), B(-8, 36.2, 8, 37.4, 0.9, C.wood), B(-8, 37.4, 8, 38.6, 1.35, C.wood)); // arquibancada atual (fica)
   // ---------- 4) Brechó (nordeste): balcão + toldo roxo ----------
   boxes.push(B(26, 26, 36, 27.2, 1.0, C.wood));
   boxes.push(B(25, 27.2, 25.4, 33.5, 2.8, C.purple), B(36.6, 27.2, 37, 33.5, 2.8, C.purple), B(25, 33.5, 37, 34, 2.8, C.purple));
@@ -177,6 +234,62 @@ export function addQuartel(MAPS, kit) {
   boxes.push(B(-33.5, -38.5, -33.2, -30.5, 0.9, C.wood2, 0.4), B(-26.8, -38.5, -26.5, -30.5, 0.9, C.wood2, 0.4), B(-33.2, -38.5, -26.8, -38.2, 0.9, C.wood2, 0.4)); // guarda-corpo
   boxes.push(B(-48, -29.9, -33.5, -29.6, 0.9, C.plank), B(-26.5, -29.9, -18, -29.6, 0.9, C.plank), B(-18.15, -40, -17.85, -29.9, 0.9, C.plank)); // cerca da margem
 
+  // ---------- 10) Pistoleiro da Pocilga 1:1 (anexo sul, girado 180°, largada em (4,25; -55,2)) ----------
+  // Nota: pist-8 (portão dos fundos, door:true no modo Pocilga) fica aberto para permitir entrar pela Vila e percorrer o circuito.
+  boxes.push(
+    B(9.7, -51.5, 11.65, -50.85, 6.2, '#8d8a82'), // pist-0
+    B(2.35, -51.5, 3.5, -50.85, 6.2, '#8d8a82'), // pist-1
+    B(3.5, -51.55, 9.7, -50.65, 2.3, '#8d8a82', 3.9), // pist-2
+    B(11.2, -59.8, 11.65, -50.9, 6.2, '#8d8a82'), // pist-3
+    B(11.2, -63.05, 11.65, -59.8, 2.8, '#8d8a82'), // pist-4
+    B(2.35, -63.05, 2.8, -50.9, 2.8, '#8d8a82'), // pist-5
+    B(6.35, -63.05, 11.2, -62.6, 2.8, '#8d8a82'), // pist-6
+    B(2.8, -63.05, 3.35, -62.6, 2.8, '#8d8a82'), // pist-7
+    B(7.6, -56.1, 8, -55.65, 2.42, '#8d6240'), // pist-9
+    B(6.6, -56.1, 7, -55.65, 2.42, '#8d6240'), // pist-10
+    B(6.5, -57.05, 8.15, -55.5, 0.28, '#c4a574', 2.42), // pist-11
+    B(-0.85, -63.05, 2.8, -62.6, 2.8, '#8d8a82'), // pist-12
+    B(9.25, -76.9, 9.7, -63.05, 2.8, '#8d8a82'), // pist-13
+    B(-0.4, -76.9, 0.05, -63.05, 2.8, '#8d8a82'), // pist-14
+    B(9.25, -93.3, 9.7, -76.9, 2.8, '#8d8a82'), // pist-15
+    B(9.25, -103.35, 9.7, -100.9, 2.8, '#8d8a82'), // pist-16
+    B(9.7, -91.5, 25.05, -91.05, 2.9, '#8d8a82'), // pist-17
+    B(-0.85, -76.95, -0.4, -76.5, 2.9, '#8d8a82'), // pist-18
+    B(24.6, -103.35, 25.05, -91.05, 2.9, '#8d8a82'), // pist-19
+    B(-0.85, -103.35, -0.4, -76.5, 2.9, '#8d8a82'), // pist-20
+    B(23.2, -103.35, 25.05, -102.9, 2.9, '#8d8a82'), // pist-21
+    B(-0.85, -103.35, 14.5, -102.9, 2.9, '#8d8a82'), // pist-22
+    B(24, -101.4, 24.6, -97.6, 0.16, '#b7b3ac', 2.74), // pist-23
+    B(4.65, -102.9, 10.65, -102.35, 0.16, '#b7b3ac', 2.74), // pist-24
+    B(24.95, -128.7, 25.4, -101.2, 8, '#8d8a82'), // pist-26
+    B(12.3, -120.4, 12.75, -101.2, 8, '#8d8a82'), // pist-27
+    B(1.65, -119.4, 12.3, -103.6, 7.6, '#8d8a82'), // pist-28
+    B(12.15, -128.7, 25.4, -120.4, 0.28, '#d5dee6', 4.92), // pist-29
+    B(-9.3, -128.7, 12.3, -119.4, 5.2, '#d5dee6'), // pist-30
+    B(-2.7, -121.65, -1.5, -120.35, 1.15, '#8d6240', 5.2), // pist-31
+    B(-9.3, -128.65, 25.4, -128.15, 2.7, '#d5dee6', 5.2), // pist-32
+    B(-9.3, -119.25, 12.3, -118.75, 2.7, '#d5dee6', 5.2), // pist-33
+    B(-16.85, -128.65, -9.3, -128.15, 8.6, '#8d8a82'), // pist-34
+    B(-10.15, -119.25, -9.3, -118.75, 8.6, '#8d8a82'), // pist-35
+    B(-16.85, -119.25, -15.85, -118.75, 8.6, '#8d8a82'), // pist-36
+    B(-9.75, -118.75, -9.3, -51, 2.8, '#6a5648'), // pist-37
+    B(-16.75, -118.75, -16.3, -44, 2.8, '#6a5648'), // pist-38
+    B(-16.75, -44.45, 6.3, -44, 2.8, '#6a5648'), // pist-39-o
+    B(9.6, -44.45, 10.85, -44, 2.8, '#6a5648'), // pist-39-l
+    B(10.4, -50.9, 10.85, -44, 2.8, '#6a5648'), // pist-40
+    B(-9.3, -51.35, 2.35, -50.85, 6.2, '#8d8a82'), // pist-41
+    R(12.85, -121.2, 24.85, -101.2, 0, 5.2, 'z', -1, '#b5793e'), // pist-25
+  );
+
+  // ---------- 11) Cerca da Vila (96 × 80 m; aberta onde o Treino cresce e no vão de 3,3 m do Pistoleiro em z -40) ----------
+  boxes.push(
+    B(-48.5, -40.5, -48, 15.5, 1.2, '#cf9152'),  // oeste (sul do Treino)
+    B(-48, -40.5, 6.3, -40, 1.2, '#cf9152'),     // sul (oeste da entrada do Pistoleiro)
+    B(9.6, -40.5, 48.5, -40, 1.2, '#cf9152'),    // sul (leste da entrada do Pistoleiro)
+    B(48, -40, 48.5, 40.5, 1.2, '#cf9152'),      // leste
+    B(-30, 40, 48, 40.5, 1.2, '#cf9152'),        // norte (leste do Treino)
+  );
+
   // ---------- decoração (GLB instanciado; colisão só do tronco/volume) ----------
   const trees = [[-46, 12], [-46, -12], [-46, 34], [-20, 38], [14, 38], [20, 37], [46, 36], [46, 14], [46, -14], [46, -30], [38, -37], [10, -37], [-10, -37], [-14, 13], [16, 12], [16, -11], [-16, -12], [-20, 26], [21, 18], [-46, -22]];
   trees.forEach(([x, z], i) => M(models, i % 3 ? 'tree_pineDefaultB' : 'tree_pineTallA', x, z, { s: i % 3 ? 3.6 : 4.4, rot: x + z, trunk: [0.6, 3] }));
@@ -214,7 +327,23 @@ export function addQuartel(MAPS, kit) {
     { t: 'decal', x0: 9, z0: -18.3, x1: 24, z1: -14.7, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
     { t: 'decal', x0: -31.8, z0: -26, x1: -28.2, z1: -9, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
     { t: 'decal', x0: -28.2, z0: -12.6, x1: -9, z1: -9, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 },
-    { t: 'decal', x0: -7.7, z0: 22.3, x1: 7.7, z1: 33.7, c: '#d8b878', look: 'dirt', y: 0.02, layer: 2 }, // areia da arena
+    { t: 'decal', x0: -16, z0: 20, x1: 16, z1: 34, c: '#d7b56a', look: 'dirt', y: 0.02, layer: 2 }, // chão de areia da Pinguela 32 × 14 m
+    { t: 'decal', x0: 6.3, z0: -44, x1: 9.6, z1: -40, c: '#a8875a', look: 'dirt', y: 0.015, layer: 1 }, // ligação de 4 m entre a Vila e o Pistoleiro
+    { t: 'decal', x0: -110, z0: 70.9, x1: -30, z1: 71.2, c: '#f2c94c', y: 0.02, layer: 2 }, // treino-5
+    { t: 'decal', x0: -106.7, z0: 60.8, x1: -105.3, z1: 62.2, c: '#f2c94c', y: 0.02, layer: 2 }, // treino-9
+    { t: 'decal', x0: -108.5, z0: 62.6, x1: -89.4, z1: 62.8, c: '#fff4e0', y: 0.02, layer: 2 }, // treino-10
+    { t: 'decal', x0: -101.7, z0: 50.8, x1: -100.3, z1: 52.2, c: '#f2c94c', y: 0.02, layer: 2 }, // treino-12
+    { t: 'decal', x0: -108.5, z0: 52.6, x1: -89.4, z1: 52.8, c: '#fff4e0', y: 0.02, layer: 2 }, // treino-13
+    { t: 'decal', x0: -96.7, z0: 40.8, x1: -95.3, z1: 42.2, c: '#f2c94c', y: 0.02, layer: 2 }, // treino-15
+    { t: 'decal', x0: -108.5, z0: 42.6, x1: -89.4, z1: 42.8, c: '#fff4e0', y: 0.02, layer: 2 }, // treino-16
+    { t: 'decal', x0: -92.7, z0: 20.8, x1: -91.3, z1: 22.2, c: '#f2c94c', y: 0.02, layer: 2 }, // treino-18
+    { t: 'decal', x0: -108.5, z0: 22.6, x1: -89.4, z1: 22.8, c: '#fff4e0', y: 0.02, layer: 2 }, // treino-19
+    { t: 'decal', x0: -86.5, z0: 59.25, x1: -71, z1: 59.75, c: '#9c6b3a', y: 0.02, layer: 2 }, // treino-21
+    { t: 'decal', x0: -86.5, z0: 47.25, x1: -71, z1: 47.75, c: '#9c6b3a', y: 0.02, layer: 2 }, // treino-23
+    { t: 'decal', x0: -86.5, z0: 33.25, x1: -71, z1: 33.75, c: '#9c6b3a', y: 0.02, layer: 2 }, // treino-25
+    { t: 'decal', x0: -61.5, z0: 40.9, x1: -54.5, z1: 45.1, c: '#d9c49a', y: 0.02, layer: 2 }, // treino-28
+    { t: 'decal', x0: -65, z0: 21.8, x1: -63, z1: 23.8, c: '#f2c94c', y: 0.02, layer: 2 }, // treino-31
+    { t: 'decal', x0: -44.8, z0: 56.7, x1: -33.2, z1: 63.3, c: '#d9c49a', y: 0.02, layer: 2 }, // treino-35
     { t: 'decal', x0: -43.5, z0: -7.5, x1: -30.5, z1: 5.5, c: '#c8a27a', look: 'woodfloor', y: 0.02, layer: 2 },   // piso da cantina
     { t: 'decal', x0: 34.5, z0: -5.5, x1: 45.5, z1: 5.5, c: '#c8a27a', look: 'woodfloor', y: 0.02, layer: 2 },     // piso do arsenal
     { t: 'decal', x0: -48, z0: -40, x1: -18, z1: -29.9, c: '#4a90c8', y: 0.03, layer: 3 },                  // lagoa (sem dano, sem colisão)
@@ -222,8 +351,7 @@ export function addQuartel(MAPS, kit) {
     { t: 'screen', name: 'bingo-telao-screen', x: 28, y: 3.8, z: -24.91, rot: Math.PI, w: 10.0, h: 4.4, bg: '#12202a', fg: '#ffd23f', text: 'BINGO', sub: 'Bingo do Docão' }, // área útil do telão do bingo, virada pro sul
     // placas (pt-BR) e telas com nome (o sistema do Quartel troca a textura)
     sign('QUARTEL DO DOCÃO', 0, 3.1, -5.15, PI, 6.5, 0.9), sign('QUARTEL DO DOCÃO', 0, 3.1, 5.15, 0, 6.5, 0.9),
-    sign('ESTANDE DE TIRO', -33, 4.1, 15.62, PI, 9),
-    sign('ARENA X1', 0, 4.6, 21.62, PI, 4.6, 1.1),
+    { t: 'sign', x: 0, y: 2.5, z: 20.45, w: 4.4, h: 1.15, rot: 0, text: 'PINGUELA', bg: '#c44536', fg: '#fff6e4' },
     sign('BRECHÓ', 31, 3.85, 25.0, PI, 6),
     sign('ARSENAL', 33.55, 4.3, 0, -HP, 6),
     sign('MURAL', 24, 5.15, -19.5, 0, 4, 1.0),
@@ -234,7 +362,9 @@ export function addQuartel(MAPS, kit) {
     { t: 'screen', name: 'quartel-mural-board', x: 24, y: 2.6, z: -19.97, rot: 0, w: 5.2, h: 3.0, bg: '#3a2414', fg: '#fff1c9', text: 'MURAL', sub: 'passe e desafios' },
     { t: 'screen', name: 'quartel-embarque-board', x: -21.5, y: 2.2, z: -22.18, rot: 0, w: 4.2, h: 2.2, bg: '#12202a', fg: '#7DF9FF', text: 'PARTIDAS', sub: 'embarque' },
     { t: 'awning', x0: 24.6, z0: 24.9, x1: 37.4, z1: 34, y: 3.0, c: '#7b4bb7' }, // toldo roxo do Brechó
-    { t: 'hay', x: -20, z: 30 }, { t: 'hay', x: -20, z: 31.4, y: 0 }, { t: 'hay', x: 11, z: 26 }, { t: 'hay', x: 22, z: 22 }, { t: 'hay', x: -18, z: -20 },
+    { t: 'hay', x: -20, z: 30 }, { t: 'hay', x: -20, z: 31.4, y: 0 }, { t: 'hay', x: 22, z: 22 }, { t: 'hay', x: -18, z: -20 },
+    { t: 'keg', x: -10, z: 30.6 }, // ping-barril-0
+    { t: 'keg', x: 10, z: 23.4 }, // ping-barril-1
   ];
 
   const spawns = QUARTEL_SPAWNS.map((s) => [s.pos[0], s.pos[2]]);
@@ -246,14 +376,49 @@ export function addQuartel(MAPS, kit) {
     palette: DAY({ sky: '#9fd8ff', fog: ['#cfe8f2', 70, 190], ground: '#7fb35a', tiles: ['#84b85e', '#79ad54', 64, 10] }),
     style: { ground: 'grass', tiles: false, outside: '#8fc262', wall: 'fence', wallColor: ['#cf9152', '#c08345'], decor: 'farm', boxes: {
       [C.wood.slice(1)]: 'plank', [C.wood2.slice(1)]: 'wood', [C.plank.slice(1)]: 'plank', [C.roof.slice(1)]: 'plank', [C.stone.slice(1)]: 'stone',
-      [C.red.slice(1)]: 'fence', [C.orange.slice(1)]: 'plaster', [C.cream.slice(1)]: 'paint', [C.dirt.slice(1)]: 'stone', [C.dark.slice(1)]: 'metal',
+      [C.red.slice(1)]: 'fence', cf9152: 'fence', [C.orange.slice(1)]: 'plaster', [C.cream.slice(1)]: 'paint', [C.dirt.slice(1)]: 'stone', [C.dark.slice(1)]: 'metal',
     } },
     // desempenho (só visual), igual à Ilha Pururuca
     shadowProxy: true, mergeProps: true, flatThin: 0.25, cheapBevel: true, mergeModelParts: true,
     navSpacing: 2,
     ...fin(boxes), models, props,
     zones: QUARTEL_ZONES, mesas: QUARTEL_MESAS, alvos: QUARTEL_ALVOS, bounds: { ...QUARTEL_BOUNDS },
-    spawns, pickups: [],
+    spawns, pickups: [['ammo', -8, 27.2], ['ammo', 8, 26.8], ['ammo', 0, 30.6], ['ammo', 0, 23.6]],
+    pinguelaSpawns: [[-13.1, 25.4], [-13.1, 28.8], [13.1, 28.6], [13.1, 25.2]],
+    treinoSpawns: [[-65, 75.5], [-60, 79.5], [-55, 75.5], [-50, 79.5], [-45, 75.5], [-40, 79.5], [-35, 75.5], [-62, 82], [-76, 75.5], [-84, 81.5], [-100, 82.5], [-107, 74]],
+    pistoleiroSpawn: [4.25, -55.2],
+    pistoleiroAlvos: [
+      { id: 'pist-e1', kind: 'enemy', pos: [7.85, 0.01, -69.2] },
+      { id: 'pist-e2', kind: 'enemy', pos: [1.85, 0.01, -73.4] },
+      { id: 'pist-c1', kind: 'civil', pos: [8.05, 0.01, -77.6] },
+      { id: 'pist-e3', kind: 'enemy', pos: [1.65, 0.01, -81.8] },
+      { id: 'pist-e4', kind: 'enemy', pos: [7.45, 0.01, -85.8] },
+      { id: 'pist-e5', kind: 'enemy', pos: [1.55, 0.01, -89.8] },
+      { id: 'pist-e6', kind: 'enemy', pos: [7.85, 0.01, -98.7] },
+      { id: 'pist-e7', kind: 'enemy', pos: [14.35, 0.01, -98.7] },
+      { id: 'pist-e8', kind: 'enemy', pos: [20.05, 0.01, -99] },
+      { id: 'pist-c2', kind: 'civil', pos: [11.35, 0.01, -99.8] },
+      { id: 'pist-e9', kind: 'enemy', pos: [24.27, 2.91, -99.4] },
+      { id: 'pist-e10', kind: 'enemy', pos: [7.65, 2.91, -102.62] },
+      { id: 'pist-e12', kind: 'enemy', pos: [22.25, 1.36, -106.4] },
+      { id: 'pist-e13', kind: 'enemy', pos: [15.65, 2.97, -112.6] },
+      { id: 'pist-e14', kind: 'enemy', pos: [21.65, 4.33, -117.8] },
+      { id: 'pist-c3', kind: 'civil', pos: [5.45, 5.21, -120.6] },
+      { id: 'pist-e15', kind: 'enemy', pos: [3.05, 6.56, -127.45] },
+      { id: 'pist-z1', kind: 'enemy', pos: [-7.35, 5.21, -122.3] },
+      { id: 'pist-z2', kind: 'enemy', pos: [-8.25, 5.21, -125.4] },
+      { id: 'pist-c4', kind: 'civil', pos: [-0.75, 5.21, -126.8] },
+      { id: 'pist-e16', kind: 'enemy', pos: [-3.65, 5.21, -120.9] },
+      { id: 'pist-e17', kind: 'enemy', pos: [-5.75, 5.21, -126.6] },
+      { id: 'pist-e18', kind: 'enemy', pos: [-10.95, 0.01, -105.2] },
+      { id: 'pist-e19', kind: 'enemy', pos: [-14.95, 0.01, -99.2] },
+      { id: 'pist-e20', kind: 'enemy', pos: [-10.85, 0.01, -93.2] },
+      { id: 'pist-c5', kind: 'civil', pos: [-15.15, 0.01, -87.2] },
+      { id: 'pist-e21', kind: 'enemy', pos: [-10.95, 0.01, -79.2] },
+      { id: 'pist-e22', kind: 'enemy', pos: [-14.95, 0.01, -71.2] },
+      { id: 'pist-e23', kind: 'enemy', pos: [-10.95, 0.01, -63.2] },
+      { id: 'pist-e24', kind: 'enemy', pos: [-15.05, 0.01, -55.2] },
+    ],
     showcase: [0, 0.4, -6], view: [0, 24, -44, Math.PI, -0.42],
   });
 }
