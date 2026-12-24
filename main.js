@@ -232,6 +232,9 @@ function stepGfxResolution(realDt) {
 
 // ---------------- Renderer / cenas ----------------
 const canvas = $('game');
+// Recarregar a home montava tudo numa tarefa só (~1–2 s) e a tela "Carregando a fazendinha…" congelava.
+// bootBreath devolve o controle ao navegador (tarefa nova) para a tela pintar entre as etapas.
+const bootBreath = () => new Promise((r) => setTimeout(r, 0));
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: gfxCfg().aa, stencil: true });
 const gfxRendererAA = gfxCfg().aa;
 renderer.setPixelRatio(gfxPixelRatio());
@@ -5150,6 +5153,7 @@ function makeRedDot() {
   return g;
 }
 // ---------------- Arma em 1ª pessoa (cascos segurando) ----------------
+await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
 const fp = (() => {
   const root = new THREE.Group(); fpScene.add(root);
   const add = (geo, mat, x, y, z, parent, ol = 0.006) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); if (ol) outline(m, ol); return m; };
@@ -5448,7 +5452,7 @@ function applyHeldKnife(id) {
   if (`${mesh.userData.knifeKind}|${mesh.userData.knifeFinish}` === before) return;
   const gun = fp.guns[KNIFE];
   if (weaponThumbs.length && gun) {
-    try { weaponThumbs[KNIFE] = renderWeaponThumb(gun); } catch (e) { /* miniatura segue a de fábrica */ }
+    try { weaponThumbs[KNIFE] = renderWeaponThumb(gun); thumbCachePut('weapons', KNIFE, weaponThumbs[KNIFE]); } catch (e) { /* miniatura segue a de fábrica */ }
     paintWeaponThumbs();
   }
 }
@@ -5555,8 +5559,11 @@ function warmLootThumbs() {
     if (i >= list.length) { window.__lootThumbs = lootThumbs.size; return; }
     // só no menu: cada miniatura lê os pixels da GPU (getImageData) e trava o pipeline; na partida isso derrubava o FPS
     if (state !== 'menu') { setTimeout(next, 700); return; }
+    const lootBefore = lootThumbs.size;
     try { lootItemThumb(list[i]); } catch (e) { /* a carta cai no emoji */ }
+    if (lootThumbs.size !== lootBefore) { const u = lootThumbs.get(list[i].id); if (u) thumbCachePut('loot', list[i].id, u); }
     i++;
+    if (i >= list.length) thumbCacheSave();
     requestAnimationFrame(next);
   };
   requestAnimationFrame(next);
@@ -5593,7 +5600,7 @@ function applyHeldGun(key, id) {
   if (player && player.model) paintGunMesh(player.model.guns[idx], id);
   if (gun && !gunPaint(id) && player && player.gunKills) applyWeaponCamo(gun, camoLevel(player.gunKills[idx]));
   if (weaponThumbs.length && gun) {
-    try { weaponThumbs[idx] = renderWeaponThumb(gun); } catch (e) { /* miniatura segue a de fábrica */ }
+    try { weaponThumbs[idx] = renderWeaponThumb(gun); thumbCachePut('weapons', idx, weaponThumbs[idx]); } catch (e) { /* miniatura segue a de fábrica */ }
     paintWeaponThumbs();
   }
 }
@@ -5620,7 +5627,7 @@ function applyHeldSniper(id) {
   if (gun && !kind && player && player.gunKills) applyWeaponCamo(gun, camoLevel(player.gunKills[SNIPER_W]));
   if (player) paintSniper(player.model, id);
   if (weaponThumbs.length && gun) {
-    try { weaponThumbs[SNIPER_W] = renderWeaponThumb(gun); } catch (e) { /* miniatura segue a de fábrica */ }
+    try { weaponThumbs[SNIPER_W] = renderWeaponThumb(gun); thumbCachePut('weapons', SNIPER_W, weaponThumbs[SNIPER_W]); } catch (e) { /* miniatura segue a de fábrica */ }
     paintWeaponThumbs();
   }
 }
@@ -8184,6 +8191,42 @@ const weaponThumbs = [];
 let thumbsReleased = false; const thumbsReleaseWaiters = [];
 const weaponThumbPending = new Set(), mapThumbPending = new Set();
 const weaponThumbPriority = [], mapThumbPriority = []; let thumbsDeferredAt = 0;
+// Cache das miniaturas: ao recarregar a home, as miniaturas de armas, mapas e loot já geradas antes voltam do IndexedDB
+// em vez de serem renderizadas de novo (cada uma travava o menu por algumas centenas de ms logo depois da tela de carregamento).
+// A chave inclui a versão dos scripts (cache-bust) e a proporção de pixels.
+const thumbCache = { weapons: {}, maps: {}, loot: {} }; let thumbCacheSig = '', thumbCacheDirty = false;
+function thumbCacheSignature() {
+  const v = [...document.querySelectorAll('script[src]')].map((e) => e.getAttribute('src')).filter((x) => /^(main|world|weapon-thumbs|maps|glb-maps)\.js/.test(x)).join('|');
+  return v + '|dpr' + Math.min(devicePixelRatio || 1, 3);
+}
+// Skins equipadas: quando a miniatura de uma arma é refeita (faca, arma, sniper), a nova versão vai pro cache.
+const thumbCacheReady = new Promise((resolve) => {
+  let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
+  setTimeout(fin, 1500); // se o banco demorar, segue renderizando como antes
+  try {
+    thumbCacheSig = thumbCacheSignature();
+    const req = indexedDB.open('docao-thumb-cache', 1);
+    req.onupgradeneeded = () => { try { req.result.createObjectStore('t'); } catch (e) { /* já existe */ } };
+    req.onerror = () => fin();
+    req.onsuccess = () => {
+      try {
+        const db = req.result, g = db.transaction('t', 'readonly').objectStore('t').get('atual');
+        g.onsuccess = () => { const c = g.result; if (c && c.sig === thumbCacheSig) { Object.assign(thumbCache.weapons, c.weapons || {}); Object.assign(thumbCache.maps, c.maps || {}); Object.assign(thumbCache.loot, c.loot || {}); for (const [k, u] of Object.entries(thumbCache.loot)) if (u && !lootThumbs.has(k)) lootThumbs.set(k, u); window.__thumbCacheHit = true; } fin(); };
+        g.onerror = () => fin();
+      } catch (e) { fin(); }
+    };
+  } catch (e) { fin(); }
+});
+function thumbCacheSave() {
+  if (!thumbCacheDirty) return; thumbCacheDirty = false;
+  try {
+    const req = indexedDB.open('docao-thumb-cache', 1);
+    req.onupgradeneeded = () => { try { req.result.createObjectStore('t'); } catch (e) { /* já existe */ } };
+    req.onsuccess = () => { try { req.result.transaction('t', 'readwrite').objectStore('t').put({ sig: thumbCacheSig || thumbCacheSignature(), weapons: { ...thumbCache.weapons }, maps: { ...thumbCache.maps }, loot: { ...thumbCache.loot } }, 'atual'); } catch (e) { /* sem cache */ } };
+  } catch (e) { /* sem cache */ }
+}
+let thumbCacheSaveT = 0;
+function thumbCachePut(kind, key, url) { if (typeof url === 'string' && url.startsWith('data:')) { thumbCache[kind][key] = url; thumbCacheDirty = true; if (!thumbCacheSaveT) thumbCacheSaveT = setTimeout(() => { thumbCacheSaveT = 0; thumbCacheSave(); }, 1500); } }
 function releaseThumbs() { if (thumbsReleased) return; thumbsReleased = true; for (const f of thumbsReleaseWaiters.splice(0)) f(); }
 function afterBootScreen(fn) { // chama fn quando a tela de carregamento já saiu (ou logo, se ela não existe)
   if (thumbsReleased) { fn(); return; }
@@ -8269,6 +8312,7 @@ initQuartel({ // Quartel (hub social): ganchos pro quartel.js
   groundAt: (x, z) => { try { return groundAt(x, z, 3); } catch (e) { return 0; } },
   vilaCombat: () => vilaCombat(),
 });
+await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
 buildSkinPicker(); setPreview(selectedSkin); buildPrimaryPickers(); buildSaberColors();
 function paintWeaponThumbs() {
   document.querySelectorAll('.wthumb').forEach((el) => {
@@ -8282,16 +8326,23 @@ function paintWeaponThumbs() {
   });
 }
 function makeWeaponThumbs() {
+  thumbCacheReady.then(makeWeaponThumbsNow);
+}
+function makeWeaponThumbsNow() {
   let i = 0;
+  // as que estão no cache entram todas de uma vez (é só copiar a imagem), sem esperar um quadro por miniatura
+  let gotW = false;
+  for (const k of [...weaponThumbPending]) { const c = thumbCache.weapons[k]; if (c) { weaponThumbs[k] = c; weaponThumbPending.delete(k); gotW = true; } }
+  if (gotW) { paintWeaponThumbs(); syncThumbWaits(); }
   const next = () => {
-    if (!weaponThumbPending.size) { paintWeaponThumbs(); paintClassSurfaces(); window.__gunThumbs = weaponThumbs.length; syncThumbWaits(); warmLootThumbs(); return; }
+    if (!weaponThumbPending.size) { paintWeaponThumbs(); paintClassSurfaces(); window.__gunThumbs = weaponThumbs.length; syncThumbWaits(); warmLootThumbs(); thumbCacheSave(); return; }
     if (state !== 'menu') { setTimeout(next, 500); return; } // miniatura só no menu, como as dos mapas
     let k = null;
     while (weaponThumbPriority.length && !weaponThumbPending.has(weaponThumbPriority[0])) weaponThumbPriority.shift();
     if (weaponThumbPriority.length) k = weaponThumbPriority.shift(); else { while (i < fp.guns.length && !weaponThumbPending.has(i)) i++; k = i < fp.guns.length ? i : weaponThumbPending.values().next().value; }
     if (k == null) { setTimeout(next, 200); return; }
     weaponThumbPending.delete(k);
-    try { weaponThumbs[k] = renderWeaponThumb(fp.guns[k]); } catch (e) { console.warn('miniatura da arma', k, e); }
+    try { weaponThumbs[k] = renderWeaponThumb(fp.guns[k]); thumbCachePut('weapons', k, weaponThumbs[k]); } catch (e) { console.warn('miniatura da arma', k, e); }
     paintWeaponThumbs(); syncThumbWaits();
     requestAnimationFrame(next);
   };
@@ -8467,7 +8518,16 @@ function splashGasClient(pos, owner, o) {
     sync: (c) => { if (gasView) gasView.sync(c); },
   });
 }
-function loadMap(id, inv = false) { // inv: Invasão tem mais caixas de munição (map.invPickups)
+function loadMap(id, inv = false) { // versão síncrona: roda a montagem inteira de uma vez
+  const it = loadMapSteps(id, inv); let r = it.next(); while (!r.done) r = it.next(); return r.value;
+}
+// Recarregar a home: a montagem do mapa inicial é partida depois do buildWorld, com uma pausa para a tela de carregamento pintar.
+async function loadMapBoot(id, inv = false) {
+  const it = loadMapSteps(id, inv); let r = it.next();
+  while (!r.done) { await bootBreath(); r = it.next(); }
+  return r.value;
+}
+function* loadMapSteps(id, inv = false) { // inv: Invasão tem mais caixas de munição (map.invPickups)
   let map = getMap(id);
   if (map.glb && !glbMapReady(id)) { prepareGlbMap(id).catch(() => {}); console.warn('mapa ainda baixando', id); map = currentMap || MAPS[0]; id = map.id; } // quem chama espera o download (mapReady); aqui é só a rede de segurança
   const local = !!map.glb;
@@ -8475,6 +8535,7 @@ function loadMap(id, inv = false) { // inv: Invasão tem mais caixas de muniçã
   if (worldGroup) { scene.remove(worldGroup); disposeWorld(worldGroup); }
   for (const p of pickups) scene.remove(p.mesh); pickups.length = 0;
   const w = local ? buildGlbWorld(id) : buildWorld(map); worldGroup = w.group; scene.add(worldGroup);
+  yield 'world';
   nevascaShow = map.id === 'posto-nevasca' ? mountNevasca(worldGroup, map) : null;
   doorGroups = new Map(); for (const g of w.doors || []) doorGroups.set(g.userData.doorId, g);
   autoDoorGroups = new Map(); for (const g of w.autoDoors || []) autoDoorGroups.set(g.userData.autoDoorId, g);
@@ -8708,17 +8769,23 @@ function invThumbs() { // Rodízio/Fazenda: renderiza a miniatura só quando o m
   requestAnimationFrame(next);
 }
 function buildMapGrid() { if (invMenu()) invThumbs(); const g = $('mapGrid'); g.innerHTML = ''; for (const m of mapPool()) g.appendChild(mapCard(m.id)); if (!historiaMenu()) g.appendChild(mapCard('random')); refreshMapUI(); }
-function makeThumbs() { // miniaturas renderizadas da vista aérea, uma por quadro pra não travar o menu
+function makeThumbs() { thumbCacheReady.then(makeThumbsNow); }
+function makeThumbsNow() { // miniaturas renderizadas da vista aérea, uma por quadro pra não travar o menu
   const L = MAPS.filter((m) => !m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))); // mapa GLB usa a foto (thumbUrl). HOTMILK à Noite e os mapas só da Invasão: miniatura sob demanda
   const order = L.filter((m) => m.id !== 'hotmilk').concat(L.filter((m) => m.id === 'hotmilk')); // HOTMILK é a mais pesada: fica por último
-  let i = 0; const next = () => {
-    if (!mapThumbPending.size) { buildMapGrid(); window.__thumbsReady = true; syncThumbWaits(); return; }
+  let i = 0;
+  let gotM = false; // miniaturas de mapa do cache entram todas de uma vez
+  for (const id of [...mapThumbPending]) { const c = thumbCache.maps[id]; if (c) { thumbs[id] = c; mapThumbPending.delete(id); gotM = true; } }
+  if (gotM) { refreshMapUI(); syncThumbWaits(); }
+  const next = () => {
+    if (!mapThumbPending.size) { buildMapGrid(); window.__thumbsReady = true; syncThumbWaits(); thumbCacheSave(); return; }
     if (state !== 'menu') { setTimeout(next, 500); return; } // miniatura só no menu: no meio da partida ela montava o mapa inteiro num 2º WebGL e travava o quadro
     let m = null;
     while (mapThumbPriority.length && !mapThumbPending.has(mapThumbPriority[0])) mapThumbPriority.shift();
     if (mapThumbPriority.length) { const pid = mapThumbPriority.shift(); m = order.find((x) => x.id === pid); }
     if (!m) { while (i < order.length && !mapThumbPending.has(order[i].id)) i++; m = i < order.length ? order[i++] : order.find((x) => mapThumbPending.has(x.id)); }
-    mapThumbPending.delete(m.id); try { thumbs[m.id] = renderThumb(m); } catch (e) { console.warn('miniatura', m.id, e); }
+    mapThumbPending.delete(m.id);
+    try { thumbs[m.id] = renderThumb(m); thumbCachePut('maps', m.id, thumbs[m.id]); } catch (e) { console.warn('miniatura', m.id, e); }
     refreshMapUI(); syncThumbWaits(); requestAnimationFrame(next);
   }; requestAnimationFrame(next);
 }
@@ -8792,7 +8859,8 @@ function pickMapForMatch() {
 }
 $('mapBtn').onclick = () => { if (historiaMenu() || pitMenu() || isBR($('modeSel').value)) return; buildMapGrid(); $('mapModal').classList.remove('hidden'); };
 $('mapClose').onclick = () => $('mapModal').classList.add('hidden');
-loadMap(selectedMap === 'random' || !mapReady(selectedMap) ? MAPS[0].id : selectedMap); if (selectedMap !== 'random' && !mapReady(selectedMap)) previewSelectedMap(); buildMapGrid();
+await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
+await loadMapBoot(selectedMap === 'random' || !mapReady(selectedMap) ? MAPS[0].id : selectedMap); if (selectedMap !== 'random' && !mapReady(selectedMap)) previewSelectedMap(); buildMapGrid();
 for (const m of MAPS) if (!m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))) mapThumbPending.add(m.id); // esqueleto já sabe quais miniaturas vêm
 afterBootScreen(makeThumbs);
 
@@ -9624,6 +9692,7 @@ if (!$('stunFlash')) {
   flash.style.cssText = 'position:fixed;inset:0;z-index:6;pointer-events:none;background:radial-gradient(circle,rgba(160,220,255,.18),rgba(70,150,255,.62));opacity:0';
   document.body.appendChild(flash);
 }
+await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
 loop();
 
 
