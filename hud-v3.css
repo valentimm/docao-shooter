@@ -136,7 +136,7 @@ html #hud #noclipHud, html.ui2 #hud #noclipHud{
 
 /* ======================= KILLFEED (inferior esquerdo, acima da barra de vida) ======================= */
 body:not(.dead) #hud #killfeed, html.ui2 body:not(.dead) #hud #killfeed{
-  left:28px; right:auto; top:auto; bottom:66px;
+  left:28px; right:auto; top:auto; bottom:87px; /* concept 9: HUD inferior esquerdo subiu 21px (58611ea); mantém os 8px de respiro acima da foto da skin */
   align-items:flex-start; gap:4px;
   padding:0; border:0;
 }
@@ -620,6 +620,11 @@ html.ui2 :is(body.killcam,body.deadgray,body.dead) #hud #killfeed{
   top:auto !important;
   bottom:66px !important;
   align-items:flex-start !important;
+}
+/* killcam/morto sem o visor: mesmo respiro acima do HUD inferior esquerdo (o visor mantém a regra própria) */
+html body:not(.hud-jarvis):is(.killcam,.deadgray,.dead) #hud #killfeed,
+html.ui2 body:not(.hud-jarvis):is(.killcam,.deadgray,.dead) #hud #killfeed{
+  bottom:87px !important;
 }
 
 /* ======================= MINIMAPA / UAV (Olho da granja) ======================= */
@@ -1339,3 +1344,13 @@ html body:not(.hud-jarvis) #hud #score.c9-empty, html.ui2 body:not(.hud-jarvis) 
 html body:not(.hud-jarvis):has(#hud #shieldbox:not(.hidden)) #hud #score, html.ui2 body:not(.hud-jarvis):has(#hud #shieldbox:not(.hidden)) #hud #score{bottom:-1px}
 /* o selo amarelo "N SEGUIDOS" sai: os seguidos agora aparecem como "5 SEGUIDOS" na linha embaixo da vida */
 html body:not(.hud-jarvis) #streakCount, html.ui2 body:not(.hud-jarvis) #streakCount{display:none !important}
+
+/* escudo (arma escudo) visível: fica embaixo da barra e empurra a barra e a foto 17px pra cima; o killfeed sobe junto */
+html body:not(.hud-jarvis):has(#hud #shieldbox:not(.hidden)) #hud #killfeed,
+html.ui2 body:not(.hud-jarvis):has(#hud #shieldbox:not(.hidden)) #hud #killfeed{
+  bottom:104px;
+}
+html body:not(.hud-jarvis):is(.killcam,.deadgray,.dead):has(#hud #shieldbox:not(.hidden)) #hud #killfeed,
+html.ui2 body:not(.hud-jarvis):is(.killcam,.deadgray,.dead):has(#hud #shieldbox:not(.hidden)) #hud #killfeed{
+  bottom:104px !important;
+}
