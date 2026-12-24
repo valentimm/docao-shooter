@@ -48,6 +48,7 @@ export const QUARTEL_ZONES = [
   Z('cantina', 'Cantina', 'mesas', -27.5, -1, 4, O),
   Z('telao', 'Telão', 'ranking', 0, -18, 6, S),
   Z('embarque', 'Embarque', 'embarque', -30, -19.5, 4, S),
+  Z('bingo', 'Banco da cartela', 'bingo', 22.3, -31.8, 2.5, O), // palco de bingo v1: ponto do E do banco da cartela (planta-palco-bingo.json)
 ];
 
 // 8 spawns num anel de 8 m em volta do coreto, cada um olhando o coreto
@@ -139,6 +140,21 @@ export function addQuartel(MAPS, kit) {
   // ---------- 6) Mural (sudeste): quadro 5,6 × 3,4 m num par de postes, virado pro norte ----------
   boxes.push(B(20.8, -20.5, 21.2, -20, 4.4, C.wood2), B(26.8, -20.5, 27.2, -20, 4.4, C.wood2), B(21.2, -20.5, 26.8, -20, 3.4, C.wood, 0.9), B(20.5, -20.9, 27.5, -19.6, 0.2, C.roof, 4.4));
 
+  // ---------- 6b) Palco de bingo v1 (sudeste, abaixo do Mural) ----------
+  // Fonte de verdade: planta-palco-bingo aprovada em 23/12/2026. Coordenadas = da planta.
+  const BG = { palco: '#b5543a', fundo: '#5a2a1a', telao: '#12202a', banco: '#c0392b' };
+  const cx = (x, z, w, d, h, c, y0 = 0) => B(x - w / 2, z - d / 2, x + w / 2, z + d / 2, h, c, y0);
+  boxes.push(cx(28.0, -25.75, 16.0, 3.5, 0.4, BG.palco));                         // palco 16 × 3,5 m, 0,4 m (sobe andando)
+  boxes.push(cx(28.0, -24.2, 16.0, 0.4, 6.2, BG.fundo));                          // parede de fundo do palco
+  boxes.push(cx(20.2, -24.75, 0.4, 0.4, 6.6, C.wood2), cx(35.8, -24.75, 0.4, 0.4, 6.6, C.wood2)); // postes do telão
+  boxes.push(cx(28.0, -24.75, 10.8, 0.3, 4.8, BG.telao, 1.4));                    // telão 10,8 × 4,8 m, base 1,4 m, virado pro sul
+  boxes.push(cx(36.45, -25.75, 0.9, 2.0, 0.2, C.wood));                           // degrau 0,2 m na lateral leste
+  for (const z of [-30.6, -33.0]) for (let c = 0; c < 6; c++) {                   // 12 cadeiras: 2 fileiras × 6, viradas pro palco (encosto ao sul)
+    const x = 23.75 + 1.7 * c;
+    boxes.push(cx(x, z, 0.6, 0.6, 0.45, C.wood), cx(x, z - 0.36, 0.6, 0.12, 0.95, C.wood2));
+  }
+  boxes.push(cx(21.0, -31.8, 0.8, 1.6, 1.0, BG.banco));                           // banco da cartela (entrada oeste): E abre a cartela
+
   // ---------- 7) Telão (sul da praça): parede 11 × 8,8 m, tela de 10 × 5,6 virada pro coreto ----------
   boxes.push(B(-5.8, -25, 5.8, -24, 8.2, C.dark, 0.6), B(-6.2, -25.4, 6.2, -23.6, 0.6, C.stone)); // tela em cima de um degrau de pedra
 
@@ -165,7 +181,8 @@ export function addQuartel(MAPS, kit) {
   const trees = [[-46, 12], [-46, -12], [-46, 34], [-20, 38], [14, 38], [20, 37], [46, 36], [46, 14], [46, -14], [46, -30], [38, -37], [10, -37], [-10, -37], [-14, 13], [16, 12], [16, -11], [-16, -12], [-20, 26], [21, 18], [-46, -22]];
   trees.forEach(([x, z], i) => M(models, i % 3 ? 'tree_pineDefaultB' : 'tree_pineTallA', x, z, { s: i % 3 ? 3.6 : 4.4, rot: x + z, trunk: [0.6, 3] }));
   for (const [x, z] of [[-6, 13.5], [6, 13.5], [-13.5, 6], [13.5, -6], [-6, -13.5], [6, -13.5], [-13.5, -6], [13.5, 6], [-24, 14], [28, 16], [34, -14], [-22, -16]]) M(models, 'plant_bushLarge', x, z, { s: 3.2, rot: x, collide: false, shadow: false });
-  for (const [x, z, s] of [[44, 26, 2.4], [-46, -2, 2.2], [32, -34, 2.6], [12, -30, 2]]) M(models, 'rock_largeD', x, z, { s, rot: x * 0.3 });
+  for (const [x, z, s] of [[44, 26, 2.4], [-46, -2, 2.2], [12, -30, 2]]) M(models, 'rock_largeD', x, z, { s, rot: x * 0.3 });
+  M(models, 'rock_largeD', 41.5, -27, { s: 2.6, rot: 32 * 0.3 }); // rocha que ficava em (32; -34): mudou pra (41,5; -27), aprovado com a planta do bingo
   M(models, 'log_stackLarge', -45, 17, { s: 3 }); M(models, 'log_stackLarge', -20.5, 18, { s: 3, rot: 1.2 });
   for (const [x, z] of [[-28.6, 4.6], [-28.6, 5.4], [-28, -7.2], [38.6, 7.2], [39.4, 7.2]]) M(models, 'barrel', x, z, { s: 3.4 });
   M(models, 'boat-row-large', -37.5, -35, { s: 1.6, rot: 0.3 });
@@ -201,6 +218,8 @@ export function addQuartel(MAPS, kit) {
     { t: 'decal', x0: -43.5, z0: -7.5, x1: -30.5, z1: 5.5, c: '#c8a27a', look: 'woodfloor', y: 0.02, layer: 2 },   // piso da cantina
     { t: 'decal', x0: 34.5, z0: -5.5, x1: 45.5, z1: 5.5, c: '#c8a27a', look: 'woodfloor', y: 0.02, layer: 2 },     // piso do arsenal
     { t: 'decal', x0: -48, z0: -40, x1: -18, z1: -29.9, c: '#4a90c8', y: 0.03, layer: 3 },                  // lagoa (sem dano, sem colisão)
+    { t: 'decal', x0: 15, z0: -38, x1: 40.5, z1: -23, c: '#c98a2b', y: 0.012, layer: 1 },                   // área do palco de bingo 25,5 × 15 m (piso marcado, sem colisão)
+    { t: 'screen', name: 'bingo-telao-screen', x: 28, y: 3.8, z: -24.91, rot: Math.PI, w: 10.0, h: 4.4, bg: '#12202a', fg: '#ffd23f', text: 'BINGO', sub: 'Bingo do Docão' }, // área útil do telão do bingo, virada pro sul
     // placas (pt-BR) e telas com nome (o sistema do Quartel troca a textura)
     sign('QUARTEL DO DOCÃO', 0, 3.1, -5.15, PI, 6.5, 0.9), sign('QUARTEL DO DOCÃO', 0, 3.1, 5.15, 0, 6.5, 0.9),
     sign('ESTANDE DE TIRO', -33, 4.1, 15.62, PI, 9),

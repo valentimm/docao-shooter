@@ -42,6 +42,7 @@ export const ZONE_ACTIONS = {
   cantina: { verb: 'Jogar na Cantina', key: 'E' },
   telao: { verb: 'Ver o ranking', key: 'E' },
   embarque: { verb: 'Embarcar pra partida', key: 'E' },
+  bingo: { verb: 'Abrir a cartela do bingo', key: 'E' },
 };
 const dist2 = (a, b) => { const dx = a[0] - b[0], dz = a[2] - b[2]; return dx * dx + dz * dz; };
 // zona mais perto dentro do raio (pos = [x, y, z]); null fora de todas

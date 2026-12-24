@@ -14,7 +14,7 @@ import { QUARTEL_ZONES as MAP_ZONES, QUARTEL_BOUNDS } from './maps-quartel.js';
 import { makeDocao } from './docao.js';
 import { SKINS } from './skins.js';
 import { loadRank } from './account.js';
-import { initBingoVila, bingoOpen, bingoKey, bingoVilaStop } from './bingo-vila.js';
+import { initBingoVila, bingoOpen, bingoKey, bingoVilaStop, openBingo } from './bingo-vila.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -243,6 +243,7 @@ function act(zone) {
     case 'arsenal': H.leave(false); setTimeout(() => { const b = document.querySelector('[data-menu-view="arsenal"]'); if (b) b.click(); }, 60); break;
     case 'cantina': openPanel('cantina'); break;
     case 'embarque': openPanel('embarque'); break;
+    case 'bingo': openBingo('cartela'); break; // banco da cartela do palco de bingo: E abre a cartela
     default: break;
   }
 }
