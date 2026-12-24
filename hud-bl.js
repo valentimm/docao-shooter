@@ -1,6 +1,6 @@
 // HUD do canto inferior esquerdo — concept 9 (aprovado em 23/12/2026):
 // foto redonda da skin à esquerda da barra de vida, e embaixo da barra uma linha discreta
-// "5 ABATES  0 MORTES  850 PONTOS  5×". Sem cartões, molduras ou placas.
+// "5 ABATES  0 MORTES  850 PONTOS  5 SEGUIDOS". Sem cartões, molduras ou placas.
 // Só visual: lê o texto que o jogo já escreve em #score e a skin do jogador; não mexe na lógica.
 import * as THREE from 'three';
 import { makeDocao } from './docao.js';
@@ -103,7 +103,7 @@ function init() {
       const st = (n, l) => '<span class="st"><b>' + esc(n) + '</b><small>' + l + '</small></span>';
       html = st(m[1], 'ABATES') + st(m[2], 'MORTES') + (m[3] != null ? st(m[3], 'PONTOS') : '');
       const k = seguidos();
-      if (k >= 2) html += '<span class="stk">' + k + '×</span>';
+      if (k >= 2) html += '<span class="st stk"><b>' + k + '</b><small>SEGUIDOS</small></span>';
     } else if (text.trim()) {
       html = '<span class="plain">' + esc(text.trim()) + '</span>';
     }
