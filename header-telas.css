@@ -1131,3 +1131,71 @@ body[data-header-tela="passe"] #passTrack .pass-thumb img.gun {
   min-height: 0 !important; min-width: 0 !important; object-fit: contain !important; flex: none !important;
 }
 body[data-header-tela="passe"] #passTrack .pass-thumb .pass-emoji { max-height: 100% !important; overflow: hidden; }
+
+/* ---------- Passe · layout aprovado (prévia v4, 23/12/2026) ----------
+   Nível + XP à esquerda, na margem de "PASSE DE BATALHA", logo acima da trilha (por cima do alvo).
+   4× XP e "Resgatar tudo" à direita, na mesma linha do nível. Sem boneco, sem "próxima recompensa" e sem as abas 1–30 / 31–45. */
+body[data-header-tela="passe"] .ht-pass-pages,
+body[data-header-tela="passe"] .pass-mid { display: none !important; }
+
+body[data-header-tela="passe"] .ht-pass-prog {
+  left: clamp(24px, 2.9vw, 56px) !important; right: clamp(24px, 2.9vw, 56px) !important;
+  top: auto !important;
+  /* mesma distância acima da trilha da prévia (trilha = clamp(300px, 40vh, 390px) colada embaixo) */
+  bottom: calc(clamp(300px, 40vh, 390px) - 28px) !important;
+  display: block !important; height: auto !important;
+  pointer-events: none;
+}
+body[data-header-tela="passe"] .ht-pass-prog > * { pointer-events: auto; }
+body[data-header-tela="passe"] .ht-pass-prog #passHead {
+  position: static !important; display: inline-flex !important; align-items: center !important; gap: 20px !important;
+  width: auto !important; margin: 0 !important; padding: 6px 0 !important;
+}
+body[data-header-tela="passe"] .ht-pass-prog #passHead .pass-level {
+  display: flex !important; align-items: baseline !important; gap: 6px !important; padding: 0 !important;
+}
+body[data-header-tela="passe"] .ht-pass-prog #passHead .pass-level b { font-size: clamp(40px, 2.6vw, 50px) !important; }
+body[data-header-tela="passe"] .ht-pass-prog #passHead .pass-xp {
+  flex: none !important; width: clamp(320px, 22.9vw, 440px) !important;
+  padding-left: 20px !important; border-left: 1px solid rgba(246,231,200,.35) !important;
+}
+body[data-header-tela="passe"] .ht-pass-prog #passHead .pass-bar { width: 100% !important; height: 8px !important; }
+body[data-header-tela="passe"] .ht-pass-prog #passHead .pass-xp > small { white-space: nowrap !important; }
+body[data-header-tela="passe"] .ht-pass-prog #passHead,
+body[data-header-tela="passe"] .ht-pass-prog #passHead * {
+  text-shadow: 0 1px 2px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.6) !important;
+}
+body[data-header-tela="passe"] .ht-pass-prog #passHead .pass-bar,
+body[data-header-tela="passe"] .ht-pass-prog #passHead .pass-bar i { text-shadow: none !important; }
+
+/* 4× XP: etiqueta escura com borda creme, à esquerda do "Resgatar tudo" */
+html.ui2 body[data-header-tela="passe"] .ht-pass-prog #passHead .pass-2x,
+body[data-header-tela="passe"] .ht-pass-prog #passHead .pass-2x {
+  position: absolute !important; left: auto !important; right: calc(var(--ht-passe-claim-w, 174px) + 14px) !important;
+  top: 50% !important; transform: translateY(-50%) !important; margin: 0 !important;
+  display: inline-flex !important; align-items: center !important; height: 36px !important; padding: 0 14px !important;
+  box-sizing: border-box !important; width: max-content !important; max-width: none !important;
+  background: rgba(22,13,9,.62) !important; border: 1px solid rgba(246,231,200,.28) !important; border-radius: 6px !important;
+  box-shadow: none !important; color: #f6e7c8 !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: 16px !important; letter-spacing: 1.2px !important; text-transform: uppercase !important;
+  white-space: nowrap !important; text-shadow: none !important; z-index: 1;
+}
+
+/* Resgatar tudo: mesmo visual dos botões RESGATAR amarelos da trilha */
+html.ui2 body[data-header-tela="passe"] .ht-pass-prog #passClaimAll,
+html.ui2 body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:disabled,
+html.ui2 body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:not(:disabled),
+body[data-header-tela="passe"] .ht-pass-prog #passClaimAll,
+body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:disabled,
+body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:not(:disabled) {
+  position: absolute !important; right: 0 !important; left: auto !important; top: 50% !important; transform: translateY(-50%) !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: auto !important; height: 36px !important; margin: 0 !important; padding: 0 18px !important; box-sizing: border-box !important;
+  background: #f2c14e !important; border: 0 !important; border-radius: 4px !important; box-shadow: none !important;
+  color: #3a2208 !important; text-shadow: none !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important;
+  font-size: 16px !important; letter-spacing: 1.4px !important; text-transform: uppercase !important; white-space: nowrap !important;
+}
+html.ui2 body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:disabled,
+body[data-header-tela="passe"] .ht-pass-prog #passClaimAll:disabled { opacity: .55 !important; filter: none !important; cursor: default; }

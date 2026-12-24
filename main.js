@@ -9656,7 +9656,12 @@ function loop() {
       menuStyle.setProperty('--dance-x', `${Math.min(innerWidth - danceW - 10, Math.max(pigX + 130, left + dockW + 12))}px`);
       menuStyle.setProperty('--dance-y', '96px');
     }
+    // Passe (layout v4 aprovado em 23/12/2026): o boneco do Docão e a sombra dele não aparecem no meio da tela do Passe
+    const hidePassPig = document.body.dataset.headerTela === 'passe';
+    const pigWasVisible = showcase.visible, shadowWasVisible = stageShadow.visible;
+    if (hidePassPig) { showcase.visible = false; stageShadow.visible = false; }
     renderAA(menuScene, camera);
+    if (hidePassPig) { showcase.visible = pigWasVisible; stageShadow.visible = shadowWasVisible; }
     renderWardrobePreview();
     renderLobbyPig(); // sala: o Docão 3D por cima do fundo novo da varanda
   } else {

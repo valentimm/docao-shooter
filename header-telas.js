@@ -316,6 +316,12 @@ function syncPassTexts() {
   }
   const claim = $('passClaimAll');
   if (claim && claim.disabled && claim.textContent !== 'Nada para resgatar') claim.textContent = 'Nada para resgatar';
+  // layout v4: o 4× XP fica 14px à esquerda do "Resgatar tudo", então acompanha a largura do botão
+  const prog = document.querySelector('#passModal .ht-pass-prog');
+  if (claim && prog) {
+    const w = Math.round(claim.getBoundingClientRect().width);
+    if (w > 0 && prog.style.getPropertyValue('--ht-passe-claim-w') !== w + 'px') prog.style.setProperty('--ht-passe-claim-w', w + 'px');
+  }
 
   // Destaque da direita: por padrão a próxima recompensa; se o jogador clicar em outro nível, mostra o escolhido
   const detail = $('passDetail');
