@@ -1030,140 +1030,146 @@ function flipHotmilkZ(part, cz) {
 // MAPA 8: Pátio Ferrugem — versão Junk Flea (maps-patio-ferrugem.js)
 addPatioFerrugem(MAPS, { B, R, building, fin, DAY });
 
-// ---------- 9) Galpão do Chiqueiro (versão Death Room — planta v2) ----------
-// Fonte de verdade: /workspace/docao-galpao-death-room/v2/planta.json
-// Térreo: Sala A (máquinas, norte) e Sala B (tanques, sul) separadas só pela divisória única (0,8 m) com 2 portas automáticas (3×3 m).
-// Nível de cima: corredor em balanço (The Hall, 7,5 m) acessado só pelas escadas laterais em L (stairs() do battle royale).
+// ---------- 9) Galpão do Chiqueiro (versão Death Room — planta v4) ----------
+// Fonte de verdade: /workspace/docao-galpao-v4/planta-v4/planta.json (já desenhada no sentido jogado, espelhada em X como o commit d973947).
+// Mapa 68 × 102 m; salas 40 × 46 m internas; corredor de cima 40 × 9 m.
+// Térreo: Sala A (máquinas, norte) e Sala B (tanques, sul) separadas só pela divisória única (0,8 m) com 2 portas automáticas (4,5 × 3 m).
+// Nível de cima: corredor em balanço (The Hall, 40 × 9 m) acessado só pelas escadas laterais em L (11 degraus por lance, miolo sólido).
 // Janelões de vidro fosco/sujo sobre as muretas (y = 5..10 m) e nas frestas do piso (y = 3,95..4,22 m): bloqueiam tiros e granadas nos dois sentidos.
 {
   const plank = '#b58a52', wood = '#8a6a45', crateC = '#9c6b3a', wallC = '#b9a894', vergaC = '#a39584';
-  const stepC = '#a89174', landC = '#9a8872', machC = '#8d9499', tankC = '#7d8a86', hayC = '#c4a574';
+  const stepC = '#a89174', landC = '#9a8872', mioloC = '#8f8578', machC = '#8d9499', tankC = '#7d8a86', hayC = '#c4a574';
   const glassC = '#c8c3b4';
   const G = (x0, z0, x1, z1, h, y0 = 0, o = 0.78) => ({ ...B(x0, z0, x1, z1, h, glassC, y0), cover: true, glass: { o } });
   const boxes = [];
 
-  // Corredor de cima (The Hall)
-  boxes.push(B(-9, -2.083, 9, 2.083, 0.3, plank, 3.8));   // hall-piso
-  boxes.push(B(-9, 2.833, 9, 3.75, 0.3, wood, 4.2));      // hall-borda-n
-  boxes.push({ ...B(-9, 3.583, 9, 3.75, 0.5, wood, 4.5), cover: true }); // hall-mureta-n
-  boxes.push(B(-9, -3.75, 9, -2.833, 0.3, wood, 4.2));    // hall-borda-s
-  boxes.push({ ...B(-9, -3.75, 9, -3.583, 0.5, wood, 4.5), cover: true }); // hall-mureta-s
-  boxes.push(B(-5, -0.75, -3.5, 0.75, 1.3, crateC, 4.1)); // hall-caixa-1
-  boxes.push(B(3.5, -0.75, 5, 0.75, 1.3, crateC, 4.1));   // hall-caixa-2
+  // Corredor de cima (The Hall — 40 × 9 m)
+  boxes.push(B(-20, -2.499, 20, 2.499, 0.3, plank, 3.8));   // hall-piso
+  boxes.push(B(-20, 3.4, 20, 4.501, 0.3, wood, 4.2));       // hall-borda-n
+  boxes.push({ ...B(-20, 4.3, 20, 4.501, 0.5, wood, 4.5), cover: true });   // hall-mureta-n
+  boxes.push(B(-20, -4.501, 20, -3.4, 0.3, wood, 4.2));     // hall-borda-s
+  boxes.push({ ...B(-20, -4.501, 20, -4.3, 0.5, wood, 4.5), cover: true }); // hall-mureta-s
+  boxes.push(B(-11.125, -1.125, -8.875, 1.125, 1.3, crateC, 4.1)); // hall-caixa-1
+  boxes.push(B(8.875, -1.125, 11.125, 1.125, 1.3, crateC, 4.1));   // hall-caixa-2
 
-  // Janelões de vidro fosco/sujo entre o corredor de cima e o térreo (pedido do João: visão bem ruim, bloqueia tiros e granadas nos 2 sentidos)
-  boxes.push(G(-9, 3.583, 9, 3.75, 5.0, 5.0, 0.78));      // janelao-n (sobre hall-mureta-n, até y=10)
-  boxes.push(G(-9, -3.75, 9, -3.583, 5.0, 5.0, 0.78));    // janelao-s (sobre hall-mureta-s, até y=10)
-  boxes.push(G(-9, 2.083, 9, 2.833, 0.27, 3.95, 0.80));   // janelao-fresta-n (fecha a fresta do piso sem impedir caminhar)
-  boxes.push(G(-9, -2.833, 9, -2.083, 0.27, 3.95, 0.80)); // janelao-fresta-s (fecha a fresta do piso sem impedir caminhar)
+  // Janelões de vidro fosco/sujo entre o corredor de cima e o térreo (bloqueia tiros e granadas nos 2 sentidos)
+  boxes.push(G(-20, 4.3, 20, 4.501, 5.0, 5.0, 0.78));       // janelao-n (sobre hall-mureta-n, até y=10)
+  boxes.push(G(-20, -4.501, 20, -4.3, 5.0, 5.0, 0.78));     // janelao-s (sobre hall-mureta-s, até y=10)
+  boxes.push(G(-20, 2.5, 20, 3.4, 0.27, 3.95, 0.80));       // janelao-fresta-n (fecha a fresta do piso sem impedir caminhar)
+  boxes.push(G(-20, -3.4, 20, -2.5, 0.27, 3.95, 0.80));     // janelao-fresta-s (fecha a fresta do piso sem impedir caminhar)
 
-  // Divisória única central no térreo (portas automáticas oeste/leste vêm de autoDoors via shared/auto-doors.js)
-  boxes.push(B(-9, -0.4, -6.5, 0.4, 3.8, wallC));         // div-1
-  boxes.push(B(-3.5, -0.4, 3.5, 0.4, 3.8, wallC));        // div-2
-  boxes.push(B(6.5, -0.4, 9, 0.4, 3.8, wallC));           // div-3
-  boxes.push(B(-6.5, -0.4, -3.5, 0.4, 0.8, vergaC, 3));   // verga-1 (acima de porta-oeste)
-  boxes.push(B(3.5, -0.4, 6.5, 0.4, 0.8, vergaC, 3));     // verga-2 (acima de porta-leste)
+  // Divisória única central no térreo (portas automáticas de 4,5 m vêm de autoDoors via shared/auto-doors.js)
+  boxes.push(B(-20, -0.4, -13.25, 0.4, 3.8, wallC));        // div-1
+  boxes.push(B(-8.75, -0.4, 8.75, 0.4, 3.8, wallC));        // div-2
+  boxes.push(B(13.25, -0.4, 20, 0.4, 3.8, wallC));          // div-3
+  boxes.push(B(-13.25, -0.4, -8.75, 0.4, 0.8, vergaC, 3));  // verga-1 (acima de porta-oeste)
+  boxes.push(B(8.75, -0.4, 13.25, 0.4, 0.8, vergaC, 3));    // verga-2 (acima de porta-leste)
 
-  // Paredes externas do galpão (10 m)
-  boxes.push(B(-9.5, 27.5, 9.5, 28, 10, wallC));          // ext-a-norte
-  boxes.push(B(-9.5, 12, -9, 27.5, 10, wallC));           // ext-a-oeste-1
-  boxes.push(B(-9.5, 0.4, -9, 7.5, 10, wallC));           // ext-a-oeste-2
-  boxes.push(B(9, 3.75, 9.5, 27.5, 10, wallC));           // ext-a-leste
-  boxes.push(B(-9.5, -28, 9.5, -27.5, 10, wallC));        // ext-b-sul
-  boxes.push(B(9, -27.5, 9.5, -12, 10, wallC));           // ext-b-leste-1
-  boxes.push(B(9, -7.5, 9.5, -0.4, 10, wallC));           // ext-b-leste-2
-  boxes.push(B(-9.5, -27.5, -9, -3.75, 10, wallC));       // ext-b-oeste
+  // Paredes externas do galpão (10 m); ext-a-oeste-2 e ext-b-leste-2 param na borda do corredor (z = ±4,5)
+  boxes.push(B(-20.75, 46.4, 20.75, 46.9, 10, wallC));      // ext-a-norte
+  boxes.push(B(20, 18, 20.5, 46.4, 10, wallC));             // ext-a-oeste-1
+  boxes.push(B(20, 4.5, 20.5, 9.75, 10, wallC));            // ext-a-oeste-2
+  boxes.push(B(-20.5, 5.625, -20, 46.4, 10, wallC));        // ext-a-leste
+  boxes.push(B(-20.75, -46.9, 20.75, -46.4, 10, wallC));    // ext-b-sul
+  boxes.push(B(-20.5, -46.4, -20, -18, 10, wallC));         // ext-b-leste-1
+  boxes.push(B(-20.5, -9.75, -20, -4.5, 10, wallC));        // ext-b-leste-2
+  boxes.push(B(20, -46.4, 20.5, -5.625, 10, wallC));        // ext-b-oeste
 
-  // Pilares laterais
-  boxes.push(B(8.4, 20.5, 9, 21.5, 10, plank));           // pilar-a-1
-  boxes.push(B(-9, -21.5, -8.4, -20.5, 10, plank));       // pilar-b-1
-  boxes.push(B(8.4, 12.5, 9, 13.5, 10, plank));           // pilar-a-2
-  boxes.push(B(-9, -13.5, -8.4, -12.5, 10, plank));       // pilar-b-2
-  boxes.push(B(-9, 24.5, -8.4, 25.5, 10, plank));         // pilar-a-oeste-1
-  boxes.push(B(-9, 16.5, -8.4, 17.5, 10, plank));         // pilar-a-oeste-2
-  boxes.push(B(-9, 8.5, -8.4, 9.5, 10, plank));           // pilar-a-oeste-3
-  boxes.push(B(8.4, -25.5, 9, -24.5, 10, plank));         // pilar-b-leste-1
-  boxes.push(B(8.4, -17.5, 9, -16.5, 10, plank));         // pilar-b-leste-2
+  // Pilares laterais (pilar-a-oeste-3 removido, boca da escada da Sala A livre)
+  boxes.push(B(-20, 34.671, -19.1, 36.171, 10, plank));     // pilar-a-1
+  boxes.push(B(19.1, -36.171, 20, -34.671, 10, plank));     // pilar-b-1
+  boxes.push(B(-20, 21.158, -19.1, 22.658, 10, plank));     // pilar-a-2
+  boxes.push(B(19.1, -22.658, 20, -21.158, 10, plank));     // pilar-b-2
+  boxes.push(B(19.1, 41.427, 20, 42.927, 10, plank));       // pilar-a-oeste-1
+  boxes.push(B(19.1, 27.914, 20, 29.414, 10, plank));       // pilar-a-oeste-2
+  boxes.push(B(-20, -42.927, -19.1, -41.427, 10, plank));   // pilar-b-leste-1
+  boxes.push(B(-20, -29.414, -19.1, -27.914, 10, plank));   // pilar-b-leste-2
 
-  // Escadaria oeste (Sala A) — degraus do battle royale via stairs()
-  boxes.push(B(-17.5, 12, -9.5, 12.5, 10, wallC));        // esc-o-norte
-  boxes.push(B(-17.5, -6.5, -17, 12, 10, wallC));         // esc-o-oeste-1
-  boxes.push(B(-17.5, -7, -9.5, -6.5, 10, wallC));        // esc-o-sul
-  boxes.push(B(-10, -6.5, -9.5, -4.5, 10, wallC));        // esc-o-leste
-  boxes.push(...stairs({ x0: -13, z0: 7.5, x1: -9, z1: 12, y0: 0, y1: 2.1, axis: 'x', dir: -1, c: stepC, under: 'solid' }));             // esc-o-lance1 (7 degraus)
-  boxes.push(B(-17, 7.5, -13, 12, 2.1, landC));                                                                                            // esc-o-patamar1
-  boxes.push(...stairs({ x0: -17, z0: 1, x1: -13, z1: 7.5, y0: 2.1, y1: 4.1, axis: 'z', dir: -1, c: stepC, under: 'solid', base: 0 }));   // esc-o-lance2 (7 degraus)
-  boxes.push(B(-17, -5, -13, 1, 4.1, landC));                                                                                              // esc-o-patamar2
-  boxes.push(...stairs({ x0: -17, z0: -6.5, x1: -13, z1: -5.5, y0: 4.1, y1: 4.3, axis: 'z', dir: -1, c: stepC, under: 'solid', base: 0 })); // esc-o-sobe (2 degraus)
-  boxes.push(B(-13, -6.5, -9, 1, 4.5, landC));                                                                                             // esc-o-plataforma
-  boxes.push(B(-13.1, -4, -12.9, 1, 1, wood, 4.5));                                                                                        // esc-o-guarda
+  // Escadaria da Sala A (leste, +X; ids esc-o-* mantidos da v3/v4) — 11 degraus por lance, miolo sólido
+  boxes.push(B(20.5, 18, 32.75, 18.5, 10, wallC));          // esc-o-norte
+  boxes.push(B(32.25, -9.75, 32.75, 18, 10, wallC));        // esc-o-oeste-1
+  boxes.push(B(20.5, -10.25, 32.75, -9.75, 10, wallC));     // esc-o-sul
+  boxes.push(B(20.5, -9.75, 21, -6.75, 10, wallC));         // esc-o-leste
+  boxes.push(B(20.5, 4.5, 26, 9.75, 10, mioloC));           // esc-o-miolo
+  boxes.push(...stairs({ x0: 20, z0: 9.75, x1: 26, z1: 18, y0: 0, y1: 2.1, axis: 'x', dir: 1, rise: 2.1 / 11, c: stepC, under: 'solid' }));                // esc-o-lance1 (11 degraus)
+  boxes.push(B(26, 9.75, 32, 18, 2.1, landC));                                                                                                              // esc-o-patamar1
+  boxes.push(...stairs({ x0: 26, z0: 1.5, x1: 32, z1: 9.75, y0: 2.1, y1: 4.1, axis: 'z', dir: -1, rise: 2.0 / 11, c: stepC, under: 'solid', base: 0 }));   // esc-o-lance2 (11 degraus)
+  boxes.push(B(26, -8.25, 32, 1.5, 4.1, landC));                                                                                                            // esc-o-patamar2
+  boxes.push(...stairs({ x0: 26, z0: -9.75, x1: 32, z1: -8.25, y0: 4.1, y1: 4.3, axis: 'z', dir: -1, rise: 0.1, c: stepC, under: 'solid', base: 0 }));     // esc-o-sobe (2 degraus)
+  boxes.push(B(20.5, -9.75, 26, 4.5, 4.5, landC));                                                                                                          // esc-o-plataforma
+  boxes.push(B(25.85, -6, 26.15, 1.5, 1, wood, 4.5));                                                                                                       // esc-o-guarda
 
-  // Escadaria leste (Sala B) — degraus do battle royale via stairs()
-  boxes.push(B(9.5, -12.5, 17.5, -12, 10, wallC));        // esc-l-norte
-  boxes.push(B(17, -12, 17.5, 6.5, 10, wallC));           // esc-l-oeste-1
-  boxes.push(B(9.5, 6.5, 17.5, 7, 10, wallC));            // esc-l-sul
-  boxes.push(B(9.5, 4.5, 10, 6.5, 10, wallC));            // esc-l-leste
-  boxes.push(...stairs({ x0: 9, z0: -12, x1: 13, z1: -7.5, y0: 0, y1: 2.1, axis: 'x', dir: 1, c: stepC, under: 'solid' }));                // esc-l-lance1 (7 degraus)
-  boxes.push(B(13, -12, 17, -7.5, 2.1, landC));                                                                                            // esc-l-patamar1
-  boxes.push(...stairs({ x0: 13, z0: -7.5, x1: 17, z1: -1, y0: 2.1, y1: 4.1, axis: 'z', dir: 1, c: stepC, under: 'solid', base: 0 }));     // esc-l-lance2 (7 degraus)
-  boxes.push(B(13, -1, 17, 5, 4.1, landC));                                                                                                // esc-l-patamar2
-  boxes.push(...stairs({ x0: 13, z0: 5.5, x1: 17, z1: 6.5, y0: 4.1, y1: 4.3, axis: 'z', dir: 1, c: stepC, under: 'solid', base: 0 }));     // esc-l-sobe (2 degraus)
-  boxes.push(B(9, -1, 13, 6.5, 4.5, landC));                                                                                               // esc-l-plataforma
-  boxes.push(B(12.9, -1, 13.1, 4, 1, wood, 4.5));                                                                                          // esc-l-guarda
+  // Escadaria da Sala B (oeste, -X; ids esc-l-* mantidos da v3/v4) — 11 degraus por lance, miolo sólido
+  boxes.push(B(-32.75, -18.5, -20.5, -18, 10, wallC));      // esc-l-norte
+  boxes.push(B(-32.75, -18, -32.25, 9.75, 10, wallC));      // esc-l-oeste-1
+  boxes.push(B(-32.75, 9.75, -20.5, 10.25, 10, wallC));     // esc-l-sul
+  boxes.push(B(-21, 6.75, -20.5, 9.75, 10, wallC));         // esc-l-leste
+  boxes.push(B(-26, -9.75, -20.5, -4.5, 10, mioloC));       // esc-l-miolo
+  boxes.push(...stairs({ x0: -26, z0: -18, x1: -20, z1: -9.75, y0: 0, y1: 2.1, axis: 'x', dir: -1, rise: 2.1 / 11, c: stepC, under: 'solid' }));            // esc-l-lance1 (11 degraus)
+  boxes.push(B(-32, -18, -26, -9.75, 2.1, landC));                                                                                                          // esc-l-patamar1
+  boxes.push(...stairs({ x0: -32, z0: -9.75, x1: -26, z1: -1.5, y0: 2.1, y1: 4.1, axis: 'z', dir: 1, rise: 2.0 / 11, c: stepC, under: 'solid', base: 0 })); // esc-l-lance2 (11 degraus)
+  boxes.push(B(-32, -1.5, -26, 8.25, 4.1, landC));                                                                                                          // esc-l-patamar2
+  boxes.push(...stairs({ x0: -32, z0: 8.25, x1: -26, z1: 9.75, y0: 4.1, y1: 4.3, axis: 'z', dir: 1, rise: 0.1, c: stepC, under: 'solid', base: 0 }));       // esc-l-sobe (2 degraus)
+  boxes.push(B(-26, -4.5, -20.5, 9.75, 4.5, landC));                                                                                                        // esc-l-plataforma
+  boxes.push(B(-26.15, -1.5, -25.85, 6, 1, wood, 4.5));                                                                                                     // esc-l-guarda
 
   // Sala A: máquinas e caixotes
-  boxes.push(B(-5.3, 16.7, -2.7, 19.3, 3.4, machC));      // maquina-a-1
-  boxes.push(B(2.7, 16.7, 5.3, 19.3, 3.4, machC));        // maquina-a-2
-  boxes.push(B(-5.3, 8.7, -2.7, 11.3, 3.4, machC));       // maquina-a-3
-  boxes.push(B(2.7, 8.7, 5.3, 11.3, 3.4, machC));         // maquina-a-4
-  boxes.push(B(0.4, 17.2, 2, 18.8, 1.2, crateC));         // caixa-a-1
-  boxes.push(B(-2, 9.2, -0.4, 10.8, 1.2, crateC));        // caixa-a-2
+  boxes.push(B(6.939, 28.403, 10.839, 32.303, 3.4, machC));   // maquina-a-1
+  boxes.push(B(-10.839, 28.403, -6.939, 32.303, 3.4, machC)); // maquina-a-2
+  boxes.push(B(5.457, 15.454, 9.357, 19.354, 3.4, machC));    // maquina-a-3
+  boxes.push(B(-10.839, 14.891, -6.939, 18.791, 3.4, machC)); // maquina-a-4
+  boxes.push(B(-3.867, 29.153, -1.467, 31.553, 1.2, crateC)); // caixa-a-1
+  boxes.push(B(1.467, 15.641, 3.867, 18.041, 1.2, crateC));   // caixa-a-2
 
   // Sala B: caixotes (os 4 tanques vêm em props)
-  boxes.push(B(-2, -10.8, -0.4, -9.2, 1.2, crateC));      // caixa-b-1
-  boxes.push(B(0.4, -18.8, 2, -17.2, 1.2, crateC));       // caixa-b-2
-  boxes.push(B(6.2, -24.3, 7.8, -22.7, 1.2, hayC));       // caixa-b-3
+  boxes.push(B(1.467, -18.041, 3.867, -15.641, 1.2, crateC));   // caixa-b-1
+  boxes.push(B(-3.867, -31.553, -1.467, -29.153, 1.2, crateC)); // caixa-b-2
+  boxes.push(B(-16.756, -40.844, -14.356, -38.444, 1.2, hayC)); // caixa-b-3
 
-  // Waypoints extras nas portas automáticas e no corredor de cima para os bots
-  boxes.push({ wp: [-5, 0, 2] }, { wp: [-5, 0, -2] }, { wp: [5, 0, 2] }, { wp: [5, 0, -2] });
-  boxes.push({ wp: [-11, 4.5, -2] }, { wp: [-7, 4.1, 0] }, { wp: [0, 4.1, 0] }, { wp: [7, 4.1, 0] }, { wp: [11, 4.5, 2] });
+  // Waypoints extras nas portas automáticas, plataformas e corredor de cima para os bots
+  boxes.push({ wp: [-11, 0, 2] }, { wp: [-11, 0, -2] }, { wp: [11, 0, 2] }, { wp: [11, 0, -2] });
+  boxes.push(
+    { wp: [23.25, 4.5, -8] }, { wp: [23.25, 4.5, 0] }, { wp: [18, 4.1, 0] }, { wp: [13, 4.1, 0] },
+    { wp: [10, 4.1, -1.8] }, { wp: [0, 4.1, 0] }, { wp: [-10, 4.1, 1.8] },
+    { wp: [-13, 4.1, 0] }, { wp: [-18, 4.1, 0] }, { wp: [-23.25, 4.5, 0] }, { wp: [-23.25, 4.5, 8] },
+  );
 
   const props = [
-    { t: 'tank', x: 4, z: -10, r: 1.3, h: 4.2, c: tankC },
-    { t: 'tank', x: -4, z: -10, r: 1.3, h: 4.2, c: tankC },
-    { t: 'tank', x: 4, z: -18, r: 1.3, h: 4.2, c: tankC },
-    { t: 'tank', x: -4, z: -18, r: 1.3, h: 4.2, c: tankC },
+    { t: 'tank', x: -7.407, z: -17.404, r: 1.95, h: 4.2, c: tankC },
+    { t: 'tank', x: 8.889, z: -16.841, r: 1.95, h: 4.2, c: tankC },
+    { t: 'tank', x: -8.889, z: -30.353, r: 1.95, h: 4.2, c: tankC },
+    { t: 'tank', x: 8.889, z: -30.353, r: 1.95, h: 4.2, c: tankC },
   ];
   const autoDoors = [
-    { id: 'oeste', x0: -6.5, x1: -3.5, z0: -0.4, z1: 0.4, y0: 0, y1: 3, c: '#7a4b2a', trim: '#4b311d' },
-    { id: 'leste', x0: 3.5, x1: 6.5, z0: -0.4, z1: 0.4, y0: 0, y1: 3, c: '#7a4b2a', trim: '#4b311d' },
+    { id: 'oeste', x0: -13.25, x1: -8.75, z0: -0.4, z1: 0.4, y0: 0, y1: 3, c: '#7a4b2a', trim: '#4b311d' },
+    { id: 'leste', x0: 8.75, x1: 13.25, z0: -0.4, z1: 0.4, y0: 0, y1: 3, c: '#7a4b2a', trim: '#4b311d' },
   ];
   MAPS.push({
     id: 'galpao-assalto', name: 'Galpão do Chiqueiro',
     desc: 'Duas salas no térreo divididas por uma parede com duas portas automáticas e um corredor de cima com janelão fosco alcançado só pelas escadarias laterais.',
-    size: [18, 30], wallH: 4, wallColor: ['#8a5a3a', '#7a4e32'],
+    size: [34, 51], wallH: 4, wallColor: ['#8a5a3a', '#7a4e32'],
     palette: DAY({ ground: '#8f7454', tiles: ['#9a7e5c', '#856a4b', 48, 12] }),
     ...fin(boxes), props, autoDoors,
     gf: {
-      a: [[-4.4, 24.5, 0, -3.117], [-1.8, 25.5, 0, -3.017], [1.8, 25.5, 0, -2.881], [4.4, 24.5, 0, -2.775], [0, 22.5, 0, -2.923]],
-      b: [[4.4, -24.5, 0, -0.366], [1.8, -25.5, 0, -0.261], [-1.8, -25.5, 0, -0.125], [-4.4, -24.5, 0, -0.024], [0, -22.5, 0, -0.219]],
-      zone: { x: -5, z: 0, r: 2.5 },
+      a: [[13.333, 41.333, 0, -3.085], [4.444, 43.022, 0, 2.990], [-4.444, 43.022, 0, 2.796], [-13.333, 41.333, 0, 2.608], [0, 37.954, 0, 2.860]],
+      b: [[-13.333, -41.333, 0, 0.531], [-4.444, -43.022, 0, 0.344], [4.444, -43.022, 0, 0.151], [13.333, -41.333, 0, -0.056], [0, -37.954, 0, 0.282]],
+      zone: { x: 11, z: 0, r: 2.5 },
     },
     spawns: [
-      [-6, 24.5], [-2, 25.5], [2, 25.5], [6, 24.5], [0, 22.5],
-      [5.4, -24.5], [2, -25.5], [-2, -25.5], [-6, -24.5], [0, -22.5],
+      [13.333, 41.333], [4.444, 43.022], [-4.444, 43.022], [-13.333, 41.333], [0, 37.954],
+      [-13.333, -41.333], [-4.444, -43.022], [4.444, -43.022], [13.333, -41.333], [0, -37.954],
     ],
     pickups: [
-      ['health', 0, 20], ['health', 0, -20],
-      ['ammo', -7.6, 15], ['ammo', 7.6, -15], ['ammo', 0, 0, 4.1],
-      ['grenade', 7.5, 6.5], ['grenade', -7.5, -6.5],
-      ['grenade', -11.5, -5.5, 4.5], ['grenade', 11.5, 5.5, 4.5],
+      ['health', 0, 33.732], ['health', 0, -33.732],
+      ['ammo', 16.889, 25.286], ['ammo', -16.889, -25.286], ['ammo', 0, 0, 4.1],
+      ['grenade', -16.667, 10.929], ['grenade', 16.667, -10.929],
+      ['grenade', 23.75, -8.25, 4.5], ['grenade', -23.75, 8.25, 4.5],
     ],
-    showcase: [0, 0, 14], view: [0, 6.5, 14, Math.PI, -0.25],
+    showcase: [0, 0, 24], view: [0, 8, 24, Math.PI, -0.22],
     test: {
-      stairs: { from: [-8, 0, 9.75], to: [-15, 2.1, 9.75], level: 2.1 },
-      roof: { from: [-8, 0, 9.75], via: [[-15, 9.75], [-15, -2], [-11, -3]], to: [0, 4.1, 0], level: 4.1 },
-      under: { from: [-5, 0, 2], to: [-5, 0, -2], ceil: 3.0 },
+      stairs: { from: [18, 0, 13.875], to: [29, 2.1, 13.875], level: 2.1 },
+      roof: { from: [18, 0, 13.875], via: [[29, 13.875], [29, -3], [29, -9], [23, -8], [23, 0]], to: [0, 4.1, 0], level: 4.1 },
+      under: { from: [11, 0, 2.5], to: [11, 0, -2.5], ceil: 3.0 },
     },
   });
 }
@@ -1710,7 +1716,8 @@ function mirrorMapX(map) {
   }
   return map;
 }
-for (const id of ['patio-ferrugem', 'galpao-assalto']) mirrorMapX(MAPS.find((m) => m.id === id));
+// Galpão do Chiqueiro (planta v4) já está declarado no sentido jogado (espelhado em X).
+for (const id of ['patio-ferrugem']) mirrorMapX(MAPS.find((m) => m.id === id));
 
 export const getMap = (id) => MAPS.find((m) => m.id === id) || MAPS[0];
 // mapas jogáveis nas listas/rodízio (o Estande só abre no modo Treino; os currais do X1 só abrem no X1)
