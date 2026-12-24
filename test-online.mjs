@@ -112,7 +112,7 @@ ok(await until(A, () => !window.__docao.entities.some((e) => e.name === 'Beto'),
 // 10) sala com bots do servidor + bazuca
 for (const p of [A, B, C]) await p.context().close(); // SwiftShader: 4 abas 3D ao mesmo tempo engasgam a máquina de teste
 const D = await client('Duda'); await G(D, () => { window.__docao.setPrimary(3); });
-await D.click('#onlineBtn'); await D.selectOption('#roomMap', 'bar-cheers'); await D.selectOption('#roomMax', '4'); await D.selectOption('#roomBots', '1'); await D.click('#createBtn');
+await D.click('#onlineBtn'); await D.selectOption('#roomMap', 'vizinhanca-cheers'); await D.selectOption('#roomMax', '4'); await D.selectOption('#roomBots', '1'); await D.click('#createBtn');
 ok(await until(D, () => window.__docao.online && window.__docao.online.myId > 0), 'Duda criou sala com bots'); await D.click('#startOnline');
 ok(await until(D, () => window.__docao.state === 'playing' && window.__docao.player.alive), 'Duda jogando');
 ok(await until(D, () => window.__docao.entities.filter((e) => e.bot).length === 3, 3000), '3 bots do servidor completam a sala');

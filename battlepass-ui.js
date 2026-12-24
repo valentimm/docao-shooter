@@ -39,10 +39,56 @@ function passThumbBox() {
   }
   return { w: 94, h: 96 };
 }
-function gunThumb(it, kind = 'card') {
+// Miniaturas da trilha: gerar todas as fotos 3D dentro do clique travava a tela por segundos.
+// Agora o card entra com um <img> vazio e as fotos são feitas uma por quadro, depois que o Passe já apareceu.
+function cachedGunThumb(it) { return trimmed.get(`${it.id}:card`) || ''; }
+const thumbQueue = []; let thumbJob = 0;
+function queueThumb(it, kind) { if (!thumbQueue.some((q) => q.it.id === it.id && q.kind === kind)) thumbQueue.push({ it, kind, box: kind === 'gun' ? passThumbBox() : null }); } // armas: guarda o tamanho que o card teria na hora do render, igual ao jeito antigo
+function scheduleThumbs() {
+  if (thumbJob || !thumbQueue.length) return;
+  thumbJob = requestAnimationFrame(() => {
+    thumbJob = 0;
+    // com o Passe fechado, segue adiantando as fotos no menu (uma por quadro), nunca durante a partida
+    if ($('passModal').classList.contains('hidden') && !menuIdle()) { thumbJob = setTimeout(() => { thumbJob = 0; scheduleThumbs(); }, 1500); return; }
+    if (!$('passModal').classList.contains('hidden')) prioritizeVisible();
+    const q = thumbQueue.shift();
+    let url = '';
+    try { url = q.kind === 'gun' ? gunThumb(q.it, 'card', q.box) : snapshot(q.it); } catch (e) { url = ''; }
+    for (const img of document.querySelectorAll('#passTrack img[data-pass-wait]')) {
+      if (img.dataset.passWait !== q.it.id) continue;
+      if (url) { img.src = url; img.removeAttribute('data-pass-wait'); }
+      else { const sp = document.createElement('span'); sp.className = 'pass-emoji'; sp.textContent = img.closest('.pass-card')?.querySelector('.pass-kind') ? '🎁' : '🎁'; img.replaceWith(sp); }
+    }
+    scheduleThumbs();
+  });
+}
+function menuIdle() { const menu = $('menu'); return !!menu && !menu.classList.contains('hidden') && getComputedStyle(menu).display !== 'none' && !document.hidden; }
+function prioritizeVisible() { // primeiro as cartas que estão na tela
+  const track = $('passTrack'); if (!track || thumbQueue.length < 2) return;
+  const tr = track.getBoundingClientRect();
+  const vis = new Set();
+  for (const img of track.querySelectorAll('img[data-pass-wait]')) { const r = img.closest('.pass-card').getBoundingClientRect(); if (r.right > tr.left && r.left < tr.right) vis.add(img.dataset.passWait); }
+  thumbQueue.sort((a, b) => (vis.has(b.it.id) ? 1 : 0) - (vis.has(a.it.id) ? 1 : 0));
+}
+let prewarmStarted = false;
+function prewarmThumbs() { // adianta as fotos da trilha enquanto o jogador está no menu, pra o Passe abrir já com elas prontas
+  if (prewarmStarted) return; prewarmStarted = true;
+    const wait = () => {
+    if (!getAccount() || !menuIdle()) { setTimeout(wait, 1500); return; }
+    try { startThree(); } catch (e) { return; }
+    for (const r of REWARDS) {
+      const v = rewardView(r), it = v && v.item ? itemById(v.item) : null; if (!it) continue;
+      // armas ficam de fora: a foto delas depende do tamanho do card, que só existe com o Passe aberto (entram na fila ao abrir)
+      if ((it.costume || it.part || it.dance) && three && !shots.get(it.id)) queueThumb(it, 'shot');
+    }
+    scheduleThumbs();
+  };
+  setTimeout(wait, 3000);
+}
+function gunThumb(it, kind = 'card', box0 = null) {
   const key = `${it.id}:${kind}`;
   if (trimmed.has(key)) return trimmed.get(key);
-  const box = kind === 'big' ? { w: 210, h: 140 } : passThumbBox();
+  const box = kind === 'big' ? { w: 210, h: 140 } : (box0 || passThumbBox());
   const src = thumbOf(it, box);
   if (!src) return '';
   trimmed.set(key, src);
@@ -123,8 +169,8 @@ function loop(now) {
 // ---------- telas ----------
 function cardThumb(v) {
   const it = v.item ? itemById(v.item) : null;
-  if (it && (it.gun || it.knife)) { const url = gunThumb(it); if (url) return `<img src="${esc(url)}" data-gun="${it.id}" alt="" class="gun">`; }
-  if (it && (it.costume || it.part || it.dance)) { const url = snapshot(it); if (url) return `<img src="${esc(url)}" alt="">`; }
+  if (it && (it.gun || it.knife)) { const url = cachedGunThumb(it); if (url) return `<img src="${esc(url)}" data-gun="${it.id}" alt="" class="gun">`; if (thumbOf) { queueThumb(it, 'gun'); return `<img data-pass-wait="${esc(it.id)}" data-gun="${esc(it.id)}" alt="" class="gun">`; } }
+  if (it && (it.costume || it.part || it.dance)) { const url = shots.get(it.id) || ''; if (url) return `<img src="${esc(url)}" alt="">`; if (three) { queueThumb(it, 'shot'); return `<img data-pass-wait="${esc(it.id)}" alt="">`; } }
   return `<span class="pass-emoji">${v.emoji}</span>`;
 }
 function render() {
@@ -149,6 +195,7 @@ function render() {
     return `<div class="pass-card ${state}${v.final ? ' final' : ''}${i === sel ? ' sel' : ''}${r.level === pr.level + 1 ? ' next' : ''}" data-pick="${i}" role="button" tabindex="0" aria-label="Nível ${r.level}: ${esc(v.name)}">`
       + `<div class="pass-num">${r.level}</div><div class="pass-thumb">${cardThumb(v)}</div><div class="pass-name">${esc(v.name)}</div><div class="pass-kind">${esc(v.kind)}</div>${btn}</div>`;
   }).join('');
+  scheduleThumbs();
   renderDetail();
 }
 function renderDetail() {
@@ -176,6 +223,7 @@ export function openPass(level) {
   sel = Math.max(0, Math.min(REWARDS.length - 1, lvl - 1));
   if (getAccount()) { startThree(); render(); if (!raf) raf = requestAnimationFrame(loop); refreshStats().then(() => { if (!$('passModal').classList.contains('hidden')) render(); }); }
   else render();
+  scheduleThumbs();
   requestAnimationFrame(() => { const c = document.querySelector(`#passTrack [data-pick="${sel}"]`); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); });
 }
 function closePass() { $('passModal').classList.add('hidden'); if (raf) cancelAnimationFrame(raf); raf = 0; }
@@ -268,6 +316,7 @@ function initMenuMission() {
 }
 export function initPass() {
   initMenuMission();
+  prewarmThumbs();
   paintButton(); onAccount(() => { paintButton(); if (!$('passModal').classList.contains('hidden')) render(); });
   $('passTitle').textContent = `${PASS_NAME} ${SEASON.emoji}`; $('passSeason').textContent = SEASON.title;
   paintHow(getPass());

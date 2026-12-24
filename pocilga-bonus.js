@@ -50,6 +50,7 @@ function paintLabel(text, good) {
 }
 
 export function mountBonusTarget(root) {
+  dropBonusView(view);
   state = freshBonus();
   armed = null;
   const BONUS = bonusOf();
@@ -93,7 +94,24 @@ export function mountBonusTarget(root) {
   view = { grp, label, canvas, ctx: canvas.getContext('2d'), tex, age: 0, baseY: label.position.y };
 }
 
+// Tira da cena o alvo de bônus e o texto "-2s" atuais e libera a memória deles.
+// Sem isso, o reinício da Vila (que remonta o alvo sem recriar a cena) deixava o
+// "-2s" antigo, já aceso, parado no ar para sempre.
+function dropBonusView(v) {
+  if (!v) return;
+  for (const obj of [v.grp, v.label]) {
+    if (!obj) continue;
+    if (obj.parent) obj.parent.remove(obj);
+    obj.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      const list = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of list) { if (m.map) m.map.dispose(); m.dispose(); }
+    });
+  }
+}
+
 export function clearBonusTarget() {
+  dropBonusView(view);
   state = freshBonus();
   armed = null;
   view = null;

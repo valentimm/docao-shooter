@@ -14,6 +14,7 @@ import DUST2_BOXES from '../../assets/maps/dust2/dust2-collision.json' with { ty
 import { INV, INV_AMMO, DROP_KEYS, invRefillAmmo, isInvasion, isHistoria, HISTORIA, InvasionCore, POWER_KEYS, modelAim, isBoss, ZOMBIES, zombieTaken, ZPOSE, normInvDiff, invasionFriends } from '../../shared/invasion.js';
 import { packAdventure, applyAdventure, adventureExpired } from '../../shared/historia-save.js';
 import { linkDoorSolid } from '../../shared/historia-egg.js';
+import { createAutoDoors } from '../../shared/auto-doors.js';
 import { passLv, passoMul, molaMul, portaTime, cascaTime, pimentaDmg, coveiroScale, passHp, caldoTune, estaloRoll, ESTALO_R, withEspeto, tokenMul, tokenNote } from '../../shared/historia-pass.js';
 import { breadBlocks } from '../../shared/historia-finale.js';
 import { frenzyTaken } from '../../shared/historia-ult.js';
@@ -42,7 +43,7 @@ import { clampKitMap, defaultKit, resolveWeapon } from '../../shared/attachments
 import { DANCE_TIME, danceId } from '../../shared/emote.js';
 import { emptyFun, notePodiumKill, notePodiumHurt, notePodiumDeath, awardPodium } from '../../shared/podium.js';
 import { meleeHit, MELEE_KINDS } from '../../shared/melee.js';
-import { mapSolids, createPhysics, raySphere, HITBOXES, rayHitboxes, fellOff, resolveFall, acceptFloorY } from '../../shared/physics.js';
+import { mapSolids, mapEdge, createPhysics, raySphere, HITBOXES, rayHitboxes, fellOff, resolveFall, acceptFloorY } from '../../shared/physics.js';
 import { POWERS, powerOf, rollPowerDrop, newPowerSlot, canUsePower, spendPower, packPowerSlot, aimTarget, beamTargets, beamKnock, venomPull, webZip, POWER_GRAB_R, chuteIndex, isChuteId, CHUTE_SKINS } from '../../shared/br-powers.js';
 import { stanceScale, stanceHeight, stepCrouch } from '../../shared/stance.js';
 import { takeFootstep } from '../../shared/footsteps.js';
@@ -360,7 +361,9 @@ export class Game {
     if (this.surv && isHistoria(this.cfg.mode)) openStoryCampus(map, this.surv);
     this.fall = resolveFall(map);
     const hc = map.heavy && !this.surv ? HEAVY_CACHE.get(map.id) : null; // mapa GLB (Breeze, 14 mil caixas): física e nav montadas uma vez por isolate
-    const solids = hc ? hc.solids : mapSolids(map).concat(this.surv ? closedDoorSolids(map, this.surv.open) : []); this.P = hc ? hc.P : createPhysics(solids, map.size, this.fall);
+    const solids = hc ? hc.solids : mapSolids(map).concat(this.surv ? closedDoorSolids(map, this.surv.open) : []); this.P = hc ? hc.P : createPhysics(solids, map.size, this.fall, map.bounds ? mapEdge(map) : null);
+    this.adoors = createAutoDoors(map);
+    if (this.P.setMovers && this.adoors) this.P.setMovers(this.adoors.solids());
     const spawnSrc = this.survival && map.survival ? map.survival.playerSpawns : map.spawns;
     this.spawns = spawnSrc.map(([x, z, y = 0]) => ({ x, y: this.P.groundAt(x, z, y + 0.3), z }));
     const navSeeds = map.spawns.map(([x, z, y = 0]) => [x, this.P.groundAt(x, z, y + 0.3), z]);
@@ -440,7 +443,8 @@ export class Game {
   zoneArr() { const z = this.zone; return z ? [r2(z.x), r2(z.y), r2(z.z), +z.progress.toFixed(3), z.team, z.contested ? 1 : 0, z.counts[0], z.counts[1], this.teamScore[0], this.teamScore[1]] : null; }
 startMsg() {
     const doors = this.surv ? { open: [...this.surv.open], areas: [...this.surv.areas] } : undefined;
-    return { t: 'start', mode: this.cfg.mode, variant: this.cfg.variant || undefined, surv: this.survival ? 1 : 0, stations: this.stations || undefined, doors, iv: this.inv ? this.inv.stateArr() : undefined, drops: this.inv ? this.inv.drops.map((d) => [d.id, DROP_KEYS.indexOf(d.kind), [r2(d.x), r2(d.y), r2(d.z)]]) : undefined, zone: this.zoneArr(), bomb: this.bomb ? { sites: this.bombL.sites.map((s) => [r2(s.x), r2(s.y), r2(s.z)]), atk: this.bombL.atk, def: this.bombL.def, pts: this.bombL.pts ? this.bombL.pts.map((p) => [r2(p.x), r2(p.y), r2(p.z)]) : undefined, s: packBomb(this.bomb) } : undefined, gf: this.gf ? { format: this.gf.format, s: packGunfight(this.gf) } : undefined, win: DOM.WIN_CAPS, map: this.mapId, gas: this.gas ? this.gas.pack() : undefined, T: r2(this.T), limit: Number.isFinite(this.timeLimit) ? this.timeLimit : 0, gg: (this.ground || []).map((g) => [g.id, g.w, g.skin || '', g.mag | 0, g.reserve | 0, g.x, g.y, g.z]), kills: this.x1Mode ? X1.KILLS : KILL_LIMIT, gun: this.x1Mode ? this.x1Gun : undefined, hostId: this.hostId, ents: [...this.ents.values()].filter((e) => e.bot || e.connected).map((e) => this.entInfo(e)), pk: this.pickups.map((p) => (p.active ? 1 : 0)), br: this.br ? packBR(this.br, this.T) : undefined, mo: this.brMotos ? packMotos(this.brMotos) : undefined };
+    const adoors = this.adoors ? this.adoors.pack() : undefined;
+    return { t: 'start', mode: this.cfg.mode, variant: this.cfg.variant || undefined, surv: this.survival ? 1 : 0, stations: this.stations || undefined, doors, adoors, iv: this.inv ? this.inv.stateArr() : undefined, drops: this.inv ? this.inv.drops.map((d) => [d.id, DROP_KEYS.indexOf(d.kind), [r2(d.x), r2(d.y), r2(d.z)]]) : undefined, zone: this.zoneArr(), bomb: this.bomb ? { sites: this.bombL.sites.map((s) => [r2(s.x), r2(s.y), r2(s.z)]), atk: this.bombL.atk, def: this.bombL.def, pts: this.bombL.pts ? this.bombL.pts.map((p) => [r2(p.x), r2(p.y), r2(p.z)]) : undefined, s: packBomb(this.bomb) } : undefined, gf: this.gf ? { format: this.gf.format, s: packGunfight(this.gf) } : undefined, win: DOM.WIN_CAPS, map: this.mapId, gas: this.gas ? this.gas.pack() : undefined, T: r2(this.T), limit: Number.isFinite(this.timeLimit) ? this.timeLimit : 0, gg: (this.ground || []).map((g) => [g.id, g.w, g.skin || '', g.mag | 0, g.reserve | 0, g.x, g.y, g.z]), kills: this.x1Mode ? X1.KILLS : KILL_LIMIT, gun: this.x1Mode ? this.x1Gun : undefined, hostId: this.hostId, ents: [...this.ents.values()].filter((e) => e.bot || e.connected).map((e) => this.entInfo(e)), pk: this.pickups.map((p) => (p.active ? 1 : 0)), br: this.br ? packBR(this.br, this.T) : undefined, mo: this.brMotos ? packMotos(this.brMotos) : undefined };
   }
   // ranking: soma abates/mortes (e partida/vitória no fim) das contas. Treino não conta. Falha de gravação nunca derruba a sala.
   // Docoins (moeda do jogo): o SERVIDOR calcula tudo aqui. Abates contam na hora (e.ck); fim de partida/vitória/waves só no flush final ou na saída.
@@ -1457,9 +1461,10 @@ startMsg() {
   // ---------- combate ----------
   // bala: atravessa parede leve e corpos (collateral) pela regra de shared/penetration.js (a mesma do cliente offline)
   hitscan(shooter, o, dirs, w, rewindT = this.T, mul = 1) {
-    if (this.P.setMovers && (this.mapId === 'posto-nevasca' || isHistoria(this.cfg.mode))) {
+    if (this.P.setMovers && (this.mapId === 'posto-nevasca' || isHistoria(this.cfg.mode) || this.adoors)) {
       const movers = this.mapId === 'posto-nevasca' ? nevascaSolids(this.T) : [];
       if (this.inv && this.inv.egg && this.inv.egg.chavi && this.inv.egg.chavi.locked) movers.push(linkDoorSolid());
+      if (this.adoors) movers.push(...this.adoors.solids());
       this.P.setMovers(movers);
     }
     this.hearGunshot(o, shooter);
@@ -2512,9 +2517,13 @@ startMsg() {
     const t = this.now(); let dt = clamp(t - this.lastTick, 0, 0.25); this.lastTick = t; const frameDt = dt;
     this.T = t - this.t0; this.purge();
     this.hearSteps(frameDt);
-    if (this.P.setMovers && (this.mapId === 'posto-nevasca' || isHistoria(this.cfg.mode))) {
+    if (this.adoors) {
+      for (const ev of this.adoors.step(this.live(), dt)) this.events.push(ev);
+    }
+    if (this.P.setMovers && (this.mapId === 'posto-nevasca' || isHistoria(this.cfg.mode) || this.adoors)) {
       const movers = this.mapId === 'posto-nevasca' ? nevascaSolids(this.T) : [];
       if (this.inv && this.inv.egg && this.inv.egg.chavi && this.inv.egg.chavi.locked) movers.push(linkDoorSolid());
+      if (this.adoors) movers.push(...this.adoors.solids());
       this.P.setMovers(movers);
     }
     while (dt > 1e-4) { const h = Math.min(TICK, dt); dt -= h; for (const e of this.ents.values()) if (e.bot && !e.zt) this.updateBot(e, h); this.stepSabers(h); if (this.inv) this.inv.step(h); this.stepProjectiles(h); this.stepHelis(h); this.stepGunships(); }
@@ -2768,7 +2777,7 @@ startMsg() {
   rebuildDoors() {
     if (!this.map || !this.surv) return;
     const solids = mapSolids(this.map).concat(closedDoorSolids(this.map, this.surv.open));
-    this.P = createPhysics(solids, this.map.size, this.fall || resolveFall(this.map));
+    this.P = createPhysics(solids, this.map.size, this.fall || resolveFall(this.map), this.map.bounds ? mapEdge(this.map) : null);
     const seeds = this.map.spawns.map(([x, z, y = 0]) => [x, this.P.groundAt(x, z, y + 0.3), z]);
     this.nav = buildNav({ hx: this.map.size[0], hz: this.map.size[1], spacing: this.map.navSpacing || 2, collides: this.P.collides, groundAt: this.P.groundAt, solids, topAt: this.P.topAt, seeds, extra: this.map.waypoints || [], avoid: this.map.navAvoid || [], solidsAt: this.P.solidsAt, snap: !!this.map.navSnap });
     if (this.inv) { this.inv.A.P = this.P; this.inv.A.nav = this.nav; this.inv.rev = null; for (const z of this.inv.zombies) z.node = null; }

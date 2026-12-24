@@ -85,7 +85,7 @@ const img = await page.evaluate(() => new Promise((resolve) => {
   const el = new Image();
   el.onload = () => resolve({ w: el.naturalWidth, h: el.naturalHeight, ok: true });
   el.onerror = () => resolve({ w: 0, h: 0, ok: false });
-  el.src = './assets/menu/fazendinha-entardecer.webp?v=natal';
+  el.src = './assets/menu/fazendinha-entardecer.webp?v=fazenda-dia';
 }));
 ok(img.ok && img.w > 0, `fundo de Natal carregou (${img.w}×${img.h})`);
 

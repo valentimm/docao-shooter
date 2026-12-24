@@ -95,6 +95,9 @@ function loop(now) {
       else { three.cam.position.set(0, 1.25, 5.2); three.cam.lookAt(0, 1.0, 0); } }
     if (three.chute) { three.chute.rotation.y = three.yaw + now * 0.0004; if (three.chute.userData.tick) three.chute.userData.tick(now / 1000); }
   }
+  // Brechó sem o boneco (João, 23/12/2026): a coluna PRÉVIA continua, mas o canvas fica transparente e mostra a fazenda.
+  if (m) m.group.visible = false;
+  if (three.chute) three.chute.visible = false;
   three.renderer.render(three.scene, three.cam); raf = requestAnimationFrame(loop);
 }
 function stopThree() { if (raf) cancelAnimationFrame(raf); raf = 0; } // o renderizador fica (criado uma vez) e só o laço de desenho para; perder o contexto WebGL e recriar na mesma tela dá erro

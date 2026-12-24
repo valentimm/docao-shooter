@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from './vendor/BufferGeometryUtils.js';
 import { toon, outlineMat } from './docao.js';
+import { mapEdge } from './shared/physics.js';
 
 let styleOn = true, bevelSegs = 2;
 try {
@@ -30,17 +31,13 @@ export function setMapDetail(level) { bevelSegs = level === 'low' ? 1 : 2; }
 const FARM_X1 = { ground: 'dirt', groundColor: '#c89a5c', outside: '#8fc262', tiles: false, wall: 'fence', wallColor: ['#cf9152', '#c08345'], decor: 'farm' };
 export const MAP_LOOKS = {
   arena: { outside: '#8fc262', wall: 'fence', wood: 'wood', decor: 'farm', barn: true },
-  'duas-pocilgas': { ground: 'dirt', outside: '#8fc262', wall: 'fence', boxes: { d6b47a: 'plank', e2c18a: 'plank' }, decor: 'farm', barn: true },
   'celeiro-industrial': { outside: '#9cbf6a', wall: 'metal', gray: 'metal', boxes: { c0392b: 'fence', a93226: 'fence', e8d5b0: 'plaster' }, decor: 'industrial' },
   mercadao: { outside: '#b7aa98', outsideLook: 'cobble', wall: 'brick', boxes: { c96f4a: 'brick', d9825b: 'brick', '9c4532': 'brick', f0c08a: 'plaster', e6d3b3: 'plaster' }, decor: 'city' },
-  'torres-do-barril': { outside: '#7cc35a', wall: 'stone', gray: 'stone', boxes: { '8d8070': 'stone', b8a98f: 'stone', a89a80: 'stone', c9bba2: 'stone' }, decor: 'countryside' },
   'vizinhanca-cheers': { outside: '#8fc262', wall: 'fence', paint: 'plaster', decor: 'suburb' },
-  'bar-cheers': { ground: 'woodfloor', wall: 'wallpaper', paint: 'wallpaper', gray: 'metal', decor: 'bar' },
   rodizio: { outside: '#8fc262', wall: 'brick', boxes: { b5523b: 'brick', '9c4532': 'brick', d9825b: 'brick', e3c99a: 'plaster', f0dcb4: 'plaster', cfc2a8: 'stone' }, decor: 'countryside' },
   'fazenda-assombrada': { outside: '#3f4a2e', ground: 'dirt', wall: 'fence', gray: 'stone', decor: 'spooky' },
   hotmilk: { outside: '#8fc262', wall: 'concrete', gray: 'concrete', boxes: { cfc6b8: 'concrete', d7c4a4: 'plaster', e7e1d6: 'plaster', d5cfc4: 'concrete' }, decor: 'city' },
-  'patio-ferrugem': { ground: 'dirt', outside: '#d9c48c', outsideLook: 'dirt', wall: 'rust', gray: 'metal', boxes: { c4a574: 'crate', c4783a: 'rust', '5a626a': 'metal', '4a4038': 'rust' }, decor: 'industrial' },
-  'galpao-assalto': { outside: '#a9b48a', wall: 'fence', boxes: { b23a32: 'metal', '8e302a': 'metal', '6a2c28': 'metal', c4a574: 'crate', e4d2b0: 'plaster' }, decor: 'industrial' },
+  'galpao-assalto': { ground: 'dirt', outside: '#8ea367', wall: 'fence', boxes: { b58a52: 'plank', '8a6a45': 'wood', '9c6b3a': 'crate', b9a894: 'plaster', a39584: 'plaster', a89174: 'wood', '9a8872': 'plank', '8d9499': 'metal', '7d8a86': 'metal', c4a574: 'hay' }, decor: 'farm' },
   estande: { outside: '#8fc262', wall: 'fence', gray: 'stone', decor: 'farm', barn: true },
   'x1-curral': { ...FARM_X1, boxes: { '9c6b3a': 'crate', c4a574: 'hay' }, tufts: true, barn: true },
   'x1-pinguela': { ...FARM_X1, boxes: { '9c6b3a': 'plank', c4a574: 'hay' }, tufts: true, barn: true },
@@ -301,11 +298,11 @@ const scaleN = (map, base) => Math.round(base * Math.min(2.2, Math.max(0.8, (map
 
 // ---------- acabamento da parede de borda ----------
 function wallSides(map) {
-  const [hx, hz] = map.size, f = map.fall || {}, out = [];
-  if (!f.openSouth) out.push({ ax: 'x', c: -(hz + 0.5), a0: -hx - 1, a1: hx + 1, inner: -hz });
-  if (!f.openNorth) out.push({ ax: 'x', c: hz + 0.5, a0: -hx - 1, a1: hx + 1, inner: hz });
-  if (!f.openWest) out.push({ ax: 'z', c: -(hx + 0.5), a0: -hz, a1: hz, inner: -hx });
-  if (!f.openEast) out.push({ ax: 'z', c: hx + 0.5, a0: -hz, a1: hz, inner: hx });
+  const [x0, x1, z0, z1] = mapEdge(map), f = map.fall || {}, out = [];
+  if (!f.openSouth) out.push({ ax: 'x', c: z0 - 0.5, a0: x0 - 1, a1: x1 + 1, inner: z0 });
+  if (!f.openNorth) out.push({ ax: 'x', c: z1 + 0.5, a0: x0 - 1, a1: x1 + 1, inner: z1 });
+  if (!f.openWest) out.push({ ax: 'z', c: x0 - 0.5, a0: z0, a1: z1, inner: x0 });
+  if (!f.openEast) out.push({ ax: 'z', c: x1 + 0.5, a0: z0, a1: z1, inner: x1 });
   return out;
 }
 const box = (ax, c, a0, a1, y0, y1, half) => (ax === 'x' ? [a0, y0, c - half, a1, y1, c + half] : [c - half, y0, a0, c + half, y1, a1]);
@@ -314,8 +311,9 @@ function mergedLook(list, color, look, th = 0.025) {
   const m = new THREE.Mesh(mergeGeometries(list.map((b) => decorateGeo(roundedBoxGeo(...b), look, b)), false), lookMat(color, look));
   m.castShadow = m.receiveShadow = true; hullOutline(m, th); return m;
 }
+const hasAbyss = (map) => !!(map.fall && (map.fall.margin || (map.fall.rects && map.fall.rects.length) || map.fall.openSouth || map.fall.openNorth || map.fall.openWest || map.fall.openEast));
 function wallTrim(map, root, look) {
-  if (map.fall || !look.wall) return;
+  if (hasAbyss(map) || !look.wall) return;
   const wh = map.wallH || 4, sides = wallSides(map);
   const wc = new THREE.Color((look.wallColor || map.wallColor || ['#e86a5c'])[0]);
   if (look.wall === 'fence') { // moirões + tábua de cima (no miolo da parede de 1 m; saem 6 cm pra dentro)
@@ -443,7 +441,7 @@ export function buildDecor(map, group, look) {
   const root = new THREE.Group(); root.name = 'decor:' + map.id; const R = rng(77 + map.id.length * 13);
   wallTrim(map, root, look);
   if (look.tufts) tufts(map, root, R);
-  const f = DECOR[look.decor]; if (f && !map.fall) f(map, root, R, look);
+  const f = DECOR[look.decor]; if (f && !hasAbyss(map)) f(map, root, R, look);
   group.add(noRay(root));
 }
 

@@ -38,9 +38,13 @@ const P = {
   gunner: 'M4 3h40v1H4zM23 4h2v2h-2zM12 6h18c3 0 5 2 5 4s-2 3-5 3H12zM2 8h10v2H2zM35 10h11v1H35zM35 12h11v1H35z',
   nuke: 'M15 8c0-4 4-6 9-6s9 2 9 6c0 2-2 3-4 3H19c-2 0-4-1-4-3zM21 11h6v3h-6zM16 14h16v2H16z', // cogumelo
   pokebola: 'M24 2a6 6 0 0 1 6 6H26a2 2 0 0 0-4 0h-4a6 6 0 0 1 6-6zM18 9h4a2 2 0 0 0 4 0h4a6 6 0 0 1-12 0z',
+  rcxd: 'M10 8h24l4 3v2H8v-3zM14 5h12v3H14zM12 13a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0zM29 13a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0zM16 1h2v4h-2z',
+  morteiros: 'M14 14l6-10 4 2-6 10zM10 14h16v2H10zM28 4l6-2-2 6zM34 9l6-2-2 6z',
+  bombing: 'M6 7h28l8 2-8 2H6zM16 2h6l4 5h-6zM16 11h6l4 5h-6zM18 13a1.5 1.5 0 1 0 3 0zM26 13a1.5 1.5 0 1 0 3 0z',
+  napalm: 'M8 13c0-4 3-7 6-9 0 3 2 4 3 2 2 2 4 4 4 7H8zM22 13c0-3 2-6 5-8 0 2 2 3 3 1 2 2 4 4 4 7H22zM6 14h34v2H6z',
 };
 // rótulo de killstreak (KS_KILL_NAME / label do offline) → ícone
-const LABEL = { 'Míssil da granja': 'missile', 'Gavião da granja': 'heli', 'Chopper da granja': 'gunner', 'Fim da chapa': 'nuke', 'Pokébola': 'pokebola' };
+const LABEL = { 'Míssil da granja': 'missile', 'Gavião da granja': 'heli', 'Chopper da granja': 'gunner', 'Fim da chapa': 'nuke', 'Pokébola': 'pokebola', 'Carrinho da Granja': 'rcxd', 'Carrinho da Granja (RC-XD)': 'rcxd', 'Morteiros do Celeiro': 'morteiros', 'Morteiros do Celeiro (Morteiros)': 'morteiros', 'Voo do Galinheiro': 'bombing', 'Voo do Galinheiro (Bombing Run)': 'bombing', 'Churrasco Aéreo': 'napalm', 'Churrasco Aéreo (Napalm Strike)': 'napalm' };
 const svg = (d, w = 48) => `<svg class="kfi-svg" viewBox="0 0 ${w} 16" width="${w}" height="16" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
 // cabeça de porquinho com mira: tiro no focinho
 const HEAD = '<svg class="kfi-hs" viewBox="0 0 18 16" width="18" height="16" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M3 2l3 3-2 1zM15 2l-3 3 2 1z"/><ellipse cx="9" cy="10.5" rx="2.4" ry="1.6" fill="currentColor"/><path d="M9 0v4M9 14v2M0 9h2M16 9h2" stroke="currentColor" stroke-width="1.4"/></svg>';

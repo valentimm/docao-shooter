@@ -22,7 +22,7 @@ html.ui2{
 }
 html.ui2 body{font-family:var(--r-body);color:var(--r-burn);background:#f6dcaa}
 /* céu de fim de tarde mais claro: só um véu quente, sem escurecer */
-html.ui2 .yard{background:linear-gradient(100deg,rgba(255,236,190,.55) 0%,rgba(255,236,190,.22) 40%,rgba(255,236,190,0) 70%),url("./assets/menu/fazendinha-entardecer.webp?v=natal") center/cover no-repeat}
+html.ui2 .yard{background:linear-gradient(100deg,rgba(255,236,190,.55) 0%,rgba(255,236,190,.22) 40%,rgba(255,236,190,0) 70%),url("./assets/menu/fazendinha-entardecer.webp?v=fazenda-dia") center/cover no-repeat}
 /* placa do título: tábua de mel pregada com corda */
 html.ui2 .fair-head{padding:16px 28px 18px;color:var(--r-burn);background:var(--nails4),var(--p-sun),var(--t-honey) 0 0/512px 256px #e8bd7c;border:3px solid var(--r-ink);border-radius:12px;box-shadow:var(--r-edge),var(--r-drop);transform:rotate(-1.2deg)}
 html.ui2 .eyebrow{font:400 12px/1 var(--r-slab);letter-spacing:.16em;color:var(--r-burn-2)}

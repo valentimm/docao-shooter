@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { kickRecoil, stepRecoil, resetRecoil, cancelRecoilReturn } from './shared/recoil.js';
 import { makeWardrobeCase } from './menu-wardrobe.js';
-import { makeMenuBackdrop } from './menu-backdrop.js?v=quadro-cenario';
-import { startMenuSnow } from './menu-neve.js?v=natal';
+import { makeMenuBackdrop } from './menu-backdrop.js?v=fazenda-noite';
+import { startMenuSnow } from './menu-neve.js?v=folhas-vagalumes';
 import { setPolishQuality } from './polish.js';
 import { setVinylQuality } from './vinyl.js';
 import { createFxLights } from './fx-lights.js';
@@ -33,15 +33,18 @@ import { resetFeedback, feedbackPoints, feedbackHit, feedbackKill, feedbackAward
 import { SMOKE, makeTacticalMesh, makeFlashMesh, makeSmokeCloud, inRadius, makeShockStake, makeShockArc } from './tactical-nades.js';
 import { SHOCK, stepShock, shockTop, shockReach, shockDmg, shockStun } from './shared/shock.js';
 import { mountUav, showUav, drawUav, tickUav, hideUav } from './uav.js';
-import { mountStreakUi, setStreakCount, setStreakCycle, setStreakReady, openStrikeMap, closeStrikeMap, showNukeCount, hideNuke, showNukeReady, hideNukeReady } from './killstreak-ui.js';
+import { mountStreakUi, setStreakCount, setStreakCycle, setStreakReady, setStreakRewards, openStrikeMap, closeStrikeMap, showNukeCount, hideNuke, showNukeReady, hideNukeReady } from './killstreak-ui.js';
 import { makeTablet, poseTablet, makeLaptop, poseLaptop, makeRadio, poseRadio } from './fp-gear.js';
+import { setLaptopScreenRectProvider, isTacticalTargetOpen } from './killstreaks/tactical-map.js?v=notebook-mapa';
+import { syncLaptopHud } from './laptop-hud.js';
 import { SKINS, getSkin, DEFAULT_SKIN, skinOk } from './skins.js';
 import './costumes.js';
-import { MAPS, PLAY_MAPS, INV_MAPS, BOMB_MAPS, X1_MAPS, SURVIVAL_PLAY_MAPS, getMap, BOMB_MAP } from './maps.js';
+import { MAPS, PLAY_MAPS, INV_MAPS, BOMB_MAPS, X1_MAPS, SURVIVAL_PLAY_MAPS, getMap, BOMB_MAP } from './maps.js?v=galpao-v4';
 import { INV, INV_AMMO, DROP_KEYS, invRefillAmmo, isInvasion, isHistoria, HISTORIA, ZOMBIES, POWERS, POWER_KEYS, KEYS, SPIT_GRAV, InvasionCore, parseState, coreView, scaleHit, isBoss, zombieTaken, ZPOSE, BOSS_TYPES, WAVE_THEMES, normInvDiff, INV_DIFF_LABEL, INV_CROSS, mutantProfile } from './shared/invasion.js';
 import { HUPS, historiaSpot } from './shared/historia-ups.js';
 import { HPASS, RANKS, passLv, passoMul, molaMul, portaTime, cascaTime, pimentaDmg, coveiroScale, passHp, caldoTune, estaloRoll, ESTALO_R, withEspeto, platePoints, stretchDur, tokenMul, tokenNote, blessCost } from './shared/historia-pass.js';
 import { createEgg, eggPrompt, eggCap, EGG_SPOTS, LINK_ROOM, linkDoorSolid } from './shared/historia-egg.js';
+import { createAutoDoors } from './shared/auto-doors.js?v=galpao-portas-1';
 import { packAdventure, applyAdventure, adventureExpired } from './shared/historia-save.js';
 import { breadBlocks } from './shared/historia-finale.js';
 import { storyLine } from './shared/historia-narrador.js';
@@ -54,10 +57,10 @@ import { createInvMusic } from './invasion-music.js';
 import { makeZombie, makeMutant, animateZombie, dieZombie, applyHalloweenPalette, buildHalloween, makeFogWall, makeDropMesh, tickDrop, makeSpitMesh, makePowerPumpkin, makeRing, tickRing, makeLanternCone, setGhostLook, makeCrossMesh, setCrossProgress, tickCross } from './invasion-gfx.js';
 import { TRAIN, isTraining, dummyX } from './shared/training.js';
 import { PIT } from './shared/pocilga.js';
-import { beginCourse, clearCourse, tickCourse, pitRay, pitHit, pitMelee, pitSpeedMul, pitHolding, pitResultOn, pitFinished, pitEscQuiet, dismissResult, restartCourse, courseSnap, courseSamples, paintPitMenu, pitMarkShot, pitMarkReload, sealCourseGhost, setGhostVisible, pitBallShot } from './pocilga.js?v=rank-cartaz';
+import { beginCourse, clearCourse, tickCourse, pitRay, pitHit, pitMelee, pitSpeedMul, pitHolding, pitResultOn, pitFinished, pitEscQuiet, dismissResult, restartCourse, courseSnap, courseSamples, paintPitMenu, pitMarkShot, pitMarkReload, sealCourseGhost, setGhostVisible, pitBallShot, pitEnterEmbedded, pitLeaveEmbedded, pitSpecState } from './pocilga.js?v=vila-live-1';
 import { GRANJA_TITLE } from './shared/granja.js';
 import { fillPitTab } from './pocilga-tab.js';
-import { buildWorld, disposeWorld, applyPalette, renderThumb, buildPropMesh, updateWeather } from './world.js';
+import { buildWorld, disposeWorld, applyPalette, renderThumb, buildPropMesh, updateWeather } from './world.js?v=vila-live-1';
 import { buildGlbWorld, glbMapReady, prepareGlbMap, glbThumbs, glbSizeLabel } from './glb-maps.js';
 import { buildNav } from './nav.js';
 import { initBacon, spawnBacon, updateBacon, clearBacon, popModel, baconStats, activeBacons, edibleBacons, eatBacon, BACON } from './bacon.js';
@@ -70,7 +73,7 @@ import { createSfxBank } from './sfx-bank.js';
 import { createMusic, musicForMap } from './music.js';
 import { SEND_HZ, INTERP_DELAY } from './config.js';
 import { cleanName, NAME_MAX } from './shared/names.js';
-import { createPhysics, mapSolids, rayHitboxes } from './shared/physics.js';
+import { createPhysics, mapSolids, mapEdge, rayHitboxes } from './shared/physics.js?v=galpao-chiqueiro-1';
 import { CROUCH, crouchAmount, stanceScale, eyeHeight, stepCrouch } from './shared/stance.js';
 import { footstepVolume, takeFootstep, makesFootsteps } from './shared/footsteps.js';
 import { explosionHits, rayCapsule, ROCKET_PAD, sniperSpread, shotKnock } from './shared/combat.js';
@@ -86,7 +89,15 @@ import { GF, createGunfight, startRound as gfStartRound, stepGunfight, onKill as
 import { GF_MAP_POOL, gfSpawns } from './shared/gunfight-maps.js';
 import { COMP, isComp, normSide, armComp, mitigate, payKill, payObj, payRound, compEnterRound, buyWeapon, buyArmor, buyUtil, buyDefuseKit, applyBuy, isPistolRound, shopRows, armorLabel, cashLabel, fillGun, flashSeconds, deathGun, primaryGun, packGun, tossSpot, dropFromHand, takeGun, compWheel, utilCount } from './shared/comp.js';
 import { makeBotijao, makeSiteMark } from './bomb-gfx.js';
-import { KS_KILL_NAME, heliPos, GUNNER, heliOrbit, AC130 } from './shared/killstreaks.js';
+import { KS_KILL_NAME, heliPos, GUNNER, heliOrbit, AC130, ksInfo, streakRewardsFor, streakRewards } from './shared/killstreaks.js';
+import { mountKsMenu, mountPauseKsMenu, getKsLoadout, onKsLoadoutChange } from './killstreak-menu.js';
+import { createKillstreaksGrupo1, KS_GRUPO1_IDS, KS_GRUPO1_PROMPTS } from './killstreaks/grupo1.js?v=notebook-mapa';
+import { createCarePackageSystem } from './ks-carepackage.js';
+import { createJuggernautSystem } from './ks-juggernaut.js';
+import { createDogsSystem } from './ks-dogs.js?v=porquinhos-separacao';
+import { createDragonfire } from './ks-dragonfire.js';
+import { createSwarm } from './ks-swarm.js';
+import { createEmp } from './ks-emp.js';
 import { DISC, stepDisc } from './shared/disc.js';
 import { RAY as RAY_MOVE, stepRay, raySplash, rayImpactHead } from './shared/ray.js';
 import { traceShot } from './shared/penetration.js';
@@ -109,7 +120,8 @@ import { W_TANK, TANK, JET, SUBIDO, applyCheatText, clearCheats, stepCheats, unp
 import { poseRemote, poseLocal, hideGta } from './gta-view.js';
 import { subidoBind, subidoPresent, subidoMotionOk } from './subido-view.js';
 import { createPostFx, postFxAllowed, createFxaa, fxaaAllowed } from './post-fx.js';
-import { setMapDetail, mapStyleOn } from './map-style.js';
+import { countdownWanted, startCountdown, cancelCountdown, tickCountdown, countdownActive } from './match-countdown.js?v=contagem-3s';
+import { setMapDetail, mapStyleOn } from './map-style.js?v=galpao-chiqueiro-1';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { ARMS_RACE, ARMS_STAGES, ARMS_LAST, isArmsRace, armsStage, armsScore, resetArmsRace, equipArmsRace, armsRaceKill } from './shared/arms-race.js';
 import { HIDE, isHide, HIDE_PROPS, PROP_NAMES, ROLE_NAMES, hiderTeam, newHideState, startHideRound, stepHide, hideFrozen, hidersAlive, nextProp, propsForMap } from './shared/hide.js';
@@ -139,6 +151,9 @@ try { document.fonts?.load('700 32px Fredoka'); } catch {}
 import { CLASS_COUNT, clampClassIndex, clampKit, classLoad, compare, defaultKit, familyOf, kitIsDefault, normalizeClasses, pieceBlurb, pieceInfo, piecesOf, resolveWeapon, slotsOf, statBars } from './shared/attachments.js';
 import { fillBench, fillChips, fillSheet } from './classes-ui.js';
 import { createArsenal } from './arsenal-ui.js?v=knife-models';
+import { initQuartel, quartelOn, quartelStart, quartelStop, quartelTick, quartelKey, quartelNet, quartelRetry } from './quartel.js?v=vila-live-1';
+import { QUARTEL, isQuartel } from './shared/quartel.js';
+import { QUARTEL_SPAWNS, VILA_TREINO_BOUNDS, VILA_PISTOLEIRO_BOUNDS, VILA_PISTOLEIRO_ORIGIN } from './maps-quartel.js?v=vila-live-1';
 import { skinChannel, ownedWeaponSkins, equippedWeaponSkin, unlockedKnifeModels } from './shared/arsenal-skins.js?v=knife-models';
 
 const V3 = THREE.Vector3;
@@ -217,6 +232,9 @@ function stepGfxResolution(realDt) {
 
 // ---------------- Renderer / cenas ----------------
 const canvas = $('game');
+// Recarregar a home montava tudo numa tarefa só (~1–2 s) e a tela "Carregando a fazendinha…" congelava.
+// bootBreath devolve o controle ao navegador (tarefa nova) para a tela pintar entre as etapas.
+const bootBreath = () => new Promise((r) => setTimeout(r, 0));
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: gfxCfg().aa, stencil: true });
 const gfxRendererAA = gfxCfg().aa;
 renderer.setPixelRatio(gfxPixelRatio());
@@ -337,7 +355,7 @@ function placeNameTags() {
 let solids = [], worldMeshes = [], SPAWNS = [], nav = null, currentMap = null, worldGroup = null, mapBounds = [36, 36], nevascaShow = null;
 // Física/colisão: a MESMA implementação do servidor (shared/physics.js) — a predição online bate com o servidor.
 let PHYS = createPhysics([], mapBounds);
-function indexSolids(map = currentMap) { PHYS = createPhysics(solids, mapBounds, map && resolveFall(map)); } // broadphase em grade 4 m + movimento compartilhado
+function indexSolids(map = currentMap) { PHYS = createPhysics(solids, mapBounds, map && resolveFall(map), map && map.bounds ? mapEdge(map) : null); } // broadphase em grade 4 m + movimento compartilhado
 const solidsAt = (x, z) => PHYS.solidsAt(x, z);
 const topAt = (s, x, z) => PHYS.topAt(s, x, z);
 // AABB completo: só bloqueia se o corpo (pés..cabeça) cruza a caixa; dá pra andar debaixo de lajes e 2º andar
@@ -345,10 +363,37 @@ const collides = (x, y, z) => PHYS.collides(x, y, z);
 const groundAt = (x, z, y) => PHYS.groundAt(x, z, y);
 const ceilingAt = (x, z, headY) => PHYS.ceilingAt(x, z, headY);
 let storyDoorOn = false, linkDoorMesh = null;
+let autoDoors = null, autoDoorGroups = new Map();
+function snapAutoDoorVisuals() {
+  if (!autoDoors) return;
+  for (const d of autoDoors.doors) {
+    const g = autoDoorGroups.get(d.id); if (!g) continue;
+    const f = d.open ? 1 : 0;
+    g.userData.openFrac = f;
+    const h = g.userData.half || 1.5, sd = g.userData.slideDist || 1.44;
+    if (g.userData.left) g.userData.left.position.x = -h / 2 - f * sd;
+    if (g.userData.right) g.userData.right.position.x = h / 2 + f * sd;
+  }
+}
+function stepAutoDoors(dt) {
+  if (!autoDoors) return;
+  if (!online) autoDoors.step(entities, dt);
+  const rate = dt > 0 ? Math.min(1, dt / 0.15) : 1;
+  for (const d of autoDoors.doors) {
+    const g = autoDoorGroups.get(d.id); if (!g) continue;
+    const want = d.open ? 1 : 0, cur = g.userData.openFrac || 0;
+    const next = cur < want ? Math.min(want, cur + rate) : Math.max(want, cur - rate);
+    g.userData.openFrac = next;
+    const h = g.userData.half || 1.5, sd = g.userData.slideDist || 1.44;
+    if (g.userData.left) g.userData.left.position.x = -h / 2 - next * sd;
+    if (g.userData.right) g.userData.right.position.x = h / 2 + next * sd;
+  }
+}
 function syncNevasca(t) {
   if (!PHYS.setMovers) return;
   const list = currentMap && currentMap.id === 'posto-nevasca' ? nevascaSolids(t) : [];
   if (storyDoorOn) list.push(linkDoorSolid());
+  if (autoDoors) list.push(...autoDoors.solids());
   PHYS.setMovers(list);
 }
 const moveEntity = (e, dt) => {
@@ -379,6 +424,7 @@ function paintNoclip() {
 function noclipInsideMap(x, z) {
   if (!currentMap) return false;
   const [hx, hz] = currentMap.size;
+  if (currentMap.bounds) { const [x0, x1, z0, z1] = mapEdge(currentMap); return x >= x0 + RADIUS + 0.35 && x <= x1 - RADIUS - 0.35 && z >= z0 + RADIUS + 0.35 && z <= z1 - RADIUS - 0.35; }
   return Math.abs(x) <= hx - RADIUS - 0.35 && Math.abs(z) <= hz - RADIUS - 0.35;
 }
 function noclipFloor(x, z, y) {
@@ -949,9 +995,9 @@ const SYNTH_LEVEL = {
 const NO_VARY = new Set(['radioOk', 'pickup', 'kill', 'streak', 'giftJingle', 'giftHo', 'oink', 'charge', 'radioCall']);
 // Superfície dos passos por mapa (Kenney "Impact Sounds", CC0)
 const STEP_SURFACE = {
-  'bar-cheers': 'wood', rodizio: 'wood', 'torres-do-barril': 'wood', 'x1-pinguela': 'wood',
+  rodizio: 'wood', 'x1-pinguela': 'wood',
   'posto-nevasca': 'snow',
-  'duas-pocilgas': 'grass', 'fazenda-assombrada': 'grass', 'vizinhanca-cheers': 'grass', 'x1-chiqueiro': 'grass', 'x1-curral': 'grass',
+  'fazenda-assombrada': 'grass', 'vizinhanca-cheers': 'grass', 'x1-chiqueiro': 'grass', 'x1-curral': 'grass',
 };
 const stepSurface = () => STEP_SURFACE[currentMap && currentMap.id] || 'concrete';
 // Tiro gravado (Free Firearm Sound Library, CC0): [corpo, cauda, grave sintetizado [Hz, s, ganho], mecânica]
@@ -1155,7 +1201,7 @@ let mode = 'dm', teamScore = [0, 0], zone = null, zoneT = 0; // modo de jogo: 'd
 let botDiff = 'ceva'; // dificuldade dos bots (shared/bot-difficulty.js); a preferência entra mais abaixo, quando o menu existe
 let hideS = null, hideBlindEl = null; // Docão Escondido (shared/hide.js): estado da rodada · tela preta dos Caçadores na preparação
 let bombS = null, bombL = null; // Modo Bomba: estado da rodada (shared/bomb.js) e layout do mapa (sites A/B, lados)
-const MODE_OK = (m) => (isHide(m) || m === 'dom' || isArmsRace(m) || m === 'bomb' || isComp(m) || m === 'explore' || m === TRAIN.mode || m === PIT.mode || m === INV.mode || isHistoria(m) || m === 'survival' || isX1(m) || m === GF_MODE || isBR(m) ? m : 'dm');
+const MODE_OK = (m) => (isHide(m) || m === 'dom' || isArmsRace(m) || m === 'bomb' || isComp(m) || m === 'explore' || m === TRAIN.mode || m === PIT.mode || m === INV.mode || isHistoria(m) || m === 'survival' || isX1(m) || m === GF_MODE || isBR(m) || isQuartel(m) ? m : 'dm');
 const brOn = () => isBR(mode) && !!online; // Battle Royale (DOC-17): só online (o solo cria uma sala com bots)
 let brView = null;
 let brPowers = null; // BR: poderes raros dos baús (slot próprio: 1 arma + 1 poder)
@@ -1192,8 +1238,44 @@ const teamMode = () => mode === 'dom' || armsMode() || mode === 'bomb' || compOn
 const compOn = () => isComp(mode);
 const eloMatch = () => compOn() || !!(online && online.cfg && online.cfg.elo); // killstreak some só quando a partida vale Elo
 const plantOn = () => mode === 'bomb' || compOn();
-const training = () => isTraining(mode); // Estande do Docão: bots viram alvos
-const pitMode = () => mode === PIT.mode;
+let vilaZone = ''; // '' | 'treino' | 'pistoleiro' (área ativa ao vivo dentro da Vila)
+const inBox2 = (pos, b) => !!(pos && b && pos.x >= b.minX && pos.x <= b.maxX && pos.z >= b.minZ && pos.z <= b.maxZ);
+const vilaTraining = () => quartelOn() && vilaZone === 'treino';
+const vilaPit = () => quartelOn() && vilaZone === 'pistoleiro';
+const vilaCombat = () => vilaTraining() || vilaPit();
+const training = () => isTraining(mode) || vilaTraining(); // Estande do Docão (solo ou ao vivo na Vila)
+const pitMode = () => mode === PIT.mode || vilaPit(); // Pistoleiro (solo ou ao vivo na Vila)
+function syncVilaZone() {
+  if (!quartelOn() || !player || !player.alive) return;
+  const next = inBox2(player.pos, VILA_TREINO_BOUNDS) ? 'treino'
+    : inBox2(player.pos, VILA_PISTOLEIRO_BOUNDS) ? 'pistoleiro'
+    : '';
+  if (next === vilaZone) return;
+  const prev = vilaZone;
+  vilaZone = next;
+  if (prev === 'pistoleiro') pitLeaveEmbedded();
+  if (prev === 'treino') { const ti = $('trainInfo'); if (ti) ti.classList.add('hidden'); }
+  document.body.classList.toggle('vila-combat', !!next);
+  document.body.classList.toggle('vila-treino', next === 'treino');
+  document.body.classList.toggle('vila-pit', next === 'pistoleiro');
+  resetAds();
+  if (next === 'treino') {
+    equipClassNow(player, player.primary);
+    trainRefill();
+    applyHeldKnife(getAccount() && getAccount().knife);
+    applyHeldSniper(getAccount() && getAccount().sniper);
+    applyHeldGuns(getAccount() && getAccount().guns);
+    flashMsg('Estande do Docão · B/N/M trocam a arma');
+  } else if (next === 'pistoleiro') {
+    pitEnterEmbedded();
+    applyHeldKnife(getAccount() && getAccount().knife);
+    applyHeldGuns(getAccount() && getAccount().guns);
+    flashMsg('Pistoleiro da Pocilga · só a Pistolinha · T recomeça');
+  } else {
+    mouseDown = false; rightDown = false; utilArm = null;
+    player.reloadEnd = 0; player.charging = false;
+  }
+}
 const exploreMode = () => mode === 'explore';
 let matchVariant = ''; // 'survival' quando a sala é Survival mesmo com mode 'inv'
 let survLive = false;
@@ -1715,6 +1797,29 @@ function updateShafts(dt) {
 
 // ---------------- Morte = BACON (ver bacon.js) ----------------
 initBacon(scene, { groundAt, collides: (x, y, z) => collides(x, y, z), pop: (v) => sfx.pop(v), sizzle: (v, d) => sfx.sizzle(v, d) });
+const ksCarePackage = createCarePackageSystem({
+  scene, groundAt, getMap: () => currentMap, getEntities: () => entities, getPlayer: () => player,
+  friends, bankStreak: (id) => bankStreak(id), flashMsg, sfx, getTime: () => gameTime,
+  camera, fpScene, getSkin: () => getSkin(), rayWorld: (o, d, far) => PHYS.rayWorld(o, d, far), isActive: () => state === 'playing',
+  isThrowing: () => (fp.cupThrowT > 0 ? 1 - fp.cupThrowT / 0.25 : 0),
+  playThrowAnim: () => { fp.cupThrowFrom = 0.25; fp.cupThrowT = 0.25; },
+  grantSupplyBonus: (p) => { p.hp = Math.max(p.hp, p.hpCap > 0 ? p.hpCap : 100); for (const wi of p.slots) { const w = WEAPONS[wi]; if (w && w.mag) { p.mag[wi] = w.mag; p.reserve[wi] = w.reserve; } } },
+});
+const ksJuggernaut = createJuggernautSystem({
+  getPlayer: () => player, getTime: () => gameTime, flashMsg, sfx,
+  equipHeavyWeapon: (p) => { p.slots[0] = MINIGUN; p.mag[MINIGUN] = WEAPONS[MINIGUN].mag; p.reserve[MINIGUN] = WEAPONS[MINIGUN].reserve; p.mgSpin = 0; p.mgHeat = 0; p.mgHot = false; p.mgWant = false; if (p.weapon !== MINIGUN) switchWeapon(p, MINIGUN); else setWeapon(p, MINIGUN); },
+  restoreWeapon: (p, slot0, prevW) => { p.slots[0] = slot0; const targetW = p.slots.includes(prevW) ? prevW : slot0; switchWeapon(p, targetW); },
+});
+const ksDogs = createDogsSystem({
+  scene, groundAt, collides: (x, y, z, h, r) => PHYS.collides(x, y, z, h, r), getNav: () => nav, los: (a, b) => losClear(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z)), getMap: () => currentMap, getEntities: () => entities, getPlayer: () => player,
+  friends, flashMsg, sfx, getTime: () => gameTime,
+  damageEnemy: (target, dmg, owner) => {
+    if (!target || !target.alive || gameTime < target.invulnUntil) return false;
+    if (target.hp <= dmg) { target.hp = 0; kill(target, owner, W_NADE, false, false, true, KS_KILL_NAME.dg); return true; }
+    damage(target, dmg, owner, W_NADE, false, false, 0, target.pos);
+    return !target.alive;
+  },
+});
 const DEATHCAM_HOLD = 1.1; // s de câmera em 3ª pessoa no seu bacon antes dos cartões de arma
 let ghost = null; // Docão do jogador local (ele não tem modelo em 1ª pessoa) só pra animação de morte
 const deathCamState = { on: false, dist: 0, target: null };
@@ -1837,6 +1942,7 @@ function beginMatchEnding() {
   if (online) online.evq = [];
   ['pause', 'gameover', 'tabboard', 'teamPick'].forEach((id) => $(id).classList.add('hidden'));
   document.body.classList.add('match-ended'); // o HUD some (style.css), o mundo fica na câmera atual
+  if (!online) ksJuggernaut.reset(); // fim de partida: tira o capacete e a barra CALOR da minigun (o loop para de atualizar o juggernaut)
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function presentMatchResult(outcome) {
@@ -1952,6 +2058,7 @@ function stepEmote(dt) {
     if (d > bestD) { bestD = d; bx = camTmp.x; by = camTmp.y; bz = camTmp.z; }
     if (d >= 3.2) break;
   }
+  if (quartelOn() && !vilaCombat()) return; // Quartel fora das áreas de combate: câmera 3ª pessoa
   camera.position.set(bx, by, bz); camera.lookAt(camTgt);
 }
 
@@ -2502,9 +2609,10 @@ function blast(c, owner, o, direct = null) {
     e.vel.x += h.knock.x; e.vel.z += h.knock.z; e.vel.y = Math.max(e.vel.y, h.knock.y); e.onGround = false; // empurrão (rocket jump)
     if (e.isPlayer) lastKnock = gameTime;
     applyShieldHurt(e, met.shield, met.blocked);
-    if (met.dmg > 0) damage(e, met.dmg, owner, o.wIdx, false, false, 0, c);
+    if (met.dmg > 0) damage(e, met.dmg, owner, o.wIdx, false, false, 0, c, o.label || null, !!o.noReward);
   }
   splashGasClient(c, owner, o);
+  if (!online) ksDogs.blast(c, owner, o); // Porquinhos da Granja: explosão fere porquinhos inimigos
 }
 // partículas: confete vermelho/ciano + espuma + gotas âmbar + clarão + onda
 const confGeo = new THREE.PlaneGeometry(0.12, 0.07), foamGeo = new THREE.SphereGeometry(0.16, 8, 6), dropGeo = new THREE.SphereGeometry(0.05, 6, 5);
@@ -3022,6 +3130,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
     if (vis && tr.stop === 'wall' && tr.wallNormal) bulletHole({ p: end, n: tr.wallNormal });
     for (const h of tr.holes) bulletHole(h, vis);
     if (tr.holes.length && vis) at3(shooter.isPlayer ? null : end, () => sfx.wallPen(shooter.isPlayer ? 0.8 : distVol(end) * 0.6));
+    if (!online && shooter) { const dgHit = ksDogs.checkBulletHit(origin, d, tr.end, shooter); if (dgHit) { ksDogs.hurt(dgHit.dog, (w.dmg || 20) * scale, shooter); puff(dgHit.point, 0xff9fb0); res.hit = true; if (shooter.isPlayer) sfx.hit(); } } // Porquinhos da Granja: a bala fere o porquinho inimigo no caminho (até onde ela parou)
     let stopped = false;
     for (const h of tr.hits) {
       if (stopped) { h.dmg = 0; continue; }
@@ -3037,6 +3146,13 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
     if (shooter.isPlayer) window.__lastTrace = { dir: d.toArray(), end: +tr.end.toFixed(3), stop: tr.stop, holes: tr.holes.length, hits: tr.hits.map((h) => ({ name: h.e.name, dmg: +h.dmg.toFixed(2), head: h.head, walls: h.walls, bodies: h.bodies })) };
   }
   for (const [sh, dmg] of heliDmg) { hurtHeli(dmg, sh); res.hit = true; if (shooter && shooter.isPlayer) sfx.hit(); }
+  if (!online && dirs.length) {
+    const d0 = dirs[0], dDmg = (w.dmg || 20) * (w.pellets || 1);
+    const dfHit = ksDragonfire.checkBulletHit(origin, d0, 140, shooter);
+    if (dfHit) { ksDragonfire.hurt(dDmg); puff(dfHit.point, 0x62f2ff); res.hit = true; if (shooter && shooter.isPlayer) sfx.hit(); }
+    const swHit = ksSwarm.checkBulletHit(origin, d0, 140, shooter);
+    if (swHit) { ksSwarm.hurtDrone(swHit.index, dDmg); puff(swHit.point, 0xffe066); res.hit = true; if (shooter && shooter.isPlayer) sfx.hit(); }
+  }
   const mine = !!(online && shooter.isPlayer);
   if (!mine) for (const [ent, n] of lids) applyShieldHurt(ent, n.shield, n.blocked);
   if (mine) { const ev = ['f', v3a(origin), dirs.map(v3a), wIdx, +(performance.now() / 1000).toFixed(3), +renderServerT().toFixed(3)]; if (wIdx === BOW) ev.push(+scale.toFixed(3)); else if (WEAPONS[wIdx] && WEAPONS[wIdx].akimbo) ev.push(hand === 1 ? 1 : 0); netEv(ev); return res; } // dano: servidor. O arco manda a força da puxada. Akimbo manda a mão (0 direita, 1 esquerda).
@@ -3062,7 +3178,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
   return res;
 }
 
-function damage(t, amount, attacker, wIdx, head, back = false, fx = 0, origin = attacker && attacker !== t && !attacker.fog ? attacker.pos : null) { // origin: de onde veio o golpe (explosão: o centro dela)
+function damage(t, amount, attacker, wIdx, head, back = false, fx = 0, origin = attacker && attacker !== t && !attacker.fog ? attacker.pos : null, killLabel = null, noReward = false) { // origin: de onde veio o golpe (explosão: o centro dela)
   if (state === 'over') return false; // resultado fechado
   if (!t.alive || gameTime < t.invulnUntil || friends(t, attacker) || bombFrozen(bombS) || (gfLive() && gunfightFrozen(gfS))) return false; // sem fogo amigo; Bomba e Gunfight: sem dano na preparação
   if (!online && t.eggHideUntil > gameTime) return false;
@@ -3080,6 +3196,7 @@ function damage(t, amount, attacker, wIdx, head, back = false, fx = 0, origin = 
   }
   if (!online && compOn()) amount = mitigate(t, amount, head);
   if (!online) amount = subidoTaken(t, amount);
+  if (!online) amount *= ksJuggernaut.damageMul(t);
   if (invMode() && !t.zt && attacker && !attacker.zt && !attacker.fog && !(wIdx === RAY && t === attacker) && !(isHistoria(mode) && (t.soul || attacker.soul))) return false; // Invasão: jogador não machuca jogador. A Ray Gun é a exceção leve: o splash pega em quem atirou. Na história, quem está com a alma sugada toma o tiro dos outros.
   if (!online) amount = frenzyTaken(amount, t, gameTime);
   t.hp -= amount; t.lastAttacker = attacker; t.flashUntil = gameTime + 0.12; noteHurt(t, attacker, gameTime); if (!online && attacker && attacker !== t && attacker.fun) notePodiumHurt(attacker.fun, amount); // regen só com dano de outro
@@ -3094,7 +3211,7 @@ function damage(t, amount, attacker, wIdx, head, back = false, fx = 0, origin = 
     if (t.alive && t.hp > 0) { const skin = cascaTime(t); if (skin > 0) { t.hImmuneUntil = Math.max(t.hImmuneUntil || 0, gameTime + skin); historiaRing(t.pos, '#f4f7ff', 1.15); } }
   }
   if (attacker && attacker.isPlayer && attacker !== t) { if (t.hp > 0 && !(survOn() && t.zt)) feedbackHit({ head, wall: !!(fx & 1) }); if (head) sfx.headshot(); else sfx.hit(); if (training()) dmgPopup(t, amount, head); }
-  if (t.hp <= 0) { kill(t, attacker, wIdx, head, back, false, null, fx); return true; }
+  if (t.hp <= 0) { kill(t, attacker, wIdx, head, back, noReward, killLabel, fx); return true; }
   return false;
 }
 
@@ -3382,7 +3499,8 @@ function knifeAttack(e, kind, eye, dir) { // offline (jogador e bots); online o 
   if (e.isPlayer) fp.knifeVar = e.swingVar;
   if (online && e.isPlayer) { netEv(['m', MELEE_KINDS.indexOf(kind), v3a(eye), v3a(dir), +(performance.now() / 1000).toFixed(3), +renderServerT().toFixed(3)]); window.__lastMelee = { kind, net: true }; return null; }
   if (!online && pitMode() && e.isPlayer) pitMelee(eye.x, eye.y, eye.z, dir.x, dir.y, dir.z);
-  const h = meleeHit(eye, dir, kind, meleeTargets(e), losPlain);
+  let h = meleeHit(eye, dir, kind, meleeTargets(e), losPlain);
+  if (!online) { const dg = ksDogs.checkMelee(e, eye, dir, kind); if (dg && (!h || dg.dist < h.dist)) { ksDogs.hurt(dg.dog, dg.dmg, e); puff(dg.point, 0xff9fb0); h = null; } } // Porquinhos da Granja: a facada pega o porquinho inimigo mais perto
   window.__lastMelee = e.isPlayer ? { kind, hit: h ? h.e.name : null, back: !!(h && h.back), dmg: h ? h.dmg : 0, dist: h ? +h.dist.toFixed(2) : null } : window.__lastMelee;
   if (h) {
     st.hits++; puff(new V3(h.point.x, h.point.y, h.point.z), 0xff9fb0); at3(e.isPlayer || h.e.isPlayer ? null : e.pos, () => sfx.knifeHit(e.isPlayer || h.e.isPlayer ? 1 : distVol(e.pos) * 0.7));
@@ -3466,6 +3584,15 @@ const HELI = { hp: 280, life: 30, height: 17, hit: 3.1, dmg: 16, rate: 0.22, poi
 function syncRewardHud() {
   setStreakCount(rewardKills);
   setStreakCycle(streakCycle(rewardKills));
+  syncStreakBarLoadout();
+}
+// barra de killstreaks: offline mostra os 3 equipados no menu; online continua com o ciclo antigo do servidor
+let streakBarKey = '';
+function syncStreakBarLoadout() {
+  const list = online ? null : getKsLoadout().map((id) => ({ id, need: ksInfo(id).cost, name: ksInfo(id).name }));
+  const key = list ? list.map((r) => r.id).join(',') : 'classic';
+  if (key === streakBarKey) return;
+  streakBarKey = key; setStreakRewards(list);
 }
 function resetRewards(keepBoom = false) {
   const pending = keepBoom && nukeAt > gameTime ? nukeAt : 0;
@@ -3474,13 +3601,17 @@ function resetRewards(keepBoom = false) {
   endAc130(true); if (!keepBoom && ac130Ship) { scene.remove(ac130Ship.mesh); ac130Ship = null; }
   if (radioCall && keepBoom) streakReady.unshift(radioCall.id);
   radioCall = null;
-  if (!keepBoom) streakReady = []; // morreu: a sequência zera, mas o que já foi ganho continua guardado pra usar depois de renascer
+  ksJuggernaut.deactivate(false);
+  if (!keepBoom) { streakReady = []; ksCarePackage.reset(); ksJuggernaut.reset(); ksDogs.reset(); } // morreu: a sequência zera, mas o que já foi ganho continua guardado pra usar depois de renascer
   tabletWant = 0; laptopWant = 0;
   clearPredator();
+  ksDragonfire.end(false);
+  if (!keepBoom) { ksSwarm.clear(); ksEmp.clear(); }
   if (!pending) { nukeAt = 0; radioWant = 0; hideNuke(); nukeRideFrom = -1; nukeRiderDone = false; }
   if (!nukeAt && !netNukeAt) dropNukeRider();
   hideUav(); syncRewardHud(); refreshStreakPrompt();
   if (pickingStrike) { pickingStrike = false; closeStrikeMap(); }
+  if (typeof ksGrupo1 !== 'undefined') ksGrupo1.clear(keepBoom);
 }
 function grantUav() {
   if (!currentMap) return;
@@ -3634,7 +3765,7 @@ function removeHeli() {
   const hud = document.getElementById('heliHud');
   if (hud) hud.hidden = true;
 }
-function clearHeli() { removeHeli(); clearNetHelis(); netNukeAt = 0; if (!nukeAt) dropNukeRider(); }
+function clearHeli() { removeHeli(); clearNetHelis(); netNukeAt = 0; if (!nukeAt) dropNukeRider(); ksDragonfire.clear(); ksSwarm.clear(); ksEmp.clear(); }
 // ---------- killstreaks online: o servidor decide (eventos 'hl'/'hh'/'hx'/'hs', 'nk'/'nb', 'bm' tipo 'p'); aqui é só o visual ----------
 const netHelis = new Map(); let netNukeAt = 0;
 function clearNetHelis() { for (const h of netHelis.values()) scene.remove(h.mesh); netHelis.clear(); }
@@ -4376,7 +4507,35 @@ function updateHeli(dt) {
 }
 // Míssil da granja: o de 5. Abre o laptop e você pilota um míssil que desce do céu.
 const PREDATOR = { radius: 26, maxDmg: 460, selfMul: 0.4, knock: 20, lift: 14, speed: 28, boost: 1.85, life: 16, height: 98 };
-const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', nuke: 'F · Fim da chapa' };
+const streakPrompt = (id) => STREAK_PROMPT[id] || (ksInfo(id) ? 'F · ' + ksInfo(id).name.split(' · ')[0] : 'F · reforço');
+const STREAK_PROMPT = { uav: 'F · Olho da granja', missile: 'F · Míssil da granja', heli: 'F · Gavião da granja', gunner: 'F · Chopper da granja', ac130: 'F · Grelha da granja', carepackage: 'F · Caixa da granja', juggernaut: 'F · Docão Blindado', dogs: 'F · Porquinhos da Granja', dragonfire: 'F · Marimbondo', swarm: 'F · Enxame da granja', emp: 'F · Curto-circuito', nuke: 'F · Fim da chapa', ...KS_GRUPO1_PROMPTS };
+const ksGrupo1 = createKillstreaksGrupo1({
+  THREE, V3, scene, camera, toon, outline,
+  getPlayer: () => player,
+  getMap: () => currentMap,
+  getEntities: () => entities,
+  getTime: () => gameTime,
+  getKeys: () => keys,
+  groundAt: (x, z, y) => groundAt(x, z, y),
+  collides: (x, y, z) => collides(x, y, z),
+  isFriendly: (a, b) => friends(a, b),
+  blast: (pos, owner, opts) => blast(pos, owner, { ...opts, wIdx: W_NADE }),
+  damage: (t, amt, owner, origin, label, noReward) => damage(t, amt, owner, W_NADE, false, false, 0, origin, label, noReward),
+  flashMsg: (msg) => flashMsg(msg),
+  playTone: (type, f0, f1, dur, vol) => tone(type, f0, f1, dur, vol),
+  playIncoming: (target) => { if (player) sfx.incoming(clamp(1 - target.distanceTo(player.pos) / 70, 0.25, 1)); },
+  spawnSmoke: (pos, color = 0xe0d8cc, s0 = 0.7) => {
+    const m = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
+    m.position.copy(pos); scene.add(m);
+    particles.push({ mesh: m, vel: new V3(rand(-0.5, 0.5), rand(0.6, 1.5), rand(-0.5, 0.5)), life: rand(0.8, 1.3), t: 0, kind: 'smoke', s0: s0 * 6 });
+  },
+  flashLight: (pos, color, power, dist, dur) => fxLights.flash(pos, color, power, dist, dur),
+  restoreCameraFov: () => { if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); } },
+  releasePointerForMap: () => { if (document.pointerLockElement) document.exitPointerLock(); },
+  relockPointerAfterMap: () => { if (state === 'playing' && player && player.alive) lockPointer(); },
+  refundStreak: (id) => { streakReady.unshift(id); refreshStreakPrompt(); },
+  getVisibleEnemyDots: () => (uavLive || training()) && player ? entities.filter((e) => e.alive && e !== player && !friends(e, player)).map((e) => ({ x: e.pos.x, z: e.pos.z })) : [],
+});
 let predator = null;
 function refreshStreakPrompt() {
   setStreakReady(streakReady);
@@ -4384,12 +4543,12 @@ function refreshStreakPrompt() {
   if (!id) { hideNukeReady(); return; }
   showNukeReady();
   const node = document.getElementById('nukeReady');
-  if (node) node.textContent = STREAK_PROMPT[id] || 'F · killstreak';
+  if (node) node.textContent = streakPrompt(id);
 }
 function bankStreak(id) {
   if (invMode() || eloMatch()) return;
   streakReady.push(id);
-  flashMsg(`${(STREAK_PROMPT[id] || id).replace('F · ', '')} pronto · aperte F`);
+  flashMsg(`${streakPrompt(id).replace('F · ', '')} pronto · aperte F`);
   refreshStreakPrompt();
 }
 function ensurePredatorHud() {
@@ -4435,7 +4594,7 @@ function grantPredator() {
     mesh, flame, phase: 'laptop', until: gameTime + 0.7, born: gameTime,
     pos: new V3(x, ground + PREDATOR.height, z), yaw, pitch: -1.05, nextSmoke: 0,
   };
-  laptopWant = 1;
+  laptopWant = 1; laptopKsPick = false;
   if (online) netEv(['ks', 'p', v3a(predator.pos)]); // online: o servidor confere o míssil e aplica a explosão
   mesh.position.copy(predator.pos);
   flashMsg('Laptop aberto · tiro acelera o míssil');
@@ -4490,6 +4649,24 @@ const missileHud = (() => {
   return { scene: hudScene, cam: hudCam };
 })();
 let laptopBig = 0;
+// Morteiros, Voo do Galinheiro e Churrasco Aéreo: levantam o mesmo notebook do míssil e a escolha de alvos fica na tela dele.
+let laptopKsPick = false;
+const laptopScreenCorner = new V3();
+function laptopScreenRect() {
+  const sc = fp.laptop && fp.laptop.userData.screen;
+  if (!sc || !fp.laptop.visible || laptopK < 0.05) return null;
+  fpScene.updateMatrixWorld(true);
+  let l = Infinity, t = Infinity, rr = -Infinity, b = -Infinity;
+  for (const [x, y] of [[-0.25, 0.14], [0.25, 0.14], [0.25, -0.14], [-0.25, -0.14]]) {
+    laptopScreenCorner.set(x, y, 0);
+    sc.localToWorld(laptopScreenCorner).project(fpCam);
+    const px = (laptopScreenCorner.x + 1) / 2 * innerWidth, py = (1 - laptopScreenCorner.y) / 2 * innerHeight;
+    l = Math.min(l, px); rr = Math.max(rr, px); t = Math.min(t, py); b = Math.max(b, py);
+  }
+  // a UI só aparece quando o notebook já chegou perto do rosto e a tampa abriu
+  return { left: l, top: t, width: rr - l, height: b - t, ready: laptopBig > 0.82 && laptopK > 0.9 };
+}
+setLaptopScreenRectProvider(laptopScreenRect);
 function laptopScreenLive(on) { // liga/desliga a imagem do míssil na tela do laptop
   const sc = fp.laptop.userData.screen; if (!sc || !!sc.material.map === on) return;
   sc.material.map = on ? missileRT.texture : null; sc.material.color.set(on ? 0xffffff : 0x8fd0ff); sc.material.needsUpdate = true;
@@ -4539,22 +4716,120 @@ function startNukeCountdown() {
   if (online) netEv(['ks', 'x']);
   refreshStreakPrompt();
 }
+// ---------- Killstreaks Grupo 3: Dragonfire, Swarm e EMP (módulos isolados) ----------
+function ksRaycastShot(origin, dir, maxDist, owner) {
+  let bestT = maxDist, bestE = null, bestHead = false;
+  for (const e of entities) {
+    if (!e.alive || e === owner || friends(e, owner)) continue;
+    const base = e.pos;
+    const cx = base.x - origin.x, cy = (base.y + 1.0) - origin.y, cz = base.z - origin.z;
+    const t = cx * dir.x + cy * dir.y + cz * dir.z;
+    if (t < 0 || t >= bestT) continue;
+    const px = origin.x + dir.x * t, py = origin.y + dir.y * t, pz = origin.z + dir.z * t;
+    const r = Math.hypot(px - base.x, pz - base.z);
+    if (r <= 0.8 && py >= base.y - 0.1 && py <= base.y + 2.05) {
+      const hitPt = new V3(px, py, pz);
+      if (losClear(origin, hitPt)) {
+        bestT = t;
+        bestE = e;
+        bestHead = py >= base.y + 1.38;
+      }
+    }
+  }
+  const endPt = origin.clone().addScaledVector(dir, bestT);
+  return bestE ? { entity: bestE, head: bestHead, point: endPt, dist: bestT } : null;
+}
+function ksDamageEntity(t, dmg, owner, head, label, points) {
+  if (!t || !t.alive || gameTime < t.invulnUntil) return false;
+  t.hp -= dmg; t.lastAttacker = owner; t.flashUntil = gameTime + 0.12; noteHurt(t, owner, gameTime);
+  if (owner && owner.isPlayer) {
+    sfx.hit();
+    if (training()) dmgPopup(t, dmg, !!head);
+  }
+  if (t.hp > 0) { if (owner && owner.isPlayer) feedbackHit({ head }); return false; }
+  kill(t, owner, 0, head, false, true, label);
+  if (owner && owner.isPlayer && points) feedbackAward(points);
+  return true;
+}
+function ksBlastArea(pos, owner, radius, maxDmg, label, points) {
+  let kills = 0;
+  for (const e of entities) {
+    if (!e.alive || e === owner || friends(e, owner) || gameTime < e.invulnUntil) continue;
+    const d = center(e, 1.0).distanceTo(pos);
+    if (d > radius) continue;
+    const dmg = maxDmg * (0.35 + 0.65 * (1 - d / radius));
+    if (ksDamageEntity(e, dmg, owner, false, label, points)) kills++;
+  }
+  return kills;
+}
+function ksSpawnExplosionFx(pos, scale = 1.5, color = 0xff8a2b) {
+  puff(pos, color);
+  sfx.boom(clamp(0.45 * scale, 0.35, 1));
+  if (player && pos.distanceTo(player.pos) < 35) shake = Math.max(shake, 0.25 * scale);
+}
+function ksDestroyEnemyStreaks(caster) {
+  let count = 0;
+  const ally = (o) => caster && o && (o === caster || friends(o, caster));
+  if (heli && !ally(heli.owner || player)) { removeHeli(); count++; }
+  if (gunHeli && !ally(gunHeli.owner || player)) { endGunner(true); scene.remove(gunHeli.mesh); gunHeli = null; count++; }
+  if (ac130Ship && !ally(ac130Ship.owner || player)) { endAc130(true); scene.remove(ac130Ship.mesh); ac130Ship = null; count++; }
+  if (ksDragonfire.isActive() && !ally(ksDragonfire.getOwner())) { ksDragonfire.hurt(9999, true); count++; }
+  count += ksSwarm.destroyByEmp(caster);
+  if (uavLive && caster && !ally(player)) { hideUav(); uavLive = false; count++; }
+  return count;
+}
+const ksGrupo3Ctx = {
+  THREE, scene, camera, BASE_FOV,
+  getPlayer: () => player,
+  getEntities: () => entities,
+  getMap: () => currentMap,
+  getTime: () => gameTime,
+  isFriends: (a, b) => friends(a, b),
+  groundAt, collides, losClear, center, toon, sfx, fxLights, flashMsg, feedbackAward,
+  getKeys: () => keys,
+  isMouseDown: () => mouseDown,
+  isRightDown: () => rightDown,
+  getSens: () => sens,
+  setFov: (fov) => { if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } },
+  raycastShot: ksRaycastShot,
+  damageEntity: ksDamageEntity,
+  blastArea: ksBlastArea,
+  spawnExplosionFx: ksSpawnExplosionFx,
+  destroyEnemyStreaks: ksDestroyEnemyStreaks,
+  onLocalEmpChanged: (on) => { if (on && uavLive) { hideUav(); uavLive = false; } },
+};
+const ksDragonfire = createDragonfire(ksGrupo3Ctx);
+const ksSwarm = createSwarm(ksGrupo3Ctx);
+const ksEmp = createEmp(ksGrupo3Ctx);
+
 function useStreak() {
   if (invMode() || eloMatch()) return; // Invasão tem os poderes dela. Killstreak só sai quando a partida vale Elo.
-  if (!player || !player.alive || predator || nukeAt || radioCall || gunner || ac130) return;
+  if (!player || !player.alive || predator || nukeAt || radioCall || gunner || ac130 || ksGrupo1.isGuiding() || ksGrupo1.isPicking() || ksDragonfire.isActive()) return;
+  if (ksEmp.isLocalJammed()) { if (streakReady.length) flashMsg('Curto-circuito inimigo · reforços fora do ar'); return; }
   if (isBomb() && bombFrozen(bombS)) { if (streakReady.length) flashMsg('Killstreak só depois da preparação'); return; } // Bomba: nada de streak na preparação
   const id = streakReady.shift();
   if (!id || !clientPower(id)) { refreshStreakPrompt(); return; }
   refreshStreakPrompt();
-  if (id === 'uav' || id === 'heli' || id === 'gunner' || id === 'ac130') { radioCall = { id, at: gameTime + RADIO_CALL }; radioWant = 1; sfx.radioCall(); flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : 'Chamando o Chopper...'); }
+  if (ksInfo(id) && !ksInfo(id).ready) { flashMsg(ksInfo(id).name.split(' · ')[0] + ' ainda não está disponível'); return; } // killstreak novo ainda sem efeito
+  if (id === 'uav' || id === 'heli' || id === 'gunner' || id === 'ac130' || id === 'carepackage' || id === 'juggernaut' || id === 'dogs' || id === 'swarm' || id === 'emp') {
+    radioCall = { id, at: gameTime + RADIO_CALL }; radioWant = 1; sfx.radioCall();
+    flashMsg(id === 'uav' ? 'Chamando o Olho da granja...' : id === 'heli' ? 'Chamando o Gavião...' : id === 'ac130' ? 'Chamando a Grelha...' : id === 'carepackage' ? 'Chamando a Caixa da granja...' : id === 'juggernaut' ? 'Vestindo o Docão Blindado...' : id === 'dogs' ? 'Soltando os Porquinhos da Granja...' : id === 'swarm' ? 'Chamando o Enxame da granja...' : id === 'emp' ? 'Disparando Curto-circuito...' : 'Chamando o Chopper...');
+  }
   else if (id === 'missile') grantPredator();
+  else if (id === 'dragonfire') ksDragonfire.grant(player);
   else if (id === 'nuke') startNukeCountdown();
+  else if (ksGrupo1.canHandle(id)) ksGrupo1.activate(id);
 }
 function finishRadioCall() {
   const id = radioCall.id; radioCall = null; radioWant = 0; sfx.radioOk();
   if (id === 'uav') grantUav();
+  else if (id === 'carepackage') { if (online) flashMsg('Caixa da granja ainda é só offline'); else ksCarePackage.spawn(player); }
+  else if (id === 'juggernaut') { if (online) flashMsg('Docão Blindado ainda é só offline'); else ksJuggernaut.activate(player); }
+  else if (id === 'dogs') { if (online) flashMsg('Porquinhos da Granja ainda é só offline'); else ksDogs.spawnPack(player); }
   else if (id === 'gunner') { if (online) { netEv(['ks', 'g']); flashMsg('Chopper a caminho'); } else grantGunner(); }
   else if (id === 'ac130') { if (online) { netEv(['ks', 'a']); flashMsg('Grelha a caminho'); } else grantAc130(); }
+  else if (id === 'swarm') ksSwarm.grant(player);
+  else if (id === 'emp') ksEmp.grant(player);
   else if (online) { netEv(['ks', 'h']); flashMsg('Gavião a caminho'); } else grantHeli();
 }
 function grantNuke() { bankStreak('nuke'); }
@@ -4573,11 +4848,9 @@ function onRewardKill() {
   rewardKills++;
   const cycle = streakCycle(rewardKills);
   syncRewardHud();
-  if (cycle === 3 && clientPower('uav')) bankStreak('uav');
-  else if (cycle === 5 && clientPower('missile')) bankStreak('missile');
-  else if (cycle === 7 && clientPower('heli')) bankStreak('heli');
-  else if (cycle === 10 && clientPower('gunner')) bankStreak('gunner');
-  else if (cycle === 13 && clientPower('ac130')) bankStreak('ac130');
+  // online: o servidor decide pelo ciclo antigo (shared/killstreaks.js streakRewards). Offline: os 3 equipados no menu.
+  const rewards = online ? streakRewards(rewardKills) : streakRewardsFor(rewardKills, getKsLoadout());
+  for (const id of rewards) if (id !== 'nuke' && clientPower(id)) bankStreak(id);
   if (rewardKills % STREAK_LAP === 0 && clientPower('nuke')) bankStreak('nuke');
 }
 function nukeFlash() {
@@ -4618,7 +4891,8 @@ function updateRewards(dt) {
     drawUav({ player: { x: player.pos.x, z: player.pos.z, yaw: player.yaw }, enemies });
     if (!tickUav(dt)) uavLive = false;
   }
-  updateHeli(dt); updateGunHeli(dt); updateAc130Ship(dt); updateAc130Vis(dt); paintAc130Alert();
+  updateHeli(dt); updateGunHeli(dt); updateAc130Ship(dt); updateAc130Vis(dt); paintAc130Alert(); ksGrupo1.update(dt); ksSwarm.update(dt); ksEmp.update(dt); if (!ksDragonfire.isActive()) ksDragonfire.update(dt);
+  if (!online) { ksCarePackage.update(dt); ksJuggernaut.update(dt); ksDogs.update(dt); }
   if (online) {
     updateNetHelis(dt); updateNetGunships(dt);
     if (netNukeAt && !nukeAt) { const l = Math.ceil(netNukeAt - gameTime); if (l > 0) showNukeCount(l); }
@@ -4880,6 +5154,7 @@ function makeRedDot() {
   return g;
 }
 // ---------------- Arma em 1ª pessoa (cascos segurando) ----------------
+await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
 const fp = (() => {
   const root = new THREE.Group(); fpScene.add(root);
   const add = (geo, mat, x, y, z, parent, ol = 0.006) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); if (ol) outline(m, ol); return m; };
@@ -5178,7 +5453,7 @@ function applyHeldKnife(id) {
   if (`${mesh.userData.knifeKind}|${mesh.userData.knifeFinish}` === before) return;
   const gun = fp.guns[KNIFE];
   if (weaponThumbs.length && gun) {
-    try { weaponThumbs[KNIFE] = renderWeaponThumb(gun); } catch (e) { /* miniatura segue a de fábrica */ }
+    try { weaponThumbs[KNIFE] = renderWeaponThumb(gun); thumbCachePut('weapons', KNIFE, weaponThumbs[KNIFE]); } catch (e) { /* miniatura segue a de fábrica */ }
     paintWeaponThumbs();
   }
 }
@@ -5285,8 +5560,11 @@ function warmLootThumbs() {
     if (i >= list.length) { window.__lootThumbs = lootThumbs.size; return; }
     // só no menu: cada miniatura lê os pixels da GPU (getImageData) e trava o pipeline; na partida isso derrubava o FPS
     if (state !== 'menu') { setTimeout(next, 700); return; }
+    const lootBefore = lootThumbs.size;
     try { lootItemThumb(list[i]); } catch (e) { /* a carta cai no emoji */ }
+    if (lootThumbs.size !== lootBefore) { const u = lootThumbs.get(list[i].id); if (u) thumbCachePut('loot', list[i].id, u); }
     i++;
+    if (i >= list.length) thumbCacheSave();
     requestAnimationFrame(next);
   };
   requestAnimationFrame(next);
@@ -5323,10 +5601,15 @@ function applyHeldGun(key, id) {
   if (player && player.model) paintGunMesh(player.model.guns[idx], id);
   if (gun && !gunPaint(id) && player && player.gunKills) applyWeaponCamo(gun, camoLevel(player.gunKills[idx]));
   if (weaponThumbs.length && gun) {
-    try { weaponThumbs[idx] = renderWeaponThumb(gun); } catch (e) { /* miniatura segue a de fábrica */ }
-    paintWeaponThumbs();
+    // refreshStats (ex.: ao abrir o Passe) reaplica as mesmas skins; refazer a foto 3D de cada arma igual custava centenas de ms
+    const sig = `${id || ''}|${(!gunPaint(id) && player && player.gunKills) ? camoLevel(player.gunKills[idx]) : ''}`;
+    if (!(weaponThumbs[idx] && heldThumbSig[idx] === sig)) {
+      try { weaponThumbs[idx] = renderWeaponThumb(gun); heldThumbSig[idx] = sig; thumbCachePut('weapons', idx, weaponThumbs[idx]); } catch (e) { /* miniatura segue a de fábrica */ }
+      paintWeaponThumbs();
+    }
   }
 }
+const heldThumbSig = {}; // índice da arma → assinatura (skin + camuflagem) da última foto feita em applyHeldGun/applyHeldSniper
 function applyHeldGuns(guns) {
   const g = guns || {};
   for (const key of GUN_EQUIP_KEYS) applyHeldGun(key, g[key] || '');
@@ -5350,8 +5633,11 @@ function applyHeldSniper(id) {
   if (gun && !kind && player && player.gunKills) applyWeaponCamo(gun, camoLevel(player.gunKills[SNIPER_W]));
   if (player) paintSniper(player.model, id);
   if (weaponThumbs.length && gun) {
-    try { weaponThumbs[SNIPER_W] = renderWeaponThumb(gun); } catch (e) { /* miniatura segue a de fábrica */ }
-    paintWeaponThumbs();
+    const sig = `${id || ''}|${(!kind && player && player.gunKills) ? camoLevel(player.gunKills[SNIPER_W]) : ''}`;
+    if (!(weaponThumbs[SNIPER_W] && heldThumbSig[SNIPER_W] === sig)) {
+      try { weaponThumbs[SNIPER_W] = renderWeaponThumb(gun); heldThumbSig[SNIPER_W] = sig; thumbCachePut('weapons', SNIPER_W, weaponThumbs[SNIPER_W]); } catch (e) { /* miniatura segue a de fábrica */ }
+      paintWeaponThumbs();
+    }
   }
 }
 function applyWorldSniper(e, id) {
@@ -5724,17 +6010,24 @@ function updateFP(dt) {
   stepCapataz(dt, { time: gameTime, dual: revOn && !!w.akimbo, on: revOn, reload: revK, reloadKey: p.reloadStartT || 0, ads, inspect: revOn && fp.ins && !fp.ins.out ? Math.min(1, fp.ins.t / INSPECT_DUR) : -1 });
   fp.flashT -= dt; fp.flash.visible = fp.flashT > 0 && !w.revolver && !w.gift;
   { const nfx = p ? natalFxFor(p, p.weapon) : null; fp.flash.material.color.setHex(nfx ? nfx.flash : 0xfff27a); } fp.flash.position.set(w.rocket ? 0.04 : 0, w.rocket ? 0.056 : 0.01, w.flashZ); fp.flash.scale.setScalar(w.rocket ? 2.2 : w.scope ? 1.6 : w.spin ? 1.4 : 1).z *= 2; fp.flash.rotation.z = Math.random() * 3;
-  fp.root.visible = p.alive && !scoped() && !p.soul; // com a luneta a arma some; alma sugada: sem arma na mão
+  fp.root.visible = p.alive && !scoped() && !p.soul && (!quartelOn() || vilaCombat()); // Quartel: mão livre na vila, 1ª pessoa no Treino e Pistoleiro
   sampleSaberTrail();
   tabletK += (tabletWant - tabletK) * Math.min(1, dt * 7);
   radioK += (radioWant - radioK) * Math.min(1, dt * 7);
+  if (!predator) { // escolha de alvos dos killstreaks de área: mesmo notebook, mesma subida
+    const pick = isTacticalTargetOpen();
+    if (pick && !laptopKsPick) { laptopKsPick = true; laptopWant = 1; }
+    else if (!pick && laptopKsPick) { laptopKsPick = false; laptopWant = 0; }
+  }
   laptopK += (laptopWant - laptopK) * Math.min(1, dt * 8);
   fp.tablet.visible = tabletK > 0.04; fp.radio.visible = radioK > 0.04; fp.laptop.visible = laptopK > 0.04;
-  laptopBig += ((predator && predator.phase === 'fly' ? 1 : 0) - laptopBig) * Math.min(1, dt * 6); // pilotando: o laptop chega perto e a tela ocupa o meio da visão
+  const laptopNear = (predator && predator.phase === 'fly') || (laptopKsPick && !predator && isTacticalTargetOpen());
+  laptopBig += ((laptopNear ? 1 : 0) - laptopBig) * Math.min(1, dt * 6); // pilotando: o laptop chega perto e a tela ocupa o meio da visão
   laptopScreenLive(!!predator); // a tela já mostra o míssil enquanto o laptop abre
   poseTablet(fp.tablet, tabletK); poseRadio(fp.radio, radioK); poseLaptop(fp.laptop, laptopK, laptopBig);
+  syncLaptopHud(laptopWant > 0 || laptopK > 0.04); // notebook na mão: HUD em volta fica minimalista
   if (radioCall) { const talk = clamp((gameTime - radioCall.at + RADIO_CALL - 0.25) / 0.6, 0, 1) * (1 - clamp((gameTime - radioCall.at + 0.15) / 0.15, 0, 1)); fp.radio.rotation.z += Math.sin(gameTime * 26) * 0.04 * talk; fp.radio.position.y += Math.sin(gameTime * 13) * 0.006 * talk; } // falando: o rádio treme de leve perto da boca
-  if (tabletK > 0.2 || radioK > 0.2 || laptopK > 0.2 || p.utilSel) fp.root.visible = false; // guarda a arma para o tablet, o rádio ou a granada na mão
+  if (tabletK > 0.2 || radioK > 0.2 || laptopK > 0.2 || p.utilSel || ksGrupo1.isGuiding() || ksCarePackage.isBusy()) fp.root.visible = false; // guarda a arma para o tablet, o rádio ou a granada na mão
   fp.cupThrowT = Math.max(0, fp.cupThrowT - dt);
   const held = !!(p.alive && p.utilSel);
   const flick = fp.cupThrowT > 0;
@@ -6566,6 +6859,7 @@ function steerHistoriaAim(p, dt) {
 }
 function updatePlayer(dt) {
   const p = player;
+  if (quartelOn() && !vilaCombat()) { mouseDown = false; rightDown = false; utilArm = null; } // Quartel: só atira dentro do Treino e Pistoleiro
   if (p && p.demoForward) keys.KeyW = true;
   if (p && p.demoBlock) rightDown = true;
   // Consome o toque mesmo no ar: segurar Espaço não rearma o pulo ao aterrissar.
@@ -6580,7 +6874,8 @@ function updatePlayer(dt) {
     return;
   }
   if (!p.alive) {
-    if (ac130) endAc130(false); // o corpo no chão morreu: solta a mira da Grelha e mostra a câmera da morte (o avião continua no ar)
+    if (ac130) endAc130(false);
+  if (ksDragonfire.isActive()) ksDragonfire.end(false); if (ksGrupo1.isGuiding() || ksGrupo1.isPicking()) ksGrupo1.clear(true); // o corpo no chão morreu: solta a mira da Grelha e mostra a câmera da morte (o avião continua no ar)
     if (gunner) endGunner(false); // garantia: mira do Chopper nunca sobrevive à morte (resetRewards já solta; "guiando" trava o WASD)
     if (emote.on) stopEmote();
     saberSfx.hum(false);
@@ -6591,7 +6886,7 @@ function updatePlayer(dt) {
     return;
   }
   // mira com zoom: segura o botão direito (Shift agacha; com a faca o botão direito é a estocada). No ferrolho da sniper a luneta desce pra mão aparecer.
-  const guiding = !!predator || !!gunner || !!ac130;
+  const guiding = !!predator || !!gunner || !!ac130 || ksGrupo1.isGuiding() || ksDragonfire.isActive();
   const ultOn = isHistoria(mode) && p.ultForm && p.ultUntil > gameTime;
   if (isHistoria(mode) && p.ultForm && !ultOn) { if (p.ultForm === 'vampiro') p.fly = 0; p.ultForm = ''; }
   const vamp = ultOn && p.ultForm === 'vampiro';
@@ -6624,6 +6919,7 @@ function updatePlayer(dt) {
   if (hideFrozen(hideS, p)) wish.set(0, 0, 0); else if (hideS && p.hider) wish.multiplyScalar(p.propLock ? 0 : HIDE.SPEED); // Docão Escondido: Caçador preso na preparação · Escondido mais lento
   if (!online) { const wasJet = !!p.jet, wasBig = !!p.big; stepCheats(p, gameTime, p.onGround); if (wasJet && !p.jet) flashMsg(p.jetGlide ? 'Jetpack acabou · descendo devagar' : 'Jetpack acabou'); if (wasBig && !p.big) flashMsg('Voltou ao tamanho normal'); }
   if (p.tank && wish.lengthSq()) wish.multiplyScalar(TANK.speed / SPEED);
+  if (!online && wish.lengthSq()) wish.multiplyScalar(ksJuggernaut.speedMul(p));
   else if (p.jet && wish.lengthSq()) { const len = wish.length(); if (len > 0.01) wish.multiplyScalar(JET.horiz / len); }
   if (p.shieldDashUntil > gameTime && !bombLock(p)) wish.copy(fwd).multiplyScalar(SHIELD.charge.speed); // investida curta, na direção da mira
   const acc = p.onGround ? 14 : 4;
@@ -6665,6 +6961,7 @@ function updatePlayer(dt) {
   if (gfLock(p)) return;
   if (p.down) { downShoot(p); return; }
   if (hideS && p.hider) hideThirdPerson(p); // Escondido: câmera em 3ª pessoa pra ver o próprio disfarce
+  if (quartelOn() && !vilaCombat() && p.alive) quartelThirdPerson(p, dt); else quartelHideSelf(); // Quartel: 3ª pessoa na vila, 1ª pessoa no Treino e Pistoleiro
   if (p.alive && p.stunUntil > gameTime && !(p.flashUntil > gameTime)) { camera.rotation.x += rand(-1, 1) * 0.012; camera.rotation.y += rand(-1, 1) * 0.012; } // levou choque: mira tremendo. Flashbang só tapa a tela.
   if (shake > 0) {
     if (!guiding) { camera.position.add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(shake * 0.25)); camera.rotation.z += rand(-1, 1) * shake * 0.05; }
@@ -6681,6 +6978,8 @@ function updatePlayer(dt) {
   if (gunner || guiding || radioCall) p.bowDraw = p.eggDraw = 0; // killstreak/rádio no meio da puxada: solta o elástico sem atirar
   if (gunner) { updateGunnerMode(dt); return; }
   if (ac130) { updateAc130Mode(dt); return; }
+  if (ksGrupo1.updateGuiding(dt)) return;
+  if (ksDragonfire.isActive()) { ksDragonfire.update(dt); return; }
   if (guiding) { updatePredator(dt); if (predator) posePredatorCam(); return; }
   if (radioCall) { if (gameTime >= radioCall.at) finishRadioCall(); else return; } // chamando no rádio: sem tiro até terminar
   if (p.tank) { fireTank(p); return; }
@@ -6825,6 +7124,7 @@ function updateBot(b, dt) {
       const score = considerTarget(mind, d, { attacker: o === b.lastAttacker, player: !!o.isPlayer, hp: o.hp });
       if (score != null && score < bs && canSpot(b, o, gameTime) && losClear(eye, center(o, 1.2)) && !smoked(eye, center(o, 1.2))) { best = o; bs = score; }
     }
+    if (b.empUntil > gameTime) b.think = Math.max(b.think, 0.85);
     if (b.passive || b.stunUntil > gameTime || b.flashUntil > gameTime) best = null; // atordoado ou cego pela flash não trava alvo; fumaça continua cegando
     if (best !== b.target) { b.target = best; b.aim = 0; }
     if (best) {
@@ -7350,6 +7650,45 @@ const menuSun = new THREE.DirectionalLight(0xffd292, 2.4);
 menuSun.position.set(-3, 7, 5); menuScene.add(menuSun);
 const menuStage = new THREE.Group(); menuScene.add(menuStage);
 const menuActorRoot = new THREE.Group(); menuScene.add(menuActorRoot);
+// Sala com o fundo novo (imagem da varanda): o lobby cobre o canvas principal, então o Docão 3D da vitrine
+// é redesenhado, sozinho e com fundo transparente, num canvas dentro do lobby, atrás dos painéis.
+let lobbyPigRenderer = null, lobbyPigCanvas = null, lobbyPigFailed = false;
+function renderLobbyPig() {
+  const lobby = $('lobby');
+  const on = !!lobby && !lobby.classList.contains('hidden');
+  if (!on || lobbyPigFailed) { if (lobbyPigCanvas && lobbyPigCanvas.style.display !== 'none') lobbyPigCanvas.style.display = 'none'; return; }
+  if (!lobbyPigRenderer) {
+    try {
+      lobbyPigCanvas = document.createElement('canvas');
+      lobbyPigCanvas.id = 'lobbyPig';
+      lobbyPigCanvas.setAttribute('aria-hidden', 'true');
+      lobby.insertBefore(lobbyPigCanvas, lobby.firstChild);
+      lobbyPigRenderer = new THREE.WebGLRenderer({ canvas: lobbyPigCanvas, alpha: true, antialias: true });
+      lobbyPigRenderer.setClearColor(0x000000, 0);
+      lobbyPigRenderer.outputColorSpace = renderer.outputColorSpace;
+      lobbyPigRenderer.toneMapping = renderer.toneMapping;
+      lobbyPigRenderer.toneMappingExposure = renderer.toneMappingExposure;
+    } catch (e) { lobbyPigFailed = true; if (lobbyPigCanvas) lobbyPigCanvas.remove(); lobbyPigCanvas = null; return; }
+  }
+  lobbyPigCanvas.style.display = 'block';
+  const pr = renderer.getPixelRatio();
+  if (lobbyPigRenderer.getPixelRatio() !== pr) lobbyPigRenderer.setPixelRatio(pr);
+  const cv = lobbyPigRenderer.domElement;
+  if (cv.width !== Math.floor(innerWidth * pr) || cv.height !== Math.floor(innerHeight * pr)) lobbyPigRenderer.setSize(innerWidth, innerHeight, false);
+  const hidden = [];
+  for (const child of menuScene.children) {
+    if (child !== menuActorRoot && child !== menuStage && !child.isLight && child.visible) { child.visible = false; hidden.push(child); }
+  }
+  const bg = menuScene.background;
+  menuScene.background = null;
+  try {
+    lobbyPigRenderer.clear();
+    lobbyPigRenderer.render(menuScene, camera);
+  } finally {
+    menuScene.background = bg;
+    for (const c of hidden) c.visible = true;
+  }
+}
 const crateLid = new THREE.Group(); crateLid.position.set(0, -.02, -.53); menuStage.add(crateLid);
 function onCrateLid(mesh) { crateLid.attach(mesh); return mesh; }
 // Pinceladas largas e veios quentes aproximam a caixa do assoalho ilustrado.
@@ -7467,7 +7806,7 @@ crateLetters.onload = () => {
     }
     ctx.clearRect(0, 202, 1024, 8);
   });
-  cratePaint.needsUpdate = true; crateInscription.visible = true;
+  cratePaint.needsUpdate = true; crateInscription.visible = false; // home sem caixas: sem a pintura ARSENAL
 };
 crateLetters.src = './assets/menu/lettering-arsenal.webp';
 const crateLabelPoint = new V3(), crateBasePoint = new V3(), crateLabelLeft = new V3(), crateLabelRight = new V3(), pigPoint = new V3();
@@ -7483,12 +7822,18 @@ crateContactShadow.rotation.x = -Math.PI / 2;
 crateContactShadow.position.set(.08, -.98, .05); menuStage.add(crateContactShadow);
 const wardrobeShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.05, .65), stageShadow.material.clone());
 wardrobeShadow.rotation.x = -Math.PI / 2; wardrobeShadow.position.set(1.45, -.98, .38); menuStage.add(wardrobeShadow);
+// Home sem caixas: o caixote ARSENAL e a mala TROCAR VISUAL saem do cenário, junto com as sombras de contato deles.
+// O Docão desce até o assoalho pintado no fundo (piso do palco, y ≈ -0,985) e ganha uma sombra de contato sutil ali.
+const HOME_DECK_Y = -.975;
+for (const child of menuStage.children) if (child !== stageShadow) child.visible = false;
+stageShadow.position.y = HOME_DECK_Y + .006; stageShadow.scale.set(.62, .62, 1); stageShadow.material.opacity = .7;
+const homeDeckDrop = HOME_DECK_Y;
 const crateEndPosition = new V3(), crateEndLook = new V3(), crateLookMatrix = new THREE.Matrix4(), crateEndQuaternion = new THREE.Quaternion();
 const crateEase = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function updateCrateJourney(dt) {
   const trip = crateJourney;
-  if (trip.phase === 'closed') { menuActorRoot.position.set(0, 0, 0); stageShadow.material.opacity = 1; return; }
+  if (trip.phase === 'closed') { menuActorRoot.position.set(0, homeDeckDrop, 0); stageShadow.material.opacity = .7; return; }
   const reducedMotion = prefersReducedMotion.matches;
   const direction = trip.target ? 1 : -1;
   trip.progress = reducedMotion ? trip.target : clamp(trip.progress + direction * dt / 1.85, 0, 1);
@@ -7496,7 +7841,7 @@ function updateCrateJourney(dt) {
   // O Docão dá espaço à tampa antes de a câmera descer.
   const step = dressing ? 0 : crateEase(p / .24);
   stageShadow.material.opacity = 1 - step;
-  menuActorRoot.position.set(1.75 * step, -.94 * step, -.8 * step).applyAxisAngle(new V3(0, 1, 0), menuStage.rotation.y);
+  menuActorRoot.position.set(1.75 * step, homeDeckDrop + (-.94 - homeDeckDrop) * step, -.8 * step).applyAxisAngle(new V3(0, 1, 0), menuStage.rotation.y);
   const opening = crateEase((p - .14) / .38);
   crateLid.rotation.x = dressing ? 0 : -1.95 * opening;
   wardrobeCase.userData.door.rotation.y = dressing ? -1.95 * opening : 0;
@@ -7521,7 +7866,7 @@ function updateCrateJourney(dt) {
     trip.phase = 'closed'; delete $('menu').dataset.crateState; delete $('menu').dataset.container;
     crateMenuBusy(false); setMenuView(trip.nextView);
     $('menuBack').textContent = '← VOLTAR À PARTIDA';
-    menuActorRoot.position.set(0, 0, 0);
+    menuActorRoot.position.set(0, homeDeckDrop, 0);
   }
 }
 const showcase = new THREE.Group(); showcase.position.set(0, 3, 0); scene.add(showcase);
@@ -7850,6 +8195,61 @@ function buildSkinPicker() {
   $('skinPrev').onclick = () => step(-1); $('skinNext').onclick = () => step(1);
 }
 const weaponThumbs = [];
+// Miniaturas adiadas: as miniaturas de armas e mapas só começam depois que a tela "Carregando a fazendinha…" saiu
+// (antes elas travavam a animação dela). Enquanto uma miniatura não fica pronta, o lugar dela mostra um esqueleto (classe thumb-wait).
+let thumbsReleased = false; const thumbsReleaseWaiters = [];
+const weaponThumbPending = new Set(), mapThumbPending = new Set();
+const weaponThumbPriority = [], mapThumbPriority = []; let thumbsDeferredAt = 0;
+// Cache das miniaturas: ao recarregar a home, as miniaturas de armas, mapas e loot já geradas antes voltam do IndexedDB
+// em vez de serem renderizadas de novo (cada uma travava o menu por algumas centenas de ms logo depois da tela de carregamento).
+// A chave inclui a versão dos scripts (cache-bust) e a proporção de pixels.
+const thumbCache = { weapons: {}, maps: {}, loot: {} }; let thumbCacheSig = '', thumbCacheDirty = false;
+function thumbCacheSignature() {
+  const v = [...document.querySelectorAll('script[src]')].map((e) => e.getAttribute('src')).filter((x) => /^(main|world|weapon-thumbs|maps|glb-maps)\.js/.test(x)).join('|');
+  return v + '|dpr' + Math.min(devicePixelRatio || 1, 3);
+}
+// Skins equipadas: quando a miniatura de uma arma é refeita (faca, arma, sniper), a nova versão vai pro cache.
+const thumbCacheReady = new Promise((resolve) => {
+  let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
+  setTimeout(fin, 1500); // se o banco demorar, segue renderizando como antes
+  try {
+    thumbCacheSig = thumbCacheSignature();
+    const req = indexedDB.open('docao-thumb-cache', 1);
+    req.onupgradeneeded = () => { try { req.result.createObjectStore('t'); } catch (e) { /* já existe */ } };
+    req.onerror = () => fin();
+    req.onsuccess = () => {
+      try {
+        const db = req.result, g = db.transaction('t', 'readonly').objectStore('t').get('atual');
+        g.onsuccess = () => { const c = g.result; if (c && c.sig === thumbCacheSig) { Object.assign(thumbCache.weapons, c.weapons || {}); Object.assign(thumbCache.maps, c.maps || {}); Object.assign(thumbCache.loot, c.loot || {}); for (const [k, u] of Object.entries(thumbCache.loot)) if (u && !lootThumbs.has(k)) lootThumbs.set(k, u); window.__thumbCacheHit = true; } fin(); };
+        g.onerror = () => fin();
+      } catch (e) { fin(); }
+    };
+  } catch (e) { fin(); }
+});
+function thumbCacheSave() {
+  if (!thumbCacheDirty) return; thumbCacheDirty = false;
+  try {
+    const req = indexedDB.open('docao-thumb-cache', 1);
+    req.onupgradeneeded = () => { try { req.result.createObjectStore('t'); } catch (e) { /* já existe */ } };
+    req.onsuccess = () => { try { req.result.transaction('t', 'readwrite').objectStore('t').put({ sig: thumbCacheSig || thumbCacheSignature(), weapons: { ...thumbCache.weapons }, maps: { ...thumbCache.maps }, loot: { ...thumbCache.loot } }, 'atual'); } catch (e) { /* sem cache */ } };
+  } catch (e) { /* sem cache */ }
+}
+let thumbCacheSaveT = 0;
+function thumbCachePut(kind, key, url) { if (typeof url === 'string' && url.startsWith('data:')) { thumbCache[kind][key] = url; thumbCacheDirty = true; if (!thumbCacheSaveT) thumbCacheSaveT = setTimeout(() => { thumbCacheSaveT = 0; thumbCacheSave(); }, 1500); } }
+function releaseThumbs() { if (thumbsReleased) return; thumbsReleased = true; for (const f of thumbsReleaseWaiters.splice(0)) f(); }
+function afterBootScreen(fn) { // chama fn quando a tela de carregamento já saiu (ou logo, se ela não existe)
+  if (thumbsReleased) { fn(); return; }
+  thumbsReleaseWaiters.push(fn);
+  if (thumbsReleaseWaiters.length > 1) return;
+  thumbsDeferredAt = performance.now();
+  const chk = () => {
+    const b = document.getElementById('u2Boot');
+    const gone = !b || !b.isConnected || getComputedStyle(b).display === 'none';
+    if (gone || performance.now() - thumbsDeferredAt > 15000) { requestAnimationFrame(() => requestAnimationFrame(releaseThumbs)); return; }
+    setTimeout(chk, 80);
+  };
+  chk();
+}
 const arsenalKnifeModels = new Map(), arsenalFactoryThumbs = new Map();
 function arsenalModel(i, skinId = '') {
   if (i !== KNIFE) return fp.guns[i];
@@ -7905,23 +8305,60 @@ arsenalUi = createArsenal($('arsenalApp'), {
   truco: () => { $('modeTruco').click(); openMenuView('match'); },
 });
 arsenalUi.render();
+initQuartel({ // Quartel (hub social): ganchos pro quartel.js
+  get scene() { return scene; },
+  startLocal: () => startQuartelLocal(),
+  isOnline: () => !!online,
+  joinRoom: (code, opts) => joinRoom(code, opts),
+  leave: (silent) => { if (online) leaveOnline(silent); else if (!silent) toMenu(); },
+  freeMouse: () => { deathUnlock = true; releaseLook(); if (document.pointerLockElement) document.exitPointerLock(); },
+  relock: () => { deathUnlock = false; if (state === 'playing') lockPointer(); },
+  flash: (msg) => flashMsg(msg), toast: (msg) => flashMsg(msg),
+  myId: () => (online ? online.myId : (player ? player.id : 1)), myName: () => profile().name,
+  player: () => player, entities: () => entities, currentMap: () => currentMap,
+  startEmote: () => { if (player && player.alive && !emote.on) startEmote(); },
+  send: (o) => { if (online && online.net) online.net.send(o); },
+  groundAt: (x, z) => { try { return groundAt(x, z, 3); } catch (e) { return 0; } },
+  vilaCombat: () => vilaCombat(),
+});
+await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
 buildSkinPicker(); setPreview(selectedSkin); buildPrimaryPickers(); buildSaberColors();
 function paintWeaponThumbs() {
   document.querySelectorAll('.wthumb').forEach((el) => {
     const url = weaponThumbs[+el.dataset.w];
     if (url) el.style.backgroundImage = `url("${url}")`;
   });
+  // Arsenal: fotos de fábrica (.ar-photo com data-w) montadas antes da miniatura ficar pronta
+  document.querySelectorAll('.ar-photo[data-w]').forEach((el) => {
+    const url = weaponThumbs[+el.dataset.w];
+    if (url && !el.style.backgroundImage) el.style.backgroundImage = `url("${url}")`;
+  });
 }
 function makeWeaponThumbs() {
+  thumbCacheReady.then(makeWeaponThumbsNow);
+}
+function makeWeaponThumbsNow() {
   let i = 0;
+  // as que estão no cache entram todas de uma vez (é só copiar a imagem), sem esperar um quadro por miniatura
+  let gotW = false;
+  for (const k of [...weaponThumbPending]) { const c = thumbCache.weapons[k]; if (c) { weaponThumbs[k] = c; weaponThumbPending.delete(k); gotW = true; } }
+  if (gotW) { paintWeaponThumbs(); syncThumbWaits(); }
   const next = () => {
-    if (i >= fp.guns.length) { paintWeaponThumbs(); paintClassSurfaces(); window.__gunThumbs = weaponThumbs.length; warmLootThumbs(); return; }
-    try { weaponThumbs[i] = renderWeaponThumb(fp.guns[i]); } catch (e) { console.warn('miniatura da arma', i, e); }
-    i++; requestAnimationFrame(next);
+    if (!weaponThumbPending.size) { paintWeaponThumbs(); paintClassSurfaces(); window.__gunThumbs = weaponThumbs.length; syncThumbWaits(); warmLootThumbs(); thumbCacheSave(); return; }
+    if (state !== 'menu') { setTimeout(next, 500); return; } // miniatura só no menu, como as dos mapas
+    let k = null;
+    while (weaponThumbPriority.length && !weaponThumbPending.has(weaponThumbPriority[0])) weaponThumbPriority.shift();
+    if (weaponThumbPriority.length) k = weaponThumbPriority.shift(); else { while (i < fp.guns.length && !weaponThumbPending.has(i)) i++; k = i < fp.guns.length ? i : weaponThumbPending.values().next().value; }
+    if (k == null) { setTimeout(next, 200); return; }
+    weaponThumbPending.delete(k);
+    try { weaponThumbs[k] = renderWeaponThumb(fp.guns[k]); thumbCachePut('weapons', k, weaponThumbs[k]); } catch (e) { console.warn('miniatura da arma', k, e); }
+    paintWeaponThumbs(); syncThumbWaits();
+    requestAnimationFrame(next);
   };
   requestAnimationFrame(next);
 }
-makeWeaponThumbs();
+for (let k = 0; k < fp.guns.length; k++) weaponThumbPending.add(k);
+afterBootScreen(makeWeaponThumbs);
 
 // ---------------- Mapas ----------------
 let navMs = 0, showBaseY = 3, menuPreviewX = 0, showCamYaw = 0;
@@ -8090,16 +8527,28 @@ function splashGasClient(pos, owner, o) {
     sync: (c) => { if (gasView) gasView.sync(c); },
   });
 }
-function loadMap(id, inv = false) { // inv: Invasão tem mais caixas de munição (map.invPickups)
+function loadMap(id, inv = false) { // versão síncrona: roda a montagem inteira de uma vez
+  const it = loadMapSteps(id, inv); let r = it.next(); while (!r.done) r = it.next(); return r.value;
+}
+// Recarregar a home: a montagem do mapa inicial é partida depois do buildWorld, com uma pausa para a tela de carregamento pintar.
+async function loadMapBoot(id, inv = false) {
+  const it = loadMapSteps(id, inv); let r = it.next();
+  while (!r.done) { await bootBreath(); r = it.next(); }
+  return r.value;
+}
+function* loadMapSteps(id, inv = false) { // inv: Invasão tem mais caixas de munição (map.invPickups)
   let map = getMap(id);
   if (map.glb && !glbMapReady(id)) { prepareGlbMap(id).catch(() => {}); console.warn('mapa ainda baixando', id); map = currentMap || MAPS[0]; id = map.id; } // quem chama espera o download (mapReady); aqui é só a rede de segurança
   const local = !!map.glb;
-  if (currentMap === map && worldGroup) { bindGas(map.id); return map; }
+  if (currentMap === map && worldGroup) { autoDoors = createAutoDoors(map); snapAutoDoorVisuals(); syncNevasca(gameTime); bindGas(map.id); return map; }
   if (worldGroup) { scene.remove(worldGroup); disposeWorld(worldGroup); }
   for (const p of pickups) scene.remove(p.mesh); pickups.length = 0;
   const w = local ? buildGlbWorld(id) : buildWorld(map); worldGroup = w.group; scene.add(worldGroup);
+  yield 'world';
   nevascaShow = map.id === 'posto-nevasca' ? mountNevasca(worldGroup, map) : null;
   doorGroups = new Map(); for (const g of w.doors || []) doorGroups.set(g.userData.doorId, g);
+  autoDoorGroups = new Map(); for (const g of w.autoDoors || []) autoDoorGroups.set(g.userData.autoDoorId, g);
+  autoDoors = createAutoDoors(map); snapAutoDoorVisuals();
   nightLights = w.nightLights || []; nightAmb.stop();
   solids = w.solids; worldMeshes = w.meshes; mapBounds = map.size; indexSolids(map);
   applyPalette(scene, hemi, sun, map); fpHemi.intensity = map.palette.stars ? 1.25 : 1.8; applyDecorLights(gfxCfg().decor);
@@ -8110,7 +8559,7 @@ function loadMap(id, inv = false) { // inv: Invasão tem mais caixas de muniçã
   nav = buildNav({ hx: map.size[0], hz: map.size[1], spacing: map.navSpacing || 2, collides, groundAt, solids, topAt, solidsAt, snap: !!map.navSnap, seeds: SPAWNS.map((s) => [s.x, s.y, s.z]), extra: map.waypoints || [], avoid: map.navAvoid || [] });
   navMs = performance.now() - t0;
   showcase.position.set(...map.showcase); showBaseY = map.showcase[1]; pickShowcaseCam();
-  currentMap = map; bindGas(map.id); return map;
+  currentMap = map; syncNevasca(gameTime); bindGas(map.id); return map;
 }
 // Survival: folhas fechadas entram na colisão e saem quando a porta abre. O grafo dos zumbis refaz junto.
 function syncSurvivalSpace() {
@@ -8285,7 +8734,7 @@ function mapCard(id) {
   const m = id === 'random' ? null : menuMap(id);
   b.innerHTML = `<span class="thumb">${m ? '' : '?'}</span><span class="mtxt"><b>${m ? escapeHtml(m.name) : 'Aleatório'}</b><small>${m ? escapeHtml(m.desc) : 'Um mapa diferente sorteado a cada partida.'}</small></span>`;
   if (m && thumbs[id]) b.querySelector('.thumb').style.backgroundImage = `url(${thumbs[id]})`;
-  b.onclick = () => { selectMap(id); $('mapModal').classList.add('hidden'); };
+  b.onclick = () => { if ($('lobby') && !$('lobby').classList.contains('hidden')) { pickLobbyMap(id); $('mapModal').classList.add('hidden'); return; } selectMap(id); $('mapModal').classList.add('hidden'); };
   return b;
 }
 function refreshMapUI() {
@@ -8307,6 +8756,7 @@ function refreshMapUI() {
   const th = $('mapBtn').querySelector('.thumb'); th.textContent = m ? '' : '?'; th.style.backgroundImage = m && thumbs[m.id] ? `url(${thumbs[m.id]})` : '';
   th.classList.toggle('rnd', !m);
   document.querySelectorAll('#mapGrid .mapcard').forEach((c) => c.classList.toggle('active', c.dataset.map === selectedMap));
+  if ($('lobby') && !$('lobby').classList.contains('hidden')) refreshLobbyMapPreview();
 }
 function previewSelectedMap() {
   if (selectedMap === 'random') return;
@@ -8328,14 +8778,76 @@ function invThumbs() { // Rodízio/Fazenda: renderiza a miniatura só quando o m
   requestAnimationFrame(next);
 }
 function buildMapGrid() { if (invMenu()) invThumbs(); const g = $('mapGrid'); g.innerHTML = ''; for (const m of mapPool()) g.appendChild(mapCard(m.id)); if (!historiaMenu()) g.appendChild(mapCard('random')); refreshMapUI(); }
-function makeThumbs() { // miniaturas renderizadas da vista aérea, uma por quadro pra não travar o menu
-  const L = MAPS.filter((m) => !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))); // mapa GLB usa a foto (thumbUrl). HOTMILK à Noite e os mapas só da Invasão: miniatura sob demanda
-  let i = 0; const next = () => {
-    if (i >= L.length) { buildMapGrid(); window.__thumbsReady = true; return; }
+function makeThumbs() { thumbCacheReady.then(makeThumbsNow); }
+function makeThumbsNow() { // miniaturas renderizadas da vista aérea, uma por quadro pra não travar o menu
+  const L = MAPS.filter((m) => !m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))); // mapa GLB usa a foto (thumbUrl). HOTMILK à Noite e os mapas só da Invasão: miniatura sob demanda
+  const order = L.filter((m) => m.id !== 'hotmilk').concat(L.filter((m) => m.id === 'hotmilk')); // HOTMILK é a mais pesada: fica por último
+  let i = 0;
+  let gotM = false; // miniaturas de mapa do cache entram todas de uma vez
+  for (const id of [...mapThumbPending]) { const c = thumbCache.maps[id]; if (c) { thumbs[id] = c; mapThumbPending.delete(id); gotM = true; } }
+  if (gotM) { refreshMapUI(); syncThumbWaits(); }
+  const next = () => {
+    if (!mapThumbPending.size) { buildMapGrid(); window.__thumbsReady = true; syncThumbWaits(); thumbCacheSave(); return; }
     if (state !== 'menu') { setTimeout(next, 500); return; } // miniatura só no menu: no meio da partida ela montava o mapa inteiro num 2º WebGL e travava o quadro
-    const m = L[i++]; try { thumbs[m.id] = renderThumb(m); } catch (e) { console.warn('miniatura', m.id, e); }
-    refreshMapUI(); requestAnimationFrame(next);
+    let m = null;
+    while (mapThumbPriority.length && !mapThumbPending.has(mapThumbPriority[0])) mapThumbPriority.shift();
+    if (mapThumbPriority.length) { const pid = mapThumbPriority.shift(); m = order.find((x) => x.id === pid); }
+    if (!m) { while (i < order.length && !mapThumbPending.has(order[i].id)) i++; m = i < order.length ? order[i++] : order.find((x) => mapThumbPending.has(x.id)); }
+    mapThumbPending.delete(m.id);
+    try { thumbs[m.id] = renderThumb(m); thumbCachePut('maps', m.id, thumbs[m.id]); } catch (e) { console.warn('miniatura', m.id, e); }
+    refreshMapUI(); syncThumbWaits(); requestAnimationFrame(next);
   }; requestAnimationFrame(next);
+}
+
+// ---- esqueleto das miniaturas ainda não geradas ----
+function weaponThumbWaiting(i) { return !weaponThumbs[i] && weaponThumbPending.has(i); }
+function mapThumbWaiting(id) {
+  if (!id || id === 'random' || thumbs[id]) return false;
+  if (mapThumbPending.has(id)) return true;
+  return !thumbsReleased && INV_MAPS.some((m) => m.id === id && !m.thumbUrl); // Invasão: miniatura sob demanda, mas ainda vai existir
+}
+function setThumbWait(el, on) { if (el && el.classList.contains('thumb-wait') !== !!on) el.classList.toggle('thumb-wait', !!on); }
+// Lê se a miniatura já tem imagem pelo atributo style, sem passar por el.style.backgroundImage: ler essa propriedade
+// serializa de novo a imagem inteira (data URL de até ~100 KB) de cada uma das ~146 miniaturas, ~25 ms por chamada no total.
+const thumbHasImage = (el) => { const st = el && el.getAttribute('style'); return !!(st && /(?:^|;)\s*background-image\s*:\s*[^;\s]/.test(st)); };
+function syncThumbWaits() {
+  document.querySelectorAll('.wthumb[data-w], .ar-photo[data-w]').forEach((el) => setThumbWait(el, !thumbHasImage(el) && weaponThumbWaiting(+el.dataset.w)));
+  document.querySelectorAll('#mapGrid .mapcard').forEach((c) => {
+    const th0 = c.querySelector('.thumb'); // a grade só era repintada no fim; agora cada miniatura entra quando fica pronta
+    if (th0 && !thumbHasImage(th0) && c.dataset.map !== 'random' && thumbs[c.dataset.map]) th0.style.backgroundImage = `url(${thumbs[c.dataset.map]})`;
+    const th = c.querySelector('.thumb'); setThumbWait(th, th && !thumbHasImage(th) && !c.classList.contains('random') && mapThumbWaiting(c.dataset.map)); });
+  const mb = $('mapBtn') && $('mapBtn').querySelector('.thumb');
+  if (mb) setThumbWait(mb, !thumbHasImage(mb) && !mb.classList.contains('rnd') && !x1Menu() && selectedMap !== 'random' && mapThumbWaiting(selectedMap));
+  const lt = $('lobbyMapThumb');
+  if (lt && $('lobby') && !$('lobby').classList.contains('hidden')) {
+    const id = (online && online.lobby && online.lobby.cfg ? online.lobby.cfg.map : ($('lobbyMap') ? $('lobbyMap').value : selectedMap));
+    setThumbWait(lt, !thumbHasImage(lt) && mapThumbWaiting(id));
+  }
+}
+function prioritizeWeaponThumb(i) {
+  if (!weaponThumbWaiting(i) || state !== 'menu') return;
+  if (!weaponThumbPriority.includes(i)) weaponThumbPriority.push(i);
+  releaseThumbs(); // não espera a tela de carregamento sair
+}
+function prioritizeMapThumb(id) {
+  if (state !== 'menu' || !id || thumbs[id]) return;
+  if (!mapThumbPending.has(id)) return;
+  if (!mapThumbPriority.includes(id)) mapThumbPriority.push(id);
+  releaseThumbs(); // não espera a tela de carregamento sair
+}
+{
+  let queued = false;
+  new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; syncThumbWaits(); }); })
+    .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'data-w'] });
+  // prioridade: abrir uma tela que mostra miniaturas ainda não prontas
+  document.addEventListener('click', (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('#mapBtn, [data-menu-view="arsenal"], .arsenal-crate, [data-slot]') : null;
+    if (!t) return;
+    setTimeout(() => {
+      if (t.id === 'mapBtn') { prioritizeMapThumb(selectedMap); document.querySelectorAll('#mapGrid .mapcard').forEach((c) => { if (!thumbs[c.dataset.map]) prioritizeMapThumb(c.dataset.map); }); }
+      else document.querySelectorAll('.wthumb[data-w], .ar-photo[data-w]').forEach((el) => { if (el.offsetParent && !el.style.backgroundImage) prioritizeWeaponThumb(+el.dataset.w); });
+    }, 0);
+  }, true);
 }
 function nextOfflineMap() {
   if (isHistoria(mode) || historiaMenu()) return HISTORIA.map;
@@ -8356,7 +8868,10 @@ function pickMapForMatch() {
 }
 $('mapBtn').onclick = () => { if (historiaMenu() || pitMenu() || isBR($('modeSel').value)) return; buildMapGrid(); $('mapModal').classList.remove('hidden'); };
 $('mapClose').onclick = () => $('mapModal').classList.add('hidden');
-loadMap(selectedMap === 'random' || !mapReady(selectedMap) ? MAPS[0].id : selectedMap); if (selectedMap !== 'random' && !mapReady(selectedMap)) previewSelectedMap(); buildMapGrid(); makeThumbs();
+await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
+await loadMapBoot(selectedMap === 'random' || !mapReady(selectedMap) ? MAPS[0].id : selectedMap); if (selectedMap !== 'random' && !mapReady(selectedMap)) previewSelectedMap(); buildMapGrid();
+for (const m of MAPS) if (!m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))) mapThumbPending.add(m.id); // esqueleto já sabe quais miniaturas vêm
+afterBootScreen(makeThumbs);
 
 function clearBots() {
   for (const e of entities) if (e.model) scene.remove(e.model.group); entities = [];
@@ -8401,6 +8916,56 @@ function prewarmShaders() {
     try { jobs.push(go(scene, camera), go(fxKeepScene, camera, scene)); } finally { renderer.setRenderTarget(prev); }
     for (const j of jobs) if (j && j.catch) j.catch(() => {});
   } catch (e) { console.warn('aquecimento de shaders', e); }
+}
+function startQuartelLocal() {
+  commitMenuSkin();
+  clearMatchEnding(); closeBench();
+  endVictory(); stopEmote();
+  resetAds(); stopInspect(true);
+  initAudio();
+  loadMap(QUARTEL.MAP, false);
+  const name = myName(); saveName(name);
+  sens = parseFloat($('sens').value) || 1.4; sensAds = parseFloat($('sensAds').value) || 1;
+  try { localStorage.setItem('docao.sens', String(sens)); localStorage.setItem('docao.sensAds', String(sensAds)); } catch (e) { /* sem storage */ }
+  revengeName = null; resetNemesis(); resetFeedback(); resetRewards(); resetMatchCamos();
+  clearBots(); gameTime = 0; inv = null; invNet = null; survClear();
+  mode = QUARTEL.mode; matchVariant = ''; survLive = false; armsWinner = null; teamScore = [0, 0]; zone = null; window.__capLog = [];
+  noclipOn = false; noclipSpeed = 22; paintNoclip();
+  matchLimits = { weapons: null, powers: null }; rulesLive = false;
+  vilaZone = ''; document.body.classList.remove('vila-combat', 'vila-treino', 'vila-pit');
+  player = makeEntity(name, true, selectedSkin, '#ffd27a'); entities.push(player); fp.setSkin(selectedSkin);
+  const legal = clampLoadout(selectedPrimary, selectedSecondary, selectedMelee, matchLimits.weapons);
+  player.nextPrimary = legal.primary; player.nextSecondary = legal.secondary; player.nextMelee = legal.melee;
+  (currentMap.dummies || []).forEach((d, i) => { const b = makeEntity(d.name, false, SKINS[Math.floor(Math.random() * SKINS.length)].id, TAG_COLORS[i % TAG_COLORS.length]); b.dummy = d; entities.push(b); });
+  endBomb(); endHide(); player.id = 1; applyTeam(player, -1);
+  player.caps = 0; player.alive = false;
+  for (const e of entities) respawn(e);
+  const sp0 = QUARTEL_SPAWNS[0];
+  if (sp0) { player.pos.set(sp0.pos[0], groundAt(sp0.pos[0], sp0.pos[2], 3), sp0.pos[2]); player.yaw = sp0.yaw; player.pitch = -0.05; }
+  pickups.forEach((p) => { if (!inBox2(p.pos, VILA_TREINO_BOUNDS)) { p.active = false; p.mesh.visible = false; p.respawnAt = Infinity; } });
+  invApplyLook(false); showcase.visible = false; $('killfeed').innerHTML = ''; clearGunfight();
+  refreshModeHud();
+  $('menu').classList.add('hidden'); $('gameover').classList.add('hidden'); $('pause').classList.add('hidden');
+  $('hud').classList.remove('hidden'); $('socialHud').classList.remove('hidden'); $('voiceHud').classList.add('hidden'); chatSetRoom(true);
+  camera.clearViewOffset(); state = 'playing'; cancelCountdown();
+  quartelStart();
+  beginCourse({
+    scene, player: () => player, groundAt, weapon: () => player && player.weapon,
+    map: 'pocilga', embedded: true, transform: VILA_PISTOLEIRO_ORIGIN,
+    scoped: () => scoped(), reserveCap: (w) => WEAPONS[w].reserve,
+    armPistol: () => armPit(),
+    reloading: () => !!(player && player.reloadEnd > gameTime),
+    lock: lockPointer, unlock: () => { if (document.pointerLockElement) document.exitPointerLock(); },
+    menu: toMenu,
+    openDoor: () => {},
+    sfx: {
+      hit: () => sfx.hit(), oink: () => sfx.oink(0.9, 1.25), pickup: () => sfx.pickup(), fanfare: () => sfx.kill(),
+      bonusGood: () => { tone('sine', 784, 1318, 0.11, 0.16); tone('triangle', 1568, 2093, 0.16, 0.11, 0.08); },
+      bonusBad: () => { tone('sawtooth', 196, 78, 0.2, 0.15); tone('square', 98, 52, 0.22, 0.09, 0.06); },
+    },
+  });
+  lockPointer();
+  prewarmShaders();
 }
 function startGame(mapId) {
   const pickedRaw = $('modeSel').value;
@@ -8491,6 +9056,7 @@ function startGame(mapId) {
   applyHeldGuns(getAccount() && getAccount().guns);
   camera.clearViewOffset(); state = 'playing'; lockPointer();
   prewarmShaders();
+  if (countdownWanted(mode, false)) startCountdown(); else cancelCountdown(); // countdown de 3 s em preto e branco
 }
 let podiumStage = null;
 function podiumRows() {
@@ -8602,11 +9168,36 @@ buildPauseGuns();
 function releaseLook() { mouseDown = false; rightDown = false; utilArm = null; keys.Space = keys.ShiftLeft = keys.ShiftRight = false; resetAds(); if (player) { player.charging = false; player.bowDraw = 0; player.eggDraw = 0; arcLine.visible = arcMark.visible = false; } if (pickingStrike) { pickingStrike = false; closeStrikeMap(); } }
 function tuckDeathMenu() { const el = $('deathpick'); if (el) el.classList.add('hidden'); killcamGuns = false; }
 function pauseClassesAllowed() { return !(invMode() || x1Mode() || armsMode() || gfLive()); }
+// Pausa: "Opções da chapa" começa fechado e só aparece pelo botão Opções (abre/fecha). O quadro "A partida" fica escondido.
+function setPauseOptions(on) {
+  const root = $('pause'); if (!root) return;
+  if (on) setPauseKillstreaks(false);
+  root.classList.toggle('options-on', !!on);
+  const btn = $('pauseOptBtn'); if (btn) btn.setAttribute('aria-expanded', String(!!on));
+}
+// Killstreaks na pausa: só offline (online segue o ciclo do servidor) e só onde killstreak existe (fora da Invasão/Survival e de partida valendo Elo).
+function pauseKsAllowed() { return !online && !invMode() && !eloMatch(); }
+function syncPauseKs() {
+  const ok = pauseKsAllowed();
+  const btn = $('pauseKsBtn'); if (btn) btn.classList.toggle('hidden', !ok);
+  const box = $('pauseKs'); if (box) box.hidden = !ok;
+  if (!ok) setPauseKillstreaks(false);
+  const on = ok && $('pause').classList.contains('ks-on');
+  if (btn) { btn.classList.toggle('is-on', on); btn.setAttribute('aria-expanded', String(on)); }
+}
+// Pausa: o seletor de killstreaks também começa fechado e só aparece pelo item Killstreaks (abre/fecha).
+// Abrir os killstreaks fecha as Opções; abrir as Opções fecha os killstreaks.
+function setPauseKillstreaks(on) {
+  const root = $('pause'); if (!root) return;
+  root.classList.toggle('ks-on', !!on);
+  const btn = $('pauseKsBtn'); if (btn) btn.setAttribute('aria-expanded', String(!!on));
+}
 function showPauseLoadout(on) {
   const root = $('pause'); if (!root) return;
   const show = !!on && pauseClassesAllowed() && !root.classList.contains('hidden');
   root.classList.toggle('loadout-on', show);
   const view = $('pauseLoadoutView'); if (view) view.classList.toggle('hidden', !show);
+  syncPauseKs();
 }
 function pauseActs() {
   const nav = [...document.querySelectorAll('#pauseNav [data-pause-act]')].filter((b) => !b.classList.contains('hidden'));
@@ -8662,18 +9253,19 @@ function fillPauseBrief() {
   else if (armsMode() && p) score = `Etapa ${p.armsStage + 1}/${ARMS_STAGES.length} · ${p.armsKills | 0}/2`;
   set('pauseScore', score);
 }
-function pause() { if (state !== 'playing') return; softPauseOn = false; state = 'paused'; const saveBtn = $('saveAdvBtn'); if (saveBtn) saveBtn.classList.toggle('hidden', !isHistoria(mode) || !!(online && online.myId !== online.hostId)); releaseLook(); closePauseClass(); tuckDeathMenu(); if (player && player.alive) document.body.classList.remove('dead', 'deadgray', 'cls-on', 'killcam'); $('pauseInvite').classList.toggle('hidden', !online); $('pauseVoice').classList.toggle('hidden', !online); const note = $('pauseClassNote'); if (note) note.textContent = x1Mode() ? 'No X1 a arma é sortida e igual pra todo mundo. Não dá pra trocar.' : survOn() ? 'No Survival a arma se compra na partida, na loja.' : invMode() ? 'Na Invasão a classe entra no painel B, entre as waves.' : training() ? 'No estande a classe entra agora e o pente não enche sozinho.' : 'A classe escolhida entra na próxima vida. Não derruba.'; const swap = $('pauseClassBtn'); if (swap) swap.classList.add('hidden'); const again = $('pauseRestartBtn'); if (again) again.classList.toggle('hidden', !pitMode()); const classBox = $('pauseClasses'); if (classBox) classBox.classList.toggle('hidden', !pauseClassesAllowed()); buildPauseGuns(); $('pauseDance').classList.toggle('hidden', invMode()); fillPauseBrief(); showPauseLoadout(false); pauseFocus = 0; paintPauseFocus(); const opt = $('pauseOptions'); if (opt) opt.classList.remove('is-hot'); $('pause').classList.remove('hidden'); showPauseLoadout(false); if (document.pointerLockElement) document.exitPointerLock(); }
+function pause() { if (state !== 'playing') return; softPauseOn = false; state = 'paused'; const saveBtn = $('saveAdvBtn'); if (saveBtn) saveBtn.classList.toggle('hidden', !isHistoria(mode) || !!(online && online.myId !== online.hostId)); releaseLook(); closePauseClass(); tuckDeathMenu(); if (player && player.alive) document.body.classList.remove('dead', 'deadgray', 'cls-on', 'killcam'); $('pauseInvite').classList.toggle('hidden', !online); $('pauseVoice').classList.toggle('hidden', !online); const note = $('pauseClassNote'); if (note) note.textContent = x1Mode() ? 'No X1 a arma é sortida e igual pra todo mundo. Não dá pra trocar.' : survOn() ? 'No Survival a arma se compra na partida, na loja.' : invMode() ? 'Na Invasão a classe entra no painel B, entre as waves.' : training() ? 'No estande a classe entra agora e o pente não enche sozinho.' : 'A classe escolhida entra na próxima vida. Não derruba.'; const swap = $('pauseClassBtn'); if (swap) swap.classList.add('hidden'); const again = $('pauseRestartBtn'); if (again) again.classList.toggle('hidden', !pitMode()); const classBox = $('pauseClasses'); if (classBox) classBox.classList.toggle('hidden', !pauseClassesAllowed()); buildPauseGuns(); $('pauseDance').classList.toggle('hidden', invMode()); fillPauseBrief(); showPauseLoadout(false); pauseFocus = 0; paintPauseFocus(); const opt = $('pauseOptions'); if (opt) opt.classList.remove('is-hot'); setPauseOptions(false); setPauseKillstreaks(false); syncPauseKs(); $('pause').classList.remove('hidden'); showPauseLoadout(false); if (document.pointerLockElement) document.exitPointerLock(); }
 // ` solta o mouse como o Esc, sem a pausa na chapa: o HUD fica como estava. Clique ou ` de novo volta a mirar.
 function softPause() { if (state !== 'playing') return; state = 'paused'; softPauseOn = true; releaseLook(); if (document.pointerLockElement) document.exitPointerLock(); }
-function resume() { closePauseClass(); showPauseLoadout(false); softPauseOn = false; $('pause').classList.add('hidden'); state = 'playing'; if (!document.body.classList.contains('dead') && !bombPick && !invPick) document.body.classList.remove('cls-on'); const storyMouse = isHistoria(mode) && (($('hOffer') && !$('hOffer').classList.contains('hidden')) || ($('hMap') && !$('hMap').classList.contains('hidden'))); if (!storyMouse) lockPointer(); }
+function resume() { closePauseClass(); showPauseLoadout(false); setPauseOptions(false); setPauseKillstreaks(false); softPauseOn = false; $('pause').classList.add('hidden'); state = 'playing'; if (!document.body.classList.contains('dead') && !bombPick && !invPick) document.body.classList.remove('cls-on'); const storyMouse = isHistoria(mode) && (($('hOffer') && !$('hOffer').classList.contains('hidden')) || ($('hMap') && !$('hMap').classList.contains('hidden'))); if (!storyMouse) lockPointer(); }
 function updateDeathSkinFx(dt) { deathSkinFx.update(dt); }
 function toMenu() {
+  cancelCountdown();
   clearCourse();
   stopStoryNarrator();
   storyDoorOn = false;
   clearMatchEnding(); deathSkinFx.clear();
   if (online) leaveOnline();
-  endVictory(); stopEmote(); document.body.classList.remove('deadgray');
+  vilaZone = ''; document.body.classList.remove('vila-combat', 'vila-treino', 'vila-pit'); quartelStop(); endVictory(); stopEmote(); quartelHideSelf(); document.body.classList.remove('deadgray');
   zone = null; mode = 'dm'; document.body.classList.remove('armsmode'); clearGunfight(); endBomb(); $('domhud').classList.add('hidden'); $('zoneMark').classList.add('hidden'); $('teamPick').classList.add('hidden');
   state = 'menu'; rulesLive = false; survLive = false; matchVariant = ''; surv = null; survClear(); nightAmb.stop(); clearBots(); inv = null; invNet = null; noclipOn = false; paintNoclip(); resetRewards(); if (selectedMap !== 'random') loadMap(selectedMap); invApplyLook(false); showcase.visible = true; pickups.forEach((p) => (p.mesh.visible = false)); camera.clearViewOffset(); refreshSurvPts();
   closePauseClass(); ['pause', 'pauseClass', 'gameover', 'hud'].forEach((id) => { const el = $(id); if (el) el.classList.add('hidden'); }); document.body.classList.remove('cls-on', 'dead', 'killcam'); $('menu').classList.remove('hidden');
@@ -8696,7 +9288,8 @@ if ($('saveAdvBtn')) $('saveAdvBtn').onclick = () => { saveStoryAdventure(); res
 if ($('dropAdvBtn')) $('dropAdvBtn').onclick = () => { if (online) online.net.send({ t: 'dropAdv' }); else { clearAdventureLocal(); flashMsg('Jogo salvo apagado'); } };
 if ($('pauseClassBtn')) $('pauseClassBtn').onclick = () => { if (pauseClassesAllowed()) showPauseLoadout(true); else openPauseClass(); };
 if ($('pauseLoadoutBack')) $('pauseLoadoutBack').onclick = () => showPauseLoadout(false);
-if ($('pauseOptBtn')) $('pauseOptBtn').onclick = () => { const box = $('pauseOptions'); if (!box) return; box.classList.add('is-hot'); try { box.focus({ preventScroll: true }); } catch (e) { /* sem focus */ } };
+if ($('pauseOptBtn')) $('pauseOptBtn').onclick = () => { const root = $('pause'); if (!root) return; showPauseLoadout(false); const open = !root.classList.contains('options-on'); setPauseOptions(open); syncPauseKs(); const box = $('pauseOptions'); if (open && box) { try { box.focus({ preventScroll: true }); } catch (e) { /* sem focus */ } } };
+if ($('pauseKsBtn')) $('pauseKsBtn').onclick = () => { const root = $('pause'); if (!root) return; showPauseLoadout(false); const open = !root.classList.contains('ks-on'); setPauseOptions(false); setPauseKillstreaks(open && pauseKsAllowed()); syncPauseKs(); };
 const pauseNav = $('pauseNav');
 if (pauseNav) pauseNav.addEventListener('mouseover', (ev) => {
   const b = ev.target.closest('[data-pause-act]');
@@ -8712,7 +9305,7 @@ $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.p
 
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === canvas) { hadLock = true; deathUnlock = false; chatNoteLocked(); if ($('centermsg').textContent === RELOCK_MSG) { $('centermsg').textContent = ''; msgTimer = 0; } }
-  else if (state === 'playing' && hadLock && !deathUnlock && !pickingStrike && !chatConsumeUnlock() && !pauseSwapQuiet()) {
+  else if (state === 'playing' && hadLock && !deathUnlock && !pickingStrike && !ksGrupo1.isPicking() && !chatConsumeUnlock() && !pauseSwapQuiet()) {
     if (pitResultOn()) { dismissResult(); return; } // Esc solta a mira: fecha o cartaz da Pocilga e não abre a pausa
     if (pitEscQuiet()) return;
     pause();
@@ -8722,8 +9315,10 @@ document.addEventListener('mousemove', (e) => {
   if (state !== 'playing' || (document.pointerLockElement !== canvas && !(e.touchLook && TOUCH_MODE) && !e.padLook) || !player) return; // celular: o arrasto do dedo (mobile.js) manda um mousemove sintético com touchLook, sem pointer lock
   if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return; // ignora saltos espúrios do pointer lock
   if (e.touchLook) { touchAssist.lastLook = performance.now(); if (touchAssist.slow !== 1) e = { movementX: e.movementX * touchAssist.slow, movementY: e.movementY * touchAssist.slow }; } // celular: freio perto de inimigo
+  if (ksGrupo1.onMouseMove(e)) return;
   if (gunner) { const k = sens * (gunner.fov / BASE_FOV) * 0.0015; gunner.yaw -= e.movementX * k; gunner.pitch = clamp(gunner.pitch - e.movementY * k, -1.5, -0.1); return; }
   if (ac130) { const k = sens * (camera.fov / BASE_FOV) * 0.0015; ac130.yaw -= e.movementX * k; ac130.pitch = clamp(ac130.pitch - e.movementY * k, -1.5, -0.18); return; }
+  if (ksDragonfire.isActive()) { ksDragonfire.onMouseMove(e.movementX, e.movementY); return; }
   if (predator && predator.phase === 'fly') {
     predator.yaw -= e.movementX * 0.0022;
     predator.pitch = clamp(predator.pitch - e.movementY * 0.002, -1.2, 0.22);
@@ -8763,7 +9358,8 @@ canvas.addEventListener('mousedown', (e) => {
   if (gfLive() && player && !player.alive && e.button === 0) { gfNudge(1); return; } // espectador: clique esquerdo troca o alvo
   if (compOn() && player && !player.alive && e.button === 0) { compNudge(1); return; }
   if (brOn() && player && !player.alive) { if (!document.pointerLockElement) lockPointer(); else if (e.button === 0) { if (brView && brView.st(online.myId) === 'out') brNudge(1); else brThrowReq(); } return; } // eliminado: clique troca quem assiste
-  if ((player && !player.alive) || invPick) return; // morto ou com o painel de armas (B) aberto: o clique no jogo NÃO recaptura o mouse, o cursor fica livre pra clicar nas armas (volta ao renascer/fechar o B)
+  if ((player && !player.alive) || invPick || ksGrupo1.isPicking()) return; // morto, painel de armas ou mapa tático aberto
+  if (ksGrupo1.onMouseDown(e)) return;
   if (chatTyping()) closeChat(false);
   if (e.button === 2) e.preventDefault(); // senão o navegador solta o mouse ao abrir o menu
   if (e.button === 0 && (e.padInput || document.pointerLockElement || !deathUnlock)) { mouseDown = true; firedThisPress = false; armUtil('left'); }
@@ -8821,9 +9417,16 @@ function tryOpenChat(e) {
 }
 document.addEventListener('keydown', (e) => {
   const tag = e.target && e.target.tagName;
+  if (countdownActive() && !(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')) { // durante a contagem: só andar/pular/agachar/pausa; sem trocar arma, recarregar, streak etc.
+    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'playing') pause(); else if (state === 'paused') resume(); return; }
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'KeyC'].includes(e.code)) { if (e.code !== 'Space' || !e.repeat) keys[e.code] = true; if (e.code === 'Space') spaceHold = true; }
+    return;
+  }
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (chatTyping()) { if (e.code === 'Escape') { e.preventDefault(); closeChat(true); } return; }
   if (pitEscQuiet() && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); return; }
+  if (state === 'playing' && quartelOn() && quartelKey(e)) { e.preventDefault(); return; } // Quartel: E usa a barraca, Q abre o embarque; teclas de combate não fazem nada
   // Pistoleiro: T recomeça pelo mesmo caminho do botão Reiniciar e do R da chegada.
   // Ctrl/Cmd/Alt ficam com o navegador. Fora do Pistoleiro o T continua abrindo o chat.
   if ((state === 'playing' || state === 'paused') && pitMode() && e.code === 'KeyT') {
@@ -8853,6 +9456,7 @@ document.addEventListener('keydown', (e) => {
     if (e.code === HIDE.KEY) { player.prop = nextProp(player.prop, hideS.props); flashMsg(`Agora você é: ${PROP_NAMES[player.prop]}`); } else player.propRot = ((player.propRot || 0) + Math.PI / 4) % (Math.PI * 2);
     hideSeen(player); return;
   }
+  if (state === 'playing' && player && ksGrupo1.isPicking() && ksGrupo1.onKeyDown(e)) return;
   if (tryOpenChat(e)) { e.preventDefault(); return; }
   if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && state === 'playing') { // H: liga/desliga as vozes da granada no meio da partida (mesma preferência do menu)
     setNadeVoice(!grenadeVoiceEnabled()); flashMsg(grenadeVoiceEnabled() ? '🔊 Vozes da granada: ligadas' : '🔇 Vozes da granada: desligadas'); return;
@@ -8866,10 +9470,18 @@ document.addEventListener('keydown', (e) => {
   }
   if (state === 'playing' && survivalMode() && e.code === 'KeyE' && !e.repeat && player && player.alive && !nearestGrave(player)) { e.preventDefault(); tryBuyDoor(); return; }
   if (state === 'playing' && player && (historiaKey(e) || invKey(e))) { e.preventDefault(); return; } // Invasão: G poder · X troca · B painel. História: Z upgrade
+  if (state === 'playing' && player && ksGrupo1.onKeyDown(e)) return;
   if (state === 'playing' && player && gunner) { // no Chopper: 1/2 trocam a arma dele, F sai
     if (e.code === 'Digit1') setGunnerMode('mini');
     if (e.code === 'Digit2') setGunnerMode('sniper');
     if (e.code === 'KeyF' && !e.repeat) endGunner(true);
+    if (e.code === 'Tab') $('tabboard').classList.remove('hidden');
+    if (e.code === 'Escape' || e.code === 'KeyP') pause();
+    if (e.code === 'Backquote') { e.preventDefault(); softPause(); }
+    return;
+  }
+  if (state === 'playing' && player && ksDragonfire.isActive()) {
+    if (ksDragonfire.onKeyDown(e.code, e.repeat)) return;
     if (e.code === 'Tab') $('tabboard').classList.remove('hidden');
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
     if (e.code === 'Backquote') { e.preventDefault(); softPause(); }
@@ -8909,13 +9521,21 @@ document.addEventListener('keydown', (e) => {
       if (!emote.on && e.code === 'KeyG' && player.alive && !e.repeat && compOn() && !compBuy && !bombPick) requestDropGun();
       if (!emote.on && e.code === 'KeyX' && player.alive && !e.repeat && compOn()) requestDropBomb();
       if (!emote.on && e.code === 'KeyF' && player.alive && !e.repeat && !invMode()) { if (brOn() && requestMoto()) { /* moto tem prioridade */ } else if (brOn() && brPowers && brPowers.near(player) && !nearestGround(player)) brPowers.grab(player); else if ((compOn() || brOn()) && nearestGround(player)) requestGrabGun(); else if (!brOn() || !(brPowers && brPowers.grab(player))) useStreak(); }
+      if (!emote.on && !online && e.code === 'KeyE' && player.alive && !e.repeat && ksCarePackage.tryOpen(player)) { e.preventDefault(); return; }
+      // Treino offline: teclas 7, 8 e 9 liberam os 3 killstreaks equipados no menu; tecla 0 libera a Nuke
+      if (training() && !online && player.alive && !emote.on && !e.repeat && ['Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) {
+        const equipped = getKsLoadout();
+        const pick = e.code === 'Digit0' ? 'nuke' : equipped[Number(e.code.slice(5)) - 7];
+        if (pick) bankStreak(pick);
+        return;
+      }
       if (training() && player.alive && !emote.on && !e.repeat && (e.code === 'KeyB' || e.code === 'KeyN' || e.code === 'KeyM')) trainSwap(e.code);
       else if (e.code === 'KeyB' && !e.repeat && player.alive && !invMode() && !invPick) startEmote(); // Invasão: B é só o painel de armas (invKey), nunca dança
       else if (e.code === 'KeyN' && !e.repeat && player.alive && isHistoria(mode) && !invPick && !player.down) startEmote(); // Modo história: N dança (o ritual do mictório)
       if (exploreMode() && player.alive && !emote.on && !e.repeat && (e.code === 'Comma' || e.code === 'Period' || e.code === 'BracketLeft' || e.code === 'BracketRight')) cycleExplorePrimary(e.code === 'Period' || e.code === 'BracketRight' ? 1 : -1);
     }
     if (!emote.on && !gfLive() && e.code === 'KeyQ' && !e.repeat && !(player && player.down)) { if (player.pokeballs > 0) { cancelUtilPress(); player.utilSel = ''; startCharge(); } else selectUtil('nade'); }
-    if (e.code === 'Tab') { $('tabboard').classList.remove('hidden'); if (pitMode() && !e.repeat) fillPitTab(currentMap && currentMap.id); }
+    if (e.code === 'Tab') { $('tabboard').classList.remove('hidden'); if (pitMode() && !e.repeat) fillPitTab(vilaPit() ? 'pocilga' : (currentMap && currentMap.id)); }
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
     if (e.code === 'Backquote') { e.preventDefault(); softPause(); }
   } else if (state === 'paused' && softPauseOn && e.code === 'Backquote') { e.preventDefault(); resume(); }
@@ -8936,14 +9556,23 @@ function loop() {
   const realDt = clock.getDelta();
   stepGfxResolution(realDt);
   let dt = Math.min(realDt, 0.05);
+  if (countdownActive()) { // countdown de início: tempo de jogo parado, só a câmera acompanha o olhar
+    tickCountdown(Math.min(realDt, 0.25), state === 'playing');
+    if (player && player.alive) { camera.position.set(player.pos.x, player.pos.y + eyeHeight(player), player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0); try { updateFP(0); } catch (e) { /* arma na mão */ } }
+    if (countdownActive()) dt = 0; // ainda contando: tempo de jogo parado
+    else { mouseDown = false; clickLatch = 0; rightDown = false; rightLatch = 0; } // clique dado durante a contagem não dispara no começo
+  }
+  const cdHold = countdownActive();
   if (window.__stopAt != null) dt = Math.max(0, Math.min(dt, window.__stopAt - gameTime)); // testes/screenshots: congela o tempo de jogo num instante exato
-  if (state === 'playing' || (online && state === 'paused' && player)) { // online o jogo não pausa
+  if (!cdHold && (state === 'playing' || (online && state === 'paused' && player))) { // online o jogo não pausa · countdown de início segura a simulação
     gameTime += dt;
+    stepAutoDoors(dt);
     syncNevasca(gameTime);
     if (exploreMode() && player && player.alive) refillExplore(player);
     markDiggers();
     if (state === 'playing') { updatePlayer(dt); if (TOUCH_MODE) stepTouchAssist(dt); } else if (player.alive) { stepCrouch(player, 0, dt, PHYS); player.vel.x = player.vel.z = 0; moveEntity(player, dt); }
     if (emote.on && state === 'playing') stepEmote(dt);
+    if (quartelOn()) { syncVilaZone(); quartelTick(dt); }
     xiexieSweep();
     if (online) netTick(dt);
     for (const e of entities) if (!e.isPlayer) updateBot(e, dt);
@@ -8963,7 +9592,7 @@ function loop() {
     if (brView && brView.active) brView.update(dt, gameTime, { entOf, me: player, watch: brWatching && brSpec.id ? entOf(brSpec.id) : null, nameOf: (id) => { const e = entOf(id); return e ? e.name : ''; }, offer: player && player.alive ? groundOfferLine(player) : '', motos: motoView && motoView.active ? motoView.list : [] });
     try { flushSleigh(); } catch (e) { /* trenó espera o contexto */ }
     if (nevascaShow) updateNevasca(nevascaShow, gameTime, dt, () => { flashMsg('O Docão tá passando! 🎅'); msgTimer = 2.4; queueSleigh(); });
-    if (state === 'playing' && pitMode()) tickCourse(dt);
+    if (state === 'playing' && (pitMode() || quartelOn())) tickCourse(dt);
     if (!online && !exploreMode() && !hideMode() && !pitMode() && gameTime >= matchLimit()) endGame(); // Docão Escondido acaba pelo placar das rodadas
   } else if (state === 'menu') {
     menuT += dt * 0.25; danceT += dt;
@@ -9036,8 +9665,15 @@ function loop() {
       menuStyle.setProperty('--dance-x', `${Math.min(innerWidth - danceW - 10, Math.max(pigX + 130, left + dockW + 12))}px`);
       menuStyle.setProperty('--dance-y', '96px');
     }
+    // Passe (layout v4 aprovado em 23/12/2026): o boneco do Docão e a sombra dele não aparecem no meio da tela do Passe
+    // Arsenal e Brechó sem o boneco (João, 23/12/2026): nessas duas telas o Docão da vitrine e a sombra de contato dele não aparecem; o resto do cenário fica igual.
+    const hideMenuPig = ['passe', 'arsenal', 'brecho'].includes(document.body.dataset.headerTela || '');
+    const pigWasVisible = showcase.visible, shadowWasVisible = stageShadow.visible;
+    if (hideMenuPig) { showcase.visible = false; stageShadow.visible = false; }
     renderAA(menuScene, camera);
+    if (hideMenuPig) { showcase.visible = pigWasVisible; stageShadow.visible = shadowWasVisible; }
     renderWardrobePreview();
+    renderLobbyPig(); // sala: o Docão 3D por cima do fundo novo da varanda
   } else {
     if (showcase.parent !== scene) scene.add(showcase);
     if (predator && !camO) renderMissileScreen();
@@ -9045,7 +9681,7 @@ function loop() {
     if (subidoOn) subidoBind(renderer);
     if (!subidoOn && postFxOn()) { if (!postFx) postFx = createPostFx(renderer); postFx.render(scene, camera); } else if (!subidoOn) renderAA(scene, camera); else renderer.render(scene, camera);
   }
-  poseGunnerRig(dt); if (fp.root && (gunner || ac130 || (player && player.tank))) fp.root.visible = false; // só esconde no tanque/Chopper/Grelha; na luneta a arma já some mais acima
+  poseGunnerRig(dt); if (fp.root && (gunner || ac130 || ksDragonfire.isActive() || (player && player.tank))) fp.root.visible = false; // só esconde no tanque/Chopper/Grelha; na luneta a arma já some mais acima
   if (state === 'playing' && player) poseLocal(player, scene);
   jetHum(!!(state === 'playing' && player && player.alive && player.jet && (spaceHold || padHold.jump)));
   try { tickAudio(); } catch (e) { /* áudio falho não trava o quadro */ }
@@ -9055,6 +9691,9 @@ function loop() {
 }
 mountUav();
 mountStreakUi();
+mountKsMenu();
+mountPauseKsMenu();
+onKsLoadoutChange(() => { streakBarKey = ''; syncStreakBarLoadout(); });
 if (!$('fogVeil')) { const v = document.createElement('div'); v.id = 'fogVeil'; document.body.appendChild(v); } // Invasão: tela roxa fora da área segura
 if (!$('smokeVeil')) {
   const veil = document.createElement('div');
@@ -9067,6 +9706,31 @@ if (!$('stunFlash')) {
   flash.id = 'stunFlash';
   flash.style.cssText = 'position:fixed;inset:0;z-index:6;pointer-events:none;background:radial-gradient(circle,rgba(160,220,255,.18),rgba(70,150,255,.62));opacity:0';
   document.body.appendChild(flash);
+}
+await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
+// Primeiro quadro do menu: as texturas do cenário e do Docão da vitrine só subiam para a GPU dentro do primeiro render,
+// junto com a compilação dos shaders. Aqui elas sobem antes, uma por vez, com pausa para a tela de carregamento pintar.
+{
+  const seen = new Set(), list = [];
+  const take = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); list.push(t); } };
+  const scan = (root) => root && root.traverse((o) => {
+    const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+    for (const m of ms) {
+      for (const k in m) { const v = m[k]; if (v && v.isTexture) take(v); }
+      if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) take(v); }
+    }
+  });
+  scan(menuScene); scan(wardrobePreviewScene); scan(showcase); scan(scene);
+  // o Docão 3D da vitrine (texturas ImageBitmap 1024) monta de forma assíncrona: espera pouco por ele antes de subir as texturas
+  if (preview && !preview.cheers3d) { const tw = performance.now(); while (preview && !preview.cheers3d && performance.now() - tw < 1500) await bootBreath(); }
+  scan(showcase);
+  if (menuBackdrop.nightTextures) for (const t of menuBackdrop.nightTextures()) take(t);
+  for (const t of list) {
+    const img = t.image;
+    if (img && (img.complete === false || (img.width === 0 && !img.data))) continue; // ainda baixando: sobe quando chegar
+    try { renderer.initTexture(t); } catch (e) { /* sobe no primeiro render, como antes */ }
+    await bootBreath();
+  }
 }
 loop();
 
@@ -9193,7 +9857,7 @@ const MENU_RULES = {
   explore: 'Mapa vazio, só você. Ande e teste as armas. Vírgula, ponto ou [ ] trocam a primária. N liga o noclip: voa na direção da mira, atravessa parede, Espaço sobe, Ctrl ou C desce, Shift acelera, a rodinha muda a velocidade. Munição não acaba e a partida não termina.',
   hide: `🫥 COMO JOGAR · Docão Escondido (protótipo, estilo Prop Hunt)\n🙈 Escondidos: você vira um objeto do mapa. ${HIDE.KEY_LABEL} troca o objeto (só os que existem no mapa), ${HIDE.ROT_LABEL} gira, ${HIDE.LOCK_LABEL} trava a posição (só a câmera mexe). Mapa: Rodízio do Docão. Fique parado e sobreviva até o tempo acabar.\n🔫 Caçadores: ${HIDE.PREP} s presos e cegos no spawn, depois ${Math.round(HIDE.ROUND / 60 * 10) / 10} min pra achar e abater todos os objetos-Docão.\n🔁 Os papéis trocam toda rodada · primeiro time a ${HIDE.WIN} vence.`,
   x1: 'X1 · duelo. Mapa pequeno sorteado, cada um nasce de um lado. Primeiro a 10 abates. Só munição no chão, sem vida. A arma é a mesma pros dois e troca quando alguém cai.',
-  gf: `GUNFIGHT · 1v1, 2v2, 3v3 ou 4v4. Uma vida por round. Primeiro a ${GF_TO_WIN}. A classe é a mesma pra todo mundo e troca a cada 2 rounds, junto com o lado. Prep de ${GF.PREP} s. No overtime a zona decide; se ninguém capturar, vale a vida somada. Quem cai assiste um aliado (clique ou Q/E troca). Sem regen, killstreak, poder ou pickup.`,
+  gf: `GUNFIGHT · 1v1, 2v2, 3v3 ou 4v4. Uma vida por round. Primeiro a ${GF_TO_WIN}. A classe é a mesma pra todo mundo e troca a cada 2 rounds, junto com o lado. Prep de ${GF.PREP} s. No overtime a zona decide; se ninguém capturar, vale a vida somada. Quem cai assiste um aliado (clique ou Q/E troca). Sem regen, reforços, poder ou pickup.`,
 };
 function readLimitStore() {
   try { const o = JSON.parse(localStorage.getItem('docao.limits') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -9216,7 +9880,7 @@ function activePowers() {
   return null;
 }
 function clientPower(id) {
-  if (['uav', 'missile', 'heli', 'gunner', 'ac130', 'nuke'].includes(id)) return !eloMatch() && !invMode() && powerOn(id, activePowers());
+  if (['uav', 'missile', 'heli', 'gunner', 'ac130', 'carepackage', 'juggernaut', 'dogs', 'dragonfire', 'swarm', 'emp', 'nuke', ...KS_GRUPO1_IDS].includes(id) || ksInfo(id)) return !eloMatch() && !invMode() && powerOn(id, activePowers());
   if (gfLive()) return false; if (armsMode() && rulesLive && id !== 'ammo' && id !== 'health') return false; return powerOn(id, activePowers());
 }
 function weaponAllowed(i) { const w = activeWeapons(); return !w || w.includes(i); }
@@ -9569,6 +10233,7 @@ function paintClassSurfaces() {
   paintArms();
   const chips = $('lobbyClasses');
   if (chips) fillChips(chips, { rows: classRows(), thumbs: weaponThumbs, onPick: (i) => armClass(i) });
+  if ($('lobbyClassLabel') && classes[classIndex]) $('lobbyClassLabel').textContent = classes[classIndex].name || ('Classe ' + (classIndex + 1));
   if (benchOn) paintBench();
 }
 function buildDeathPrimaries() { paintClassSurfaces(); }
@@ -9934,7 +10599,8 @@ function paintCompSetup(lobbyMode) {
   const lobby = (lobbyMode || ($('lobbyMode') && $('lobbyMode').value)) === COMP.mode;
   if ($('paneCreate')) $('paneCreate').classList.toggle('comp-setup', !!room);
   if ($('hostCtl')) $('hostCtl').classList.toggle('comp-setup', !!lobby);
-  if ($('lobbyLoadout')) $('lobbyLoadout').classList.toggle('hidden', !!lobby);
+  if ($('lobbyClassToggle') && online) $('lobbyClassToggle').classList.toggle('hidden', !!lobby);
+  if (lobby && $('lobbyLoadout')) $('lobbyLoadout').classList.add('hidden');
 }
 $('modeComp').addEventListener('click', showCompTab);
 $('modeShoot').addEventListener('click', leaveCompTab);
@@ -10108,7 +10774,7 @@ $('respawnBtn').onclick = (ev) => { ev.stopPropagation(); requestRespawn(); };
 if ($('deathArmsBtn')) $('deathArmsBtn').onclick = (ev) => { ev.stopPropagation(); toggleDeathGuns(); };
 function onPlayerDeath(opts) { clearHitMarks(); noclipOn = false; paintNoclip(); if (player) { player.flinch = null; player.mgWant = false; player.mgSpin = 0; player.mgFiring = false; player.utilSel = ''; } rsSent = false; resetRewards(true); if (!(opts && opts.keepAim) && document.pointerLockElement) { deathUnlock = true; document.exitPointerLock(); } mouseDown = false; rightDown = false; utilArm = null; if (player) player.bowDraw = player.eggDraw = 0; }
 let lastRespawnMs = -1e9;
-function onPlayerRespawn() { if (player) resetRecoil(player); clearHitMarks(); rsSent = false; lastRespawnMs = performance.now(); if (gunner) endGunner(false); if (predator) clearPredator(); closeBench(); // nada de mira guiada nem bancada sobrando da vida anterior (travava o andar)
+function onPlayerRespawn() { if (player) resetRecoil(player); clearHitMarks(); rsSent = false; lastRespawnMs = performance.now(); if (gunner) endGunner(false); if (predator) clearPredator(); if (ksDragonfire.isActive()) ksDragonfire.end(false); if (ksGrupo1.isGuiding() || ksGrupo1.isPicking()) ksGrupo1.clear(true); closeBench(); // nada de mira guiada nem bancada sobrando da vida anterior (travava o andar)
   deathCamState.on = false; deathCamState.killer = null; killcamGuns = false; compWatching = false; compSpec.id = null; compSpec.step = 0; { const watch = $('gfWatch'); if (watch && !gfLive()) watch.classList.add('hidden'); } tuckDeathMenu(); document.body.classList.remove('deadgray', 'dead', 'killcam'); if (!bombPick && !invPick && !pauseClassOpen()) document.body.classList.remove('cls-on'); if (ghost) ghost.model.group.visible = false;
   // o pointer lock é assíncrono: só avisa se ainda estiver sem mouse depois de um tempinho (o clique em RENASCER já pediu o lock)
   setTimeout(() => { if (!document.pointerLockElement && deathUnlock && state === 'playing' && player && player.alive) flashMsg(RELOCK_MSG); }, 600); }
@@ -10172,7 +10838,7 @@ onAccount(a => { applyAccount(a); arsenalUi?.render(); paintDeathSkins(); }); in
       onHome: !online && state === 'menu' && !$('menu').classList.contains('hidden') && !modalOpen,
     };
   },
-}); initCloset(prepareCrateAudio, lootPreviewModel); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) setPreview(a.skin); }); loadMe().then(() => applyAccount(getAccount()));
+}); initCloset(prepareCrateAudio, lootPreviewModel); initPass(); document.addEventListener('docao-look-saved', () => { const a = getAccount(); if (a && a.skin && skinOk(a.skin)) { setPreview(a.skin); if (online) sendName(); } }); loadMe().then(() => applyAccount(getAccount()));
 const roomLink = (code) => { const u = new URL(location.href); u.search = ''; const sv = new URLSearchParams(location.search).get('server'); if (sv) u.searchParams.set('server', sv); u.searchParams.set('sala', code); return u.toString(); };
 function socialTeam() { if (!online) return false; const cfg = (online.lobby && online.lobby.cfg) || online.cfg; return !!(cfg && (cfg.mode === 'dom' || isArmsRace(cfg.mode) || cfg.mode === 'bomb' || isComp(cfg.mode))); }
 // Competitivo: microfone e áudio só do time (sem "Todos" na sala).
@@ -10200,22 +10866,231 @@ function bindInvite(root) {
   else { native.classList.remove('hidden'); native.onclick = async () => { if (!code()) return; try { await navigator.share({ title: 'Docão Shooter', text: inviteBlurb(code()), url: roomLink(code()) }); } catch (e) { /* cancelou */ } }; }
 }
 
+let lobbyEditing = false;
+let onlineModalReturnTo = 'menu';
+
+const LOBBY_MODE_NAMES = {
+  dm: 'Mata-mata', dom: 'Dominação', arms: 'Corrida Armada', gf: 'Gunfight',
+  x1: 'X1 · duelo', comp: 'Competitivo', bomb: 'Bomba', inv: 'Invasão',
+  historia: 'Modo história', br: 'Battle Royale', treino: 'Treino',
+};
+function isLobbyTeamMode(md) {
+  return md === 'dom' || isArmsRace(md) || md === 'bomb' || isComp(md) || (md === GF_MODE && GF_LIVE);
+}
+function lobbyModeName(md) {
+  return LOBBY_MODE_NAMES[md] || 'Mata-mata';
+}
+function pigAvatarSvg(skinId) {
+  const sk = getSkin(skinId || DEFAULT_SKIN) || {};
+  const tone = (sk.body && sk.body.tone) || '#f8b22e';
+  const shirt = (sk.shirt && sk.shirt.color) || '#d8261c';
+  const trim = (sk.shirt && sk.shirt.trim) || '#1d1410';
+  const logoTxt = sk.shirt && sk.shirt.logo && sk.shirt.logo.text ? String(sk.shirt.logo.text).slice(0, 2) : '';
+  const logoCol = (sk.shirt && sk.shirt.logo && sk.shirt.logo.color) || '#f6ecd6';
+  return `<svg viewBox="0 0 44 48" aria-hidden="true"><ellipse cx="22" cy="40" rx="13" ry="8" fill="${shirt}" stroke="#1d1410" stroke-width="2"/><path d="M12 36 Q22 40 32 36" fill="none" stroke="${trim}" stroke-width="2"/>${logoTxt ? `<text x="22" y="44" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="8" fill="${logoCol}">${escapeHtml(logoTxt)}</text>` : ''}<path d="M10 15 L6 6 L16 11 Z" fill="${tone}" stroke="#1d1410" stroke-width="1.8" stroke-linejoin="round"/><path d="M34 15 L38 6 L28 11 Z" fill="${tone}" stroke="#1d1410" stroke-width="1.8" stroke-linejoin="round"/><circle cx="22" cy="21" r="13" fill="${tone}" stroke="#1d1410" stroke-width="2"/><circle cx="17" cy="18.5" r="2" fill="#1d1410"/><circle cx="27" cy="18.5" r="2" fill="#1d1410"/><circle cx="17.6" cy="17.8" r="0.7" fill="#fff"/><circle cx="27.6" cy="17.8" r="0.7" fill="#fff"/><ellipse cx="22" cy="24.5" rx="5.5" ry="3.8" fill="#f39c6b" stroke="#1d1410" stroke-width="1.5"/><circle cx="20.1" cy="24.5" r="1.1" fill="#3a2208"/><circle cx="23.9" cy="24.5" r="1.1" fill="#3a2208"/></svg>`;
+}
+function refreshLobbyMapPreview(overrideMapId) {
+  const thumbEl = $('lobbyMapThumb'), nameEl = $('lobbyMapName');
+  if (!thumbEl || !nameEl) return;
+  const mapId = overrideMapId || (online && online.lobby && online.lobby.cfg ? online.lobby.cfg.map : ($('lobbyMap') ? $('lobbyMap').value : selectedMap));
+  if (mapId === 'random') {
+    nameEl.textContent = isX1($('lobbyMode') && $('lobbyMode').value) ? 'Sortido' : 'Aleatório';
+    thumbEl.style.backgroundImage = '';
+    thumbEl.textContent = '?';
+    return;
+  }
+  const m = getMap(mapId) || menuMap(mapId);
+  nameEl.textContent = m ? m.name : 'Arena da Fazendinha';
+  const url = (m && thumbs[m.id]) || (m && m.thumbUrl) || '';
+  if (url) { thumbEl.style.backgroundImage = `url(${url})`; thumbEl.textContent = ''; }
+  else { thumbEl.style.backgroundImage = ''; thumbEl.textContent = ''; }
+}
+function pickLobbyMap(id) {
+  if (!$('lobbyMap')) return;
+  if (![...$('lobbyMap').options].some((o) => o.value === id)) {
+    const m = getMap(id);
+    $('lobbyMap').add(new Option(m ? m.name : 'Aleatório', id));
+  }
+  $('lobbyMap').value = id;
+  refreshLobbyMapPreview(id);
+  if (online && online.myId === online.hostId) sendCfg();
+}
+function openLobbyMapPicker() {
+  const mode = $('lobbyMode') ? $('lobbyMode').value : 'dm';
+  if (isHistoria(mode) || isBR(mode) || isX1(mode)) return;
+  const surv = mode === INV.mode && $('lobbySurv') && isSurvival($('lobbySurv').value);
+  if (mode === INV.mode) invThumbs();
+  const g = $('mapGrid'); if (!g) return;
+  g.innerHTML = '';
+  const pool = menuPool(mode, surv);
+  const cur = $('lobbyMap') ? $('lobbyMap').value : '';
+  for (const m of pool) { const c = mapCard(m.id); c.classList.toggle('active', m.id === cur); g.appendChild(c); }
+  if (!surv && mode !== 'bomb' && mode !== COMP.mode && !isHistoria(mode)) {
+    const rc = mapCard('random'); rc.classList.toggle('active', cur === 'random'); g.appendChild(rc);
+  }
+  $('mapModal').classList.remove('hidden');
+}
+function syncLobbyFormatUi(mode, maxVal) {
+  const team = isLobbyTeamMode(mode);
+  const comp = mode === COMP.mode, gf = mode === GF_MODE && GF_LIVE;
+  const genericTeam = team && !comp && !gf;
+  if ($('lobbyMaxLabel')) $('lobbyMaxLabel').classList.toggle('hidden', team);
+  if ($('lobbyFormatLabel')) $('lobbyFormatLabel').classList.toggle('hidden', !genericTeam);
+  if ($('lobbySideLabel')) $('lobbySideLabel').classList.toggle('hidden', !comp);
+  if ($('lobbyGfLabel')) $('lobbyGfLabel').classList.toggle('hidden', !gf);
+  if (genericTeam && $('lobbyFormat')) {
+    const perSide = Math.max(1, Math.min(6, Math.round((maxVal || +$('lobbyMax').value || 6) / 2)));
+    $('lobbyFormat').value = String(perSide);
+    if ($('lobbyMax')) $('lobbyMax').value = String(perSide * 2);
+  }
+}
+function lobbyFormatText(cfg) {
+  if (cfg.mode === COMP.mode) { const s = normSide(cfg.side); return `${s}v${s}`; }
+  if (cfg.mode === GF_MODE && GF_LIVE) { const f = normFormat(cfg.gfFormat || cfg.format); return `${f}v${f}`; }
+  if (isLobbyTeamMode(cfg.mode)) { const s = Math.max(1, Math.round((cfg.max || 6) / 2)); return `${s}v${s}`; }
+  return String(cfg.max || 6);
+}
+function renderLobbyReadOnly(cfg) {
+  const ro = $('lobbyCfgRo'), eloEl = $('lobbyCfgRoElo');
+  if (!ro) return;
+  const team = isLobbyTeamMode(cfg.mode);
+  const items = [
+    ['Modo', lobbyModeName(cfg.mode)],
+    [team ? 'Formato' : 'Máx. jogadores', lobbyFormatText(cfg)],
+    ['Completar com bots', cfg.fillBots ? 'Sim' : 'Não'],
+    ['Dificuldade', botDiffMeta(cfg.botDiff).label],
+    ['Tempo', cfg.time ? cfg.time + ' min' : 'Padrão'],
+    ['Chat', cfg.chat === false ? 'Não' : 'Sim'],
+  ];
+  ro.innerHTML = items.map(([k, v]) => `<div class="lv4-ro-item"><span class="lv4-lbl">${escapeHtml(k)}</span><div class="lv4-ro-val">${escapeHtml(v)}</div></div>`).join('');
+  if (eloEl) eloEl.textContent = cfg.elo ? 'Vale Elo' : 'Não vale Elo';
+}
+function renderLobbySummaryChips(cfg) {
+  const el = $('lobbyCfgChips'); if (!el) return;
+  const team = isLobbyTeamMode(cfg.mode);
+  const chips = [
+    lobbyModeName(cfg.mode),
+    team ? lobbyFormatText(cfg) : `Até ${cfg.max} jogadores`,
+    `Bots: ${cfg.fillBots ? 'sim' : 'não'}`,
+    botDiffMeta(cfg.botDiff).label,
+    cfg.time ? `${cfg.time} min` : 'Tempo padrão',
+    `Chat: ${cfg.chat === false ? 'não' : 'sim'}`,
+    cfg.elo ? 'Vale Elo' : 'Sem Elo',
+  ];
+  el.innerHTML = chips.map((c) => `<span class="lv4-chip">${escapeHtml(c)}</span>`).join('');
+}
+function renderLobbyCreate() {
+  const mode = $('lobbyMode') ? $('lobbyMode').value : 'dm';
+  const team = isLobbyTeamMode(mode);
+  const root = $('lobby');
+  if (root) { root.dataset.phase = 'creating'; root.dataset.role = 'host'; root.dataset.teams = team ? '1' : '0'; }
+  if ($('lobbySteps')) {
+    $('lobbySteps').classList.toggle('hidden', !team);
+    if ($('lobbyStep1')) { $('lobbyStep1').className = 's on'; }
+    if ($('lobbyStep1Num')) $('lobbyStep1Num').textContent = '1';
+    if ($('lobbyStep1Lbl')) $('lobbyStep1Lbl').textContent = 'Criar a sala';
+    if ($('lobbyStep2')) { $('lobbyStep2').className = 's'; }
+  }
+  if ($('lobbyViewTag')) $('lobbyViewTag').classList.add('hidden');
+  if ($('lobbyTitle')) $('lobbyTitle').textContent = 'Nova sala';
+  if ($('lobbyCode')) { $('lobbyCode').textContent = 'código ao criar'; $('lobbyCode').className = 'lv4-code ph'; }
+  if ($('lobbySubtitle')) $('lobbySubtitle').textContent = team ? 'Configure os times e crie a sala' : 'Configure e crie a sala';
+  if ($('lobbyMapSwap')) {
+    const fixedMap = isHistoria(mode) || isBR(mode) || isX1(mode);
+    $('lobbyMapSwap').classList.remove('hidden');
+    $('lobbyMapSwap').disabled = fixedMap;
+    $('lobbyMapSwap').textContent = fixedMap ? 'Fixo' : '↻ Trocar';
+  }
+  if ($('lobbyEditToggle')) $('lobbyEditToggle').classList.add('hidden');
+  if ($('lobbyCfgSummary')) $('lobbyCfgSummary').classList.add('hidden');
+  if ($('lobbyCodeCard')) $('lobbyCodeCard').classList.add('hidden');
+  if ($('lobbyCfgRoWrap')) $('lobbyCfgRoWrap').classList.add('hidden');
+  if ($('hostCtl')) $('hostCtl').classList.remove('hidden');
+  if ($('lobbyNameSection')) $('lobbyNameSection').classList.remove('hidden');
+  if ($('lobbyInvite')) $('lobbyInvite').classList.add('hidden');
+  if ($('lobbyCreateBtn')) $('lobbyCreateBtn').classList.remove('hidden');
+  if ($('startOnline')) $('startOnline').classList.add('hidden');
+  if ($('lobbyWait')) $('lobbyWait').classList.add('hidden');
+  if ($('lobbyJoinCodeBtn')) $('lobbyJoinCodeBtn').classList.remove('hidden');
+  if ($('lobbySkinBtn')) $('lobbySkinBtn').classList.add('hidden');
+  if ($('leaveLobby')) $('leaveLobby').textContent = 'Voltar';
+  // Antes de criar a sala: SEM lista de jogadores à direita; chat fechado embaixo.
+  if ($('lobbyPlayersWrap')) $('lobbyPlayersWrap').classList.add('hidden');
+  if ($('lobbyClassToggle')) $('lobbyClassToggle').classList.add('hidden');
+  if ($('lobbyVoiceToggle')) $('lobbyVoiceToggle').classList.add('hidden');
+  if ($('lobbyLoadout')) $('lobbyLoadout').classList.add('hidden');
+  if ($('lobbyVoice')) $('lobbyVoice').classList.add('hidden');
+  if ($('lobbyChat')) $('lobbyChat').classList.add('hidden');
+  if ($('lobbyChatClosed')) { $('lobbyChatClosed').textContent = 'O chat abre quando a sala for criada.'; $('lobbyChatClosed').classList.remove('hidden'); }
+  syncLobbyFormatUi(mode);
+  if ($('lobbySurvLabel')) $('lobbySurvLabel').classList.toggle('hidden', mode !== INV.mode);
+  if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', mode !== INV.mode);
+  if ($('lobbySquadLabel')) $('lobbySquadLabel').classList.toggle('hidden', !isBR(mode));
+  if ($('dropAdvBtn')) $('dropAdvBtn').classList.add('hidden');
+  refreshLobbyMapPreview();
+  paintCompSetup(mode);
+  paintEloPick();
+}
+function openLobbyCreate() {
+  commitMenuSkin();
+  lobbyEditing = false;
+  const surv = menuSurvival();
+  let mode = $('modeSel') ? $('modeSel').value : 'dm';
+  if (historiaMenu()) mode = HISTORIA.mode;
+  else if (invMenu()) mode = INV.mode;
+  else if (bombMenu()) mode = 'bomb';
+  else if (compMenu()) mode = COMP.mode;
+  else if (isBR(mode)) mode = BR.mode;
+  if ($('lobbyMode')) $('lobbyMode').value = mode;
+  if (invMenu() && $('lobbySurv')) $('lobbySurv').value = surv ? 'survival' : 'padrao';
+  if (compMenu() && $('lobbySide') && $('compSide')) $('lobbySide').value = $('compSide').value;
+  if (mode === GF_MODE && $('lobbyGf') && $('gfSide')) $('lobbyGf').value = $('gfSide').value;
+  if ($('lobbyDiff')) $('lobbyDiff').value = normBotDiff(botDiff);
+  if ($('lobbyMax') && !+$('lobbyMax').value) $('lobbyMax').value = '6';
+  fillMapSelect($('lobbyMap'), historiaMenu() ? HISTORIA.map : selectedMap, mode, surv);
+  if ($('lobbyName')) $('lobbyName').value = myName();
+  if ($('lobbyStatus')) $('lobbyStatus').textContent = mode === GF_MODE && !GF_LIVE ? GF_STUB_NOTICE : '';
+  ['menu', 'onlineModal', 'gameover', 'pause'].forEach((id) => $(id).classList.add('hidden'));
+  $('lobby').classList.remove('hidden');
+  renderLobbyCreate();
+}
+
 function joinRoom(code) {
   code = String(code || '').trim().toUpperCase();
-  if (!/^[A-Z]{4}$/.test(code)) { $('onlineErr').textContent = 'O código tem 4 letras'; return; }
+  if (!/^[A-Z]{4}$/.test(code)) {
+    const errEl = !$('onlineModal').classList.contains('hidden') ? $('onlineErr') : $('lobbyStatus');
+    if (errEl) errEl.textContent = 'O código tem 4 letras';
+    return;
+  }
   if (online) leaveOnline(true);
   initAudio();
+  lobbyEditing = false;
   online = { code, myId: 0, hostId: 0, ents: new Map(), evq: [], sendAcc: 0, cfg: null, lobby: null, inMatch: false, status: 'connecting' };
   online.net = new Net(code, profile(), { onMessage: onNetMessage, onStatus: onNetStatus });
   history.replaceState(null, '', roomLink(code));
-  $('lobbyCode').textContent = code; fillInvite(code); chatClear(); voiceReset();
+  if ($('lobbyTitle')) $('lobbyTitle').textContent = 'Sala';
+  if ($('lobbyCode')) { $('lobbyCode').textContent = code; $('lobbyCode').className = 'lv4-code'; }
+  if ($('lobbyCodeBig')) $('lobbyCodeBig').textContent = code;
+  fillInvite(code); chatClear(); voiceReset();
   $('lobbyPlayers').innerHTML = ''; $('lobbyStatus').textContent = 'Conectando…'; $('lobbyInfo').textContent = '';
+  if ($('lobbySubtitle')) $('lobbySubtitle').textContent = 'Conectando à sala…';
+  if ($('lobbyCreateBtn')) $('lobbyCreateBtn').classList.add('hidden');
+  if ($('lobbyNameSection')) $('lobbyNameSection').classList.add('hidden');
+  if ($('lobbyJoinCodeBtn')) $('lobbyJoinCodeBtn').classList.add('hidden');
+  if ($('lobbySkinBtn')) $('lobbySkinBtn').classList.remove('hidden');
+  if ($('leaveLobby')) $('leaveLobby').textContent = 'Sair da sala';
+  if ($('lobbyInvite')) $('lobbyInvite').classList.remove('hidden');
+  if ($('lobbyPlayersWrap')) $('lobbyPlayersWrap').classList.remove('hidden');
+  if ($('lobbyChatClosed')) $('lobbyChatClosed').classList.add('hidden');
+  if ($('lobbyChat')) $('lobbyChat').classList.remove('hidden');
+  if ($('lobbyClassToggle')) $('lobbyClassToggle').classList.remove('hidden');
+  if ($('lobbyVoiceToggle')) $('lobbyVoiceToggle').classList.remove('hidden');
   $('hostCtl').classList.add('hidden'); $('lobbyWait').classList.add('hidden');
   ['menu', 'onlineModal', 'gameover', 'pause'].forEach((id) => $(id).classList.add('hidden')); $('lobby').classList.remove('hidden');
   notifyPresenceNow();
 }
 function leaveOnline(silent) {
-  const o = online; if (!o) return; if (brView) brView.stop(); if (brPowers) brPowers.stop(); if (motoView) motoView.stop(); motoEngine.stop(); voiceReset(); chatClear(); online = null; o.net.close();
+  const o = online; if (!o) return; if (brView) brView.stop(); if (brPowers) brPowers.stop(); if (motoView) motoView.stop(); motoEngine.stop(); voiceReset(); chatClear(); online = null; lobbyEditing = false; o.net.close();
   const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u.toString());
   $('lobby').classList.add('hidden'); $('netbar').classList.add('hidden'); $('socialHud').classList.add('hidden'); $('overChat').classList.add('hidden');
   syncPartyRoom(null, null); notifyPresenceNow();
@@ -10226,9 +11101,6 @@ function onNetStatus(st, detail) {
   if (!online) return; online.status = st;
   if (st === 'error' && /^Sessão expirada/.test(detail || '')) {
     leaveOnline();
-    // A sala recusou o token. Só apaga o login se o /api/me também disser 401.
-    // Assim um erro pontual (D1, rede, teto de sessões já evictado noutro aparelho)
-    // não limpa um token que ainda vale.
     const check = getToken() ? loadMe() : Promise.resolve(null);
     check.then(() => {
       flashMenuErr(getToken() ? 'Não deu para entrar na sala com a conta. Tente de novo.' : (detail || 'Sessão expirada. Entre de novo na sua conta (ou jogue como convidado).'));
@@ -10252,7 +11124,7 @@ function onNetMessage(m) {
     case 'voices': voiceRoster(m.list); break;
     case 'sig': voiceSignal(m.from, m.kind, m.data); break;
     case 'start': startOnlineMatch(m); break;
-    case 's': if (o.pendingStart) { const b = o.snapBuf || (o.snapBuf = []); b.push(m); if (b.length > 3000) b.shift(); break; } if (o.inMatch && state !== 'over') applySnapshot(m); break; // resultado fechado: snapshot atrasado não mexe na cena
+    case 's': if (o.pendingStart) { const b = o.snapBuf || (o.snapBuf = []); b.push(m); if (b.length > 3000) b.shift(); break; } if (o.inMatch && state !== 'over') applySnapshot(m); break;
     case 'p': if (o.inMatch && state !== 'over') for (const ev of m.ev) personalEvent(ev); break;
     case 'end': if (o.inMatch) onlineEnd(m); break;
     case 'elo': {
@@ -10276,7 +11148,7 @@ function onNetMessage(m) {
   }
 }
 // ---------- lobby ----------
-function fillMapSelect(sel, value, md, surv = false) { // Invasão: lista própria. Survival: a mesma lista, mais a HOTMILK à Noite. X1: o mapa é sempre sortido.
+function fillMapSelect(sel, value, md, surv = false) {
   if (isX1(md)) {
     if (sel.dataset.pool !== 'x1') { sel.innerHTML = ''; sel.dataset.pool = 'x1'; sel.add(new Option('Sortido · curral pequeno', 'random')); }
     sel.value = 'random'; return;
@@ -10289,40 +11161,202 @@ function fillMapSelect(sel, value, md, surv = false) { // Invasão: lista própr
   sel.disabled = story;
 }
 function renderLobby() {
-  const o = online, L = o.lobby; if (!L) return;
+  const o = online, L = o && o.lobby; if (!L) return;
   const isHost = o.myId === o.hostId, cfg = L.cfg;
+  const rows = L.players.filter((p) => !p.bot);
+  const dom = isLobbyTeamMode(cfg.mode);
+  const hostPlayer = rows.find((p) => p.id === L.hostId) || L.players.find((p) => p.id === L.hostId);
+  const hostName = hostPlayer ? hostPlayer.name : 'O anfitrião';
   const mapName = cfg.map === 'random' ? 'Aleatório' : getMap(cfg.map).name + (mapReady(cfg.map) ? '' : ' (baixando…)');
-  if (cfg.map !== 'random' && !mapReady(cfg.map) && !o.pendingStart) fetchMap(cfg.map, () => { if (online === o && o.lobby) renderLobby(); }); // Breeze escolhido na sala: todo mundo já vai baixando
-  const openSlots = Math.max(0, cfg.max - L.players.filter((p) => !p.bot).length);
+  if (cfg.map !== 'random' && !mapReady(cfg.map) && !o.pendingStart) fetchMap(cfg.map, () => { if (online === o && o.lobby) renderLobby(); });
+  const openSlots = Math.max(0, cfg.max - rows.length);
   const diffWord = botDiffMeta(cfg.botDiff).label;
-  $('lobbyInfo').textContent = `${mapName} · até ${cfg.max} jogadores · bots: ${cfg.fillBots ? 'sim' : 'não'} · dificuldade: ${diffWord} · ${cfg.time ? cfg.time + ' min' : 'tempo padrão'}${L.state === 'playing' ? ' · partida em andamento' + (openSlots > 0 ? (cfg.fillBots ? ' · dá pra entrar no lugar de um bot' : ` · ainda cabem ${openSlots}`) : '') : ''}${limitBlurb(cfg)}`;
-  const rows = L.players.filter((p) => !p.bot), dom = cfg.mode === 'dom' || isArmsRace(cfg.mode) || cfg.mode === 'bomb' || isComp(cfg.mode) || (cfg.mode === GF_MODE && GF_LIVE);
   const counts = [0, 0]; for (const p of rows) if (p.team === 0 || p.team === 1) counts[p.team]++;
-  $('lobbyTeam').classList.toggle('hidden', !dom);
-  if (dom) { const me = rows.find((p) => p.id === o.myId); teamButtons($('lobbyTeamBtns'), me ? me.pref : -1, (t) => o.net.send({ t: 'team', team: t }), counts); }
-  $('lobbyInfo').textContent = (isArmsRace(cfg.mode) ? 'CORRIDA ARMADA · ' : isComp(cfg.mode) ? 'COMPETITIVO · ' : cfg.mode === 'bomb' ? 'BOMBA (protótipo) · ' : cfg.mode === GF_MODE ? `GUNFIGHT ${normFormat(cfg.gfFormat)}v${normFormat(cfg.gfFormat)} · ` : isHistoria(cfg.mode) ? 'MODO HISTÓRIA · ' : isInvasion(cfg.mode) ? 'INVASÃO 🎃 (co-op) · ' : isX1(cfg.mode) ? 'X1 · ' : dom ? 'DOMINAÇÃO · ' : isTraining(cfg.mode) ? 'TREINO (Estande do Docão) · ' : 'MATA-MATA · ') + $('lobbyInfo').textContent;
-  if (cfg.elo) $('lobbyInfo').textContent += ' · VALENDO ELO';
-  $('lobbyPlayers').innerHTML = `<table><tr><th style="text-align:left">Jogadores (${rows.length}/${cfg.max})</th><th>Ping</th></tr>${rows.map((p) =>
-    `<tr data-pid="${p.bot ? '' : p.id}" class="${p.id === o.myId ? 'me' : ''}${!p.bot && voiceTalking(p.id) ? ' talking' : ''}${!p.bot && voiceMuted(p.id) ? ' vmuted' : ''}"><td style="text-align:left"><span class="dot" style="background:${(getSkin(p.skin).shirt || {}).color || '#d8261c'}"></span>${escapeHtml(p.name)}${p.id === L.hostId ? '<span class="host">★ anfitrião</span>' : ''}${dom && p.team >= 0 ? `<span class="tm${p.team}">${TEAM_NAMES[p.team]}${p.pref < 0 ? ' (auto)' : ''}</span>` : ''}</td><td>${p.id === o.myId ? o.net.ping : p.ping} ms</td></tr>`).join('')}</table>`;
+  const me = rows.find((p) => p.id === o.myId);
+
+  // Atualiza data attributes e topo do painel esquerdo
+  const root = $('lobby');
+  if (root) { root.dataset.phase = 'waiting'; root.dataset.role = isHost ? 'host' : 'guest'; root.dataset.teams = dom ? '1' : '0'; }
+
+  // Etapas no topo (anfitrião em modos de times) vs Faixa de convidado (quem entrou pelo código)
+  if ($('lobbySteps')) {
+    const showSteps = isHost && dom;
+    $('lobbySteps').classList.toggle('hidden', !showSteps);
+    if (showSteps) {
+      if ($('lobbyStep1')) $('lobbyStep1').className = 's done';
+      if ($('lobbyStep1Num')) $('lobbyStep1Num').textContent = '✓';
+      if ($('lobbyStep1Lbl')) $('lobbyStep1Lbl').textContent = 'Sala criada';
+      if ($('lobbyStep2')) $('lobbyStep2').className = 's on';
+    }
+  }
+  if ($('lobbyViewTag')) {
+    if (!isHost) {
+      $('lobbyViewTag').textContent = `Você entrou pelo código ${o.code}`;
+      $('lobbyViewTag').className = 'lv4-viewtag';
+    } else if (!dom && rows.length >= 2 && !lobbyEditing) {
+      $('lobbyViewTag').textContent = '♛ Você é o anfitrião';
+      $('lobbyViewTag').className = 'lv4-viewtag host-tag';
+    } else {
+      $('lobbyViewTag').className = 'lv4-viewtag hidden';
+    }
+  }
+
+  if ($('lobbyTitle')) $('lobbyTitle').textContent = 'Sala';
+  if ($('lobbyCode')) { $('lobbyCode').textContent = o.code; $('lobbyCode').className = 'lv4-code'; }
+  if ($('lobbyCodeBig')) $('lobbyCodeBig').textContent = o.code;
+
+  // Subtítulo conforme a etapa
+  const modeLabel = lobbyModeName(cfg.mode);
+  if ($('lobbySubtitle')) {
+    if (!isHost) {
+      $('lobbySubtitle').textContent = `${modeLabel} · ${rows.length} de ${cfg.max} · anfitrião: ${hostName}`;
+    } else if (rows.length <= 1 && !dom) {
+      $('lobbySubtitle').textContent = 'Sala criada · só você por enquanto';
+    } else if (dom) {
+      $('lobbySubtitle').textContent = `${modeLabel} · Times · ${rows.length} de ${cfg.max} jogadores`;
+    } else {
+      $('lobbySubtitle').textContent = `${modeLabel} · ${rows.length} de ${cfg.max} jogadores`;
+    }
+  }
+
+  // Info legado mantido atualizado
+  $('lobbyInfo').textContent = `${modeLabel.toUpperCase()} · ${mapName} · até ${cfg.max} jogadores · bots: ${cfg.fillBots ? 'sim' : 'não'} · dificuldade: ${diffWord} · ${cfg.time ? cfg.time + ' min' : 'tempo padrão'}${L.state === 'playing' ? ' · partida em andamento' : ''}${limitBlurb(cfg)}${cfg.elo ? ' · VALENDO ELO' : ''}`;
+
+  refreshLobbyMapPreview(cfg.map);
+
+  // Qual visão de configuração exibir no painel esquerdo?
+  // - Host solo (1 jogador, sem times) ou clicou em Editar -> editável (#hostCtl)
+  // - Host com 2+ jogadores, sem times, não editando -> resumo chips (#lobbyCfgSummary) + card de código (#lobbyCodeCard)
+  // - Host em modo de times, não editando -> leitura (#lobbyCfgRoWrap) + botão "✎ Editar sala"
+  // - Convidado -> leitura (#lobbyCfgRoWrap)
+  const hostSoloFfa = isHost && !dom && rows.length <= 1;
+  const showEditable = isHost && (hostSoloFfa || lobbyEditing);
+  const showSummary = isHost && !dom && rows.length >= 2 && !lobbyEditing;
+  const showReadOnly = (!isHost) || (isHost && dom && !lobbyEditing);
+
+  if ($('hostCtl')) $('hostCtl').classList.toggle('hidden', !showEditable);
+  if ($('lobbyCfgSummary')) $('lobbyCfgSummary').classList.toggle('hidden', !showSummary);
+  if ($('lobbyCodeCard')) $('lobbyCodeCard').classList.toggle('hidden', !showSummary);
+  if ($('lobbyCfgRoWrap')) $('lobbyCfgRoWrap').classList.toggle('hidden', !showReadOnly);
+
+  if (showSummary) renderLobbySummaryChips(cfg);
+  if (showReadOnly) renderLobbyReadOnly(cfg);
+
+  // Botões ao lado do nome do mapa
+  const fixedMap = isHistoria(cfg.mode) || isBR(cfg.mode) || isX1(cfg.mode);
+  if ($('lobbyMapSwap')) {
+    $('lobbyMapSwap').classList.toggle('hidden', !showEditable);
+    $('lobbyMapSwap').disabled = fixedMap;
+    $('lobbyMapSwap').textContent = fixedMap ? 'Fixo' : '↻ Trocar';
+  }
+  if ($('lobbyEditToggle')) {
+    const showEditBtn = isHost && (dom || lobbyEditing);
+    $('lobbyEditToggle').classList.toggle('hidden', !showEditBtn);
+    $('lobbyEditToggle').textContent = lobbyEditing ? '✓ Concluir' : '✎ Editar sala';
+  }
+
+  // Botões CTA: Anfitrião -> INICIAR PARTIDA | Convidado -> Aguardando o anfitrião
+  if ($('lobbyCreateBtn')) $('lobbyCreateBtn').classList.add('hidden');
+  if ($('startOnline')) {
+    $('startOnline').classList.toggle('hidden', !isHost);
+    if (isHost && $('startOnlineSub')) {
+      if (rows.length <= 1) {
+        $('startOnlineSub').textContent = 'PODE COMEÇAR SÓ OU ESPERAR A PORCADA';
+      } else if (dom) {
+        $('startOnlineSub').textContent = counts[0] === counts[1]
+          ? `${rows.length} JOGADORES · ${counts[0]} EM CADA TIME`
+          : `${rows.length} JOGADORES · ${counts[0]} VERMELHO · ${counts[1]} AZUL`;
+      } else {
+        $('startOnlineSub').textContent = `${rows.length} JOGADORES NA SALA`;
+      }
+    }
+  }
+  if ($('lobbyWait')) {
+    $('lobbyWait').classList.toggle('hidden', isHost || L.state !== 'lobby');
+    if ($('lobbyWaitSub')) $('lobbyWaitSub').textContent = `${hostName} vai iniciar a partida`;
+  }
+  if ($('lobbyNameSection')) $('lobbyNameSection').classList.add('hidden');
+  if ($('lobbyInvite')) $('lobbyInvite').classList.remove('hidden');
+  if ($('lobbyJoinCodeBtn')) $('lobbyJoinCodeBtn').classList.add('hidden');
+  if ($('lobbySkinBtn')) $('lobbySkinBtn').classList.remove('hidden');
+  if ($('leaveLobby')) $('leaveLobby').textContent = 'Sair da sala';
+
+  // Lista de jogadores à direita
+  if ($('lobbyPlayersWrap')) $('lobbyPlayersWrap').classList.remove('hidden');
+  if ($('lobbyPlayerCount')) $('lobbyPlayerCount').textContent = `${rows.length}/${cfg.max}`;
+  $('lobbyTeam').classList.add('hidden');
+  if (dom) { teamButtons($('lobbyTeamBtns'), me ? me.pref : -1, (t) => o.net.send({ t: 'team', team: t }), counts); }
+
+  const renderPlayerRow = (p, allowSwap) => {
+    const isMe = p.id === o.myId;
+    const isCrown = p.id === L.hostId;
+    const talkCls = !p.bot && voiceTalking(p.id) ? ' talking' : '';
+    const muteCls = !p.bot && voiceMuted(p.id) ? ' vmuted' : '';
+    const pingVal = isMe ? o.net.ping : p.ping;
+    const rightAct = allowSwap && isMe
+      ? `<button type="button" class="lv4-troca" data-swap-team="${p.team === 0 ? 1 : 0}">trocar de time</button>`
+      : (pingVal > 0 ? `<span class="lv4-ping">${pingVal} ms</span>` : '');
+    return `<div class="lv4-r1${isMe ? ' me' : ''}${talkCls}${muteCls}" data-pid="${p.bot ? '' : p.id}"><div class="lv4-pic">${pigAvatarSvg(p.skin)}</div><div class="lv4-nm">${isCrown ? '<span class="lv4-crown">♛</span>' : ''}${escapeHtml(p.name)}${isMe ? '<span class="lv4-you">você</span>' : ''}</div>${rightAct}</div>`;
+  };
+
+  if (dom) {
+    const perTeam = Math.max(1, Math.ceil(cfg.max / 2));
+    const red = rows.filter((p) => p.team === 0);
+    const blue = rows.filter((p) => p.team === 1);
+    const unassigned = rows.filter((p) => p.team !== 0 && p.team !== 1);
+    const myTeam = me ? me.team : -1;
+    const teamBlock = (cls, label, teamIdx, list) => {
+      const empties = Math.max(0, Math.min(perTeam - list.length, 4));
+      let h = `<div class="lv4-g3 ${cls}"><span class="sq"></span>${label}<span class="n">${list.length}/${perTeam}</span></div>`;
+      h += list.map((p) => renderPlayerRow(p, true)).join('');
+      for (let i = 0; i < empties; i++) {
+        const btn = myTeam !== teamIdx
+          ? `<button type="button" class="lv4-entrar" data-join-team="${teamIdx}">entrar</button>`
+          : `<button type="button" class="lv4-inv-slot" data-invite-slot="1">convidar</button>`;
+        h += `<div class="lv4-r1 e"><div class="lv4-plus">+</div><div class="lv4-nm">Vaga livre</div>${btn}</div>`;
+      }
+      return h;
+    };
+    let html = teamBlock('R', 'Time vermelho', 0, red) + teamBlock('B', 'Time azul', 1, blue);
+    if (unassigned.length) html += unassigned.map((p) => renderPlayerRow(p, true)).join('');
+    $('lobbyPlayers').innerHTML = html;
+  } else {
+    const visibleEmpty = Math.max(0, Math.min(openSlots, Math.max(1, 6 - rows.length)));
+    let html = rows.map((p) => renderPlayerRow(p, false)).join('');
+    for (let i = 0; i < visibleEmpty; i++) {
+      html += `<div class="lv4-r1 e"><div class="lv4-plus">+</div><div class="lv4-nm">Vaga livre</div><button type="button" class="lv4-inv-slot" data-invite-slot="1">convidar</button></div>`;
+    }
+    $('lobbyPlayers').innerHTML = html;
+  }
+
   chatSetRoom(cfg.chat !== false); chatSetTeam(!!dom); voiceRefresh();
-  { const me = L.players.find((p) => p.id === o.myId); const inGame = L.state === 'playing';
-    $('lobbyName').disabled = $('lobbyNameBtn').disabled = inGame;
-    $('lobbyNameMsg').textContent = me && me.name !== myName() ? `Na sala você aparece como “${me.name}”${inGame ? '' : ' (nome repetido ou ajustado)'}` : inGame ? 'Partida em andamento: o nome muda na próxima partida' : ''; }
-  $('hostCtl').classList.toggle('hidden', !isHost); $('lobbyWait').classList.toggle('hidden', isHost || L.state !== 'lobby');
+  if ($('lobbyChatClosed')) $('lobbyChatClosed').classList.add('hidden');
+  if ($('lobbyChat')) $('lobbyChat').classList.remove('hidden');
+
+  const inGame = L.state === 'playing';
+  $('lobbyName').disabled = $('lobbyNameBtn').disabled = inGame;
+  $('lobbyNameMsg').textContent = me && me.name !== myName() ? `Na sala você aparece como “${me.name}”${inGame ? '' : ' (nome repetido ou ajustado)'}` : inGame ? 'Partida em andamento: o nome muda na próxima partida' : '';
+
   const lobbyVariant = cfg.mode === 'survival' || cfg.variant === 'survival' || isSurvival(cfg.surv);
   const lobbyMode = cfg.mode === 'survival' ? INV.mode : (cfg.mode || 'dm');
-  if (isHost) { fillMapSelect($('lobbyMap'), cfg.map, lobbyMode, lobbyVariant); $('lobbyMax').value = String(cfg.max); if ($('lobbySide') && cfg.side) $('lobbySide').value = String(normSide(cfg.side)); $('lobbyBots').value = cfg.fillBots ? '1' : '0'; $('lobbyDiff').value = normBotDiff(cfg.botDiff); $('lobbyMode').value = lobbyMode; if ($('lobbyElo')) $('lobbyElo').checked = !!cfg.elo; $('lobbySurv').value = lobbyVariant ? 'survival' : 'padrao'; if ($('lobbyInvDiff')) $('lobbyInvDiff').value = normInvDiff(cfg.invDiff); $('lobbyTime').value = String(normTime(cfg.time)); $('lobbyChatOn').value = cfg.chat === false ? '0' : '1'; }
+  if (isHost) {
+    fillMapSelect($('lobbyMap'), cfg.map, lobbyMode, lobbyVariant);
+    $('lobbyMax').value = String(cfg.max);
+    if ($('lobbySide') && cfg.side) $('lobbySide').value = String(normSide(cfg.side));
+    $('lobbyBots').value = cfg.fillBots ? '1' : '0';
+    $('lobbyDiff').value = normBotDiff(cfg.botDiff);
+    $('lobbyMode').value = lobbyMode;
+    if ($('lobbyElo')) $('lobbyElo').checked = !!cfg.elo;
+    $('lobbySurv').value = lobbyVariant ? 'survival' : 'padrao';
+    if ($('lobbyInvDiff')) $('lobbyInvDiff').value = normInvDiff(cfg.invDiff);
+    $('lobbyTime').value = String(normTime(cfg.time));
+    $('lobbyChatOn').value = cfg.chat === false ? '0' : '1';
+  }
+  syncLobbyFormatUi(lobbyMode, cfg.max);
   $('lobbySurvLabel').classList.toggle('hidden', lobbyMode !== INV.mode);
   if ($('lobbySquadLabel')) { $('lobbySquadLabel').classList.toggle('hidden', !isBR(lobbyMode)); if ($('lobbySquad')) { $('lobbySquad').value = String(normSquad(cfg.squad)); $('lobbySquad').disabled = !isHost; } }
   if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', lobbyMode !== INV.mode);
-  if ($('lobbySideLabel')) $('lobbySideLabel').classList.toggle('hidden', lobbyMode !== COMP.mode);
-  if ($('lobbyGfLabel')) $('lobbyGfLabel').classList.toggle('hidden', lobbyMode !== GF_MODE);
-  if ($('lobbyMax')) $('lobbyMax').closest('label').classList.toggle('hidden', lobbyMode === COMP.mode);
-  if (isHistoria(cfg.mode)) $('lobbyInfo').textContent += ' · HOTMILK À NOITE · NORMAL';
-  if (isHistoria(cfg.mode) && L.adventure) $('lobbyInfo').textContent += ` · aventura salva na wave ${L.adventure.wave} · o código fica desta partida por até 10 dias`;
   if ($('dropAdvBtn')) $('dropAdvBtn').classList.toggle('hidden', !(isHost && isHistoria(cfg.mode) && L.adventure));
-  else if (lobbyMode === INV.mode) $('lobbyInfo').textContent += (lobbyVariant ? ' · SURVIVAL · HOTMILK À NOITE' : ' · CLÁSSICA') + ' · ' + INV_DIFF_LABEL[normInvDiff(cfg.invDiff)].toUpperCase();
-  if ((lobbyMode === GF_MODE || cfg.gfStub) && !GF_LIVE) $('lobbyInfo').textContent += ' · GUNFIGHT EM BREVE · a partida cai no Mata-mata';
   if ($('lobbyGf') && cfg.gfFormat) $('lobbyGf').value = String(normFormat(cfg.gfFormat));
   syncGfPick();
   syncLobbyLimits(cfg, isHost); syncLoadoutUi(); paintCompSetup(lobbyMode); paintEloPick();
@@ -10353,7 +11387,7 @@ function paintEloPick() {
   refreshLockedSummary($('roomLimits'), roomOn);
   refreshLockedSummary($('lobbyLimits'), lobbyOn);
 }
-const STREAK_POWERS = ['uav', 'missile', 'heli', 'gunner', 'ac130', 'nuke'];
+const STREAK_POWERS = ['uav', 'missile', 'heli', 'gunner', 'ac130', 'dragonfire', 'swarm', 'emp', 'nuke'];
 function lockStreakLimits(root, elo) {
   if (!root) return;
   root.querySelectorAll('[data-pow]').forEach((el) => {
@@ -10374,34 +11408,119 @@ function refreshLockedSummary(root, elo) {
   const powers = [...root.querySelectorAll('input[data-pow]:checked')].map((el) => el.dataset.pow);
   sum.textContent = limitSummary(savedToLimits({ cats, powers }));
 }
+function lobbyComputedMax(mode) {
+  if (mode === X1.mode) return 2;
+  if (mode === COMP.mode) return normSide(+$('lobbySide').value) * 2;
+  if (mode === GF_MODE && GF_LIVE) return normFormat(+$('lobbyGf').value) * 2;
+  if (isLobbyTeamMode(mode) && $('lobbyFormat')) return Math.max(2, (+$('lobbyFormat').value || 3) * 2);
+  return +$('lobbyMax').value || 6;
+}
 const sendCfg = (lim) => {
   if (!online) return; const mode = $('lobbyMode').value, L = lim || limitsFor(mode);
   if (mode === GF_MODE && !GF_LIVE && $('lobbyStatus')) $('lobbyStatus').textContent = GF_STUB_NOTICE;
   const elo = mode === COMP.mode || (eloOptMode(mode) && $('lobbyElo') && $('lobbyElo').checked);
   const story = isHistoria(mode);
-  online.net.send({ t: 'cfg', map: story ? HISTORIA.map : $('lobbyMap').value, max: mode === COMP.mode ? normSide(+$('lobbySide').value) * 2 : mode === GF_MODE ? normFormat(+$('lobbyGf').value) * 2 : +$('lobbyMax').value, side: mode === COMP.mode ? normSide(+$('lobbySide').value) : undefined, fillBots: elo ? false : $('lobbyBots').value === '1', elo, botDiff: normBotDiff($('lobbyDiff').value), mode, squad: isBR(mode) && $('lobbySquad') ? normSquad(+$('lobbySquad').value) : undefined, format: mode === GF_MODE ? normFormat(+$('lobbyGf').value) : undefined, time: +$('lobbyTime').value, chat: $('lobbyChatOn').value === '1', weapons: L.weapons, powers: L.powers, surv: story ? 'survival' : $('lobbySurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : undefined) });
+  online.net.send({ t: 'cfg', map: story ? HISTORIA.map : $('lobbyMap').value, max: lobbyComputedMax(mode), side: mode === COMP.mode ? normSide(+$('lobbySide').value) : undefined, fillBots: elo ? false : $('lobbyBots').value === '1', elo, botDiff: normBotDiff($('lobbyDiff').value), mode, squad: isBR(mode) && $('lobbySquad') ? normSquad(+$('lobbySquad').value) : undefined, format: mode === GF_MODE ? normFormat(+$('lobbyGf').value) : undefined, time: +$('lobbyTime').value, chat: $('lobbyChatOn').value === '1', weapons: L.weapons, powers: L.powers, surv: story ? 'survival' : $('lobbySurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : undefined) });
 };
-['lobbyMap', 'lobbyMax', 'lobbyBots', 'lobbyTime', 'lobbyChatOn', 'lobbySide', 'lobbySquad'].forEach((id) => { if ($(id)) $(id).onchange = sendCfg; });
-$('lobbyDiff').onchange = () => { saveBotDiff($('lobbyDiff').value); sendCfg(); };
+['lobbyMap', 'lobbyMax', 'lobbyBots', 'lobbyTime', 'lobbyChatOn', 'lobbySide', 'lobbySquad'].forEach((id) => {
+  if ($(id)) $(id).onchange = () => { if (online) sendCfg(); else renderLobbyCreate(); };
+});
+if ($('lobbyFormat')) $('lobbyFormat').onchange = () => {
+  const n = Math.max(1, Math.min(6, +$('lobbyFormat').value || 3));
+  if ($('lobbyMax')) $('lobbyMax').value = String(n * 2);
+  if (online) sendCfg(); else renderLobbyCreate();
+};
+$('lobbyDiff').onchange = () => { saveBotDiff($('lobbyDiff').value); if (online) sendCfg(); else renderLobbyCreate(); };
 $('lobbySurv').onchange = () => {
   if (isSurvival($('lobbySurv').value)) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('lobbyMap').value = ex; }
   fillMapSelect($('lobbyMap'), $('lobbyMap').value, $('lobbyMode').value, isSurvival($('lobbySurv').value));
-  sendCfg();
+  refreshLobbyMapPreview();
+  if (online) sendCfg(); else renderLobbyCreate();
 };
-if ($('lobbyInvDiff')) $('lobbyInvDiff').onchange = () => sendCfg(); // Invasão: Normal / Hardcore
+if ($('lobbyInvDiff')) $('lobbyInvDiff').onchange = () => { if (online) sendCfg(); else renderLobbyCreate(); };
 $('lobbyMode').onchange = () => {
   const mode = $('lobbyMode').value, humans = online && online.lobby ? online.lobby.players.filter((p) => !p.bot).length : 0;
   if (mode === X1.mode && humans > X1.MAX) { $('lobbyMode').value = (online.cfg && online.cfg.mode) || 'dm'; $('lobbyStatus').textContent = `X1 é duelo: só cabem ${X1.MAX} jogadores. Tem ${humans} na sala.`; return; }
   if (mode === X1.mode) $('lobbyMax').value = '2';
-  $('lobbySurvLabel').classList.toggle('hidden', mode !== INV.mode); if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', mode !== INV.mode);
-  if ($('lobbySideLabel')) $('lobbySideLabel').classList.toggle('hidden', mode !== COMP.mode);
-  if ($('lobbyGfLabel')) $('lobbyGfLabel').classList.toggle('hidden', mode !== GF_MODE);
+  $('lobbySurvLabel').classList.toggle('hidden', mode !== INV.mode);
+  if ($('lobbyInvDiffLabel')) $('lobbyInvDiffLabel').classList.toggle('hidden', mode !== INV.mode);
   if ($('lobbySquadLabel')) $('lobbySquadLabel').classList.toggle('hidden', !isBR(mode));
   if (mode === GF_MODE && !GF_LIVE) $('lobbyStatus').textContent = GF_STUB_NOTICE;
-  if ($('lobbyMax')) $('lobbyMax').closest('label').classList.toggle('hidden', mode === COMP.mode);
+  else if (!online && $('lobbyStatus')) $('lobbyStatus').textContent = '';
   if (isHistoria(mode)) $('lobbyMap').value = HISTORIA.map;
   else if (mode === INV.mode && isSurvival($('lobbySurv').value)) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('lobbyMap').value = ex; }
-  fillMapSelect($('lobbyMap'), isHistoria(mode) ? HISTORIA.map : $('lobbyMode').value === 'bomb' || $('lobbyMode').value === COMP.mode ? BOMB_MAP : $('lobbyMap').value, mode, mode === INV.mode && isSurvival($('lobbySurv').value)); paintEloPick(); sendCfg(limitsFor(mode)); paintCompSetup();
+  fillMapSelect($('lobbyMap'), isHistoria(mode) ? HISTORIA.map : mode === 'bomb' || mode === COMP.mode ? BOMB_MAP : $('lobbyMap').value, mode, mode === INV.mode && isSurvival($('lobbySurv').value));
+  syncLobbyFormatUi(mode);
+  paintEloPick();
+  paintCompSetup(mode);
+  refreshLobbyMapPreview();
+  if (online) sendCfg(limitsFor(mode));
+  else renderLobbyCreate();
+};
+if ($('lobbyMapSwap')) $('lobbyMapSwap').onclick = openLobbyMapPicker;
+if ($('lobbyEditToggle')) $('lobbyEditToggle').onclick = () => { lobbyEditing = !lobbyEditing; renderLobby(); };
+if ($('lobbySumEdit')) $('lobbySumEdit').onclick = () => { lobbyEditing = true; renderLobby(); };
+if ($('lobbyCode')) $('lobbyCode').onclick = () => { if (online) { const b = $('lobbyInvite').querySelector('[data-act=code]'); if (b) b.click(); } };
+if ($('lobbyCodeCardCopy')) $('lobbyCodeCardCopy').onclick = () => { if (online) { const b = $('lobbyInvite').querySelector('[data-act=code]'); if (b) b.click(); } };
+if ($('lobbySkinBtn')) $('lobbySkinBtn').onclick = () => openCloset();
+if ($('lobbyClassToggle')) $('lobbyClassToggle').onclick = () => {
+  if ($('lobbyVoice')) $('lobbyVoice').classList.add('hidden');
+  if ($('lobbyLoadout')) $('lobbyLoadout').classList.toggle('hidden');
+};
+if ($('lobbyVoiceToggle')) $('lobbyVoiceToggle').onclick = () => {
+  if ($('lobbyLoadout')) $('lobbyLoadout').classList.add('hidden');
+  if ($('lobbyVoice')) $('lobbyVoice').classList.toggle('hidden');
+};
+if ($('lobbyPlayers')) $('lobbyPlayers').addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('button');
+  if (!btn || !online) return;
+  if (btn.dataset.swapTeam != null) { online.net.send({ t: 'team', team: +btn.dataset.swapTeam }); return; }
+  if (btn.dataset.joinTeam != null) { online.net.send({ t: 'team', team: +btn.dataset.joinTeam }); return; }
+  if (btn.dataset.inviteSlot) { const b = $('lobbyInvite').querySelector('[data-act=link]'); if (b) b.click(); }
+});
+if ($('lobbyCreateBtn')) $('lobbyCreateBtn').onclick = async () => {
+  const b = $('lobbyCreateBtn'); b.disabled = true;
+  if ($('lobbyStatus')) $('lobbyStatus').textContent = 'Criando sala…';
+  try {
+    if ($('lobbyName')) saveName($('lobbyName').value);
+    const mode = $('lobbyMode').value;
+    const lim = limitsFor(mode);
+    saveBotDiff($('lobbyDiff').value);
+    const comp = mode === COMP.mode, story = isHistoria(mode), gfRoom = mode === GF_MODE;
+    const side = comp ? normSide(+$('lobbySide').value) : 0;
+    const elo = comp || (eloOptMode(mode) && $('lobbyElo') && $('lobbyElo').checked);
+    const code = await createRoom({
+      map: mode === X1.mode ? 'random' : story ? HISTORIA.map : $('lobbyMap').value,
+      max: lobbyComputedMax(mode),
+      side: comp ? side : undefined,
+      fillBots: elo ? false : $('lobbyBots').value === '1',
+      elo,
+      botDiff: normBotDiff($('lobbyDiff').value),
+      mode,
+      squad: isBR(mode) && $('lobbySquad') ? normSquad(+$('lobbySquad').value) : undefined,
+      format: gfRoom ? normFormat(+$('lobbyGf').value) : undefined,
+      time: +$('lobbyTime').value,
+      chat: $('lobbyChatOn').value === '1',
+      weapons: lim.weapons,
+      powers: lim.powers,
+      surv: story ? 'survival' : $('lobbySurv').value,
+      variant: story ? 'survival' : undefined,
+      invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : 'normal'),
+    });
+    if ($('lobbyStatus')) $('lobbyStatus').textContent = '';
+    joinRoom(code);
+  } catch (e) {
+    if ($('lobbyStatus')) $('lobbyStatus').textContent = 'Não deu pra criar a sala: ' + (e.message || 'servidor fora do ar');
+  }
+  b.disabled = false;
+};
+if ($('lobbyJoinCodeBtn')) $('lobbyJoinCodeBtn').onclick = () => {
+  onlineModalReturnTo = 'lobby';
+  $('onlineErr').textContent = '';
+  onlineTab(false);
+  $('lobby').classList.add('hidden');
+  $('onlineModal').classList.remove('hidden');
+  if ($('joinCode')) $('joinCode').focus();
 };
 $('startOnline').onclick = () => {
   if (!online) return; const humans = online.lobby ? online.lobby.players.filter((p) => !p.bot).length : 0;
@@ -10409,15 +11528,22 @@ $('startOnline').onclick = () => {
   if ($('lobbyMode').value === GF_MODE && !GF_LIVE) $('lobbyStatus').textContent = GF_STUB_NOTICE;
   initAudio(); online.net.send({ t: 'start', map: $('lobbyMap').value });
 };
-$('leaveLobby').onclick = () => leaveOnline();
+$('leaveLobby').onclick = () => {
+  if (!online) { $('lobby').classList.add('hidden'); $('menu').classList.remove('hidden'); return; }
+  leaveOnline();
+};
 // ---------- menu online ----------
 function onlineTab(create) { $('tabCreate').classList.toggle('active', create); $('tabJoin').classList.toggle('active', !create); $('paneCreate').classList.toggle('hidden', !create); $('paneJoin').classList.toggle('hidden', create); }
 $('roomMode').onchange = () => { if ($('roomMode').value === X1.mode) $('roomMax').value = '2'; const inv = $('roomMode').value === INV.mode; const story = isHistoria($('roomMode').value); const comp = $('roomMode').value === COMP.mode; $('roomSurvLabel').classList.toggle('hidden', !inv); if ($('roomInvDiffLabel')) $('roomInvDiffLabel').classList.toggle('hidden', !inv); if ($('roomSideLabel')) $('roomSideLabel').classList.toggle('hidden', !comp); syncGfPick(); if ($('roomMode').value === GF_MODE && !GF_LIVE) $('onlineErr').textContent = GF_STUB_NOTICE; $('roomMax').closest('label').classList.toggle('hidden', comp); const surv = inv && isSurvival($('roomSurv').value); if (story) $('roomMap').value = HISTORIA.map; else if (surv) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('roomMap').value = ex; } fillMapSelect($('roomMap'), story ? HISTORIA.map : $('roomMode').value === 'bomb' || comp ? BOMB_MAP : $('roomMap').value, $('roomMode').value, surv); syncRoomLimits(); paintCompSetup(); paintEloPick(); };
 if ($('roomElo')) $('roomElo').onchange = paintEloPick;
-if ($('lobbyElo')) $('lobbyElo').onchange = () => { paintEloPick(); sendCfg(); };
+if ($('lobbyElo')) $('lobbyElo').onchange = () => { paintEloPick(); if (online) sendCfg(); else renderLobbyCreate(); };
 $('roomSurv').onchange = () => { const surv = isSurvival($('roomSurv').value); if (surv) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('roomMap').value = ex; } fillMapSelect($('roomMap'), $('roomMap').value, $('roomMode').value, surv); };
-$('onlineBtn').onclick = () => { commitMenuSkin(); const surv = menuSurvival(); if (historiaMenu()) { $('roomMode').value = HISTORIA.mode; } else if (invMenu()) { $('roomMode').value = INV.mode; $('roomSurv').value = surv ? 'survival' : 'padrao'; } else if (bombMenu()) $('roomMode').value = 'bomb'; else if (compMenu()) { $('roomMode').value = COMP.mode; if ($('roomSide') && $('compSide')) $('roomSide').value = $('compSide').value; } else if ($('modeSel').value === GF_MODE) { $('roomMode').value = GF_MODE; if ($('roomGf') && $('gfSide')) $('roomGf').value = $('gfSide').value; } else if (isBR($('modeSel').value)) $('roomMode').value = BR.mode; if ($('roomSurvLabel')) $('roomSurvLabel').classList.toggle('hidden', !invMenu()); if ($('roomInvDiffLabel')) $('roomInvDiffLabel').classList.toggle('hidden', !invMenu()); if ($('roomSideLabel')) $('roomSideLabel').classList.toggle('hidden', !compMenu()); syncGfPick(); $('roomMax').closest('label').classList.toggle('hidden', compMenu()); fillMapSelect($('roomMap'), historiaMenu() ? HISTORIA.map : selectedMap, $('roomMode').value, surv); syncRoomLimits(); paintCompSetup(); paintEloPick(); $('onlineErr').textContent = $('roomMode').value === GF_MODE && !GF_LIVE ? GF_STUB_NOTICE : ''; $('menu').classList.add('hidden'); $('onlineModal').classList.remove('hidden'); };
-$('onlineClose').onclick = () => { $('onlineModal').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+$('onlineBtn').onclick = () => openLobbyCreate();
+$('onlineClose').onclick = () => {
+  $('onlineModal').classList.add('hidden');
+  if (onlineModalReturnTo === 'lobby' && !online) { onlineModalReturnTo = 'menu'; $('lobby').classList.remove('hidden'); }
+  else { onlineModalReturnTo = 'menu'; $('menu').classList.remove('hidden'); }
+};
 $('tabCreate').onclick = () => onlineTab(true); $('tabJoin').onclick = () => { onlineTab(false); $('joinCode').focus(); };
 $('createBtn').onclick = async () => {
   const b = $('createBtn'); b.disabled = true; $('onlineErr').textContent = 'Criando sala…';
@@ -10478,12 +11604,13 @@ function startOnlineMatch(m) {
     if (meNow && isHistoria(mode)) applyHistoriaKit(player, meNow);
     if (meNow) player.soul = meNow.soul || 0;
     if (m.gas && gasSim) { gasSim.apply(m.gas); if (gasView) gasView.syncAll(gasSim.list); }
+    if (m.adoors && autoDoors) { autoDoors.applyPack(m.adoors); snapAutoDoorVisuals(); syncNevasca(gameTime); }
     if (Array.isArray(m.gg)) syncGround(m.gg);
     if (brView && m.br) brView.apply(m.br);
     if (motoView && m.mo) motoView.apply(m.mo);
     return;
   }
-  clearMatchEnding(); resetAds(); loadMap(m.map, isInvasion(m.mode) || isSurvivalMode(m.mode, m)); if (m.gas && gasSim) { gasSim.apply(m.gas); if (gasView) gasView.syncAll(gasSim.list); } clearBots(); gameTime = m.T; o.mapId = m.map; o.inMatch = true; o.ents.clear(); o.tmap = [];
+  clearMatchEnding(); resetAds(); loadMap(m.map, isInvasion(m.mode) || isSurvivalMode(m.mode, m)); if (m.adoors && autoDoors) { autoDoors.applyPack(m.adoors); snapAutoDoorVisuals(); syncNevasca(gameTime); } if (m.gas && gasSim) { gasSim.apply(m.gas); if (gasView) gasView.syncAll(gasSim.list); } clearBots(); gameTime = m.T; o.mapId = m.map; o.inMatch = true; o.ents.clear(); o.tmap = [];
   endHide(); mode = MODE_OK(m.mode); matchVariant = m.variant === 'survival' || m.mode === 'survival' ? 'survival' : ''; survLive = !!m.surv || matchVariant === 'survival'; armsWinner = null; if (x1Mode()) x1Gun = m.gun ?? 0; inv = null; invNet = m.iv ? parseState(m.iv) : null; window.__capLog = []; o.limit = m.limit > 0 ? m.limit : 0; endBomb(); survClear();
   matchLimits = { weapons: (o.cfg && o.cfg.weapons) || null, powers: o.cfg && o.cfg.powers != null ? o.cfg.powers : null }; rulesLive = true;
   zone = m.zone ? newZoneState({ x: m.zone[0], y: m.zone[1], z: m.zone[2] }) : null; teamScore = m.zone ? [m.zone[8], m.zone[9]] : [0, 0];
@@ -10578,6 +11705,7 @@ function remoteMuzzle(e) { return center(e, 1.3).add(new V3(Math.sin(e.yaw) * 1.
 const NET_SHOOTER = { sh: 1, ml: 1, dl: 2, yl: 2, el: 2, cl: 1, rk: 2, sk: 2 }; // índice do id de quem disparou em cada evento
 function netEvent(ev) {
   const o = online, k = ev[0];
+  if (k === 'adoor') { if (autoDoors) autoDoors.setOpen(ev[1], !!ev[2]); syncNevasca(gameTime); return; }
   if (k === 'door' && surv) {
     const door = (currentMap.survival && currentMap.survival.doors || []).find((d) => d.id === ev[1]);
     surv.open.add(ev[1]); for (const id of ev[4] || []) surv.areas.add(id);
@@ -10900,7 +12028,7 @@ function paintVoiceMarks() {
   });
 }
 initChat({
-  send: (m) => { if (online && online.net) online.net.send(m); else if (m && m.t === 'say' && state === 'playing') { if (!invMode() && !x1Mode() && !compOn() && !gfLive() && !armsMode()) { if (isPokeCode(m.text)) grantPokeball(); if (isMiniCode(m.text)) grantMinigun(); } const msg = player && !compOn() && applyCheatText(player, m.text, gameTime); if (msg) flashMsg(msg); } }, // offline: o chat só serve pros códigos. Competitivo sempre vale Elo, então o código não entra. Online, a sala é que recusa quando está valendo Elo.
+  send: (m) => { if (online && online.net) online.net.send(m); else if (m && m.t === 'say' && state === 'playing') { if (!invMode() && !x1Mode() && !compOn() && !gfLive() && !armsMode()) { if (isPokeCode(m.text)) grantPokeball(); if (isMiniCode(m.text)) grantMinigun(); const g1 = ksGrupo1.matchChatCode(m.text); if (g1) bankStreak(g1); const _kt = String(m.text || '').trim().toLowerCase(); if (['carepackage', 'juggernaut', 'dogs', 'dragonfire', 'swarm', 'emp'].includes(_kt)) bankStreak(_kt); } const msg = player && !compOn() && applyCheatText(player, m.text, gameTime); if (msg) flashMsg(msg); } }, // offline: o chat só serve pros códigos. Competitivo sempre vale Elo, então o código não entra. Online, a sala é que recusa quando está valendo Elo.
   teamMode: () => socialTeam(),
   me: () => {
     if (!online) return player ? { id: 0, name: player.name, team: -1, dead: !player.alive } : null;
@@ -12936,9 +14064,9 @@ function invEndText() {
 }
 
 // ganchos para testes automatizados
-window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBrChest: (on) => { brChestOff = !on; for (const g of groundGuns.slice()) showGroundGun(g.id, g.w, g.skin, g.mag, g.reserve, g.x, g.y, g.z); }, /* teste: liga/desliga o baú do BR (comparar com o visual antigo) */ get fpView() { return fp; }, get br() { return brView; }, get brPowers() { return brPowers; }, get motos() { return motoView; }, setChute, get scene() { return scene; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
+window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBrChest: (on) => { brChestOff = !on; for (const g of groundGuns.slice()) showGroundGun(g.id, g.w, g.skin, g.mag, g.reserve, g.x, g.y, g.z); }, /* teste: liga/desliga o baú do BR (comparar com o visual antigo) */ get fpView() { return fp; }, get br() { return brView; }, get brPowers() { return brPowers; }, get motos() { return motoView; }, setChute, get scene() { return scene; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, vilaTp(x, y, z) { if (player) { player.pos.set(x, y, z); player.vel.set(0, 0, 0); } }, get vila() { return { zone: vilaZone, training: training(), pit: pitMode(), spec: pitSpecState(), player: player ? { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), weapon: player.weapon, primary: player.primary, secondary: player.secondary, melee: player.melee, slots: player.slots.slice() } : null, dummies: entities.filter((e) => e.dummy).map((e) => ({ name: e.name, x: +e.pos.x.toFixed(3), y: +e.pos.y.toFixed(2), z: +e.pos.z.toFixed(2), hp: e.hp, alive: e.alive })) }; }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
   set time(v) { gameTime = v; }, get time() { return gameTime; }, get grenades() { return grenades; }, get grenadeAim() { return { origin: throwOrigin().toArray(), velocity: throwVelocity(throwPower()).toArray(), points: Array.from(arcGeo.attributes.position.array.slice(0, arcGeo.drawRange.count * 3)), marker: arcMark.position.toArray(), visible: arcLine.visible, cupVisible: fp.cup.visible, handVisible: fp.cupHand.visible, cupX: heldUtilMesh().position.x, smokeVisible: !!(fp.smokeCan && fp.smokeCan.visible), flashVisible: !!(fp.flashCan && fp.flashCan.visible) }; }, get tacticals() { return tacticals; }, get explosions() { return explosions; }, get pickups() { return pickups; }, get ads() { return ads; }, get noclip() { return noclipLive(); }, get noclipSpeed() { return noclipSpeed; }, get fov() { return camera.fov; }, get rockets() { return rockets; }, get lastKnock() { return lastKnock; }, WEAPONS, setPrimary, tuneClass, armClass, get classes() { return classes; }, get classIndex() { return classIndex; }, get held() { return player ? gunOf(player, player.weapon) : null; }, get scoped() { return scoped(); }, get fpVisible() { return !!(fp.root && fp.root.visible); },
-  MAPS, loadMap, selectMap, get map() { return currentMap; }, get gas() { return gasSim ? gasSim.list.map((c) => ({ id: c.id, x: c.x, y: c.y, z: c.z, r: c.r, h: c.h, hp: +c.hp.toFixed(1), phase: c.phase, explodeAt: +c.explodeAt.toFixed(2), respawnAt: +c.respawnAt.toFixed(2) })) : []; }, get nav() { return nav; }, get navMs() { return navMs; }, get spawns() { return SPAWNS; }, groundAt, collides, get solids() { return solids; },
+  MAPS, loadMap, selectMap, get map() { return currentMap; }, get autoDoors() { return autoDoors ? autoDoors.doors.map((d) => ({ id: d.id, open: d.open, timer: +d.timer.toFixed(2) })) : []; }, get gas() { return gasSim ? gasSim.list.map((c) => ({ id: c.id, x: c.x, y: c.y, z: c.z, r: c.r, h: c.h, hp: +c.hp.toFixed(1), phase: c.phase, explodeAt: +c.explodeAt.toFixed(2), respawnAt: +c.respawnAt.toFixed(2) })) : []; }, get nav() { return nav; }, get navMs() { return navMs; }, get spawns() { return SPAWNS; }, groundAt, collides, get solids() { return solids; },
   get online() { return online; }, joinRoom, leaveOnline, netEv,
   get mode() { return mode; }, get botDiff() { return botDiff; }, get zone() { return zone; }, set zone(v) { zone = v; }, get teamScore() { return teamScore; }, get spawnHold() { return spawnHold; }, get selectedPrimary() { return selectedPrimary; },
   ARMS_STAGES, GOLD_KNIFE, equipArmsLocal, get armsWinner() { return armsWinner; }, DOM, applyTeam, damage, respawn: (e) => respawn(e), get discs() { return discs; }, get rays() { return rays; }, armRay: (tier = 0) => { const p = player; if (!p) return; if (!p.slotOn) p.slotOn = [1, 1, 1]; p.slotOn[1] = 1; p.slots[1] = RAY; p.secondary = RAY; if (!p.pap) p.pap = {}; p.pap[RAY] = tier | 0; if (!p.mag || p.mag.length < WEAPONS.length) p.mag = WEAPONS.map((w) => w.mag); if (!p.reserve || p.reserve.length < WEAPONS.length) p.reserve = WEAPONS.map((w) => w.reserve); const g = withPap(WEAPONS[RAY], tier | 0); p.mag[RAY] = g.mag; p.reserve[RAY] = g.reserve; switchWeapon(p, RAY); setWeapon(p, RAY); p.switchEnd = gameTime; }, showBox: (w) => { survBox = { phase: 'offer', weapon: w, until: gameTime + 40, owner: player ? player.id : 0 }; }, get survLayout() { return survGfx && survGfx.layout; }, shootRay: () => { if (!player) return; const dir = new V3(0, 0, -1).applyQuaternion(camera.quaternion); launchRay(player, camera.localToWorld(new V3(0.06, -0.04, -0.15)), dir); }, fire, get lastTrace() { return window.__lastTrace; }, get holeCount() { return holes.length; }, get PHYS() { return PHYS; }, bulletHole, get eggs() { return eggs; }, get eggStains() { return eggStains.length; }, get eggSplat() { return Math.max(0, eggSplatUntil - gameTime); }, launchEgg: (e, o, d, k) => launchEgg(e, new V3(...o), new V3(...d).normalize(), k), fpGunNames: () => fp.guns.map((g) => g.name || ''), EGG_W, get effects() { return effects; }, fpGunEgg: () => { const e = fp.sling.userData.egg; return { vis: e.visible, y: +e.position.y.toFixed(3), z: +e.position.z.toFixed(3), pouchZ: +fp.sling.userData.pouch.position.z.toFixed(3) }; }, grantPokeball, get pokeFx() { return pokeFx; }, grantMinigun: () => grantMinigun(), MINIGUN, get mini() { const p = player; return p ? { spin: p.mgSpin || 0, heat: p.mgHeat || 0, hot: !!p.mgHot, firing: !!p.mgFiring, rot: fp.mini ? fp.mini.barrels.rotation.z : 0, glow: fp.mini ? fp.mini.glowMat.opacity : 0, glowOn: !!(fp.mini && fp.mini.glow.visible), shots: window.__mgShots || 0, steam: window.__mgSteam || 0, fov: camera.fov, guns: fp.guns.length, drops: fp.drops.length, hud: !document.getElementById('mgHud')?.hidden } : null; }, setMgHeat: (h) => { if (player) player.mgHeat = h; }, get fpSaberSide() { return fp.saberSide || 0; }, inspect: () => startInspect(player), stopInspect: () => stopInspect(true), get inspecting() { const s = fp.ins; return s ? { t: s.t, wpn: s.wpn, kind: s.kind, out: s.out, fade: s.fade, hold: s.hold } : null; },
@@ -12964,7 +14092,10 @@ window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBr
   blastAt: (x, y, z, kind = 'r', owner) => blast(new V3(x, y, z), owner || player, kind === 'n' ? { radius: NADE.radius, maxDmg: NADE.maxDmg, selfMul: NADE.selfMul, knock: NADE.knock, lift: NADE.lift, wIdx: W_NADE } : { ...WEAPONS[3].rocket, wIdx: 3 }),
   rocketAt: (o, d, owner) => launchRocket(owner || player, new V3(...o), new V3(...d).normalize()),
   cornAt: (o, d, owner) => launchCorn(owner || player, new V3(...o), new V3(...d).normalize()), get corns() { return corns; }, get cornPopsQ() { return cornPops; }, giftAt: (o, d, owner) => launchGift(owner || player, new V3(...o), new V3(...d).normalize()), get gifts() { return gifts; }, fpGift: () => ({ vis: fp.guns[GIFT_W] && fp.guns[GIFT_W].visible, toss: fp.giftTossT, loaded: !!(fp.giftLoaded && fp.giftLoaded.visible) }), fpCorn: () => ({ vis: fp.guns[CORN_W].visible, cobY: fp.cornCob.position.y, cobVis: fp.cornCob.visible, crank: fp.cornCrank.rotation.x, kernels: fp.cornKernels.filter((g) => g.visible).length, cobScr: (() => { fp.root.updateMatrixWorld(true); const v = fp.cornCob.localToWorld(new V3(0, 0.1, 0)).project(fpCam); return [v.x, v.y]; })() }), setWeaponOf: (e, i) => setWeapon(e, i),
-  rewardKill: () => onRewardKill(), endAc130, grantAc130, setAc130Mode, aimAc130: (yaw, pitch) => { if (!ac130) return; if (yaw != null) ac130.yaw = yaw; if (pitch != null) ac130.pitch = pitch; }, ac130Fire: () => { if (ac130) ac130Shot(ac130); }, get ac130On() { return !!ac130; }, get ac130State() { return ac130 ? { mode: ac130.mode, fov: camera.fov, yaw: ac130.yaw, pitch: ac130.pitch, hp: ac130.h.hp, until: ac130.h.until, shots: window.__ac130Shots || 0, booms: window.__ac130Booms || 0, jobs: ac130Jobs.length } : null; }, get rewardKills() { return rewardKills; }, useStreak, get streakReady() { return streakReady.slice(); }, callNuke, get nukeReady() { return nukeReady || streakReady.includes('nuke'); }, get nukeAt() { return nukeAt; }, spawnHeli: () => grantHeli(), get heli() { return heli; }, get netHelis() { return [...netHelis.values()].map((h) => ({ id: h.id, owner: h.owner ? h.owner.name : '', hp: h.hp, alive: h.alive, pos: h.pos.toArray() })); }, get netNukeAt() { return netNukeAt; }, hurtHeli, get predator() { return predator; }, throwSmoke: () => throwTactical(), throwStun: () => throwShock(), throwShock: () => throwShock(), spawnShock: (owner, pos, vel) => spawnShock({ owner, pos: new V3(...pos), vel: new V3(...vel) }), get shocks() { return shocks; }, SHOCK, get smokes() { return smokes; }, get tacticals() { return tacticals; }, strikeAt: (x, z) => spawnSkyMissile({ x, z }, player), get strikes() { return strikes; }, STRIKE, PREDATOR, get gunKills() { return player ? player.gunKills : null; }, addWeaponKills: (w, n = 1) => { for (let i = 0; i < n; i++) noteWeaponKill(player, w); }, camoLevel,
+  rewardKill: () => onRewardKill(), grantStreak: (id) => bankStreak(id), bankStreak, carePackage: ksCarePackage, juggernaut: ksJuggernaut, dogs: ksDogs, ksGrupo1, endAc130, grantAc130,
+  grantDragonfire: () => ksDragonfire.grant(player), endDragonfire: (exp = false) => ksDragonfire.end(exp), aimDragonfire: (y, p) => ksDragonfire.aim(y, p), dragonfireFire: () => ksDragonfire.fireGun(), dragonfireRocket: () => ksDragonfire.fireRocket(), get dragonfireOn() { return ksDragonfire.isActive(); }, get dragonfireState() { return ksDragonfire.getState(); },
+  grantSwarm: () => ksSwarm.grant(player), get swarmState() { return ksSwarm.getState(); },
+  grantEmp: () => ksEmp.grant(player), testEnemyEmp: (s) => ksEmp.triggerEnemyEmpOnLocal(s), get empState() { return ksEmp.getState(); }, setAc130Mode, aimAc130: (yaw, pitch) => { if (!ac130) return; if (yaw != null) ac130.yaw = yaw; if (pitch != null) ac130.pitch = pitch; }, ac130Fire: () => { if (ac130) ac130Shot(ac130); }, get ac130On() { return !!ac130; }, get ac130State() { return ac130 ? { mode: ac130.mode, fov: camera.fov, yaw: ac130.yaw, pitch: ac130.pitch, hp: ac130.h.hp, until: ac130.h.until, shots: window.__ac130Shots || 0, booms: window.__ac130Booms || 0, jobs: ac130Jobs.length } : null; }, get rewardKills() { return rewardKills; }, useStreak, get streakReady() { return streakReady.slice(); }, callNuke, get nukeReady() { return nukeReady || streakReady.includes('nuke'); }, get nukeAt() { return nukeAt; }, spawnHeli: () => grantHeli(), get heli() { return heli; }, get netHelis() { return [...netHelis.values()].map((h) => ({ id: h.id, owner: h.owner ? h.owner.name : '', hp: h.hp, alive: h.alive, pos: h.pos.toArray() })); }, get netNukeAt() { return netNukeAt; }, hurtHeli, get predator() { return predator; }, throwSmoke: () => throwTactical(), throwStun: () => throwShock(), throwShock: () => throwShock(), spawnShock: (owner, pos, vel) => spawnShock({ owner, pos: new V3(...pos), vel: new V3(...vel) }), get shocks() { return shocks; }, SHOCK, get smokes() { return smokes; }, get tacticals() { return tacticals; }, strikeAt: (x, z) => spawnSkyMissile({ x, z }, player), get strikes() { return strikes; }, STRIKE, PREDATOR, get gunKills() { return player ? player.gunKills : null; }, addWeaponKills: (w, n = 1) => { for (let i = 0; i < n; i++) noteWeaponKill(player, w); }, camoLevel,
   swingSaber: () => swingSaber(player), saberDash: () => saberDash(player), saberSpecial: () => saberSpecial(player),
   holdMove: (on) => { if (player) player.demoForward = !!on; keys.KeyW = !!on; },
   holdBlock: (on) => { if (player) player.demoBlock = !!on; rightDown = !!on; },
@@ -13011,6 +14142,46 @@ function hideSyncProp(e) {
   if (e.model && want) e.model.group.visible = false; // o Docão some; só o objeto fica
 }
 function hideSeen(e) { e.hideSeenUntil = gameTime + 2.5; } // trocou/girou o objeto: Caçador bot nota de mais longe por um tempinho
+// ---------------- Quartel: câmera em 3ª pessoa (por cima do ombro) ----------------
+const qCam = { on: false, walk: 0, dist: 0, want: 0, vis: false };
+const QC = { dist: 4.0, shoulder: 0.55, pivotY: 1.5, lift: 0.2, margin: 0.3 };
+const qPivot = new V3(), qWant = new V3(), qDir = new V3();
+function quartelThirdPerson(p, dt) {
+  const g = ensureGhost(p.skinId), m = g.model;
+  qCam.on = true;
+  if (!emote.on) {
+    if (m._qDance) { resetVictoryPose(m); m._qDance = false; }
+    hideVictoryGuns(m);
+    const speed = Math.hypot(p.vel.x, p.vel.z), k = Math.min(1, speed);
+    qCam.walk += dt * speed * 2.2;
+    m.group.visible = true; m.group.scale.set(1, 1, 1);
+    m.group.rotation.order = 'XYZ'; m.group.rotation.set(0, p.yaw + Math.PI, 0);
+    m.group.position.set(p.pos.x, p.pos.y + (!m.cheers3d && p.onGround ? Math.abs(Math.sin(qCam.walk)) * 0.07 * k : 0), p.pos.z);
+    if (!m.cheers3d && m.legs && m.legs.length >= 2) { m.legs[0].rotation.x = Math.sin(qCam.walk) * 0.6 * k; m.legs[1].rotation.x = -m.legs[0].rotation.x; }
+    if (m.cheers3d) updateCheers3D(m, dt, { speed, onGround: p.onGround, emote: '' }); // Docão 3D: mesmas animações (idle/walk/run/pulo) da partida
+  } else { m._qDance = true; m.group.visible = true; if (m.cheers3d) updateCheers3D(m, dt, { speed: 0, onGround: true, emote: myDance() }); }
+  if (m.guns) for (const gun of m.guns) if (gun) { gun.visible = false; if (gun.userData.twin) gun.userData.twin.visible = false; }
+  const cp = Math.cos(p.pitch), sp = Math.sin(p.pitch);
+  const fx = -Math.sin(p.yaw) * cp, fy = sp, fz = -Math.cos(p.yaw) * cp;
+  const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+  qPivot.set(p.pos.x + rx * QC.shoulder * 0.6, p.pos.y + QC.pivotY, p.pos.z + rz * QC.shoulder * 0.6);
+  qWant.set(qPivot.x - fx * QC.dist + rx * QC.shoulder, qPivot.y - fy * QC.dist + QC.lift, qPivot.z - fz * QC.dist + rz * QC.shoulder);
+  qDir.copy(qWant).sub(qPivot); const len = qDir.length() || 1; qDir.multiplyScalar(1 / len);
+  let d = len;
+  const hit = wallDistance(qPivot, qDir, len + QC.margin);
+  if (hit) d = Math.max(0.05, Math.min(len, hit.distance - QC.margin));
+  qWant.copy(qPivot).addScaledVector(qDir, d);
+  if (!hit) { const gy = groundAt(qWant.x, qWant.z, qWant.y + 0.2); if (qWant.y < gy + 0.3) qWant.y = gy + 0.3; }
+  if (!qCam.dist || d < qCam.dist) qCam.dist = d; else qCam.dist += (d - qCam.dist) * Math.min(1, dt * 6);
+  camera.position.copy(qPivot).addScaledVector(qDir, Math.min(d, qCam.dist));
+  camera.rotation.set(p.pitch, p.yaw, 0);
+  if (Math.min(d, qCam.dist) < 1.3) m.group.visible = false;
+  qCam.want = d; qCam.vis = m.group.visible;
+}
+function quartelHideSelf() {
+  if (!qCam.on) return; qCam.on = false; qCam.dist = 0;
+  if (ghost && ghost.model && !emote.on && !victory.on && !deathCamState.on && !digView) { if (ghost.model._qDance) { resetVictoryPose(ghost.model); ghost.model._qDance = false; } ghost.model.group.visible = false; }
+}
 function hidePlaceBot(b) { // Escondido bot: escolhe um canto do mapa longe do spawn e vira objeto parado
   let best = null, bd = -1;
   for (let i = 0; i < 12; i++) { const n = nav && nav.randomNode(); if (!n) break; const d = Math.min(...SPAWNS.map((s) => Math.hypot(s.x - n.x, s.z - n.z))); if (d > bd) { bd = d; best = n; } }
@@ -13085,7 +14256,7 @@ if (TOUCH_MODE) {
         gunner: !!gunner, ac130: !!ac130, predator: !!predator,
         hider: !!(hideS && p && p.hider), hide: !!hideS,
         inv: invMode(), surv: survivalMode(), hist: isHistoria(mode), bomb: isBomb(), comp: compOn(),
-        training: training(), explore: exploreMode(), noclip: !!noclipOn, pit: pitMode(),
+        training: training(), explore: exploreMode(), noclip: !!noclipOn, pit: pitMode(), vilaZone, pitSpec: pitSpecState(),
         melee: !!(p && (isKnife(p.weapon) || (w && (w.saber || w.shield || w.akimbo)))), saber: !!(p && isSaber(p.weapon)),
         gf: gfLive(), online: !!online,
         brPower: !!(brOn() && brPowers && brPowers.active && p && p.alive && brPowers.slot()),
@@ -13252,7 +14423,7 @@ if (TOUCH_MODE) window.__touchAssist = touchAssist;
       padScore = on;
       if (state !== 'playing' && on) return;
       $('tabboard').classList.toggle('hidden', !on);
-      if (on && pitMode()) fillPitTab(currentMap && currentMap.id);
+      if (on && pitMode()) fillPitTab(vilaPit() ? 'pocilga' : (currentMap && currentMap.id));
     },
     resumeSoft: () => { if (state === 'paused' && softPauseOn) resume(); },
     toast: (t) => padToast(t),
@@ -13277,7 +14448,7 @@ if (TOUCH_MODE) window.__touchAssist = touchAssist;
     ['X / □', 'Recarregar · pegar arma / interagir / porta / plantar e desarmar (segurar)'],
     ['Y / △', 'Trocar arma'],
     ['RB / R1', 'Granada: segurar carrega, soltar arremessa'],
-    ['LB / L1', 'Killstreak · Invasão: poder (G) · BR: poder raro (Q) · Survival: loja (segurar)'],
+    ['LB / L1', 'Reforço · Invasão: poder (G) · BR: poder raro (Q) · Survival: loja (segurar)'],
     ['L3', 'Inspecionar arma · Survival/Duo: reviver aliado (segurar)'],
     ['R3', 'Faca rápida'],
     ['Direcional ↑ → ↓', 'Primária · pistola · faca'],
@@ -13298,3 +14469,4 @@ if (TOUCH_MODE) window.__touchAssist = touchAssist;
   paintSens();
   if (pad.connected) document.querySelectorAll('[data-pad-status]').forEach((el) => { el.textContent = '🎮 Controle conectado'; });
 }
+

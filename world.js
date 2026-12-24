@@ -7,10 +7,11 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from './vendor/BufferGeometryUtils.js';
 import { toon, outline, makeCup, canvasTex, drawLogo } from './docao.js';
 import { visualOffsets } from './world-offsets.js';
-import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, chamferBoxGeo, decorateGeo, hullOutline, outlineSurface, groundMat, groundRepeat, buildDecor, tileTex, softenObject } from './map-style.js';
+import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, chamferBoxGeo, decorateGeo, hullOutline, outlineSurface, groundMat, groundRepeat, buildDecor, tileTex, softenObject } from './map-style.js?v=galpao-chiqueiro-1';
 import { mountNevasca } from './nevasca-show.js';
 import { elevatorPose, gondolaPose } from './shared/nevasca.js';
 import { mountBlockModels } from './block-models.js';
+import { mapEdge } from './shared/physics.js';
 // camadas finas no chão (piso xadrez, asfalto, meio-fio, faixa) ficam a 1–2 cm do chão: de longe a profundidade não separa e pisca.
 // polygonOffset empurra cada camada pra frente no depth buffer (camada maior = mais na frente), sem mexer na posição.
 function decal(m, layer) { m.polygonOffset = true; m.polygonOffsetFactor = -1 * layer; m.polygonOffsetUnits = -4 * layer; return m; }
@@ -108,6 +109,16 @@ function buildProp(p, ctx) {
       });
       if (mapStyleOn()) { group.add(signBoard(m, p, p.w, p.h, '#6b4423')); break; }
       m.position.set(p.x, p.y, p.z); m.rotation.y = p.rot || 0; group.add(m); break;
+    }
+    case 'screen': { // tela/quadro com NOME (Quartel: telão, mural, partidas): outro sistema pega com getObjectByName(p.name) e troca material.map
+      const m = textPlane(p.w, p.h, (x, w, h) => {
+        x.fillStyle = p.bg || '#12202a'; x.fillRect(0, 0, w, h); x.lineWidth = 10; x.strokeStyle = '#2a1410'; x.strokeRect(5, 5, w - 10, h - 10);
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = p.fg || '#ffffff';
+        fitFont(x, p.text || '', w * 0.84, h * (p.sub ? 0.34 : 0.6)); const ty = h * (p.sub ? 0.42 : 0.53);
+        if (p.stroke) { x.lineWidth = 8; x.strokeStyle = p.stroke; x.strokeText(p.text || '', w / 2, ty); } x.fillText(p.text || '', w / 2, ty);
+        if (p.sub) { fitFont(x, p.sub, w * 0.8, h * 0.13, '700'); x.globalAlpha = 0.8; x.fillText(p.sub, w / 2, h * 0.7); x.globalAlpha = 1; }
+      });
+      m.name = p.name || 'tela'; m.userData.screen = true; m.position.set(p.x, p.y, p.z); m.rotation.y = p.rot || 0; group.add(m); break;
     }
     case 'neon': { // letreiro neon: texto com brilho, não é afetado pela neblina
       const back = new THREE.Mesh(new THREE.PlaneGeometry(p.w + 0.4, p.h + 0.3), new THREE.MeshBasicMaterial({ color: 0x120c1c }));
@@ -416,7 +427,7 @@ export function buildWorld(map) {
     const k = new THREE.Color(color).getHexString() + (lk ? '|' + lk : ''); if (!byColor.has(k)) byColor.set(k, []); byColor.get(k).push(geo);
     if (withEdges) { const e = new THREE.EdgesGeometry(geo, 20); edges.push(e.attributes.position.array); e.dispose(); }
   };
-  const add = (x0, y0, z0, x1, y1, z1, color, ramp = null, collideTop = null, d = null, lk = null) => {
+  const add = (x0, y0, z0, x1, y1, z1, color, ramp = null, collideTop = null, d = null, lk = null, cover = false) => {
     // d: ajuste só visual (anti z-fighting, ver world-offsets.js); a caixa de colisão continua exata
     if (styled) {
       const b = d ? [x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5]] : [x0, y0, z0, x1, y1, z1], L = boxLook(look, color, lk);
@@ -425,7 +436,7 @@ export function buildWorld(map) {
       if (shadowGeos) shadowGeos.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
     } else
     pushGeo(d ? boxGeo(x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5], ramp) : boxGeo(x0, y0, z0, x1, y1, z1, ramp), color, !(ramp && ramp.hf)); // relevo: sem contorno em cada célula
-    solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, collideTop ?? y1, z1), ramp });
+    solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, collideTop ?? y1, z1), ramp, ...(cover ? { cover: true } : {}) });
   };
   // map.shadowProxy: as caixas não lançam sombra pela malha chanfrada (108 triângulos cada, uma malha por cor);
   // uma malha só de caixas retas (12 triângulos) desenha só no passe de sombra (drawRange 0 no passe normal: nem conta draw call)
@@ -518,9 +529,16 @@ export function buildWorld(map) {
     ring.forEach(([x, z], i) => { dummy.position.set(x, -8, z); dummy.scale.set(1, 0.7 + (i % 3) * 0.25, 1); dummy.updateMatrix(); peaks.setMatrixAt(i, dummy.matrix); });
     group.add(peaks);
   }
-  if (look && look.ground) { // piso do mapa (terra batida etc.) por cima do chão de fora
-    const gm = decal(groundMat(look.groundColor || pal.ground, look.ground), 1); groundRepeat(gm, hx * 2, hz * 2, look.ground);
-    const t = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hz * 2), gm); t.rotation.x = -Math.PI / 2; t.position.y = 0.004; t.receiveShadow = true; t.raycast = () => {}; group.add(t);
+  if (look && look.ground) { // piso do mapa (terra batida etc.) por cima do chão de fora (respeita voids e cuts de subsolo)
+    const [gx0, gx1, gz0, gz1] = mapEdge(map);
+    let innerRects = [[gx0, gz0, gx1, gz1]];
+    for (const v of [...voids, ...cuts]) innerRects = punchRect(innerRects, v);
+    for (const [x0, z0, x1, z1] of innerRects) {
+      if (x1 - x0 < 0.2 || z1 - z0 < 0.2) continue;
+      const gm = decal(groundMat(look.groundColor || pal.ground, look.ground), 1); groundRepeat(gm, x1 - x0, z1 - z0, look.ground);
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), gm);
+      t.rotation.x = -Math.PI / 2; t.position.set((x0 + x1) / 2, 0.004, (z0 + z1) / 2); t.receiveShadow = true; t.raycast = () => {}; group.add(t);
+    }
   }
   if (pal.tiles && !(look && look.tiles === false)) {
     const [c1, c2, size, count] = pal.tiles, cell = size / count;
@@ -532,21 +550,22 @@ export function buildWorld(map) {
     }
     const t = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hz * 2), decal(toon(0xffffff, { map: tex }), 1)); t.rotation.x = -Math.PI / 2; t.position.y = 0.01; t.receiveShadow = true; group.add(t);
   }
-  // limites do mapa (visual na altura wallH; colisão bem alta)
+  // limites do mapa (visual na altura wallH; colisão bem alta). map.bounds: borda fora do centro (Vila cortada no leste e no norte)
+  const [bx0, bx1, bz0, bz1] = mapEdge(map);
   const wh = map.wallH || 4, [wc1, wc2] = (look && look.wallColor) || map.wallColor || ['#e86a5c', '#d85a4c'], wl = look && look.wall;
-  if (map.fall && map.fall.openSouth) solid(-hx - 1, 0, -hz - 1, hx + 1, WALL_COLLIDE_H, -hz);
-  else add(-hx - 1, 0, -hz - 1, hx + 1, wh, -hz, wc1, null, WALL_COLLIDE_H, null, wl);
-  if (map.fall && map.fall.openNorth) solid(-hx - 1, 0, hz, hx + 1, WALL_COLLIDE_H, hz + 1);
-  else add(-hx - 1, 0, hz, hx + 1, wh, hz + 1, wc1, null, WALL_COLLIDE_H, null, wl);
-  if (map.fall && map.fall.openWest) solid(-hx - 1, 0, -hz, -hx, WALL_COLLIDE_H, hz);
-  else add(-hx - 1, 0, -hz, -hx, wh, hz, wc2, null, WALL_COLLIDE_H, null, wl);
-  if (map.fall && map.fall.openEast) solid(hx, 0, -hz, hx + 1, WALL_COLLIDE_H, hz);
-  else add(hx, 0, -hz, hx + 1, wh, hz, wc2, null, WALL_COLLIDE_H, null, wl);
+  if (map.fall && map.fall.openSouth) solid(bx0 - 1, 0, bz0 - 1, bx1 + 1, WALL_COLLIDE_H, bz0);
+  else add(bx0 - 1, 0, bz0 - 1, bx1 + 1, wh, bz0, wc1, null, WALL_COLLIDE_H, null, wl);
+  if (map.fall && map.fall.openNorth) solid(bx0 - 1, 0, bz1, bx1 + 1, WALL_COLLIDE_H, bz1 + 1);
+  else add(bx0 - 1, 0, bz1, bx1 + 1, wh, bz1 + 1, wc1, null, WALL_COLLIDE_H, null, wl);
+  if (map.fall && map.fall.openWest) solid(bx0 - 1, 0, bz0, bx0, WALL_COLLIDE_H, bz1);
+  else add(bx0 - 1, 0, bz0, bx0, wh, bz1, wc2, null, WALL_COLLIDE_H, null, wl);
+  if (map.fall && map.fall.openEast) solid(bx1, 0, bz0, bx1 + 1, WALL_COLLIDE_H, bz1);
+  else add(bx1, 0, bz0, bx1 + 1, wh, bz1, wc2, null, WALL_COLLIDE_H, null, wl);
   // caixas e rampas do mapa
   // caixas e rampas do mapa. Pisos e paredes no mesmo plano saem uns milímetros pra fora só na malha.
   // hide: colisor do penhasco, sem malha.
   const vis = map.boxes.filter((o) => { const [x0, y0, z0, x1, y1, z1] = o.b; return !(x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01); });
-  const shown = vis.filter((o) => !o.hide && !o.flat);
+  const shown = vis.filter((o) => !o.hide && !o.flat && !o.glass);
   const voff = visualOffsets(shown);
   for (const o of vis) if (o.hide) {
     const [x0, y0, z0, x1, y1, z1] = o.b;
@@ -558,6 +577,17 @@ export function buildWorld(map) {
     const m = new THREE.Mesh(boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null), new THREE.MeshBasicMaterial({ color: o.c }));
     m.castShadow = m.receiveShadow = true; group.add(m);
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: o.ramp || null });
+  }
+  for (const o of vis) if (o.glass) {
+    const [x0, y0, z0, x1, y1, z1] = o.b;
+    const gx = Math.max(0.01, x1 - x0), gy = Math.max(0.01, y1 - y0), gz = Math.max(0.01, z1 - z0);
+    const mat = dirtyGlassMat(o.c || '#c8c3b4', typeof o.glass === 'object' && o.glass.o != null ? o.glass.o : 0.78, Math.max(gx, gz), Math.max(gy, Math.min(gx, gz)));
+    const geo = boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null);
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = false; m.receiveShadow = true; m.renderOrder = 4; m.name = 'vidro-fosco';
+    group.add(m);
+    proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null));
+    solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: o.ramp || null, ...(o.cover ? { cover: true } : {}) });
   }
   // relevo (heightmap, shared/structures.js terrain()): normal suave no topo (vizinhas somadas) e tom sem sorteio por célula
   const tH = new Map(), tCells = new Set(), tk = (x, z) => Math.round(x * 100) + ',' + Math.round(z * 100);
@@ -611,7 +641,7 @@ export function buildWorld(map) {
     proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp });
   };
-  shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; flatBox = !!(map.flatSteps && o.stair) || (map.flatThin > 0 && Math.min(x1 - x0, y1 - y0, z1 - z0) <= map.flatThin); add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null); flatBox = false; });
+  shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; flatBox = !!(map.flatSteps && o.stair) || (map.flatThin > 0 && Math.min(x1 - x0, y1 - y0, z1 - z0) <= map.flatThin); add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null, !!o.cover); flatBox = false; });
   const staticProps = []; // map.mergeProps: props parados (decal, tanque, silo) viram 1 malha por material (menos draw calls)
   for (const p of map.props || []) {
     const n0 = group.children.length; buildProp(p, { group, solid, add });
@@ -694,7 +724,84 @@ export function buildWorld(map) {
     g.userData.want = 0;
     group.add(g); doors.push(g);
   }
-  return { group, solids, meshes, doors, nightLights };
+  const autoDoors = [];
+  for (const d of map.autoDoors || []) {
+    const w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0), th = Math.min(0.28, Math.abs(d.z1 - d.z0));
+    const half = w / 2, cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2, cz = (d.z0 + d.z1) / 2;
+    const g = new THREE.Group();
+    g.position.set(cx, cy, cz);
+    g.userData.autoDoorId = d.id;
+    g.userData.slideDist = Math.max(0.1, half - 0.06);
+    g.userData.openFrac = 0;
+    const leafMat = toon(d.c || '#7a4b2a');
+    const trimMat = toon(d.trim || '#4b311d');
+    const makeLeaf = (sign) => {
+      const lg = new THREE.Group();
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(half - 0.03, h - 0.04, th), leafMat);
+      panel.castShadow = panel.receiveShadow = true; lg.add(panel);
+      // travessas de porteira/celeiro (visual de folha deslizante)
+      for (const by of [-h * 0.34, 0, h * 0.34]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(half - 0.04, 0.14, th + 0.04), trimMat);
+        bar.position.y = by; lg.add(bar);
+      }
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.1, h - 0.04, th + 0.05), trimMat);
+      edge.position.x = -sign * (half / 2 - 0.06); lg.add(edge);
+      lg.position.x = sign * (half / 2);
+      return lg;
+    };
+    const left = makeLeaf(-1), right = makeLeaf(1);
+    g.add(left, right);
+    g.userData.left = left; g.userData.right = right; g.userData.half = half;
+    group.add(g); autoDoors.push(g);
+  }
+  return { group, solids, meshes, doors, autoDoors, nightLights };
+}
+
+let _dirtyGlassTex = null;
+function dirtyGlassTex() {
+  if (_dirtyGlassTex) return _dirtyGlassTex;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const c = cv.getContext('2d');
+  // base leitosa/fosca de vidro velho de galpão
+  c.fillStyle = '#cfc9b8'; c.fillRect(0, 0, 256, 256);
+  // manchas de poeira e sujeira (determinístico)
+  let s = 1337;
+  const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * 256, y = rnd() * 256, r = 10 + rnd() * 34;
+    const g = c.createRadialGradient(x, y, 2, x, y, r);
+    const dark = rnd() > 0.4;
+    g.addColorStop(0, dark ? 'rgba(92,82,64,0.28)' : 'rgba(235,230,214,0.26)');
+    g.addColorStop(1, 'rgba(180,172,154,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  }
+  // escorridos verticais de sujeira e umidade
+  for (let i = 0; i < 48; i++) {
+    c.fillStyle = rnd() > 0.5 ? 'rgba(84,74,56,0.16)' : 'rgba(240,236,222,0.14)';
+    c.fillRect(rnd() * 256, rnd() * 140, 2 + rnd() * 5, 40 + rnd() * 140);
+  }
+  // granulado fosco
+  for (let i = 0; i < 900; i++) {
+    c.fillStyle = rnd() > 0.5 ? 'rgba(70,62,48,0.12)' : 'rgba(248,244,232,0.12)';
+    c.fillRect(rnd() * 256, rnd() * 256, 2, 2);
+  }
+  // caixilhos discretos de janelão de galpão
+  c.strokeStyle = 'rgba(68,54,40,0.48)'; c.lineWidth = 6;
+  c.strokeRect(3, 3, 250, 250);
+  c.lineWidth = 3;
+  c.beginPath(); c.moveTo(128, 0); c.lineTo(128, 256); c.moveTo(0, 128); c.lineTo(256, 128); c.stroke();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _dirtyGlassTex = tex;
+  return tex;
+}
+function dirtyGlassMat(color, opacity, w, h) {
+  const tex = dirtyGlassTex().clone();
+  tex.needsUpdate = true;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(Math.max(1, Math.round(w / 3)), Math.max(1, Math.round(h / 2.5)));
+  return new THREE.MeshLambertMaterial({ map: tex, color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
 }
 
 // pinheiros instanciados: 2 draw calls para o mapa inteiro (Safari)
@@ -732,12 +839,13 @@ function buildPines(list, group) {
 // neve leve: um Points só, vento na horizontal, flocos param em cima dos telhados
 function makeWeather(map) {
   const w = map.weather, n = w.n || 1400, [hx, hz] = map.size;
+  const [x0, x1, z0, z1] = Array.isArray(w.bounds) ? w.bounds : [-hx, hx, -hz, hz];
   const pos = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() * 2 - 1) * hx; pos[i * 3 + 1] = Math.random() * (w.top || 28); pos[i * 3 + 2] = (Math.random() * 2 - 1) * hz; }
+  for (let i = 0; i < n; i++) { pos[i * 3] = x0 + Math.random() * (x1 - x0); pos[i * 3 + 1] = Math.random() * (w.top || 28); pos[i * 3 + 2] = z0 + Math.random() * (z1 - z0); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: w.color || 0xF4F7FA, size: w.size || 0.16, transparent: true, opacity: 0.85, depthWrite: false, fog: true }));
   pts.frustumCulled = false; pts.userData.skipOutline = true;
-  return { pts, geo, n, fall: w.fall || 6.5, wind: w.wind || [2, 0, 0.4], top: w.top || 28, hx, hz, roofs: w.roofs || [], t: 0 };
+  return { pts, geo, n, fall: w.fall || 6.5, wind: w.wind || [2, 0, 0.4], top: w.top || 28, x0, x1, z0, z1, roofs: w.roofs || [], t: 0 };
 }
 
 export function updateWeather(group, dt) {
@@ -753,8 +861,8 @@ export function updateWeather(group, dt) {
     }
     if (roofY >= 0 && a[i + 1] <= roofY + 0.35) { a[i] += wx * 0.35; a[i + 2] += wz * 0.35; a[i + 1] = roofY + ((i * 17) % 10) * 0.03; }
     else { a[i] += wx; a[i + 1] -= fy; a[i + 2] += wz; }
-    if (a[i + 1] < 0 || a[i] > w.hx || a[i] < -w.hx || a[i + 2] > w.hz || a[i + 2] < -w.hz) {
-      a[i] = (Math.random() * 2 - 1) * w.hx; a[i + 1] = w.top * (0.65 + Math.random() * 0.35); a[i + 2] = (Math.random() * 2 - 1) * w.hz;
+    if (a[i + 1] < 0 || a[i] > w.x1 || a[i] < w.x0 || a[i + 2] > w.z1 || a[i + 2] < w.z0) {
+      a[i] = w.x0 + Math.random() * (w.x1 - w.x0); a[i + 1] = w.top * (0.65 + Math.random() * 0.35); a[i + 2] = w.z0 + Math.random() * (w.z1 - w.z0);
     }
   }
   w.geo.attributes.position.needsUpdate = true;

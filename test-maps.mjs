@@ -103,7 +103,7 @@ for (const id of ids) {
   console.log(id, JSON.stringify({ ...R, bots: R.bots.map((b) => `${b.n}:${b.travel}m/st${b.stuck}/still${b.stillRun}`).join(' ') }));
 }
 // fim de partida: botão "Próximo mapa"
-await ev(() => { window.__docao.loadMap('bar-cheers'); window.__docao.startGame('bar-cheers'); }); await waitGame(0.3);
+await ev(() => { window.__docao.loadMap('vizinhanca-cheers'); window.__docao.startGame('vizinhanca-cheers'); }); await waitGame(0.3);
 await ev(() => window.__docao.endGame()); await page.waitForTimeout(400);
 out.over = await ev(() => document.getElementById('overMap').textContent);
 await page.screenshot({ path: 'screenshots/14-fim-proximo-mapa.png' });
