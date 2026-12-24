@@ -14048,9 +14048,10 @@ function quartelThirdPerson(p, dt) {
     qCam.walk += dt * speed * 2.2;
     m.group.visible = true; m.group.scale.set(1, 1, 1);
     m.group.rotation.order = 'XYZ'; m.group.rotation.set(0, p.yaw + Math.PI, 0);
-    m.group.position.set(p.pos.x, p.pos.y + (p.onGround ? Math.abs(Math.sin(qCam.walk)) * 0.07 * k : 0), p.pos.z);
-    if (m.legs && m.legs.length >= 2) { m.legs[0].rotation.x = Math.sin(qCam.walk) * 0.6 * k; m.legs[1].rotation.x = -m.legs[0].rotation.x; }
-  } else { m._qDance = true; m.group.visible = true; }
+    m.group.position.set(p.pos.x, p.pos.y + (!m.cheers3d && p.onGround ? Math.abs(Math.sin(qCam.walk)) * 0.07 * k : 0), p.pos.z);
+    if (!m.cheers3d && m.legs && m.legs.length >= 2) { m.legs[0].rotation.x = Math.sin(qCam.walk) * 0.6 * k; m.legs[1].rotation.x = -m.legs[0].rotation.x; }
+    if (m.cheers3d) updateCheers3D(m, dt, { speed, onGround: p.onGround, emote: '' }); // Docão 3D: mesmas animações (idle/walk/run/pulo) da partida
+  } else { m._qDance = true; m.group.visible = true; if (m.cheers3d) updateCheers3D(m, dt, { speed: 0, onGround: true, emote: myDance() }); }
   if (m.guns) for (const gun of m.guns) if (gun) { gun.visible = false; if (gun.userData.twin) gun.userData.twin.visible = false; }
   const cp = Math.cos(p.pitch), sp = Math.sin(p.pitch);
   const fx = -Math.sin(p.yaw) * cp, fy = sp, fz = -Math.cos(p.yaw) * cp;

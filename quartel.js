@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { HTTP_URL } from './config.js';
 import { QUARTEL, zoneAt, zonePrompt, ZONE_ACTIONS, EMBARQUE_MODES, embarqueMode } from './shared/quartel.js';
 import { QUARTEL_ZONES as MAP_ZONES, QUARTEL_BOUNDS, VILA_TREINO_BOUNDS, VILA_PISTOLEIRO_BOUNDS } from './maps-quartel.js?v=vila-live-1';
-import { makeDocao } from './docao.js';
+import { makeDocao, updateCheers3D } from './docao.js';
 import { SKINS } from './skins.js';
 import { loadRank } from './account.js';
 import { initBingoVila, bingoOpen, bingoKey, bingoVilaStop, openBingo } from './bingo-vila.js';
@@ -318,9 +318,10 @@ function stepNpcs(dt) {
       if (d < 0.4) { n.target = null; n.wait = 3 + Math.random() * 5; }
       else { const sp = Math.min(d, 1.6 * dt); n.pos.x += dx / d * sp; n.pos.z += dz / d * sp; const want = Math.atan2(dx, dz); let dy = want - n.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; n.yaw += dy * Math.min(1, dt * 6); }
     }
-    const walking = !!n.target, g = n.model.group;
-    g.position.set(n.pos.x, H.groundAt(n.pos.x, n.pos.z) + (walking ? Math.abs(Math.sin(n.t * 9)) * 0.06 : Math.sin(n.t * 2) * 0.015), n.pos.z); g.rotation.y = n.yaw;
-    const legs = n.model.legs; if (Array.isArray(legs)) legs.forEach((l, k) => { if (l && l.rotation) l.rotation.x = walking ? Math.sin(n.t * 9 + k * Math.PI) * 0.5 : 0; });
+    const walking = !!n.target, g = n.model.group, c3 = !!n.model.cheers3d;
+    g.position.set(n.pos.x, H.groundAt(n.pos.x, n.pos.z) + (c3 ? 0 : walking ? Math.abs(Math.sin(n.t * 9)) * 0.06 : Math.sin(n.t * 2) * 0.015), n.pos.z); g.rotation.y = n.yaw;
+    if (c3) updateCheers3D(n.model, dt, { speed: walking ? 1.6 : 0, onGround: true, emote: '' }); // Docão 3D: idle/walk como na partida
+    else { const legs = n.model.legs; if (Array.isArray(legs)) legs.forEach((l, k) => { if (l && l.rotation) l.rotation.x = walking ? Math.sin(n.t * 9 + k * Math.PI) * 0.5 : 0; }); }
   });
 }
 
