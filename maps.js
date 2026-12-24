@@ -376,11 +376,19 @@ export const MAPS = [];
   // bases: T a oeste, CT a leste
   C(-34, -12, 2, 1.6); C(-32, 12, 2, 1.6, '#b07a45'); C(-35, 26, 1.6, 1.4); C(-34, -26, 1.6, 1.4); C(-30, 0, 1.4, 1.2); C(-36, 3, 1.4, 1.4);
   C(33, -12, 2, 1.6); C(32, 14, 2, 1.6, '#b07a45'); C(34, 26, 1.6, 1.4); C(34, -28, 1.6, 1.4); C(31, 3, 1.4, 1.2); C(36, -3, 1.4, 1.4);
+  // escadas no lugar das rampas (pedido de 23/12): as 8 cunhas viram degraus iguais aos do battle royale (rampsToStairs),
+  // com a mesma pegada, altura, sentido e cor; degraus maciços até a base, como a cunha antiga.
+  // As duas rampas das sacadas (palácio→A e apartamentos→B) têm 4 m pra 3,5 m de altura: com espelho de 0,3 m o piso ficaria
+  // em 0,33 m, abaixo do mínimo de 0,4 m, e rampsToStairs as manteria rampas. Elas viram 9 degraus de espelho 0,389 m e piso 0,444 m
+  // (rise 0,4; o STEP da física é 0,45 m).
+  const mercadaoStairs = rampsToStairs(boxes);
+  for (let q = 0; q < mercadaoStairs.length; q++) { const o = mercadaoStairs[q];
+    if (o.b && o.ramp && !o.ramp.hf && o.ramp.axis) { const [x0, y0, z0, x1, y1, z1] = o.b; mercadaoStairs.splice(q, 1, ...stairs({ x0, z0, x1, z1, y0, y1, axis: o.ramp.axis, dir: o.ramp.dir, c: o.c, rise: 0.4 })); } }
   MAPS.push({
     id: 'mercadao', name: 'Mercadão', desc: 'Estilo Mirage: palácio com sacada sobre a rampa do A, apartamentos de dois andares até o B, conector, mercearia e a sala da janela olhando o meio.',
     size: [38, 34], wallH: 7, wallColor: [t1, t3],
     palette: { sky: '#9fd0f0', fog: ['#f2d6b0', 45, 115], hemi: ['#fff1dc', '#b07a4a', 1.6], sun: ['#ffe2b8', 2.3], ground: '#e3c9a0', tiles: ['#e8cfa6', '#dcc094', 76, 38], clouds: true },
-    ...fin(boxes), props: [...[[0, -17, '#e63946'], [14, -32, '#7DF9FF'], [-33, -18, '#f2c94c'], [30, 20, '#e63946'], [-12, 30 - 6, '#7DF9FF'], [36, -16, '#f2c94c']].map(([x, z, c]) => ({ t: 'stall', x, z, c })),
+    ...fin(mercadaoStairs), props: [...[[0, -17, '#e63946'], [14, -32, '#7DF9FF'], [-33, -18, '#f2c94c'], [30, 20, '#e63946'], [-12, 30 - 6, '#7DF9FF'], [36, -16, '#f2c94c']].map(([x, z, c]) => ({ t: 'stall', x, z, c })),
       { t: 'water', x: 16, z: 20, r: 1.5, y: 0.6 }, { t: 'jar', x: -13, z: -15 }, { t: 'jar', x: 13, z: 17 }, { t: 'jar', x: -27.5, z: 30 },
       { t: 'awning', x0: 26, z0: -12, x1: 29, z1: -10, y: 3, c: '#e63946' },
       { t: 'sign', x: -20, y: 5, z: -12.05, w: 5, h: 1.1, rot: Math.PI, text: 'MERCADÃO', bg: '#8b2f1c', fg: '#ffe7b0' },
