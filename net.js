@@ -3,6 +3,7 @@
 //  Sem Three.js: main.js decide o que fazer com cada mensagem (onMessage).
 // ============================================================
 import { SERVER_URL, HTTP_URL } from './config.js';
+import { countdownWanted } from './match-countdown.js?v=contagem-3s';
 import { getToken } from './account.js';
 
 export async function createRoom(opts) {
@@ -43,7 +44,7 @@ export class Net {
     };
   }
   get open() { return !!this.ws && this.ws.readyState === 1; }
-  send(o) { if (this.open) this.ws.send(JSON.stringify(o)); }
+  send(o) { if (this.open) { if (o && o.t === 'start') o = { ...o, cd: countdownWanted('dm', true) ? 1 : 0 }; this.ws.send(JSON.stringify(o)); } }
   sendPing() { if (this.open && !this.pingAt) { this.pingAt = performance.now(); this.ws.send('ping'); } else if (this.pingAt && performance.now() - this.pingAt > 5000) this.pingAt = 0; }
   close() { this.closed = true; clearInterval(this.pingTimer); try { sessionStorage.removeItem(tokKey(this.code)); } catch (e) { /* */ } if (this.ws) { try { this.ws.close(1000, 'saiu'); } catch (e) { /* */ } } this.ws = null; }
 }

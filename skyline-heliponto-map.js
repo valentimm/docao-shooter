@@ -1,258 +1,252 @@
-// ============================================================
-//  SKYLINE — HELIPONTO (Fatia oeste do Skyline / Black Ops 6)
-//  Fonte de verdade: /workspace/docao-skyline/skyline_decalque_v3.json + frames f0000–f0016.
-//  Coordenadas v3 deslocadas por DX = +27.5 m, DZ = +1.5 m para centrar a fatia em (0, 0).
-//  Escopo estrito:
-//    - Térreo: Heliponto circular, Esplanada, Bloco Noroeste, Floreira NW, Muro Central com
-//      painel de azulejo, Túnel Térreo sob o Patamar Oeste, Terraço/Bar sul com colunata.
-//    - Escadas: Escada Heliponto Norte e Escada Heliponto Sul (ambas sobem Leste +X ao 1º andar, y = 3,6 m).
-//    - 1º Andar (y = 3,6 m): Patamar Oeste contínuo sobre o túnel (porta dupla cinza + ciprestes, f0014–f0016),
-//      chegada da Escada Sul / Varanda Sul (patamar_heliponto_sul — menos confirmada na v3),
-//      fachada externa oeste do Escritório (sem interior), torre/moldura NO e viga pergolada alta.
-//  Geometria 1:1 não-ortogonal (disco circular do heliponto, faixas amarelas curvas, canto
-//  arredondado do Bloco NO, degraus + guarda-corpos inclinados, mosaico, porta dupla, ciprestes
-//  e mãos-francesas diagonais da viga alta) vive nos dois GLBs leves montados via map.models.
-// ============================================================
+// Cobertura do Leitão — slot id 'skyline-heliponto'
+// Base estrutural 1:1 (0.070 m/px, +X leste, +Z sul, +Y cima)
+// Fonte de dados: assets/maps/skyline-heliponto/skyline-heliponto-data.js
+import { PLANTA_DATA, CX, CZ, SCALE } from './assets/maps/skyline-heliponto/skyline-heliponto-data.js';
 
 export function addSkylineHeliponto(MAPS, { B, R, fin }) {
-  const DX = 27.5;
-  const DZ = 1.5;
-  const mx = (x) => +(x + DX).toFixed(2);
-  const mz = (z) => +(z + DZ).toFixed(2);
+  const wx = (px) => +((px - CX) * SCALE).toFixed(3);
+  const wz = (pz) => +((pz - CZ) * SCALE).toFixed(3);
+  const F1 = 3.9;
+  const F_SUB = -3.6;
 
   const boxes = [];
-  const addBox = (x0, z0, x1, z1, h, c, y0 = 0) => {
-    const o = B(mx(x0), mz(z0), mx(x1), mz(z1), h, c, y0);
-    boxes.push(o);
-    return o;
-  };
   const addHide = (x0, z0, x1, z1, h, y0 = 0) => {
-    const o = B(mx(x0), mz(z0), mx(x1), mz(z1), h, '#000000', y0);
+    const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
+    const minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
+    if (maxX - minX < 0.01 || maxZ - minZ < 0.01 || h <= 0.001) return null;
+    const o = B(minX, minZ, maxX, maxZ, h, '#000000', y0);
     o.hide = true;
     boxes.push(o);
     return o;
   };
-  const addGlass = (x0, z0, x1, z1, h, c = '#b9cbd9', y0 = 0, oVal = 0.42) => {
-    const o = B(mx(x0), mz(z0), mx(x1), mz(z1), h, c, y0);
-    o.glass = { o: oVal };
-    boxes.push(o);
-    return o;
-  };
-  const addRampHide = (x0, z0, x1, z1, y0, y1, axis, dir) => {
-    const o = R(mx(x0), mz(z0), mx(x1), mz(z1), y0, y1, axis, dir, '#9b9388');
+  const addPxBox = (px0, pz0, px1, pz1, h, y0 = 0) => addHide(wx(px0), wz(pz0), wx(px1), wz(pz1), h, y0);
+  const addRampPx = (px0, pz0, px1, pz1, y0, y1, ascendDir) => {
+    const axis = (ascendDir === '+X' || ascendDir === '-X') ? 'x' : 'z';
+    const dir = (ascendDir === '+X' || ascendDir === '+Z') ? 1 : -1;
+    const o = R(wx(Math.min(px0, px1)), wz(Math.min(pz0, pz1)), wx(Math.max(px0, px1)), wz(Math.max(pz0, pz1)), y0, y1, axis, dir, '#000000');
     o.hide = true;
     boxes.push(o);
     return o;
   };
 
-  // Paleta arquitetônica Skyline (fim de tarde quente)
-  const CREAM = '#ddd7cd';      // estuque claro principal (fachada / colunata / viga alta)
-  const CREAM_SH = '#cfc8bc';   // tom secundário sombreado
-  const TAUPE = '#8a6f5b';      // friso / mureta quente do muro central e patamar oeste
-  const STONE = '#7b7369';      // pedra rústica do muro central e floreira NW
-  const DARK_INT = '#2c2f36';   // fundo escuro do túnel térreo e fechamento da fatia
-  const SLAB = '#73706b';       // piso de pedra do 1º andar (patamar oeste e varanda sul)
-  const WHITE = '#e6e1d8';      // molduras brancas do terraço/bar e floreiras sul
-  const BRASS = '#bfa060';      // corrimão metálico das muretas
+  // === 1. PISOS SÓLIDOS (sem buracos acidentais; abertos apenas nos poços das 2 escadas que descem ao subsolo) ===
+  // Térreo oeste + heliponto (círculo aproximado por retângulos sobrepostos que cobrem 100% do disco R=117)
+  addPxBox(104, 930, 300, 1104, 0.6, -0.6);
+  addPxBox(140, 900, 300, 1134, 0.6, -0.6);
+  addPxBox(295, 670, 598, 1138, 0.6, -0.6);
+  addPxBox(435, 1138, 853, 1340, 0.6, -0.6);
+  // Lounge (deixando o poço do elevador x=765..809, z=835..877 aberto para a rampa de subida!)
+  addPxBox(598, 653, 765, 1148, 0.6, -0.6);
+  addPxBox(765, 653, 944, 835, 0.6, -0.6);
+  addPxBox(875, 835, 944, 877, 0.6, -0.6);
+  addPxBox(765, 877, 944, 1148, 0.6, -0.6);
+  // Piscina + deck + jacuzzi (+0.35m) + bacia da piscina (caminhável em y=-0.35m para não prender jogador)
+  addPxBox(944, 584, 1017, 1052, 0.6, -0.6);
+  addPxBox(1113, 584, 1184, 1052, 0.6, -0.6);
+  addPxBox(1017, 584, 1113, 655, 0.6, -0.6);
+  addPxBox(1017, 975, 1113, 1052, 0.6, -0.6);
+  addPxBox(1017, 655, 1113, 725, 0.95, -0.6); // Jacuzzi deck y=+0.35m (degrau <= 0.45m)
+  addPxBox(1017, 725, 1113, 975, 0.6, -0.95); // Pool walkable shallow bed y=-0.35m (sai fácil com step 0.45m)
+  // Cozinha + bay sul
+  addPxBox(853, 1052, 1380, 1340, 0.6, -0.6);
+  addPxBox(957, 1340, 1176, 1370, 0.6, -0.6);
+  // Suíte + Banheiro (deixando o poço da escada secreta x=1263..1340, z=825..874 aberto!)
+  addPxBox(1184, 658, 1452, 825, 0.6, -0.6);
+  addPxBox(1184, 825, 1263, 1148, 0.6, -0.6);
+  addPxBox(1263, 874, 1485, 1148, 0.6, -0.6);
+  addPxBox(1340, 825, 1485, 874, 0.6, -0.6);
+  // Jardim Leste + deck NE (+0.35m)
+  addPxBox(1485, 670, 1906, 1292, 0.6, -0.6);
+  addPxBox(1380, 1148, 1906, 1292, 0.6, -0.6);
+  addPxBox(1492, 673, 1568, 798, 0.95, -0.6);
 
-  const F1 = 3.6; // cota do piso do 1º andar (pé-direito 3,2 m no túnel + laje 0,4 m)
+  addPxBox(532, 861, 598, 905, 0.25, F1 - 0.25);
+  addPxBox(500, 905, 598, 1020, 0.25, F1 - 0.25);
+  addPxBox(598, 790, 764, 1020, 0.25, F1 - 0.25);
+  addPxBox(854, 741, 924, 1020, 0.25, F1 - 0.25);
+  addPxBox(764, 983, 924, 1020, 0.25, F1 - 0.25);
+  // Horizonte: escada + sacada sul deslocadas 60 px (~4,2 m) para o norte, encostadas na fachada sul do prédio (z=1020)
+  addPxBox(598, 1020, 666, 1033, 0.25, F1 - 0.25);
+  addPxBox(666, 1020, 764, 1093, 0.25, F1 - 0.25);
+  addPxBox(666, 1093, 764, 1158, 0.25, F1 - 0.25);
+  addPxBox(666, 1158, 798, 1238, 0.25, F1 - 0.25);
+  // 1º Andar Leste / Telhado (y = +3.9m, com abertura da claraboia [1285,695,1385,765])
+  addPxBox(1184, 658, 1485, 695, 0.25, F1 - 0.25);
+  addPxBox(1184, 765, 1485, 825, 0.25, F1 - 0.25);
+  addPxBox(1184, 695, 1285, 765, 0.25, F1 - 0.25);
+  addPxBox(1385, 695, 1485, 765, 0.25, F1 - 0.25);
+  addPxBox(1274, 825, 1370, 1030, 0.25, F1 - 0.25);
+  addPxBox(1274, 1030, 1485, 1148, 0.25, F1 - 0.25);
 
-  // ---------- 1) BLOCO NOROESTE (bloco_noroeste: x=-34.71..-28.93, z=9.43..15.14) ----------
-  // Visual com canto arredondado no GLB; colisão sólida aqui
-  addHide(-34.71, 9.43, -28.93, 15.14, 3.5);
-
-  // ---------- 2) FLOREIRA HELIPONTO (floreira_heliponto: x=-25.71..-23.29, z=9.21..11.64) ----------
-  addBox(-25.71, 9.21, -23.29, 11.64, 0.65, STONE);
-  addBox(-25.76, 9.16, -23.24, 11.69, 0.08, CREAM_SH, 0.65);
-  // Colisão do tronco/copa da conífera na floreira
-  addHide(-24.95, 9.95, -24.05, 10.90, 2.8, 0.65);
-
-  // ---------- 3) ESCADA HELIPONTO NORTE (escada_heliponto_norte: x=-27.79..-24.43, z=3.79..7.00, y=0..3.6) ----------
-  // Degraus e guarda-corpos inclinados no GLB; rampa lisa invisível garante subida 100% fluida
-  addRampHide(-28.45, 4.03, -23.95, 6.76, 0, F1, 'x', 1);
-  // Colisão das laterais da escada (impede cair pros lados enquanto sobe)
-  addRampHide(-27.90, 3.79, -24.43, 4.03, 1.05, F1 + 1.05, 'x', 1);
-  addRampHide(-27.90, 6.76, -24.43, 7.00, 1.05, F1 + 1.05, 'x', 1);
-
-  // ---------- 4) MURO CENTRAL COM PAINEL DE AZULEJO (base_patamar_heliponto_norte: x=-24.43..-19.79, z=-2.00..3.79) ----------
-  // Núcleo sólido que sustenta o Patamar Oeste; mosaico 6x6 e relevo de pedra na face oeste vêm do GLB
-  addBox(-24.43, -2.00, -19.79, 3.79, F1, STONE);
-  // Friso superior de concreto bege-taupe (alinhado com a mureta do patamar oeste, y=3.6..4.65)
-  addBox(-24.50, -2.00, -24.18, 3.79, 1.05, TAUPE, F1);
-  addBox(-24.52, -2.00, -24.16, 3.79, 0.06, BRASS, F1 + 1.05);
-
-  // ---------- 5) TÚNEL TÉRREO (tunel_terreo_heliponto: x=-24.43..-19.79, z=-5.71..-2.00, vão livre y=0..3.2) ----------
-  // Parede sul do túnel (sustenta a laje oeste/sul e separa o túnel da Escada Sul)
-  addBox(-21.20, -5.95, -19.79, -5.71, 3.2, CREAM_SH);
-  // Fechamento leste do túnel (fim desta fatia; interior do térreo não faz parte do escopo)
-  addBox(-19.79, -5.71, -19.35, -2.00, 3.2, DARK_INT);
-  // Laje de teto do túnel = piso contínuo do Patamar Oeste sobre o túnel (y=3.2..3.6)
-  addBox(-24.43, -5.71, -19.79, -2.00, 0.40, SLAB, 3.20);
-
-  // ---------- 6) ESCADA HELIPONTO SUL (escada_heliponto_sul: x=-20.93..-16.36, z=-8.86..-5.71, y=0..3.6) ----------
-  addRampHide(-20.93, -8.62, -16.36, -5.95, 0, F1, 'x', 1);
-  addRampHide(-21.05, -8.86, -16.36, -8.62, 1.05, F1 + 1.05, 'x', 1);
-  addRampHide(-21.05, -5.95, -16.36, -5.71, 1.05, F1 + 1.05, 'x', 1);
-
-  // ---------- 7) PATAMAR OESTE CONTÍNUO (1º ANDAR, y=3.6: x=-24.43..-19.79, z=-5.71..7.00) ----------
-  // Piso contínuo na chegada da Escada Norte (z=3.79..7.00), recuado 0,48 m na colisão pro topo da rampa encaixar sem degrau
-  addBox(-23.95, 3.79, -19.79, 7.00, 0.40, SLAB, 3.20);
-  addBox(-24.43, 3.79, -23.95, 7.00, 0.30, SLAB, 2.90);
-  // Acabamento fino de piso sobre base_patamar_heliponto_norte
-  addBox(-24.18, -2.00, -19.79, 3.79, 0.04, SLAB, F1 - 0.02);
-  // Mureta oeste sobre o túnel (continua a mureta taupe até z=-5.71, com corrimão de latão, f0015)
-  addBox(-24.43, -5.71, -24.18, -2.00, 1.05, TAUPE, F1);
-  addBox(-24.45, -5.71, -24.16, -2.00, 0.06, BRASS, F1 + 1.05);
-  // Mureta norte na chegada da Escada Norte (z=7.00)
-  addBox(-24.43, 6.76, -19.79, 7.00, 1.05, TAUPE, F1);
-  addBox(-24.45, 6.74, -19.79, 7.02, 0.06, BRASS, F1 + 1.05);
-  // Mureta sul do patamar oeste (entre x=-24.43 e -20.93, fechando a beirada sobre o túnel)
-  addBox(-24.43, -5.71, -20.93, -5.47, 1.05, TAUPE, F1);
-  addBox(-24.43, -5.73, -20.93, -5.45, 0.06, BRASS, F1 + 1.05);
-  // Colisão dos dois vasos de cipreste ao lado da porta dupla cinza (f0014–f0016)
-  addHide(-20.85, 4.05, -20.05, 4.85, 3.0, F1);
-  addHide(-20.85, -0.85, -20.05, -0.05, 3.0, F1);
-
-  // ---------- 8) LIGAÇÃO 1º ANDAR + VARANDA SUL (patamar_heliponto_sul — chegada da Escada Sul, menos confirmada na v3) ----------
-  // Ponte/passagem de 1º andar ligando patamar_oeste_continuo (x=-19.79) à Varanda Sul (x=-16.36) ao longo de z=-5.71..-3.0
-  addBox(-19.79, -5.71, -13.00, -3.00, 0.40, SLAB, 3.20);
-  // Piso da Varanda Sul (patamar_heliponto_sul: x=-16.36..-9.86, z=-12.93..-5.71, y=3.6)
-  addBox(-16.36, -12.93, -9.86, -5.71, 0.40, SLAB, 3.20);
-  // Pilares de sustentação da Varanda Sul no térreo (alinhados ao terraço sul)
-  addBox(-16.36, -12.93, -15.86, -12.43, 3.20, CREAM);
-  addBox(-10.36, -12.93, -9.86, -12.43, 3.20, CREAM);
-  addBox(-10.36, -6.21, -9.86, -5.71, 3.20, CREAM);
-  // Muretas perimetrais da Varanda Sul (1º andar)
-  addBox(-16.36, -12.93, -9.86, -12.69, 1.05, CREAM, F1);
-  addBox(-10.10, -12.93, -9.86, -5.71, 1.05, CREAM, F1);
-  addBox(-16.36, -12.93, -16.12, -8.86, 1.05, CREAM, F1);
-  // Fechamento norte da Varanda Sul apenas a leste da passagem (deixa vão livre de 3,36 m ligando ao Patamar Oeste)
-  addBox(-13.00, -5.95, -9.86, -5.71, 3.60, CREAM_SH, F1);
-  // Parede sul do fechamento do Escritório sobre a ponte (x=-16.36..-13.00, z=-3.00..-2.55)
-  addBox(-16.36, -3.00, -13.00, -2.55, 3.80, CREAM, F1);
-  addBox(-13.24, -5.71, -13.00, -2.55, 3.80, CREAM_SH, F1);
-
-  // ---------- 9) FACHADA EXTERNA OESTE DO ESCRITÓRIO + TORRE/MOLDURA NO + VIGA ALTA (f0000) ----------
-  // Fachada oeste principal do prédio (x=-19.79..-19.29, fecha a fatia sem construir o interior do Escritório)
-  // Trecho sul/central atrás do Patamar Oeste (z=-3.00..7.00, y=0..7.4) — porta dupla cinza montada no GLB em z=0.6..3.4
-  addBox(-19.79, -3.00, -19.25, 7.00, 7.40, CREAM);
-  // Trecho norte da fachada com a grande janela retangular alta (z=7.00..15.29, f0000 esquerda)
-  addBox(-19.79, 7.00, -19.25, 15.29, 4.45, CREAM);          // abaixo da janela (térreo + peitoril)
-  addBox(-19.79, 7.00, -19.25, 8.60, 2.95, CREAM, 4.45);     // pilar sul da janela
-  addBox(-19.79, 12.60, -19.25, 15.29, 2.95, CREAM, 4.45);   // pilar norte da janela
-  addBox(-19.79, 8.60, -19.25, 12.60, 0.70, CREAM, 6.70);    // verga acima da janela
-  addGlass(-19.65, 8.60, -19.45, 12.60, 2.25, '#8fa7bc', 4.45, 0.55); // grande vidraça escura
-  // Platibanda/cobertura rasa do prédio para fechar a silhueta contra o céu
-  addBox(-19.79, -3.00, -15.50, 15.29, 0.35, CREAM_SH, 7.40);
-  // Parede sul da fachada do Escritório sobre a passagem do 1º andar (x=-19.79..-16.36, z=-3.00..-2.55)
-  addBox(-19.79, -3.00, -16.36, -2.55, 3.80, CREAM, F1);
-
-  // Torre / moldura retangular aberta de concreto à esquerda do prédio (f0000 canto superior esquerdo!)
-  addBox(-21.00, 14.35, -19.79, 15.45, 9.60, CREAM);         // pilar vertical oeste da moldura
-  addBox(-21.00, 12.20, -19.79, 15.45, 0.65, CREAM, 8.95);   // viga horizontal do topo da moldura
-  addBox(-21.00, 12.20, -19.79, 12.95, 1.55, CREAM, 7.40);   // retorno até o telhado do prédio
-
-  // Viga horizontal alta icônica do Skyline (pergolado suspenso cruzando o céu no topo do frame f0000!)
-  // Corre de norte (z=+7.8) até sul (z=-17.5) em x=-26.1..-25.4, y=8.35..8.95 (mãos-francesas diagonais no GLB!)
-  addBox(-26.15, -17.50, -25.45, 7.80, 0.60, CREAM, 8.35);
-  // Travessa norte ligando a ponta norte da viga ao prédio
-  addBox(-26.15, 7.25, -19.79, 7.80, 0.60, CREAM, 8.35);
-
-  // ---------- 10) TERRAÇO / BAR SUL + COLUNATA BRANCA (f0000 direita, v3: x=-27.86..-14.0, z=-17.57..-8.86) ----------
-  // Coberturas exatas da v3:
-  // cobertura_terraco_l (balcão/churrasqueira externa: x=-22.00..-18.50, z=-12.64..-11.07)
-  addBox(-22.00, -12.64, -18.50, -11.07, 1.05, WHITE);
-  // cobertura_terraco_sq (base/floreira: x=-23.07..-22.29, z=-13.07..-12.29)
-  addBox(-23.07, -13.07, -22.29, -12.29, 0.90, WHITE);
-  // floreira_terraco_s1 & s2 (floreiras brancas na borda sul)
-  addBox(-21.79, -17.57, -19.86, -16.43, 0.72, WHITE);
-  addBox(-16.71, -17.57, -14.07, -16.93, 0.72, WHITE);
-
-  // Colunata branca moderna do Terraço Sul (alinhada ao perímetro oeste/sul do terraço, f0000 direita)
-  const colZ = [-17.40, -14.20, -11.00, -8.10];
-  for (const cz of colZ) {
-    addBox(-27.86, cz - 0.35, -27.20, cz + 0.35, 3.60, WHITE);
+  // Subsolo (y = -3.6m)
+  for (const fl of PLANTA_DATA.floors.filter(f => f.floor === 'underground')) {
+    addPxBox(fl.rect[0], fl.rect[1], fl.rect[2], fl.rect[3], 0.35, F_SUB - 0.35);
   }
-  // Viga horizontal principal da colunata (y=3.6..4.35)
-  addBox(-27.86, -17.57, -27.15, -7.75, 0.75, WHITE, 3.60);
-  // Colunas sul da colunata seguindo para leste (z=-17.57)
-  for (const cx of [-24.50, -21.00, -17.50, -14.30]) {
-    addBox(cx - 0.35, -17.57, cx + 0.35, -16.95, 3.60, WHITE);
+
+  // === 2. PAREDES COM ABERTURAS COMPROVADAS (closed_glass = sólido; door/passage = vão livre!) ===
+  for (const w of PLANTA_DATA.walls) {
+    if (w.id === 'w_elev_e' || w.id === 'w_terr_s_stair_e') continue;
+    if (w.id === 'w_terr_s_stair_link') continue; // Horizonte: a escada sul ocupou a faixa; esta parede viraria parede invisível na escada
+    const baseY = (w.floor === 'floor1_west' || w.floor === 'floor1_east') ? F1 : 0.0;
+    const dzShift = (w.id === 'w_terr_s_stair_n' || w.id === 'w_terr_s_stair_s' || w.id === 'w_alcove_step') ? -60 : 0;
+    const isH = Math.abs(w.z1 - w.z2) <= Math.abs(w.x1 - w.x2);
+    const halfT = Math.max(2, (w.thick || 6) / 2);
+    const start = isH ? Math.min(w.x1, w.x2) : Math.min(w.z1, w.z2);
+    const end   = isH ? Math.max(w.x1, w.x2) : Math.max(w.z1, w.z2);
+    // Only door & passage cut collision; closed_glass remains solid!
+    const passOps = (w.openings || []).filter(o => o.type === 'door' || o.type === 'passage').sort((a, b) => a.from - b.from);
+    const emit = (a, b, y0, h) => {
+      if (b - a < 1 || h <= 0.05) return;
+      if (isH) addPxBox(a, w.z1 - halfT + dzShift, b, w.z1 + halfT + dzShift, h, y0);
+      else     addPxBox(w.x1 - halfT, a, w.x1 + halfT, b, h, y0);
+    };
+    let cur = start;
+    for (const op of passOps) {
+      const a = Math.max(start, op.from), b = Math.min(end, op.to);
+      if (a > cur) emit(cur, a, baseY, w.h_m);
+      const opH = Math.min(w.h_m, op.h_m || 2.6);
+      if (opH < w.h_m - 0.05) emit(a, b, baseY + opH, w.h_m - opH);
+      cur = Math.max(cur, b);
+    }
+    if (cur < end) emit(cur, end, baseY, w.h_m);
   }
-  addBox(-27.86, -17.57, -14.00, -16.95, 0.75, WHITE, 3.60);
-  // Galeria/pergolado superior branco saindo da colunata rumo à viga alta (f0000 direita)
-  addBox(-26.20, -17.57, -25.55, -16.95, 4.00, CREAM, 4.35);
-  addBox(-22.50, -17.57, -21.95, -16.95, 4.00, CREAM, 4.35);
-  addBox(-18.50, -17.57, -17.95, -16.95, 4.00, CREAM, 4.35);
-  addBox(-26.20, -17.57, -14.00, -16.95, 0.55, CREAM, 6.20);
-  addBox(-26.20, -17.57, -14.00, -16.95, 0.55, CREAM, 8.35);
 
-  // Guarda-corpo baixo branco + vidro ao longo do Terraço Sul e Esplanada Norte (f0000 esquerda e direita)
-  addBox(-27.86, -17.57, -27.55, -7.75, 0.52, WHITE);
-  addGlass(-27.78, -17.50, -27.64, -7.85, 0.58, '#c8d6e2', 0.52, 0.38);
-  addBox(-27.86, -17.57, -14.00, -17.30, 0.52, WHITE);
-  addGlass(-27.80, -17.50, -14.05, -17.36, 0.58, '#c8d6e2', 0.52, 0.38);
-  // Guarda-corpo de vidro na borda norte da Esplanada (entre Bloco NO e prédio)
-  addBox(-28.93, 14.95, -19.79, 15.22, 0.32, WHITE);
-  addGlass(-28.93, 15.02, -19.79, 15.16, 0.78, '#c8d6e2', 0.32, 0.35);
+  // === 3. SÓLIDOS ESTRUTURAIS (alinhados aos polígonos do GLB; pórtico NW vazado só tem 4 colunas!) ===
+  // Cabana NW fechada (s_nw_portico: v1/f_0010, f_0015)
+  addPxBox(301, 678, 412, 789, 4.25, 0.0);
+  // Pórtico alto norte (pilares x=558..590, z=595..611 e z=675..691)
+  addPxBox(558, 595, 590, 611, 11.8, 0.0);
+  addPxBox(558, 675, 590, 691, 11.8, 0.0);
+  // Pódio sólido sob Patamar Oeste (v1/f_0044, f_0046)
+  addPxBox(500, 905, 598, 1020, F1, 0.0);
+  // Núcleo do Lounge em L (poço do elevador x=765..809, z=835..877 100% livre!)
+  addPxBox(765, 779, 854, 835, 7.6, 0.0);
+  addPxBox(809, 877, 854, 983, 7.6, 0.0); addPxBox(809, 835, 854, 877, 5.0, 2.6);
+  // Bloco Lounge-Cozinha
+  addPxBox(800, 1020, 944, 1148, F1, 0.0);
+  addPxBox(764, 1024, 800, 1088, F1, 0.0); // Horizonte: bloco de pedra da escada/sacada sul deslocado 60 px ao norte
+  // Divisória Piscina-Cozinha & Lareira Cozinha & Lareira Externa Terraço + móveis principais v1
+  addPxBox(1017, 1052, 1115, 1078, 3.8, 0.0);
+  addPxBox(927, 1219, 967, 1263, 3.8, 0.0);
+  addPxBox(556, 1306, 616, 1344, 7.8, 0.0);
+  addPxBox(748, 1236, 772, 1308, 0.85, 0.0);
+  addPxBox(515, 1192, 636, 1214, 0.88, 0.0);
+  addPxBox(542, 1228, 604, 1260, 0.50, 0.0);
+  // Núcleos Leste (SW, SE, NE — subdivididos sem invadir passagens!)
+  addPxBox(1184, 970, 1274, 1093, F1, 0.0);
+  addPxBox(1235, 1093, 1274, 1143, F1, 0.0);
+  addPxBox(1370, 954, 1384, 1031, F1, 0.0);
+  addPxBox(1415, 1043, 1600, 1080, F1, 0.0);
+  addPxBox(1485, 998, 1512, 1043, F1, 0.0);
+  addPxBox(1452, 712, 1485, 806, F1, 0.0);
+  addPxBox(1485, 726, 1538, 775, F1, 0.0);
+  // Jardineiras elevadas Leste (NE em L e SE)
+  addPxBox(1708, 670, 1906, 793, 2.8, 0.0);
+  addPxBox(1783, 793, 1906, 998, 2.8, 0.0);
+  addPxBox(1781, 1116, 1906, 1288, 2.8, 0.0);
 
-  // ---------- 11) CONTENÇÃO INVISÍVEL NA BORDA DO ROOFTOP E FIM LESTE DA FATIA ----------
-  // Mantém o céu aberto 100% visível enquanto impede o jogador de sair da área construída
-  // Borda oeste do círculo do heliponto (poligonal invisível acompanhando r=5.82m)
-  addHide(-45.10, -5.00, -44.65, 2.00, 3.0);
-  addHide(-44.65, -7.60, -34.86, -7.25, 3.0);
-  addHide(-44.65, 4.10, -34.86, 4.45, 3.0);
-  addHide(-35.20, 4.25, -34.86, 9.43, 3.0);
-  addHide(-35.20, -7.71, -34.86, -5.64, 3.0);
-  addHide(-34.86, -8.00, -27.86, -7.65, 3.0);
-  // Limite leste do terraço sul (fim da fatia no térreo)
-  addHide(-14.05, -17.57, -13.70, -8.86, 3.4);
+  // Paredes do Subsolo (contenção)
+  addPxBox(1110, 904, 1310, 912, 3.0, F_SUB);
+  addPxBox(1104, 670, 1112, 910, 3.0, F_SUB);
+  addPxBox(1155, 668, 1310, 676, 3.0, F_SUB);
+  addPxBox(1304, 670, 1312, 825, 3.0, F_SUB);
+  addPxBox(1304, 874, 1312, 910, 3.0, F_SUB);
+  addPxBox(945, 626, 1155, 634, 2.4, F_SUB);
+  addPxBox(990, 673, 1110, 681, 2.4, F_SUB);
+  addPxBox(940, 632, 948, 724, 2.4, F_SUB);
+  addPxBox(988, 675, 996, 755, 2.4, F_SUB);
+  addPxBox(845, 724, 955, 732, 3.0, F_SUB);
+  addPxBox(845, 891, 955, 899, 3.0, F_SUB);
+  addPxBox(950, 755, 958, 895, 3.0, F_SUB);
 
-  const built = fin(boxes);
+  // Móveis sólidos principais (jardineira com árvore, bar oval, lareira jardim)
+  addPxBox(479, 746, 532, 798, 0.85, 0.0);
+  addPxBox(1135, 1150, 1212, 1278, 1.1, 0.0);
+  addPxBox(1600, 905, 1641, 943, 0.6, 0.0);
+
+  // === 4. ESCADAS E ELEVAÇÃO (rampas invisíveis subíveis de pé!) ===
+  for (const st of PLANTA_DATA.stairs) {
+    const y0 = st.from === 'underground' ? F_SUB : 0.0;
+    const y1 = st.to === 'underground' ? F_SUB : (st.to === 'ground' ? 0.0 : F1);
+    let [x0, z0, x1, z1] = st.rect;
+    if (st.id === 'st_east_garden') x0 = 1485;
+    if (st.id === 'st_heli_north') { x0 = 440; z0 = 862; x1 = 532; z1 = 904; }
+    if (st.id === 'st_terraco_south') { z0 -= 60; z1 -= 60; }
+    addRampPx(x0, z0, x1, z1, Math.min(y0, y1), Math.max(y0, y1), st.ascend_dir);
+  }
+
+  // === 5. LIMITES INVISÍVEIS NO PERÍMETRO EXATO (impedem queda fora do mapa!) ===
+  const H_BND = 10.0;
+  // Arco do Heliponto (16 segmentos tangentes ao círculo R=117 em (221, 1017))
+  for (let i = 0; i < 16; i++) {
+    const a = ((129 + (i + 0.5) * (102 / 16)) * Math.PI) / 180;
+    const cx = 221 + 121 * Math.cos(a), cz = 1017 + 121 * Math.sin(a);
+    addPxBox(cx - 8, cz - 8, cx + 8, cz + 8, H_BND, -1.0);
+  }
+  // Bordas retas externas (seguindo boundary_polygon)
+  addPxBox(287, 670, 295, 926, H_BND, -1.0);   // oeste norte
+  addPxBox(287, 1108, 295, 1142, H_BND, -1.0); // oeste sul curto
+  addPxBox(295, 1138, 435, 1146, H_BND, -1.0); // degrau sul oeste
+  addPxBox(427, 1138, 435, 1344, H_BND, -1.0); // oeste terraço
+  addPxBox(435, 1340, 954, 1348, H_BND, -1.0); // sul terraço
+  addPxBox(946, 1340, 954, 1378, H_BND, -1.0); // bay cozinha W
+  addPxBox(950, 1375, 1184, 1383, H_BND, -1.0);// bay cozinha S
+  addPxBox(1180, 1338, 1188, 1378, H_BND, -1.0);// bay cozinha E
+  addPxBox(1183, 1341, 1385, 1349, H_BND, -1.0);// sul cozinha E
+  addPxBox(1378, 1290, 1386, 1345, H_BND, -1.0);// degrau cozinha-jardim
+  addPxBox(1382, 1292, 1910, 1300, H_BND, -1.0);// sul jardim leste
+  addPxBox(1906, 666, 1914, 1296, H_BND, -1.0); // borda leste
+  addPxBox(1455, 662, 1910, 670, H_BND, -1.0);  // norte jardim leste
+  addPxBox(1184, 650, 1455, 658, H_BND, -1.0);  // norte suíte
+  addPxBox(1180, 580, 1188, 660, H_BND, -1.0);  // norte piscina E
+  addPxBox(942, 576, 1188, 584, H_BND, -1.0);   // norte piscina
+  addPxBox(940, 580, 948, 650, H_BND, -1.0);    // norte piscina W
+  addPxBox(598, 638, 946, 646, H_BND, -1.0);    // norte lounge
+  addPxBox(295, 662, 598, 670, H_BND, -1.0);    // norte heliponto
+
+  // Contenção do 1º andar (Patamar Oeste e Varanda Sul: muretas + barreira invisível até y=10m)
+  addPxBox(498, 905, 505, 1020, 6.0, F1);   // Patamar oeste borda W
+  addPxBox(498, 1015, 592, 1022, 6.0, F1);  // Patamar oeste borda S
+  addPxBox(664, 1232, 802, 1240, 6.0, F1);  // Varanda sul borda S
+  addPxBox(664, 1098, 672, 1240, 6.0, F1);  // Varanda sul borda W (sul da escada; Horizonte: escada deslocada 60 px ao norte)
+  addPxBox(796, 1020, 802, 1238, 6.0, F1);  // Varanda sul parede E
+
+  // === 6. SPAWNS (12 pontos livres nas zonas oficiais de official_tacmap_spawns.png) ===
+  const spawns = [
+    ...PLANTA_DATA.spawns.west_points.map(([x, z]) => [wx(x), wz(z), 0.0]),
+    ...PLANTA_DATA.spawns.east_points.map(([x, z]) => [wx(x), wz(z), 0.0]),
+  ];
 
   MAPS.push({
     id: 'skyline-heliponto',
-    name: 'Skyline · Heliponto',
-    desc: 'Fatia do Heliponto do Skyline (BO6): heliponto circular, duas escadas ao 1º andar, muro central, túnel térreo, patamar oeste e chegada sul.',
-    size: [20, 18],
-    heavy: true, // fora do rodízio aleatório; selecionável direto no seletor de mapas
-    mergeModelParts: true, // mescla partes de cada GLB em 1 InstancedMesh (leve no Safari do Mac)
-    wallH: 0.1,
-    wallColor: ['#cfd6de', '#cfd6de'],
-    fall: { y: -12, openNorth: true, openSouth: true, openWest: true, openEast: true },
+    name: 'Horizonte',
+    size: [68, 32],
+    fall: { y: -12, floor: -30, openNorth: true, openSouth: true, openWest: true, openEast: true, cuts: [[-300, -300, 300, 300]], basins: [[wx(760), wz(625), wx(1350), wz(915), F_SUB]] },
+    desc: 'Cobertura de luxo em 3 níveis · Heliponto, piscina e subsolo',
+    sub: 'Cobertura de luxo em 3 níveis · Heliponto, piscina e subsolo',
     palette: {
-      // Céu de fim de tarde (golden hour) compatível com f0000
-      sky: '#8fa5c0',
-      fog: ['#d9b89c', 55, 165],
-      hemi: ['#ffe2c2', '#4c576b', 1.45],
-      sun: ['#ffd39e', 2.25],
-      ground: '#3a3f47',
-      tiles: null,
-      clouds: true,
+      sky: '#7899c4',
+      fog: ['#a8aab2', 145, 340],
+      hemi: [0xd6e2f0, 0x6c727e, 0.96],
+      sun: [0xffe0b2, 1.38, [-110, 32, -18]],
+      ground: '#7e818a',
+      wall: '#f2f0ec',
+      wallDark: '#c8cacf',
+      accent: '#d4a64a',
+      floor: '#747680',
+      crate: '#7a5233',
+      metal: '#2c3038',
     },
-    models: [
-      { src: './assets/maps/skyline-heliponto/heliponto-floor.glb', x: 0, y: 0, z: 0, scale: 1, rot: 0, edges: false, shadow: false },
-      { src: './assets/maps/skyline-heliponto/heliponto-arch.glb', x: 0, y: 0, z: 0, scale: 1, rot: 0, edges: true, shadow: true },
-    ],
-    ...built,
-    props: [],
-    spawns: [
-      [mx(-39.0), mz(-1.57), 0],   // 0: Spawn exato no Heliponto olhando Leste (f0000)
-      [mx(-32.0), mz(3.0), 0],     // 1: Esplanada norte
-      [mx(-31.0), mz(-4.0), 0],    // 2: Esplanada sul
-      [mx(-24.5), mz(-13.5), 0],   // 3: Terraço / Bar sul
-      [mx(-22.0), mz(2.0), F1],    // 4: Patamar Oeste (1º andar, frente à porta dupla)
-      [mx(-13.5), mz(-9.5), F1],   // 5: Varanda Sul (1º andar, chegada da Escada Sul)
-    ],
+    mergeModelParts: true,
+    ...fin(boxes),
+    spawns,
     pickups: [],
-    showcase: [mx(-39.0), 0, mz(-1.57)],
-    // Câmera inicial / miniatura exatamente na vista do frame f0000 (Heliponto olhando Leste +X)
-    view: [mx(-39.0), 1.6, mz(-1.57), -Math.PI / 2, 0.03],
-    test: {
-      stairs: [
-        [mx(-28.5), 0, mz(5.4), mx(-23.0), F1, mz(5.4)],
-        [mx(-22.0), 0, mz(-7.3), mx(-15.0), F1, mz(-7.3)],
-      ],
-    },
+    models: [
+      { src: 'assets/maps/skyline-heliponto/skyline-base.glb', x: 0, y: 0, z: 0, scale: 1, rot: 0, shadow: true, edges: false },
+      { src: 'assets/maps/skyline-heliponto/skyline-v1-detail.glb', x: 0, y: 0, z: 0, scale: 1, rot: 0, shadow: true, edges: false },
+      { src: 'assets/maps/skyline-heliponto/skyline-env.glb', x: 0, y: 0, z: 0, scale: 1, rot: 0, shadow: false, edges: false },
+    ],
+    view: { pos: [wx(221), 1.6, wz(1017)], target: [wx(598), 2.2, wz(920)] },
+    showcase: [wx(221), 0.0, wz(1017)],
   });
 }

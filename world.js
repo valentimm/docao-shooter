@@ -11,7 +11,7 @@ import { mapStyleOn, lookOf, boxLook, lookMat, roundedBoxGeo, chamferBoxGeo, dec
 import { mountNevasca } from './nevasca-show.js';
 import { elevatorPose, gondolaPose } from './shared/nevasca.js';
 import { mountBlockModels } from './block-models.js';
-import { mapEdge, mapOutline, outlineWalls, outlineRects } from './shared/physics.js';
+import { mapEdge, mapOutline, outlineWalls, outlineRects, outlineIsAxisAligned, outlineEdgeBoxes, rotBox } from './shared/physics.js';
 // camadas finas no chão (piso xadrez, asfalto, meio-fio, faixa) ficam a 1–2 cm do chão: de longe a profundidade não separa e pisca.
 // polygonOffset empurra cada camada pra frente no depth buffer (camada maior = mais na frente), sem mexer na posição.
 function decal(m, layer) { m.polygonOffset = true; m.polygonOffsetFactor = -1 * layer; m.polygonOffsetUnits = -4 * layer; return m; }
@@ -94,12 +94,21 @@ function buildProp(p, ctx) {
       m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, p.y, (p.z0 + p.z1) / 2); group.add(m); break;
     }
     case 'decal': { // look (opcional): textura de piso do map-style.js; layer: empurra pra frente no depth (decal sobre decal)
-      const dw = Math.abs(p.x1 - p.x0), dd = Math.abs(p.z1 - p.z0);
       let dm = new THREE.MeshBasicMaterial({ color: p.c || 0x4a5258 });
-      if (p.look && mapStyleOn()) { dm = groundMat(p.c || '#4a5258', p.look); groundRepeat(dm, dw, dd, p.look); }
       if (p.layer) decal(dm, p.layer);
+      if (p.poly && p.poly.length >= 3) {
+        const sh = new THREE.Shape();
+        sh.moveTo(p.poly[0][0], -p.poly[0][1]);
+        for (let i = 1; i < p.poly.length; i++) sh.lineTo(p.poly[i][0], -p.poly[i][1]);
+        sh.closePath();
+        const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), dm);
+        m.rotation.x = -Math.PI / 2; m.position.y = p.y || 0.02; group.add(m); break;
+      }
+      const dw = Math.abs(p.x1 - p.x0), dd = Math.abs(p.z1 - p.z0);
+      if (p.look && mapStyleOn()) { dm = groundMat(p.c || '#4a5258', p.look); groundRepeat(dm, dw, dd, p.look); }
       const m = new THREE.Mesh(new THREE.PlaneGeometry(dw, dd), dm); if (p.look) m.receiveShadow = true;
-      m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, p.y || 0.02, (p.z0 + p.z1) / 2); group.add(m); break;
+      m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; if (p.rot) m.rotation.y = p.rot;
+      m.position.set((p.x0 + p.x1) / 2, p.y || 0.02, (p.z0 + p.z1) / 2); group.add(m); break;
     }
     case 'sign': {
       const m = textPlane(p.w, p.h, (x, w, h) => {
@@ -340,8 +349,8 @@ function buildProp(p, ctx) {
       const horiz = (p.axis || (ww >= dd ? 'x' : 'z')) === 'y';
       const geo = horiz ? new THREE.PlaneGeometry(Math.max(ww, 0.4), Math.max(dd, 0.4)) : new THREE.PlaneGeometry(Math.max(ww, dd), p.h || 2.2);
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: p.c || 0xBFDDEB, transparent: true, opacity: p.o ?? 0.28, side: THREE.DoubleSide, depthWrite: false }));
-      if (horiz) m.rotation.x = -Math.PI / 2;
-      else if ((p.axis || (ww >= dd ? 'x' : 'z')) === 'z') m.rotation.y = Math.PI / 2;
+      if (horiz) { m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; if (p.rot) m.rotation.y = p.rot; }
+      else { m.rotation.y = ((p.axis || (ww >= dd ? 'x' : 'z')) === 'z' ? Math.PI / 2 : 0) + (p.rot || 0); }
       const cx = ((p.x0 ?? p.x) + (p.x1 ?? p.x)) / 2, cz = ((p.z0 ?? p.z) + (p.z1 ?? p.z)) / 2;
       m.position.set(cx, p.y, cz); group.add(m); break;
     }
@@ -420,6 +429,7 @@ function mergeStaticProps(group, roots) {
 export function buildWorld(map) {
   const group = new THREE.Group(); group.name = 'world:' + map.id;
   const solids = [], meshes = [], byColor = new Map(), edges = [], proxies = [];
+  const glassPanels = []; // Skyline: painéis de vidro quebráveis
   const [hx, hz] = map.size, pal = map.palette;
   // visual caprichado (map-style.js): só muda a malha; solids e o proxy de raycast seguem as caixas exatas
   const styled = mapStyleOn(), look = styled ? lookOf(map) : null;
@@ -427,16 +437,24 @@ export function buildWorld(map) {
     const k = new THREE.Color(color).getHexString() + (lk ? '|' + lk : ''); if (!byColor.has(k)) byColor.set(k, []); byColor.get(k).push(geo);
     if (withEdges) { const e = new THREE.EdgesGeometry(geo, 20); edges.push(e.attributes.position.array); e.dispose(); }
   };
-  const add = (x0, y0, z0, x1, y1, z1, color, ramp = null, collideTop = null, d = null, lk = null, cover = false) => {
+  const rotGeo = (g, cx, cz, ry) => { if (ry) { g.translate(-cx, 0, -cz); g.rotateY(ry); g.translate(cx, 0, cz); } return g; };
+  const pushSolid = (x0, y0, z0, x1, y1, z1, ramp, cover, ry, door) => {
+    const s = rotBox(x0, y0, z0, x1, y1, z1, ramp, cover, ry);
+    s.min = new V3(s.min.x, s.min.y, s.min.z); s.max = new V3(s.max.x, s.max.y, s.max.z);
+    if (door) s.door = true;
+    solids.push(s);
+  };
+  const add = (x0, y0, z0, x1, y1, z1, color, ramp = null, collideTop = null, d = null, lk = null, cover = false, ry = 0) => {
     // d: ajuste só visual (anti z-fighting, ver world-offsets.js); a caixa de colisão continua exata
+    const cx = (x0 + x1) * 0.5, cz = (z0 + z1) * 0.5;
     if (styled) {
       const b = d ? [x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5]] : [x0, y0, z0, x1, y1, z1], L = boxLook(look, color, lk);
-      pushGeo(decorateGeo(ramp || flatBox ? boxGeo(...b, ramp) : map.cheapBevel ? chamferBoxGeo(...b) : roundedBoxGeo(...b), L, b), color, false, L); // cheapBevel: chanfro de 44 triângulos // flatBox: degrau sem chanfro (12 triângulos em vez de 108)
-      proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp)); // tiro/linha de visão batem na caixa exata, não no chanfro
-      if (shadowGeos) shadowGeos.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
+      pushGeo(rotGeo(decorateGeo(ramp || flatBox ? boxGeo(...b, ramp) : map.cheapBevel ? chamferBoxGeo(...b) : roundedBoxGeo(...b), L, b), cx, cz, ry), color, false, L); // cheapBevel: chanfro de 44 triângulos // flatBox: degrau sem chanfro (12 triângulos em vez de 108)
+      proxies.push(rotGeo(boxGeo(x0, y0, z0, x1, y1, z1, ramp), cx, cz, ry)); // tiro/linha de visão batem na caixa exata, não no chanfro
+      if (shadowGeos) shadowGeos.push(rotGeo(boxGeo(x0, y0, z0, x1, y1, z1, ramp), cx, cz, ry));
     } else
-    pushGeo(d ? boxGeo(x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5], ramp) : boxGeo(x0, y0, z0, x1, y1, z1, ramp), color, !(ramp && ramp.hf)); // relevo: sem contorno em cada célula
-    solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, collideTop ?? y1, z1), ramp, ...(cover ? { cover: true } : {}) });
+    pushGeo(rotGeo(d ? boxGeo(x0 - d[0], y0 - d[1], z0 - d[2], x1 + d[3], y1 + d[4], z1 + d[5], ramp) : boxGeo(x0, y0, z0, x1, y1, z1, ramp), cx, cz, ry), color, !(ramp && ramp.hf)); // relevo: sem contorno em cada célula
+    pushSolid(x0, y0, z0, x1, collideTop ?? y1, z1, ramp, cover, ry, false);
   };
   // map.shadowProxy: as caixas não lançam sombra pela malha chanfrada (108 triângulos cada, uma malha por cor);
   // uma malha só de caixas retas (12 triângulos) desenha só no passe de sombra (drawRange 0 no passe normal: nem conta draw call)
@@ -551,12 +569,17 @@ export function buildWorld(map) {
     }
     const t = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hz * 2), decal(toon(0xffffff, { map: tex }), 1)); t.rotation.x = -Math.PI / 2; t.position.y = 0.01; t.receiveShadow = true; group.add(t);
   }
+  const edgeStart = solids.length;
   // limites do mapa (visual na altura wallH; colisão bem alta). map.bounds: borda fora do centro (Vila cortada no leste e no norte)
   const [bx0, bx1, bz0, bz1] = mapEdge(map);
   const wh = map.wallH || 4, [wc1, wc2] = (look && look.wallColor) || map.wallColor || ['#e86a5c', '#d85a4c'], wl = look && look.wall;
   const outline = mapOutline(map);
-  if (outline) { // contorno em degraus (Vila): cerca de borda segue o polígono
-    for (const [wx0, wz0, wx1, wz1] of outlineWalls(outline)) add(wx0, 0, wz0, wx1, wh, wz1, (wx1 - wx0) < (wz1 - wz0) ? wc2 : wc1, null, WALL_COLLIDE_H, null, wl);
+  if (outline) { // contorno em degraus (Vila) ou inclinado (Nuketown): cerca de borda segue o polígono
+    if (outlineIsAxisAligned(outline)) {
+      for (const [wx0, wz0, wx1, wz1] of outlineWalls(outline)) add(wx0, 0, wz0, wx1, wh, wz1, (wx1 - wx0) < (wz1 - wz0) ? wc2 : wc1, null, WALL_COLLIDE_H, null, wl);
+    } else {
+      for (const w of outlineEdgeBoxes(outline)) add(w.x0, 0, w.z0, w.x1, wh, w.z1, wc1, null, WALL_COLLIDE_H, null, wl, false, w.ry);
+    }
   } else {
   if (map.fall && map.fall.openSouth) solid(bx0 - 1, 0, bz0 - 1, bx1 + 1, WALL_COLLIDE_H, bz0);
   else add(bx0 - 1, 0, bz0 - 1, bx1 + 1, wh, bz0, wc1, null, WALL_COLLIDE_H, null, wl);
@@ -567,33 +590,37 @@ export function buildWorld(map) {
   if (map.fall && map.fall.openEast) solid(bx1, 0, bz0, bx1 + 1, WALL_COLLIDE_H, bz1);
   else add(bx1, 0, bz0, bx1 + 1, wh, bz1, wc2, null, WALL_COLLIDE_H, null, wl);
   }
+  // Nuketown: o limite invisível de 40 m segura o jogador, mas o tiro normal passa por cima da cerca.
+  if (map.id === 'nuketown' || map.noShotBounds) for (let i = edgeStart; i < solids.length; i++) solids[i].noShot = true;
   // caixas e rampas do mapa
   // caixas e rampas do mapa. Pisos e paredes no mesmo plano saem uns milímetros pra fora só na malha.
   // hide: colisor do penhasco, sem malha.
-  const vis = map.boxes.filter((o) => { const [x0, y0, z0, x1, y1, z1] = o.b; return !(x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01); });
+  const vis = map.boxes.filter((o) => { if (o.editorDeleted) return false; const [x0, y0, z0, x1, y1, z1] = o.b; return !(x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01); });
   const shown = vis.filter((o) => !o.hide && !o.flat && !o.glass);
   const voff = visualOffsets(shown);
   for (const o of vis) if (o.hide) {
-    const [x0, y0, z0, x1, y1, z1] = o.b;
-    solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: o.ramp || null, door: !!o.door });
-    proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null));
+    const [x0, y0, z0, x1, y1, z1] = o.b, ry = o.ry || 0;
+    pushSolid(x0, y0, z0, x1, y1, z1, o.ramp || null, false, ry, !!o.door);
+    proxies.push(rotGeo(boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null), (x0 + x1) * 0.5, (z0 + z1) * 0.5, ry));
   }
   for (const o of vis) if (o.flat) {
-    const [x0, y0, z0, x1, y1, z1] = o.b;
-    const m = new THREE.Mesh(boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null), new THREE.MeshBasicMaterial({ color: o.c }));
+    const [x0, y0, z0, x1, y1, z1] = o.b, ry = o.ry || 0;
+    const m = new THREE.Mesh(rotGeo(boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null), (x0 + x1) * 0.5, (z0 + z1) * 0.5, ry), new THREE.MeshBasicMaterial({ color: o.c }));
     m.castShadow = m.receiveShadow = true; group.add(m);
-    solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: o.ramp || null });
+    pushSolid(x0, y0, z0, x1, y1, z1, o.ramp || null, false, ry, false);
   }
   for (const o of vis) if (o.glass) {
-    const [x0, y0, z0, x1, y1, z1] = o.b;
+    const [x0, y0, z0, x1, y1, z1] = o.b, ry = o.ry || 0, cx = (x0 + x1) * 0.5, cz = (z0 + z1) * 0.5;
     const gx = Math.max(0.01, x1 - x0), gy = Math.max(0.01, y1 - y0), gz = Math.max(0.01, z1 - z0);
     const mat = dirtyGlassMat(o.c || '#c8c3b4', typeof o.glass === 'object' && o.glass.o != null ? o.glass.o : 0.78, Math.max(gx, gz), Math.max(gy, Math.min(gx, gz)));
-    const geo = boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null);
+    const geo = rotGeo(boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null), cx, cz, ry);
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = false; m.receiveShadow = true; m.renderOrder = 4; m.name = 'vidro-fosco';
     group.add(m);
-    proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null));
-    solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp: o.ramp || null, ...(o.cover ? { cover: true } : {}) });
+    proxies.push(rotGeo(boxGeo(x0, y0, z0, x1, y1, z1, o.ramp || null), cx, cz, ry));
+    pushSolid(x0, y0, z0, x1, y1, z1, o.ramp || null, !!o.cover, ry, false);
+    // Skyline: cada vidro vira um painel que trinca no 1º tiro e estilhaça no 2º (main.js, skyGlass)
+    if (map.id === 'skyline') { const solid = solids[solids.length - 1]; const panel = { mesh: m, solid, b: [x0, y0, z0, x1, y1, z1], state: 0 }; solid.skyGlass = panel; glassPanels.push(panel); }
   }
   // relevo (heightmap, shared/structures.js terrain()): normal suave no topo (vizinhas somadas) e tom sem sorteio por célula
   const tH = new Map(), tCells = new Set(), tk = (x, z) => Math.round(x * 100) + ',' + Math.round(z * 100);
@@ -647,15 +674,16 @@ export function buildWorld(map) {
     proxies.push(boxGeo(x0, y0, z0, x1, y1, z1, ramp));
     solids.push({ min: new V3(x0, y0, z0), max: new V3(x1, y1, z1), ramp });
   };
-  shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; flatBox = !!(map.flatSteps && o.stair) || (map.flatThin > 0 && Math.min(x1 - x0, y1 - y0, z1 - z0) <= map.flatThin); add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, voff[i], o.look || null, !!o.cover); flatBox = false; });
+  shown.forEach((o, i) => { if (o.ramp && o.ramp.hf) { terrainCell(o); return; } const [x0, y0, z0, x1, y1, z1] = o.b; flatBox = !!(map.flatSteps && o.stair) || (map.flatThin > 0 && Math.min(x1 - x0, y1 - y0, z1 - z0) <= map.flatThin); add(x0, y0, z0, x1, y1, z1, o.c, o.ramp || null, null, o.ry ? null : voff[i], o.look || null, !!o.cover, o.ry || 0); flatBox = false; });
   const staticProps = []; // map.mergeProps: props parados (decal, tanque, silo) viram 1 malha por material (menos draw calls)
   for (const p of map.props || []) {
+    if (p.editorGone) continue;
     const n0 = group.children.length; buildProp(p, { group, solid, add });
     if (styled) for (const o of group.children.slice(n0)) softenObject(o); // props em código: chanfro + contorno
     if (map.mergeProps && MERGE_PROPS.has(p.t)) staticProps.push(...group.children.slice(n0));
   }
   if (staticProps.length) mergeStaticProps(group, staticProps);
-  buildPines((map.props || []).filter((p) => p.t === 'pine'), group);
+  buildPines((map.props || []).filter((p) => p.t === 'pine' && !p.editorGone), group);
   if (look) buildDecor(map, group, look);
   // modelos GLB decorativos (opcional, map.models). A colisão deles já entrou acima como caixas hide.
   if (map.models && map.models.length) group.userData.modelsReady = mountBlockModels(map, group).catch((e) => { console.warn('modelos do mapa', e); return 0; });
@@ -760,7 +788,7 @@ export function buildWorld(map) {
     g.userData.left = left; g.userData.right = right; g.userData.half = half;
     group.add(g); autoDoors.push(g);
   }
-  return { group, solids, meshes, doors, autoDoors, nightLights };
+  return { group, solids, meshes, doors, autoDoors, nightLights, glassPanels };
 }
 
 let _dirtyGlassTex = null;

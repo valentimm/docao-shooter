@@ -50,6 +50,9 @@ export function glbThumbs() {
     map.thumbUrl = new URL(spec.thumb, base).href;
     out[id] = map.thumbUrl;
   }
+  // Cobertura do Leitão: capa fixa, porque os modelos ainda não carregaram quando a miniatura é gerada.
+  const cobertura = getMap('skyline-heliponto');
+  if (cobertura && cobertura.id === 'skyline-heliponto') out[cobertura.id] = cobertura.thumbUrl = new URL('./assets/maps/skyline-heliponto/skyline-heliponto-thumb.jpg', import.meta.url).href;
   return out;
 }
 

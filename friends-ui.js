@@ -11,7 +11,7 @@ const POLL_OPEN_MS = 10000;
 
 const MODE_LABELS = {
   dm: 'Mata-mata',
-  dom: 'Dominação',
+  dom: 'Zona de Captura', dom3: 'Dominação',
   bomb: 'Bomba',
   comp: 'Competitivo',
   br: 'Battle Royale',

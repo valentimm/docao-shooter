@@ -40,7 +40,7 @@ const PHASES = ['wait', 'prep', 'live', 'ot', 'end', 'over'];
 const CLASS_NAMES = {
   knife: 'Faca', bazooka: 'Bazuca', bazuca: 'Bazuca', minigun: 'Minigun', sabre: 'Sabre de Luz',
   tampa: 'Tampa do Tacho', shotgun: 'Calibre 12', canhao: 'Canhão do Barril', milho: 'Lança-Milho',
-  disco: 'Disco Voador', estilingue: 'Estilingue', capataz2: '2 Capatazes', ray: 'Ray Gun', saco: 'Saco de Presentes',
+  disco: 'Disco Voador', estilingue: 'Estilingue', capataz2: '2 Capatazes', ray: 'Ray Gun',
   sniper: 'Sniper', fuzil: 'Fuzil', rifle: 'Fuzil', pistola: 'Pistola', pistol: 'Pistola', carabina: 'Carabina',
 };
 
@@ -451,7 +451,7 @@ export function renderGunfightHud(state, opts = {}) {
   paintPips(hud.querySelector('#gfPipsRed'), pipSlots(s, 'red'));
   paintPips(hud.querySelector('#gfPipsBlue'), pipSlots(s, 'blue'));
   const meta = hud.querySelector('#gfMeta');
-  if (meta) meta.textContent = `Round ${s.round} · ${formatLabel(s.format)} · primeiro a ${s.toWin}${s.sideSwapped ? ' · lados trocados' : ''}`;
+  if (meta) meta.textContent = `Gunfight · ${formatLabel(s.format)}${s.sideSwapped ? ' · lados trocados' : ''}`;
   const clock = formatGunfightClock(s);
   const timer = opts.timerEl || doc.getElementById('timer');
   const own = hud.querySelector('#gfTime');
@@ -468,7 +468,7 @@ export function renderGunfightHud(state, opts = {}) {
   }
   const leader = opts.leaderEl || doc.getElementById('leader');
   if (leader && opts.leader !== false) {
-    const line = `Gunfight · ${formatLabel(s.format)} · primeiro a ${s.toWin}`;
+    const line = `R${s.round} · ATÉ ${s.toWin}`;
     if (leader.dataset.h !== line) { leader.dataset.h = line; leader.textContent = line; }
   }
   const zone = hud.querySelector('#gfZone');

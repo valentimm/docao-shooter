@@ -1,0 +1,372 @@
+/* Home: blocos de modo à esquerda (estilo MW19) e o quadro de avisos à direita.
+   O painel antigo da direita (mapa, configurações, Explorar, Juntar a Porcada) sai da home,
+   mas continua no DOM para os botões e selects seguirem funcionando. */
+
+html #menu:not([data-crate-state]) .ticket-board,
+html.ui2 #menu:not([data-crate-state]) .ticket-board {
+  display: none !important;
+}
+
+html #menu:not([data-crate-state]) #menuSideRail,
+html.ui2 #menu:not([data-crate-state]) #menuSideRail,
+html #menu:not([data-crate-state])[data-board-art=scene] #menuSideRail,
+html.ui2 #menu:not([data-crate-state])[data-board-art=scene] #menuSideRail {
+  left: auto;
+  right: 26px;
+  padding: 0 0 4px 2px;
+}
+
+#homeModeDock {
+  position: fixed;
+  left: 26px;
+  top: calc(var(--v1-top, 72px) + 16px);
+  width: 392px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  pointer-events: auto;
+}
+
+#homeModeDock .home-mode {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 3px;
+  color: #e2d2b4;
+  font-family: var(--v1-display, 'Barlow Condensed', 'Arial Narrow', sans-serif);
+  box-shadow: none;
+  transform: none;
+}
+
+#homeModeDock .home-mode:hover {
+  filter: brightness(1.12);
+}
+
+#homeModeDock .home-mode:focus-visible {
+  outline: 2px solid #f4ce56;
+  outline-offset: 2px;
+}
+
+#homeModeDock .home-mode-featured {
+  position: relative;
+  min-height: 168px;
+  padding: 16px 20px 18px;
+  background-color: #1a140e;
+  background-image:
+    linear-gradient(rgba(214, 176, 92, .10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(214, 176, 92, .12) 1px, transparent 1px);
+  background-size: 8px 8px;
+  border: 2px solid #c49a48;
+  overflow: hidden;
+}
+
+#homeModeDock .home-mode-featured .home-mode-title {
+  display: block;
+  color: #f4ce56;
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+#homeModeDock .home-mode-featured .home-mode-desc {
+  display: block;
+  margin-top: 12px;
+  max-width: 280px;
+  color: #ecdeC0;
+  font-family: var(--v1-body, 'Barlow Condensed', sans-serif);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#homeModeDock .home-mode-featured .home-mode-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px 20px 9px;
+  background: #0e0b08;
+  color: #d6be8c;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+#homeModeDock .home-mode-row {
+  min-height: 58px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  background: #1c1510;
+  border: 1px solid #705638;
+  color: #e2d2b4;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1100px) {
+  #homeModeDock { width: 320px; }
+  #homeModeDock .home-mode-featured .home-mode-title { font-size: 27px; }
+  #homeModeDock .home-mode-row { font-size: 23px; min-height: 52px; }
+}
+
+@media (max-width: 720px) {
+  #homeModeDock {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    top: calc(var(--v1-top, 64px) + 10px);
+  }
+  html #menu:not([data-crate-state]) #menuSideRail,
+  html.ui2 #menu:not([data-crate-state]) #menuSideRail {
+    right: 12px;
+    left: 12px;
+    top: auto;
+    bottom: 88px;
+    width: auto;
+  }
+}
+
+/* Jogo Rápido: a tela da sala vira uma página só de jogar. */
+#lobby[data-quick-play="1"] #lobbyCode,
+#lobby[data-quick-play="1"] #lobbyJoinCodeBtn,
+#lobby[data-quick-play="1"] #lobbyChatCard,
+#lobby[data-quick-play="1"] #lobbySteps,
+#lobby[data-quick-play="1"] #lobbyCodeCard {
+  display: none !important;
+}
+
+/* Último botão da lista: entra na sala, com fundo translúcido e borda pontilhada. */
+#homeModeDock .home-mode-join {
+  background: rgba(42, 34, 24, 0.62);
+  border: 1px dashed rgba(176, 146, 98, 0.95);
+  color: #e2d2b4;
+}
+
+/* Imagem do modo aparece dentro do botão quando o mouse passa por cima. */
+#homeModeDock .home-mode {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+#homeModeDock .home-mode::before,
+#homeModeDock .home-mode::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .16s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+
+#homeModeDock [data-home-mode="quick"]::before,
+#homeModeDock [data-home-mode="quick"]::after {
+  opacity: 1;
+}
+
+#homeModeDock .home-mode::before {
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center 42%;
+}
+
+#homeModeDock .home-mode::after {
+  background: linear-gradient(90deg, rgba(8, 6, 4, .94) 0%, rgba(8, 6, 4, .72) 42%, rgba(8, 6, 4, .28) 100%);
+}
+
+#homeModeDock [data-home-mode="quick"]::before { background-image: url("./assets/home-modos/1-jogo-rapido.webp"); background-position: center 46%; }
+#homeModeDock [data-home-mode="br"]::before { background-image: url("./assets/home-modos/2-battle.webp"); background-position: center 38%; }
+#homeModeDock [data-home-mode="vila"]::before { background-image: url("./assets/home-modos/3-vila.webp"); background-position: center 42%; }
+#homeModeDock [data-home-mode="pocilga"]::before { background-image: url("./assets/home-modos/4-pistoleiro.webp"); background-position: center 40%; }
+#homeModeDock [data-home-mode="inv"]::before { background-image: url("./assets/home-modos/5-zumbis.webp"); background-position: center 36%; }
+#homeModeDock [data-home-mode="historia"]::before { background-image: url("./assets/home-modos/6-campanha.webp"); background-position: center 40%; }
+
+#homeModeDock .home-mode:hover::before,
+#homeModeDock .home-mode:hover::after,
+#homeModeDock .home-mode:focus-visible::before,
+#homeModeDock .home-mode:focus-visible::after {
+  opacity: 1;
+}
+
+#homeModeDock .home-mode-featured .home-mode-title,
+#homeModeDock .home-mode-featured .home-mode-desc,
+#homeModeDock .home-mode-featured .home-mode-foot {
+  position: relative;
+  z-index: 1;
+}
+
+#homeModeDock .home-mode:hover {
+  filter: none;
+}
+
+/* Página Jogar: Juntar a Porcada abaixo do JOGAR, Voltar no topo da coluna. */
+#quickJoinPorcada { display: none !important; }
+
+#lobby[data-quick-play="1"] #quickJoinPorcada {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: 60px;
+  min-height: 60px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: rgba(46, 29, 19, 0.93);
+  border: 1px solid rgba(246, 231, 200, 0.26);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.30);
+  color: #f6e7c8;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 800;
+  font-size: 21px;
+  line-height: 1.05;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+#lobby[data-quick-play="1"] #quickJoinPorcada small {
+  margin: 0;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #f0b429;
+}
+
+#lobby[data-quick-play="1"] #quickJoinPorcada:hover {
+  background: rgba(246, 231, 200, 0.16);
+  border-color: rgba(246, 231, 200, 0.5);
+}
+
+#lobby[data-quick-play="1"] .lv4-lv { display: none; }
+
+#lobby[data-quick-play="1"] .lv4-hdr {
+  justify-content: flex-start;
+}
+#lobby[data-quick-play="1"] .lv4-hdr #lobbyTitle {
+  margin-right: auto;
+}
+
+html.ui2 #lobby[data-quick-play="1"] #leaveLobby,
+#lobby[data-quick-play="1"] #leaveLobby {
+  order: -1 !important;
+  width: auto !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-height: 32px;
+  margin: 0 0 12px 0;
+  align-self: flex-start;
+  padding: 5px 10px 5px 8px;
+  background: rgba(46, 29, 19, 0.93);
+  border: 1px solid rgba(246, 231, 200, 0.35);
+  border-radius: 6px;
+  box-shadow: none;
+  color: #f6e7c8;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+#lobby[data-quick-play="1"] #leaveLobby .quick-back-arrow {
+  font-size: 18px;
+  line-height: 1;
+}
+
+#lobby[data-quick-play="1"] #leaveLobby:hover {
+  background: rgba(246, 231, 200, 0.16);
+  border-color: rgba(246, 231, 200, 0.55);
+}
+
+/* Os blocos de modo ficam só na home. Somem nas outras telas do header e quando o menu sai. */
+body[data-header-tela] #homeModeDock,
+#menu.hidden #homeModeDock,
+body.quartel-on #homeModeDock,
+body:has(#lobby:not(.hidden)) #homeModeDock {
+  display: none !important;
+}
+
+#quickJoinPorcada.is-loading {
+  cursor: progress;
+  opacity: 0.88;
+}
+#quickJoinPorcada .quick-join-spin {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(246, 231, 200, 0.28);
+  border-top-color: #f0b429;
+  border-radius: 50%;
+  animation: quick-join-spin 0.7s linear infinite;
+}
+@keyframes quick-join-spin {
+  to { transform: rotate(360deg); }
+}
+
+#quickTopRow {
+  display: none;
+}
+#lobby[data-quick-play="1"] #quickTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 12px 0;
+}
+#lobby[data-quick-play="1"] #quickTopRow #leaveLobby {
+  margin: 0;
+}
+#lobby[data-quick-play="1"] #quickTrainBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 0 auto;
+  min-height: 32px;
+  padding: 5px 8px 5px 10px;
+  background: rgba(46, 29, 19, 0.93);
+  border: 1px solid rgba(246, 231, 200, 0.35);
+  border-radius: 6px;
+  box-shadow: none;
+  color: #f6e7c8;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#lobby[data-quick-play="1"] #quickTrainBtn .quick-train-arrow {
+  font-size: 18px;
+  line-height: 1;
+}
+#lobby[data-quick-play="1"] #quickTrainBtn:hover {
+  background: rgba(246, 231, 200, 0.16);
+  border-color: rgba(246, 231, 200, 0.55);
+}

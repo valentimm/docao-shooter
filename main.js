@@ -1,5 +1,6 @@
 // Docão Shooter — jogo original de tiro em primeira pessoa com o Docão (mascote Cheers).
 import * as THREE from 'three';
+import { createSkylineEditor } from './skyline-editor.js';
 import { kickRecoil, stepRecoil, resetRecoil, cancelRecoilReturn } from './shared/recoil.js';
 import { makeWardrobeCase } from './menu-wardrobe.js';
 import { makeMenuBackdrop } from './menu-backdrop.js?v=fazenda-noite';
@@ -39,7 +40,8 @@ import { setLaptopScreenRectProvider, isTacticalTargetOpen } from './killstreaks
 import { syncLaptopHud } from './laptop-hud.js';
 import { SKINS, getSkin, DEFAULT_SKIN, skinOk } from './skins.js';
 import './costumes.js';
-import { MAPS, PLAY_MAPS, INV_MAPS, BOMB_MAPS, X1_MAPS, SURVIVAL_PLAY_MAPS, getMap, BOMB_MAP } from './maps.js?v=skyline-v1';
+import { MAPS, PLAY_MAPS, INV_MAPS, BOMB_MAPS, X1_MAPS, SURVIVAL_PLAY_MAPS, getMap, BOMB_MAP } from './maps.js';
+import { isHiddenMapId, isClassicLimitedMode, isMapAllowedForMode, mapsAllowedForMode, SEASON_RANDOM, isSeasonRandom, seasonMapsIn, pickSeasonMap, nextSeasonMap, renderMapMenu, bindMapMenuClose, placeMapPanel } from './map-menu.js?v=dm23-1';
 import { INV, INV_AMMO, DROP_KEYS, invRefillAmmo, isInvasion, isHistoria, HISTORIA, ZOMBIES, POWERS, POWER_KEYS, KEYS, SPIT_GRAV, InvasionCore, parseState, coreView, scaleHit, isBoss, zombieTaken, ZPOSE, BOSS_TYPES, WAVE_THEMES, normInvDiff, INV_DIFF_LABEL, INV_CROSS, mutantProfile } from './shared/invasion.js';
 import { HUPS, historiaSpot } from './shared/historia-ups.js';
 import { HPASS, RANKS, passLv, passoMul, molaMul, portaTime, cascaTime, pimentaDmg, coveiroScale, passHp, caldoTune, estaloRoll, ESTALO_R, withEspeto, platePoints, stretchDur, tokenMul, tokenNote, blessCost } from './shared/historia-pass.js';
@@ -49,7 +51,7 @@ import { packAdventure, applyAdventure, adventureExpired } from './shared/histor
 import { breadBlocks } from './shared/historia-finale.js';
 import { storyLine } from './shared/historia-narrador.js';
 import { ULTS, frenzyTaken } from './shared/historia-ult.js';
-import { SURV, PAPADA_NAME, BOX_NAME, isSurvival, normSurv, withPap, tryPap, tryBoxPay, rollBox, rollStoryBox, takeBox, tryWall, applySurvivalLoadout, grantHit, grantKill, bindStations, exclusiveSurvivalMap, papTierOf, survRefill, cornPopDmg, giftBoomDmg, statLine, fmtPts, papRefuse, needsAmmo, getSurvivalWaveTuning, SURVIVAL, isSurvivalMode, createMatchSurvival, openStoryCampus, closedDoorSolids, evaluateDoorBuy, commitDoorBuy, nearestClosedDoor, unlockedZombieSpawns, DOOR_FAIL, acceptPurse } from './shared/survival.js';
+import { SURV, PAPADA_NAME, BOX_NAME, isSurvival, normSurv, withPap, tryPap, tryBoxPay, rollBox, rollStoryBox, takeBox, tryWall, applySurvivalLoadout, grantHit, grantKill, bindStations, exclusiveSurvivalMap, papTierOf, survRefill, cornPopDmg, statLine, fmtPts, papRefuse, needsAmmo, getSurvivalWaveTuning, SURVIVAL, isSurvivalMode, createMatchSurvival, openStoryCampus, closedDoorSolids, evaluateDoorBuy, commitDoorBuy, nearestClosedDoor, unlockedZombieSpawns, DOOR_FAIL, acceptPurse } from './shared/survival.js';
 import { DOWN as DOWNED, goesDown, snapshotLoadout, restoreLoadout, beginDown, finishRevive, applyKeep, stepDowned, losPoints } from './shared/downed.js';
 import { makePapada, makeMysteryBox, makeWallGun, makeOfferGun, makeRayOffer, tickStation } from './survival-gfx.js';
 import { createNightAmbience } from './night-ambience.js';
@@ -80,6 +82,8 @@ import { explosionHits, rayCapsule, ROCKET_PAD, sniperSpread, shotKnock } from '
 import { meleeHit, MELEE_KINDS } from './shared/melee.js';
 import { SABER_KIT, profileOf as saberProfile, moveScale, ensureSaber, stepStamina, guardOpen, inFront, payGuard, payProjectile, bladeTouch, peekSwing, commitSwing, applySwing, tryDash, trySpecial, spinDue, catchBlade, botSkill, botPlan, targetsInArc, aimForward } from './shared/saber.js';
 import { DOM, TEAM_NAMES, TEAM_COLORS, TEAM_HEX, TEAM_DARK, pickZone, newZoneState, zoneCounts, stepZone, inZone, smallerTeam } from './shared/domination.js';
+import { DOM3, isDom3, newDom3State, stepDom3, dom3TeamSpawns, dom3BotGoal } from './shared/dom3.js?v=dom3-1';
+import { createDom3View } from './dom3-view.js?v=dom3-1';
 import { BACON_ITEM, noteHurt, resetRegen, regenStep, W_FALL } from './shared/rules.js';
 import { fellOff, resolveFall } from './shared/physics.js';
 import { rideShift, nevascaSolids } from './shared/nevasca.js';
@@ -111,22 +115,20 @@ import { makeBRChest } from './br-chest.js';
 import { createBRPowers, POWER_KILLS } from './br-powers-view.js';
 import { POWERS as BR_POWERS, W_THANOS, chuteIndex, chuteByItem, isChuteId } from './shared/br-powers.js';
 import { CORN, cornDirs, cornAim, stepCorn, popChain, popOpts } from './shared/corn.js';
-import { GIFT, giftAim, stepGift, giftOpts } from './shared/gift.js';
-import { makeFPGiftSack, makeGiftBox, makeGiftSack } from './gift-view.js';
 import { EGG, eggSpeed, eggDmg, stepEgg } from './shared/egg.js';
 import { killIcon, weaponSvg } from './killfeed-icons.js';
-import { KILL_LIMIT, TIME_LIMIT, normTime, RESPAWN_TIME, INVULN, GRAV, JUMP, SPEED, BOT_SPEED, STEP, RADIUS, HEIGHT, EYE, WEAPONS, PRIMARIES, BOT_PRIMARIES, SECONDARIES, MELEES, CATEGORIES, PISTOL, KNIFE, SABER, UZI, P90, NAIL, SEMI, CROSS, BOW, FAMAS, DISC_W, SABER2, CORN_W, EGG_W, isSaber, POKE, isPokeCode, MINIGUN, isMiniCode, LMG, COMMANDO, REV, REV2, TAMPA, MELEE, SABER_COLORS, W_NADE, NADE, WEAPON_SHORT, BOT_DEFS, BOT_RANGE, TAG_COLORS, RED_DOT, applyFlinch, decayFlinch, GOLD_KNIFE, isKnife, RAY, GIFT_W } from './shared/rules.js';
+import { KILL_LIMIT, TIME_LIMIT, normTime, RESPAWN_TIME, INVULN, GRAV, JUMP, SPEED, BOT_SPEED, STEP, RADIUS, HEIGHT, EYE, WEAPONS, PRIMARIES, BOT_PRIMARIES, SECONDARIES, MELEES, CATEGORIES, PISTOL, KNIFE, SABER, UZI, P90, NAIL, SEMI, CROSS, BOW, FAMAS, DISC_W, SABER2, CORN_W, EGG_W, isSaber, POKE, isPokeCode, MINIGUN, isMiniCode, LMG, COMMANDO, REV, REV2, TAMPA, MELEE, SABER_COLORS, W_NADE, NADE, WEAPON_SHORT, BOT_DEFS, BOT_RANGE, TAG_COLORS, RED_DOT, applyFlinch, decayFlinch, GOLD_KNIFE, isKnife, RAY } from './shared/rules.js';
 import { W_TANK, TANK, JET, SUBIDO, applyCheatText, clearCheats, stepCheats, unpackCheats, jetVertical, cheatEye, subidoTaken } from './shared/gta-cheats.js';
 import { poseRemote, poseLocal, hideGta } from './gta-view.js';
 import { subidoBind, subidoPresent, subidoMotionOk } from './subido-view.js';
 import { createPostFx, postFxAllowed, createFxaa, fxaaAllowed } from './post-fx.js';
-import { countdownWanted, startCountdown, cancelCountdown, tickCountdown, countdownActive } from './match-countdown.js?v=contagem-3s';
+import { countdownWanted, startCountdown, cancelCountdown, tickCountdown, countdownActive, syncOnlineCountdown, countdownWaiting } from './match-countdown.js?v=contagem-3s';
 import { setMapDetail, mapStyleOn } from './map-style.js?v=galpao-chiqueiro-1';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { ARMS_RACE, ARMS_STAGES, ARMS_LAST, isArmsRace, armsStage, armsScore, resetArmsRace, equipArmsRace, armsRaceKill } from './shared/arms-race.js';
 import { HIDE, isHide, HIDE_PROPS, PROP_NAMES, ROLE_NAMES, hiderTeam, newHideState, startHideRound, stepHide, hideFrozen, hidersAlive, nextProp, propsForMap } from './shared/hide.js';
 import { X1, isX1, rollX1Weapon, x1SpawnSide } from './shared/x1.js';
-import { GF_MODE, GF_LIVE, GF_STUB_NOTICE, GF_TO_WIN, normFormat, mountGunfightHud, renderGunfightHud, syncGunfightHud, resetGunfightHud, tickGunfightBanner, spectatePool, cycleSpectate, spectateCaption, normalizeGunfight, adaptGunfightHud } from './gunfight-hud.js';
+import { GF_MODE, GF_LIVE, GF_STUB_NOTICE, GF_TO_WIN, normFormat, mountGunfightHud, renderGunfightHud, syncGunfightHud, resetGunfightHud, tickGunfightBanner, spectatePool, cycleSpectate, spectateCaption, normalizeGunfight, adaptGunfightHud } from './gunfight-hud.js?v=placar-blocos-1';
 import { normBotDiff, botDiffMeta, applyBotDiff, profileOf, nextThink, considerTarget, hitscanAim, nadeChoice, nadeWaitFor, nadeCooldown, rollStrafe, wantPanicReload, wantSafeReload, refreshCover, refreshFlank, hearGunshot, scopeDelay, noteFootstep, canSpot } from './shared/bot-difficulty.js';
 import { SHIELD, isShieldW, shieldRaised, shieldOnBack, resetShield, shieldStage, bulletOnShield, splashOnShield, meleeOnShield, hurtShield, noteBlocked, shieldBashHit, classifyRay, raisedAt, shieldAim, aimOffset } from './shared/shield.js';
 import { makeFPShield } from './shield-view.js';
@@ -922,9 +924,6 @@ const sfx = {
   rayBounce: (v = 1) => { if (v < 0.02) return; tone('sine', 110, 55, 0.06, 0.2 * v); tone('square', 380, 160, 0.045, 0.1 * v); noise(0.035, 900, 0.12 * v, 'bandpass'); },
   famas: (v = 1) => { noise(0.08, 2900, 0.42 * v); tone('square', 310, 85, 0.06, 0.12 * v); noise(0.03, 6500, 0.14 * v, 'highpass'); },
   milho: (v = 1) => { noise(0.14, 700, 0.6 * v); tone('sine', 190, 80, 0.12, 0.3 * v); noise(0.05, 3200, 0.18 * v, 'bandpass', 0.02); tone('triangle', 1200, 900, 0.03, 0.06 * v, 0.06); }, // puf de ar comprimido + tlec da manivela
-  saco: (v = 1) => { if (v < 0.02) return; noise(0.1, 500, 0.28 * v, 'lowpass'); tone('triangle', 420, 180, 0.1, 0.12 * v); tone('sine', 880, 660, 0.06, 0.08 * v, 0.04); tone('sine', 1174, 900, 0.05, 0.06 * v, 0.08); }, // pano do saco + sininho curto
-  giftJingle: (v = 1) => { if (v < 0.02) return; tone('sine', 784, 784, 0.07, 0.1 * v); tone('triangle', 1174, 1046, 0.1, 0.07 * v, 0.05); tone('sine', 1568, 1244, 0.12, 0.05 * v, 0.1); },
-  giftHo: (v = 1) => { if (v < 0.02) return; tone('sine', 156, 118, 0.16, 0.14 * v); tone('sine', 142, 110, 0.18, 0.12 * v, 0.18); tone('sine', 118, 90, 0.22, 0.14 * v, 0.38); tone('triangle', 220, 160, 0.1, 0.04 * v, 0.08); },
   pipoca: (v = 1) => { if (v < 0.03) return; noise(0.035, 2200 + Math.random() * 1600, 0.55 * v, 'bandpass'); tone('triangle', 900 + Math.random() * 500, 300, 0.05, 0.16 * v); noise(0.12, 600, 0.25 * v, 'lowpass', 0.01); }, // poc! de pipoca estourando
   prego: (v = 1) => { noise(0.04, 2200, 0.35 * v, 'bandpass'); tone('square', 180, 70, 0.05, 0.1 * v); noise(0.03, 5000, 0.12 * v, 'highpass'); },
   semi: (v = 1) => { noise(0.28, 1600, 0.75 * v); tone('sawtooth', 140, 50, 0.16, 0.22 * v); noise(0.08, 5200, 0.18 * v, 'highpass'); },
@@ -983,8 +982,8 @@ const SYNTH_LEVEL = {
   pistol: [-35.6, -20], capataz: [-28.7, -18.5], capataz2: [-30.9, -18.5], uzi: [-40.0, -20.5], p90: [-42.1, -20.5], famas: [-36.6, -20],
   prego: [-41.2, -22], minigun: [-40.0, -24], bazooka: [-23.7, -16], boom: [-18.7, -15],
   sniper: [-18.4, -17], canhao: [-18.9, -15], carabina: [-24.6, -18.5],
-  disco: [-34.7, -22], ray: [-31.1, -22], rayHit: [-33.7, -26], rayBounce: [-39.9, -30], milho: [-34.0, -22], saco: [-41.1, -24],
-  giftJingle: [-40.7, -30], giftHo: [-35.4, -30], pipoca: [-39.0, -28], besta: [-38.1, -22], arco: [-34.8, -22], estilingue: [-48.3, -26],
+  disco: [-34.7, -22], ray: [-31.1, -22], rayHit: [-33.7, -26], rayBounce: [-39.9, -30], milho: [-34.0, -22],
+  pipoca: [-39.0, -28], besta: [-38.1, -22], arco: [-34.8, -22], estilingue: [-48.3, -26],
   estica: [-52.0, -38], splat: [-41.6, -28], tampa: [-38.7, -26], tampaBash: [-36.0, -24], tampaBreak: [-26.2, -22], inspect: [-45.9, -34],
   zap: [-34.3, -24], stake: [-41.6, -28], wallPen: [-38.7, -28], incoming: [-28.8, -26], toss: [-39.6, -30], bounce: [-46.1, -32], pop: [-33.9, -26],
   sizzle: [-25.8, -30], steam: [-23.1, -28], mgStart: [-42.8, -30], mgStop: [-40.3, -30], radioCall: [-40.5, -28], radioOk: [-38.3, -28],
@@ -992,7 +991,7 @@ const SYNTH_LEVEL = {
   hit: [-36.8, -24], kill: [-31.4, -23], oink: [-37.8, -28], die: [-31.8, -26], chomp: [-35.6, -28], pickup: [-32.4, -26], streak: [-42.0, -24],
   jump: [-47.2, -32], step: [-47.2, -30], knife: [-33.0, -24], knifeHit: [-35.8, -22], knifeDraw: [-37.9, -30],
 };
-const NO_VARY = new Set(['radioOk', 'pickup', 'kill', 'streak', 'giftJingle', 'giftHo', 'oink', 'charge', 'radioCall']);
+const NO_VARY = new Set(['radioOk', 'pickup', 'kill', 'streak', 'oink', 'charge', 'radioCall']);
 // Superfície dos passos por mapa (Kenney "Impact Sounds", CC0)
 const STEP_SURFACE = {
   rodizio: 'wood', 'x1-pinguela': 'wood',
@@ -1053,8 +1052,6 @@ const SAMPLE_SFX = {
   rayBounce: (v = 1) => smp('ray-bounce', v),
   milho: (v = 1) => smp('shot-milho', v),
   pipoca: (v = 1) => smp('pipoca', v),
-  saco: (v = 1) => smp('shot-saco', v),
-  giftJingle: (v = 1) => smp('gift-jingle', v),
   tampa: (v = 1) => smp('tampa', v),
   tampaBash: (v = 1) => smp('tampa-bash', v),
   tampaBreak: (v = 1) => smp('tampa-break', v),
@@ -1084,6 +1081,9 @@ for (const k of Object.keys(sfx)) {
 sfx.headshot = () => { if (smp('headshot', 1, { pitch: 0.03 })) { smp('hit', 0.7); return; } tone('sine', 1900, 2400, 0.08, 0.25 * 4); tone('triangle', 3800, 3600, 0.12, 0.08 * 4); };
 sfx.land = (v = 1) => { if (smp('land', v)) { smp('step-' + stepSurface(), v * 0.8, { delay: 0.015 }); return; } noise(0.08, 300, 0.4 * v * 8, 'lowpass'); };
 sfx.ui = (kind = 'ui-click') => { smp(kind, 1); };
+// Skyline: vidro trincando (estalo curto e agudo) e vidro estilhaçando (chuva de cacos)
+sfx.glassCrack = (v = 1) => { noise(0.05, 5200, 0.35 * v, 'highpass'); tone('triangle', 3200, 2100, 0.07, 0.12 * v); tone('sine', 4600, 3800, 0.05, 0.08 * v, 0.02); };
+sfx.glassShatter = (v = 1) => { noise(0.32, 3800, 0.6 * v, 'highpass'); noise(0.18, 6500, 0.35 * v, 'bandpass', 0.03); for (let i = 0; i < 6; i++) tone('triangle', 2600 + Math.random() * 3200, 1400 + Math.random() * 1200, 0.08, 0.06 * v, 0.04 + i * 0.045); tone('square', 700, 180, 0.08, 0.08 * v); };
 // Sons curtos da personalidade das armas (saque, inspeção, idle raro). Tudo sintetizado, com atraso pra cair no meio da animação.
 function flairCue(id, delay = 0, v = 1) {
   if (!actx || reducedAnims()) return;
@@ -1199,9 +1199,10 @@ document.querySelectorAll('[data-gfx-quality]').forEach((el) => {
 applyGfxQuality(gfxQuality);
 let mode = 'dm', teamScore = [0, 0], zone = null, zoneT = 0; // modo de jogo: 'dm' (mata-mata) | 'dom' (Dominação) | 'explore' (mapa vazio) | 'treino' | 'bomb' (Bomba, protótipo)
 let botDiff = 'ceva'; // dificuldade dos bots (shared/bot-difficulty.js); a preferência entra mais abaixo, quando o menu existe
+let dom3S = null, dom3View = null;
 let hideS = null, hideBlindEl = null; // Docão Escondido (shared/hide.js): estado da rodada · tela preta dos Caçadores na preparação
 let bombS = null, bombL = null; // Modo Bomba: estado da rodada (shared/bomb.js) e layout do mapa (sites A/B, lados)
-const MODE_OK = (m) => (isHide(m) || m === 'dom' || isArmsRace(m) || m === 'bomb' || isComp(m) || m === 'explore' || m === TRAIN.mode || m === PIT.mode || m === INV.mode || isHistoria(m) || m === 'survival' || isX1(m) || m === GF_MODE || isBR(m) || isQuartel(m) ? m : 'dm');
+const MODE_OK = (m) => (m === 'tdm' || isHide(m) || m === 'dom' || isDom3(m) || isArmsRace(m) || m === 'bomb' || isComp(m) || m === 'explore' || m === TRAIN.mode || m === PIT.mode || m === INV.mode || isHistoria(m) || m === 'survival' || isX1(m) || m === GF_MODE || isBR(m) || isQuartel(m) ? m : 'dm');
 const brOn = () => isBR(mode) && !!online; // Battle Royale (DOC-17): só online (o solo cria uma sala com bots)
 let brView = null;
 let brPowers = null; // BR: poderes raros dos baús (slot próprio: 1 arma + 1 poder)
@@ -1234,7 +1235,25 @@ const myDance = () => { if (!isPaidDance(selectedDance)) return selectedDance; c
 let matchLimits = { weapons: null, powers: null }; // cópia dos limites no instante em que a partida solo começa
 let rulesLive = false;
 const hideMode = () => isHide(mode);
-const teamMode = () => mode === 'dom' || armsMode() || mode === 'bomb' || compOn() || hideMode(); // modos com times
+const dom3Mode = () => isDom3(mode);
+const teamMode = () => mode === 'tdm' || mode === 'dom' || dom3Mode() || armsMode() || mode === 'bomb' || compOn() || hideMode(); // modos com times
+const teamBlockMode = () => mode === 'tdm' || mode === 'dom' || dom3Mode() || gfLive() || plantOn() || hideMode(); // modos com placar de blocos Vermelho × Azul no timer
+function syncTopScoreHud() {
+  const tb = $('topbar');
+  if (!tb) return;
+  const on = teamBlockMode();
+  tb.classList.toggle('has-team-score', on);
+  if (!on) { delete tb.dataset.myTeam; const r = $('topScoreRed'), b = $('topScoreBlue'); if (r) r.classList.remove('is-my-team'); if (b) b.classList.remove('is-my-team'); return; }
+  const s0 = teamScore[0] | 0, s1 = teamScore[1] | 0;
+  const rEl = $('topScoreRedVal'), bEl = $('topScoreBlueVal');
+  if (rEl && rEl.textContent !== String(s0)) rEl.textContent = String(s0);
+  if (bEl && bEl.textContent !== String(s1)) bEl.textContent = String(s1);
+  const myTeam = player && (player.team === 0 || player.team === 1) ? player.team : -1;
+  tb.dataset.myTeam = myTeam >= 0 ? String(myTeam) : '';
+  const rBlk = $('topScoreRed'), bBlk = $('topScoreBlue');
+  if (rBlk) rBlk.classList.toggle('is-my-team', myTeam === 0);
+  if (bBlk) bBlk.classList.toggle('is-my-team', myTeam === 1);
+}
 const compOn = () => isComp(mode);
 const eloMatch = () => compOn() || !!(online && online.cfg && online.cfg.elo); // killstreak some só quando a partida vale Elo
 const plantOn = () => mode === 'bomb' || compOn();
@@ -1374,7 +1393,7 @@ function pickSpawn(e) {
   }
   if (invMode() && e.isPlayer && e.reviveExact && e.reviveAt) { const at = e.reviveAt; e.reviveExact = false; e.reviveAt = null; return new V3(at.x, groundAt(at.x, at.z, (at.y || 0) + 0.3), at.z); } // cruz: levanta onde caiu
   if (invMode() && inv && e.isPlayer) { const near = e.reviveAt || null; e.reviveAt = null; const q = e.spawnedOnce ? inv.spawnPoint(e, near) : null; e.spawnedOnce = true; if (q) return new V3(q.x, q.y, q.z); } // Invasão: renasce perto de um aliado, dentro da área segura
-  const list = spawnList(bombS, bombL, e.team, SPAWNS); // Bomba: spawn do lado do time
+  const list = dom3Mode() ? dom3TeamSpawns(SPAWNS, e.team) : spawnList(bombS, bombL, e.team, SPAWNS); // Bomba / Dominação: spawn do lado do time
   let best = list[0], bd = -Infinity;
   for (const s of list) {
     let md = 1e9, seen = false; const eye = new V3(s.x, s.y + 1.5, s.z);
@@ -1894,7 +1913,7 @@ const victory = { on: false, model: null, clock: 0 };
 function playerWonMatch(src) {
   if (src.mode === 'explore' || src.mode === 'treino') return false;
   if (src.mode === 'inv') return !!src.invWon;
-  if (src.mode === 'dom' || src.mode === 'bomb' || isComp(src.mode) || isArmsRace(src.mode) || src.mode === GF_MODE) return src.teamW >= 0 && player && player.team === src.teamW;
+  if (src.mode === 'dom' || isDom3(src.mode) || src.mode === 'bomb' || isComp(src.mode) || isArmsRace(src.mode) || src.mode === GF_MODE) return src.teamW >= 0 && player && player.team === src.teamW;
   return !!(src.rows && src.rows[0] && src.rows[0].isPlayer);
 }
 function beginVictory() {
@@ -1977,7 +1996,7 @@ function updateMatchEnding(realDt) {
       if (e.alive) { moveEntity(e, dt); animateBot(e, dt); }
       else { deathFx(e); if (e.fxDeath === e.deathAt && e.baconOk && e.swallowedAt !== e.deathAt) popModel(e.model.group, gameTime - e.deathAt, e.yaw); }
     }
-    updateGrenades(dt); updateRockets(dt); updateDiscs(dt); updateRays(dt); updateCorn(dt); updateGifts(dt); updateEggs(dt); updateShocks(dt); updatePokeFx(dt); updateParticles(dt); updateDeathSkinFx(dt); updateBacon(dt); updateEffects(dt); updateShafts(dt);
+    updateGrenades(dt); updateRockets(dt); updateDiscs(dt); updateRays(dt); updateCorn(dt); updateEggs(dt); updateShocks(dt); updatePokeFx(dt); updateParticles(dt); updateSkyGlassShards(dt); updateDeathSkinFx(dt); updateBacon(dt); updateEffects(dt); updateShafts(dt);
     gameTime = finalTime;
   }
   if (end.elapsed >= Math.min(END_MENU_DELAY, end.duration)) revealEndMenu();
@@ -2594,7 +2613,7 @@ function blastFx(c, radius) {
 }
 function blast(c, owner, o, direct = null) {
   if (state === 'over') { blastFx(c, o.radius); return; } // depois do resultado: só o efeito
-  (o.fx === 'pop' ? popFx : o.fx === 'gift' ? giftFx : blastFx)(c, o.radius); // pipoca: estouro pequeno; presente: confete + fita + ho-ho; o resto: som, tremida, confete
+  (o.fx === 'pop' ? popFx : blastFx)(c, o.radius); // pipoca: estouro pequeno; presente: o resto: som, tremida, confete
   if (owner !== player) for (const sh of [...skyHelis(), ...gunshipList()]) {
     const d = c.distanceTo(sh.pos);
     const reach = o.radius + heliR(sh) * 0.4;
@@ -2981,42 +3000,6 @@ function updateCorn(dt) {
   }
   for (let i = cornPops.length - 1; i >= 0; i--) { const q = cornPops[i]; if (gameTime < q.at) continue; cornPops.splice(i, 1); const pop = popOpts(CORN_W); if (q.owner && q.owner.pap) pop.maxDmg = cornPopDmg(papTierOf(q.owner, CORN_W)); blast(q.pos, q.owner, pop, q.direct); }
 }
-const gifts = []; let giftId = 1;
-function spawnGiftFx(g) { const m = makeGiftBox(g.id || giftId, 1.8); m.position.copy(g.pos); scene.add(m); g.mesh = m; gifts.push(g); }
-function launchGift(e, origin, dir) {
-  if (online && e.isPlayer) { netEv(['gp', v3a(origin), v3a(dir), +(performance.now() / 1000).toFixed(3)]); return; }
-  const id = giftId++;
-  const n = (dir.clone ? dir.clone() : new V3(dir.x, dir.y, dir.z)).normalize();
-  spawnGiftFx({ id, owner: e, pos: new V3(origin.x + n.x * 0.45, origin.y + n.y * 0.45 - 0.08, origin.z + n.z * 0.45), vel: n.multiplyScalar(GIFT.speed), t: 0 });
-}
-function giftFx(c, radius = GIFT.radius) {
-  blastFx(c, radius);
-  if (player) { sfx.giftJingle(clamp(1 - c.distanceTo(player.pos) / 40, 0.15, 1)); sfx.giftHo(clamp(1 - c.distanceTo(player.pos) / 28, 0.12, 0.85)); }
-  const ribCols = [0xc62828, 0x1b7a3a, 0xf2c94c, 0x2b8fd8, 0xffffff];
-  const ribGeo = new THREE.PlaneGeometry(0.28, 0.06);
-  for (let i = 0; i < 22; i++) {
-    const m = new THREE.Mesh(ribGeo, new THREE.MeshBasicMaterial({ color: ribCols[i % ribCols.length], side: THREE.DoubleSide, transparent: true }));
-    const v = new V3(rand(-1, 1), rand(0.4, 1.7), rand(-1, 1)).normalize().multiplyScalar(rand(5, 14));
-    m.position.copy(c); scene.add(m); particles.push({ mesh: m, vel: v, life: rand(1.5, 2.4), t: 0, kind: 'conf', spin: new V3(rand(-14, 14), rand(-10, 10), rand(-14, 14)), radius });
-  }
-  for (let i = 0; i < 10; i++) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xfff2c4 : 0xff8a2a, transparent: true, opacity: 0.85 }));
-    m.position.copy(c); scene.add(m); particles.push({ mesh: m, vel: new V3(rand(-0.6, 0.6), rand(0.4, 1.2), rand(-0.6, 0.6)), life: rand(0.45, 0.8), t: 0, kind: 'foam', radius });
-  }
-}
-function updateGifts(dt) {
-  for (let i = gifts.length - 1; i >= 0; i--) {
-    const g = gifts[i];
-    if (!g.net && g.pos && g.pos.clone && deflectLocal(g, dt, GIFT.speed)) { g.mesh.position.copy(g.pos); g.mesh.rotation.x += dt * 8; g.mesh.rotation.y += dt * 11; continue; }
-    const h = stepGift(PHYS, g, dt, g.net ? [] : entities, (t) => (t === g.owner && g.t < 0.18) || friends(t, g.owner));
-    g.mesh.position.copy(g.pos); g.mesh.rotation.x += dt * 8; g.mesh.rotation.y += dt * 11;
-    const swell = g.t > GIFT.fuse - 0.15 ? 1 + (g.t - GIFT.fuse + 0.15) * 3 : 1; g.mesh.scale.setScalar(1.8 * swell);
-    if (g.net) { if (h || g.t > 2) { scene.remove(g.mesh); gifts.splice(i, 1); } continue; }
-    if (!h) continue; scene.remove(g.mesh); gifts.splice(i, 1);
-    const pop = giftOpts(GIFT_W); if (g.owner && g.owner.pap) pop.maxDmg = giftBoomDmg(papTierOf(g.owner, GIFT_W));
-    blast(new V3(h.pos.x, h.pos.y, h.pos.z), g.owner, pop, h.e); // stepGift devolve {x,y,z} simples; blastFx usa distanceTo
-  }
-}
 const rockets = []; const smokeGeo = new THREE.SphereGeometry(0.14, 8, 6);
 function fireTank(p) {
   if (!p.alive || p.stunUntil > gameTime || gameTime < (p.tankNext || 0)) return;
@@ -3096,6 +3079,168 @@ function rocketSmoke(r, R) {
 
 // ---------------- Combate ----------------
 // Mapas de caixas usam a penetração do servidor. O Breeze usa a malha visual para parar a bala.
+
+// ---------------- Skyline: vidro trinca no 1º disparo e estilhaça no 2º ----------------
+// Cada painel (world.js, glassPanels) tem state 0 = inteiro, 1 = trincado, 2 = estilhaçado.
+// Um disparo = uma chamada de fire(): a rajada da escopeta conta como um estágio só.
+let skyGlass = [];
+const skyGlassShards = [];
+function bindSkyGlass(w) {
+  for (const p of skyGlass) if (p.cracks) for (const c of p.cracks) { if (c.parent) c.parent.remove(c); c.geometry.dispose(); c.material.map && c.material.map.dispose(); c.material.dispose(); }
+  skyGlass = (w && w.glassPanels) || [];
+}
+function restoreSkyGlass() { // recarregar o mapa / começar partida devolve os vidros inteiros
+  let changed = false;
+  for (const p of skyGlass) {
+    if (p.state === 2 && !solids.includes(p.solid)) { solids.push(p.solid); changed = true; }
+    p.state = 0; p.mesh.visible = true;
+    if (p.cracks) { for (const c of p.cracks) { if (c.parent) c.parent.remove(c); c.geometry.dispose(); c.material.map && c.material.map.dispose(); c.material.dispose(); } p.cracks = null; }
+  }
+  for (const s of skyGlassShards.splice(0)) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
+  if (changed) indexSolids();
+}
+function skyGlassRayBox(o, d, p) { // entrada do raio na caixa do painel (slabs), com folga
+  const s = p.solid, e = 0.01; let t0 = -Infinity, t1 = Infinity;
+  for (const ax of ['x', 'y', 'z']) {
+    const mn = s.min[ax] - e, mx = s.max[ax] + e;
+    if (Math.abs(d[ax]) < 1e-9) { if (o[ax] < mn || o[ax] > mx) return null; continue; }
+    const a = (mn - o[ax]) / d[ax], b = (mx - o[ax]) / d[ax];
+    t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+  }
+  if (t0 > t1 || t1 < 0) return null;
+  return Math.max(0, t0);
+}
+// Marca o painel de vidro mais próximo que este pellet alcançou (antes de parar em parede/corpo).
+function noteSkyGlassRay(hits, origin, d, tr) {
+  if (!skyGlass.length) return;
+  const reach = tr.end + 0.03;
+  let best = null, bestT = Infinity;
+  for (const p of skyGlass) {
+    if (p.state === 2) continue;
+    const t = skyGlassRayBox(origin, d, p);
+    if (t === null || t > reach || t >= bestT) continue;
+    best = p; bestT = t;
+  }
+  if (!best) return;
+  // se o tiro parou antes, numa parede que não é este vidro, não conta
+  if (tr.stop === 'wall' && tr.end < bestT - 0.03) return;
+  if (!hits.has(best)) hits.set(best, origin.clone().addScaledVector(d, bestT));
+}
+function applySkyGlassHits(hits) {
+  for (const [p, at] of hits) {
+    if (p.state === 0) crackSkyGlass(p, at);
+    else if (p.state === 1) shatterSkyGlass(p, at);
+  }
+}
+function skyGlassAxes(p) {
+  const [x0, y0, z0, x1, y1, z1] = p.b, dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+  if (dy <= dx && dy <= dz) return { n: 'y', u: 'x', v: 'z' }; // vidro deitado (claraboia)
+  if (dx <= dz) return { n: 'x', u: 'z', v: 'y' };
+  return { n: 'z', u: 'x', v: 'y' };
+}
+function crackSkyGlassTexture(p, at) {
+  const ax = skyGlassAxes(p), b = p.b;
+  const idx = { x: [0, 3], y: [1, 4], z: [2, 5] };
+  const u0 = b[idx[ax.u][0]], u1 = b[idx[ax.u][1]], v0 = b[idx[ax.v][0]], v1 = b[idx[ax.v][1]];
+  const W = Math.max(0.05, u1 - u0), H = Math.max(0.05, v1 - v0);
+  const S = 512, cw = S, ch = Math.max(64, Math.min(1024, Math.round(S * H / W)));
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const g = cv.getContext('2d');
+  const px = Math.max(0, Math.min(1, (at[ax.u] - u0) / W)) * cw;
+  const py = (1 - Math.max(0, Math.min(1, (at[ax.v] - v0) / H))) * ch;
+  const R = Math.hypot(cw, ch);
+  let seed = Math.floor(px * 7 + py * 13) + 1;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const lines = [];
+  const rays = 11 + Math.floor(rnd() * 4), angs = [];
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2 + (rnd() - 0.5) * 0.45; angs.push(a);
+    const len = R * (0.35 + rnd() * 0.6), pts = [[px, py]];
+    let x = px, y = py, aa = a;
+    const steps = 5;
+    for (let k = 1; k <= steps; k++) { aa += (rnd() - 0.5) * 0.35; x += Math.cos(aa) * len / steps; y += Math.sin(aa) * len / steps; pts.push([x, y]); }
+    lines.push(pts);
+    if (rnd() < 0.6) { // ramificação
+      const j = 2 + Math.floor(rnd() * 2), q = pts[j], br = [[q[0], q[1]]];
+      let bx = q[0], by = q[1], ba = a + (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 0.5);
+      for (let k = 0; k < 3; k++) { bx += Math.cos(ba) * len / 7; by += Math.sin(ba) * len / 7; br.push([bx, by]); }
+      lines.push(br);
+    }
+  }
+  // anéis irregulares ligando raios vizinhos
+  for (const rr of [0.045, 0.11, 0.2]) {
+    const ring = [];
+    for (let i = 0; i <= rays; i++) { const a = angs[i % rays] + (i >= rays ? Math.PI * 2 : 0); const r = rr * R * (0.8 + rnd() * 0.4); ring.push([px + Math.cos(a) * r, py + Math.sin(a) * r]); }
+    lines.push(ring);
+  }
+  const stroke = (color, width) => {
+    g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const pts of lines) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); }
+  };
+  stroke('rgba(20, 30, 40, 0.55)', 7);   // sombra escura pra ler contra fundo claro
+  stroke('rgba(245, 250, 255, 0.98)', 3.2); // trinca clara
+  g.fillStyle = 'rgba(235, 245, 255, 0.95)'; g.beginPath(); g.arc(px, py, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(30, 40, 50, 0.7)'; g.beginPath(); g.arc(px, py, 3, 0, Math.PI * 2); g.fill();
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return { tex, ax, W, H, u0, v0 };
+}
+function crackSkyGlass(p, at) {
+  p.state = 1;
+  const { tex, ax, W, H } = crackSkyGlassTexture(p, at);
+  const b = p.b, cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  p.cracks = [];
+  for (const side of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
+    const off = (b[ax.n === 'x' ? 3 : ax.n === 'y' ? 4 : 5] - b[ax.n === 'x' ? 0 : ax.n === 'y' ? 1 : 2]) / 2 + 0.012;
+    m.position.set(cx, cy, cz);
+    if (ax.n === 'x') { m.rotation.y = Math.PI / 2; m.position.x += side * off; }
+    else if (ax.n === 'z') { m.position.z += side * off; if (side < 0) m.rotation.y = Math.PI; }
+    else { m.rotation.x = -Math.PI / 2; m.position.y += side * off; }
+    m.renderOrder = 6; m.raycast = () => {}; m.name = 'vidro-trinca';
+    (p.mesh.parent || scene).add(m); p.cracks.push(m);
+  }
+  at3(at, () => sfx.glassCrack(1));
+}
+function shatterSkyGlass(p, at) {
+  p.state = 2;
+  p.mesh.visible = false;
+  if (p.cracks) for (const c of p.cracks) c.visible = false;
+  const i = solids.indexOf(p.solid); if (i >= 0) { solids.splice(i, 1); indexSolids(); }
+  const b = p.b, ax = skyGlassAxes(p);
+  const col = (p.mesh.material && p.mesh.material.color) ? p.mesh.material.color.clone().lerp(new THREE.Color(0xffffff), 0.45) : new THREE.Color(0xcfe6f2);
+  const span = { x: b[3] - b[0], y: b[4] - b[1], z: b[5] - b[2] };
+  const nu = Math.max(2, Math.min(7, Math.round(span[ax.u] / 0.7))), nv = Math.max(2, Math.min(8, Math.round(span[ax.v] / 0.7)));
+  const geo = new THREE.TetrahedronGeometry(1);
+  for (let iu = 0; iu < nu; iu++) for (let iv = 0; iv < nv; iv++) {
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
+    const pos = new V3();
+    pos[ax.u] = b[ax.u === 'x' ? 0 : ax.u === 'y' ? 1 : 2] + (iu + 0.5) / nu * span[ax.u];
+    pos[ax.v] = b[ax.v === 'x' ? 0 : ax.v === 'y' ? 1 : 2] + (iv + 0.5) / nv * span[ax.v];
+    pos[ax.n] = (b[ax.n === 'x' ? 0 : ax.n === 'y' ? 1 : 2] + b[ax.n === 'x' ? 3 : ax.n === 'y' ? 4 : 5]) / 2;
+    m.position.copy(pos);
+    const s = Math.min(span[ax.u] / nu, span[ax.v] / nv) * (0.25 + Math.random() * 0.25);
+    m.scale.set(s, s * (0.8 + Math.random()), Math.max(0.01, span[ax.n] * 0.6));
+    if (ax.n === 'x') m.rotation.y = Math.PI / 2; else if (ax.n === 'y') m.rotation.x = Math.PI / 2;
+    m.rotation.z += Math.random() * 3;
+    scene.add(m);
+    const vel = new V3((Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, (Math.random() - 0.5) * 1.6);
+    vel[ax.n] += (Math.random() - 0.5) * 2.2;
+    skyGlassShards.push({ mesh: m, vel, spin: new V3(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4), t: 0, life: 1.1 + Math.random() * 0.6 });
+  }
+  at3(at, () => sfx.glassShatter(1));
+}
+function updateSkyGlassShards(dt) {
+  for (let i = skyGlassShards.length - 1; i >= 0; i--) {
+    const s = skyGlassShards[i], m = s.mesh; s.t += dt;
+    s.vel.y -= 9.8 * dt; m.position.addScaledVector(s.vel, dt);
+    m.rotation.x += s.spin.x * dt; m.rotation.y += s.spin.y * dt; m.rotation.z += s.spin.z * dt;
+    const k = s.t / s.life;
+    if (k > 0.6) m.material.opacity = 0.75 * (1 - k) / 0.4;
+    if (k >= 1 || m.position.y < -30) { scene.remove(m); m.material.dispose(); skyGlassShards.splice(i, 1); }
+  }
+}
+
 function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
   if (isHistoria(mode) && shooter && !shooter.zt && shooter.ultForm === 'frenesi' && shooter.ultUntil > gameTime) {
     if (shooter.isPlayer && online) netEv(['qe', 'arm']);
@@ -3114,9 +3259,11 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
   const shotW = isHistoria(mode) ? withEspeto(invMode() ? { ...w, pierce: 8, pierceMul: 0.82 } : w, shooter) : (invMode() ? { ...w, pierce: 8, pierceMul: 0.82 } : w); // Invasão: a bala segue na fila de zumbis (8 corpos, ×0,82 de dano). Espeto Furante soma só no Modo história.
   const shotWorld = currentMap && currentMap.glb ? importedShotWorld : PHYS;
   const natalShot = natalFxFor(shooter, wIdx);
+  const glassHits = skyGlass.length && currentMap && currentMap.id === 'skyline' ? new Map() : null;
   for (let p = 0; p < w.pellets; p++) {
     const d = dir.clone(); d.x += (Math.random() - 0.5) * 2 * spread; d.y += (Math.random() - 0.5) * 2 * spread; d.z += (Math.random() - 0.5) * 2 * spread; d.normalize(); dirs.push(d);
     const tr = traceShot(shotWorld, origin, d, shotW, targets, helis, scale);
+    if (glassHits) noteSkyGlassRay(glassHits, origin, d, tr);
     const gHit = gasSim ? gasSim.ray(origin, d, tr.end) : null;
     if (gHit) { clipTrace(tr, origin, d, gHit); gasAcc.set(gHit.c, (gasAcc.get(gHit.c) || 0) + pelletOnGas(w, gHit.t, scale)); }
     if (!online && pitMode() && shooter && shooter.isPlayer && p === 0) pitMarkShot();
@@ -3144,6 +3291,7 @@ function fire(shooter, origin, dir, wIdx, spread, muzzle, mul = 1, hand = 0) {
     if (tr.heli) { heliDmg.set(tr.heli.h, (heliDmg.get(tr.heli.h) || 0) + tr.heli.dmg); puff(end, 0xffe08a); } else if (tr.stop === 'gas') puff(end, 0xffb020); else if (tr.stop === 'wall') puff(end);
     if (shooter.isPlayer) window.__lastTrace = { dir: d.toArray(), end: +tr.end.toFixed(3), stop: tr.stop, holes: tr.holes.length, hits: tr.hits.map((h) => ({ name: h.e.name, dmg: +h.dmg.toFixed(2), head: h.head, walls: h.walls, bodies: h.bodies })) };
   }
+  if (glassHits && glassHits.size) applySkyGlassHits(glassHits); // 1 disparo = 1 estágio por painel
   for (const [sh, dmg] of heliDmg) { hurtHeli(dmg, sh); res.hit = true; if (shooter && shooter.isPlayer) sfx.hit(); }
   if (!online && dirs.length) {
     const d0 = dirs[0], dDmg = (w.dmg || 20) * (w.pellets || 1);
@@ -3297,6 +3445,7 @@ function kill(t, a, wIdx, head, back = false, noReward = false, label = null, fx
   if (a) t.lastAttacker = a;
   if (t.isPlayer) t.killerName = a && a !== t && a.name ? a.name : (label || '');
   if (a && a !== t && !friends(a, t)) { a.kills++; if (!online && a.fun) notePodiumKill(a.fun, { head, knife: isKnife(wIdx), dist: a.pos && t.pos ? Math.hypot(a.pos.x - t.pos.x, a.pos.z - t.pos.z) : 0 }); }
+  if (!online && mode === 'tdm' && a && a !== t && !friends(a, t) && (a.team === 0 || a.team === 1)) { teamScore[a.team]++; if (teamScore[a.team] >= KILL_LIMIT) endGame(); }
   if (!online) notePodiumDeath(t.fun);
   if (t === player) noteNemesisKill(a, t); // a 3ª seguida já sai com a caveira no feed
   addKillFeed(a, t, wIdx, head, back, label, fx);
@@ -4711,7 +4860,7 @@ function updatePredator(dt) {
 function startNukeCountdown() {
   nukeReady = false; radioWant = 1; nukeRiderDone = false;
   nukeRideFrom = gameTime; // a queda usa este instante, não o frame em que o modelo entrou na cena
-  nukeAt = gameTime + 5; showNukeCount(5); flashMsg('Fim da chapa');
+  nukeAt = gameTime + 10; showNukeCount(10); flashMsg('Fim da chapa');
   if (online) netEv(['ks', 'x']);
   refreshStreakPrompt();
 }
@@ -4864,7 +5013,7 @@ function nukeFlash() {
   el.style.opacity = '0.9';
   requestAnimationFrame(() => { el.style.transition = 'opacity .55s linear'; el.style.opacity = '0'; });
 }
-const NUKE_FALL = 5, NUKE_TOP = 44, NUKE_HIT = 8;
+const NUKE_FALL = 10, NUKE_TOP = 44, NUKE_HIT = 8;
 function dropNukeRider() {
   if (!nukeRider) return;
   if (nukeRider.parent) nukeRider.parent.remove(nukeRider);
@@ -4938,11 +5087,13 @@ function addKillFeed(a, t, wIdx, head, back = false, label = null, fx = 0) {
   setTimeout(() => div.remove(), 6000);
 }
 function escapeHtml(s) { return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function boardHtml() {
+function boardHtml(endScreen = false) { // endScreen: tela de fim (dm35) com coluna Zonas/Obj. separada; o Tab continua igual
   const rows = entities.filter((e) => !e.zt).sort((a, b) => scoreOf(b) - scoreOf(a) || a.deaths - b.deaths);
+  const zoneCol = endScreen && (mode === 'dom' || dom3Mode() || plantOn()); // zonas/objetivos só onde contam
+  const zoneHead = plantOn() ? 'Obj.' : 'Zonas';
   const pg = (e) => (online ? `<td>${e.bot ? 'bot' : (e.isPlayer ? online.net.ping : e.ping || 0) + ' ms'}</td>` : '');
-  return `<table><tr><th>#</th><th style="text-align:left">Docão</th><th>Abates</th><th>Mortes</th><th>K/D</th>${online ? '<th>Ping</th>' : ''}</tr>${rows.map((e, i) =>
-    `<tr class="${e.isPlayer ? 'me' : ''}"><td>${i + 1}</td><td style="text-align:left"><span class="dot" style="background:${teamDotColor(e)}"></span>${duelName(e)}${armsMode() ? ` <small>Etapa ${(e.armsStage | 0) + 1}/${ARMS_STAGES.length} · ${e.armsKills | 0}/2</small>` : teamMode() ? ` <small style="color:${TEAM_COLORS[e.team] || '#fff'}">${e.caps || 0} ${plantOn() ? 'obj.' : (e.caps || 0) === 1 ? 'zona' : 'zonas'}</small>` : ''}</td><td>${e.kills}</td><td>${e.deaths}</td><td>${(e.kills / Math.max(1, e.deaths)).toFixed(2)}</td>${pg(e)}</tr>`).join('')}</table>`;
+  return `<table><tr><th>#</th><th style="text-align:left">Docão</th><th>Abates</th><th>Mortes</th>${zoneCol ? `<th>${zoneHead}</th>` : ''}<th>K/D</th>${online ? '<th>Ping</th>' : ''}</tr>${rows.map((e, i) =>
+    `<tr class="${e.isPlayer ? 'me' : ''}"><td>${i + 1}</td><td style="text-align:left"><span class="dot" style="background:${teamDotColor(e)}"></span>${duelName(e)}${armsMode() ? ` <small>Etapa ${(e.armsStage | 0) + 1}/${ARMS_STAGES.length} · ${e.armsKills | 0}/2</small>` : teamMode() && !zoneCol && !endScreen ? ` <small style="color:${TEAM_COLORS[e.team] || '#fff'}">${e.caps || 0} ${plantOn() ? 'obj.' : (e.caps || 0) === 1 ? 'zona' : 'zonas'}</small>` : ''}</td><td>${e.kills}</td><td>${e.deaths}</td>${zoneCol ? `<td>${e.caps || 0}</td>` : ''}<td>${(e.kills / Math.max(1, e.deaths)).toFixed(2)}</td>${pg(e)}</tr>`).join('')}</table>`;
 }
 function paintSaberHud(p, w) {
   const el = $('saberhud'); if (!el) return;
@@ -5092,7 +5243,7 @@ function updateHud(dt) {
   const dry = w.akimbo ? drumsEmpty(p, p.weapon) : p.mag[p.weapon] === 0;
   $('reloadmsg').textContent = w.shield || w.melee ? '' : p.reloadEnd > gameTime ? (w.shellReload ? 'Recarregando... (atire para interromper)' : 'Recarregando...') : (dry ? (endlessReserve() || p.reserve[p.weapon] ? 'Aperte R' : 'Sem munição! Pegue uma caixa') : '');
   paintSaberHud(p, w);
-  const left = Math.max(0, matchLimit() - gameTime); $('timer').textContent = armsMode() ? WEAPONS[p.primary].short : exploreMode() ? '∞' : x1Mode() && !Number.isFinite(matchLimit()) ? 'até 10' : Number.isFinite(left) ? `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : 'Treino ∞';
+  const left = Math.max(0, matchLimit() - gameTime); $('timer').textContent = armsMode() ? WEAPONS[p.primary].short : dom3Mode() ? `${Math.floor(gameTime / 60)}:${String(Math.floor(gameTime % 60)).padStart(2, '0')}` : exploreMode() ? '∞' : x1Mode() && !Number.isFinite(matchLimit()) ? 'até 10' : Number.isFinite(left) ? `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : 'Treino ∞';
   if ($('pauseTime') && !$('pause').classList.contains('hidden')) $('pauseTime').textContent = $('timer').textContent;
   { const clockLabel = $('timer').textContent; const clocks = worldGroup && worldGroup.userData.clocks;
     if (clocks) for (const m of clocks) { if (m.userData.last === clockLabel) continue; const { ctx, canvas, tex } = m.userData.clock; ctx.fillStyle = '#1c242c'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.strokeStyle = '#8E2F2A'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12); ctx.fillStyle = '#F2D9A0'; ctx.font = '900 36px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(clockLabel, canvas.width / 2, canvas.height / 2); tex.needsUpdate = true; m.userData.last = clockLabel; } }
@@ -5101,7 +5252,7 @@ function updateHud(dt) {
   const lead = entities.filter((e) => !e.zt).reduce((a, b) => (b.kills > a.kills ? b : a));
   const killGoal = x1Mode() ? X1.KILLS : KILL_LIMIT;
   const x1Name = x1Mode() && WEAPONS[x1Gun] ? ` · ${WEAPONS[x1Gun].short}` : '';
-  const leadHtml = armsMode() ? `Corrida Armada · Etapa ${p.armsStage + 1}/${ARMS_STAGES.length} · ${p.primary === GOLD_KNIFE ? '1 abate para vencer' : `${p.armsKills}/2 abates`}` : invMode() ? '' : exploreMode() ? 'Mapa vazio · N noclip · , . ou [ ] trocam a primária' : compOn() ? `Competitivo · primeiro a ${COMP.WIN} · 12 a 12 vai a 2` : mode === 'bomb' ? `Bomba (protótipo) · primeiro time a ${BOMB.WIN} rodadas vence` : training() ? 'Estande do Docão · B/N/M trocam a arma · munição infinita' : hideMode() ? `Docão Escondido (protótipo) · primeiro time a ${HIDE.WIN} rodadas vence` : x1Mode() ? (lead.kills ? `X1 · ${shownName(lead)} ${lead.kills}/${killGoal}${x1Name}` : `X1 · primeiro a ${killGoal}${x1Name}`) : teamMode() ? `Dominação · primeiro time a ${DOM.WIN_CAPS} zonas vence` : lead.kills ? `Líder: ${shownName(lead)} (${lead.kills}/${KILL_LIMIT})` : `Primeiro a ${KILL_LIMIT} abates vence`;
+  const leadHtml = armsMode() ? `Corrida Armada · Etapa ${p.armsStage + 1}/${ARMS_STAGES.length} · ${p.primary === GOLD_KNIFE ? '1 abate para vencer' : `${p.armsKills}/2 abates`}` : invMode() ? '' : exploreMode() ? 'Mapa vazio · N noclip · , . ou [ ] trocam a primária' : compOn() ? `ATÉ ${COMP.WIN}` : mode === 'bomb' ? `ATÉ ${BOMB.WIN}` : training() ? 'Estande do Docão · B/N/M trocam a arma · munição infinita' : hideMode() ? `R${hideS ? hideS.round : 1} · ATÉ ${HIDE.WIN}` : x1Mode() ? (lead.kills ? `X1 · ${shownName(lead)} ${lead.kills}/${killGoal}${x1Name}` : `X1 · primeiro a ${killGoal}${x1Name}`) : mode === 'tdm' ? `ATÉ ${KILL_LIMIT}` : dom3Mode() ? `ATÉ ${DOM3.WIN_SCORE}` : teamMode() ? `ATÉ ${DOM.WIN_CAPS} ZONAS` : lead.kills ? `Líder: ${shownName(lead)} (${lead.kills}/${KILL_LIMIT})` : `Primeiro a ${KILL_LIMIT} abates vence`;
   const leaderEl = $('leader');
   if (leaderEl.dataset.h !== leadHtml) { leaderEl.dataset.h = leadHtml; leaderEl.innerHTML = leadHtml; }
   updateLeaderboard(dt); tickFeedback(dt);
@@ -5131,6 +5282,7 @@ function updateHud(dt) {
   }
   if (!$('tabboard').classList.contains('hidden') && !pitMode()) $('tabboard').innerHTML = boardHtml();
   if (gfLive() && gfS) { const raw = gunfightHud(gfS, entities); gfState = normalizeGunfight(adaptGunfightHud(raw, { format: gfS.format, ents: entities })); teamScore = [gfState.score[0] | 0, gfState.score[1] | 0]; renderGunfightHud(gfState); tickGunfightBanner(); paintGfZone(); }
+  syncTopScoreHud();
 }
 
 // Red dot no trilho: base curta e anel fino, com um ponto pequeno. Sem vidro, reflexo, halo ou retículo extra.
@@ -5415,7 +5567,7 @@ const fp = (() => {
   const rayLamp = new THREE.PointLight(0x39ff6a, 0.55, 1.8); rayLamp.position.set(0, 0.02, -0.36); rayg.add(rayLamp);
   rayg.userData.lamp = rayLamp; rayg.userData.chamber = rayChamber;
   rayg.visible = false; guns.push(rayg); // 27 = Ray Gun
-  const sackGun = makeFPGiftSack(); sackGun.visible = false; root.add(sackGun); guns.push(sackGun); // 28 = Saco de Presentes
+  const sackGun = new THREE.Group(); sackGun.visible = false; guns.push(sackGun); // 28 = reservado (Saco de Presentes, removido em 30/12/2026)
   // braços (pose de fuzil, de pistola e de faca)
   let arms = makeFPArms(getSkin()), armsP = makeFPArms(getSkin(), 'pistol'), armsK = makeFPArms(getSkin(), 'knife'); root.add(arms, armsP); kr.add(armsK); armsP.visible = false; armsP.position.set(0, 0.07, -0.04);
   let armsGold = makeFPArms(getSkin(), 'knife'); armsGold.userData.noCamo = true; krGold.add(armsGold);
@@ -5428,7 +5580,7 @@ const fp = (() => {
   const hoofHint = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), toon(0xee9c22)); hoofHint.position.set(0.0, 0.07, 0.07); outline(hoofHint, 0.006); const cupHand = new THREE.Group(); cupHand.scale.setScalar(0.55); cupHand.add(hoofHint); cupHand.visible = false; fpScene.add(cupHand);
   fpRef.saberR = saberR; fpRef.saberL = saberL; fpRef.bowGrip = bowGrip; fpRef.bowDraw = bowDraw;
   const brass = add(new THREE.CylinderGeometry(0.012, 0.012, 0.045, 6), toon(0xd9a441), 0, 0, 0, root, 0); brass.visible = false; brass.rotation.z = Math.PI / 2; // molde da cápsula (uma malha só, reaproveitada)
-  return { root, guns, flash, setSkin, knifeRigs: [[kr, kpiv], [krGold, kpivGold]], cup, cupHand, cupThrowT: 0, kick: 0, bob: 0, flashT: 0, pumpPart, get pumpHand() { return pumpHand; }, pumpShoulder, rocketTip, slide, fpRef, actionT: 0, actionLen: 1, shellT: 0, stringT: 0, kr, kpiv, rMag, rCh, cMag, cCh, pMag, uMag, uCh, p90Mag, p90Ch, nStrip, semiMag, semiCh, lmgMag, lmgCh, lmgBarrel, brass, discLoaded, famasMag, famasCh, famasCase, cornCob, cornCore, cornCrank, cornBits, cornKernels, cornCrankT: 0, sling, mini: { group: mini, barrels: mgBarrels, glow: mgGlow, glowMat: mgGlowMat }, mgBox, mgCase, cycT: 0, climb: 0, sShell, sRound, loadRocket, drops: [], reloadSeen: 0, knifeT: 9, knifeKind: 'slash', knifeDrawT: 0, giftSack: sackGun, giftLoaded: sackGun.userData.loaded, giftTossT: 0 };
+  return { root, guns, flash, setSkin, knifeRigs: [[kr, kpiv], [krGold, kpivGold]], cup, cupHand, cupThrowT: 0, kick: 0, bob: 0, flashT: 0, pumpPart, get pumpHand() { return pumpHand; }, pumpShoulder, rocketTip, slide, fpRef, actionT: 0, actionLen: 1, shellT: 0, stringT: 0, kr, kpiv, rMag, rCh, cMag, cCh, pMag, uMag, uCh, p90Mag, p90Ch, nStrip, semiMag, semiCh, lmgMag, lmgCh, lmgBarrel, brass, discLoaded, famasMag, famasCh, famasCase, cornCob, cornCore, cornCrank, cornBits, cornKernels, cornCrankT: 0, sling, mini: { group: mini, barrels: mgBarrels, glow: mgGlow, glowMat: mgGlowMat }, mgBox, mgCase, cycT: 0, climb: 0, sShell, sRound, loadRocket, drops: [], reloadSeen: 0, knifeT: 9, knifeKind: 'slash', knifeDrawT: 0 };
 })();
 fp.smokeCan = makeTacticalMesh(); fp.smokeCan.scale.setScalar(1.15); fp.smokeCan.visible = false; fpScene.add(fp.smokeCan);
 fp.flashCan = makeFlashMesh(); fp.flashCan.scale.setScalar(1.15); fp.flashCan.visible = false; fpScene.add(fp.flashCan);
@@ -5964,7 +6116,7 @@ function updateFP(dt) {
     ? { z: fp.kick * (0.5 - ads * 0.25), rx: fp.kick * 1.2, ry: 0, rz: 0 }
     : recoilFlair(w.key, dotSteady ? 0 : fp.kick, fp.kickAge || 0, ads);
   if (dotSteady) rec = { z: (fp.kick || 0) * RED_DOT.visual, rx: 0, ry: 0, rz: 0 }; // só um tranco pra trás; girar tiraria o ponto do centro
-  let adsX = w.revolver && !w.akimbo ? -0.008 : w.rocket ? 0.12 : w.corn ? 0.1 : w.gift ? 0.08 : 0, adsY = w.revolver && !w.akimbo ? 0.155 : w.rocket ? 0.0 : w.corn ? -0.05 : w.gift ? -0.04 : 0.065; // Lança-Milho/Saco: a boca não pode tapar a mira. Revólver: a alça sobe pro centro.
+  let adsX = w.revolver && !w.akimbo ? -0.008 : w.rocket ? 0.12 : w.corn ? 0.1 : 0, adsY = w.revolver && !w.akimbo ? 0.155 : w.rocket ? 0.0 : w.corn ? -0.05 : 0.065; // Lança-Milho: a boca não pode tapar a mira. Revólver: a alça sobe pro centro.
   if (dotRig && dotRig.userData.aim) {
     const aim = dotRig.userData.aim.position, s = fp.root.scale.x || 1;
     adsX = -s * (dotGun.position.x + dotRig.position.x + aim.x);
@@ -6005,7 +6157,7 @@ function updateFP(dt) {
   const revOn = !!w.revolver;
   const revK = p.reloadEnd > gameTime ? clamp(1 - (p.reloadEnd - gameTime) / (w.reload || 1), 0, 1) : -1;
   stepCapataz(dt, { time: gameTime, dual: revOn && !!w.akimbo, on: revOn, reload: revK, reloadKey: p.reloadStartT || 0, ads, inspect: revOn && fp.ins && !fp.ins.out ? Math.min(1, fp.ins.t / INSPECT_DUR) : -1 });
-  fp.flashT -= dt; fp.flash.visible = fp.flashT > 0 && !w.revolver && !w.gift;
+  fp.flashT -= dt; fp.flash.visible = fp.flashT > 0 && !w.revolver;
   { const nfx = p ? natalFxFor(p, p.weapon) : null; fp.flash.material.color.setHex(nfx ? nfx.flash : 0xfff27a); } fp.flash.position.set(w.rocket ? 0.04 : 0, w.rocket ? 0.056 : 0.01, w.flashZ); fp.flash.scale.setScalar(w.rocket ? 2.2 : w.scope ? 1.6 : w.spin ? 1.4 : 1).z *= 2; fp.flash.rotation.z = Math.random() * 3;
   fp.root.visible = p.alive && !scoped() && !p.soul && (!quartelOn() || vilaCombat()); // Quartel: mão livre na vila, 1ª pessoa no Treino e Pistoleiro
   sampleSaberTrail();
@@ -6077,7 +6229,6 @@ const RELOAD_SFX = { // momentos (fração do tempo de recarga) dos cliques
   canhao: [['bolt', 0.1], ['round', 0.38], ['round', 0.52], ['slap', 0.48], ['bolt', 0.86], ['grunt', 0.2]],
   carabina: [['bolt', 0.12], ['round', 0.4], ['round', 0.55], ['bolt', 0.86], ['whistle', 0.7]],
   bazooka: [['clank', 0.2], ['slide', 0.55], ['thunk', 0.8], ['in', 0.92], ['oink', 0.5]],
-  saco: [['cloth', 0.12], ['cloth', 0.45], ['jingle', 0.62], ['thunk', 0.88]], // saco abre, presentes entram, sininho, amarra
   ray: [['out', 0.18], ['ray', 0.45], ['in', 0.8]], // célula sai, carga de energia, célula nova
 };
 // Recarga gravada (CC0, ver CREDITS.md): cada momento vira um trecho curto; sem o arquivo, o sintetizado de antes.
@@ -6091,7 +6242,6 @@ function reloadSfx(w, v = 1, dist = 0, pan = 0) {
 function reloadCues(w, v, pan) {
   for (const [k, f] of RELOAD_SFX[w.key] || []) { const d = f * w.reload;
     if (RELOAD_SMP[k] && smp(RELOAD_SMP[k], v, { delay: d, pan, rate: k === 'slide' ? 1.15 : 1 })) continue;
-    if (k === 'jingle') { const pt = curTrim; curTrim = 1; try { sfx.giftJingle(v); } finally { curTrim = pt; } continue; }
     if (k === 'cloth') { noise(0.12, 900, 0.2 * v, 'bandpass', d); continue; }
     if (k === 'ray') { tone('sine', 180, 720, 0.35, 0.08 * v, d); continue; }
     if (k === 'out') { tone('square', 520, 400, 0.04, 0.1 * v, d); noise(0.05, 2400, 0.25 * v, 'bandpass', d); }
@@ -6164,12 +6314,6 @@ function fpReload(p, w, dt) {
   fp.cornKernels.forEach((g, j) => { g.visible = j < Math.ceil(p.mag[CORN_W] / WEAPONS[CORN_W].mag * 10); }); // a espiga vai ficando pelada
   fp.cornCrankT = Math.max(0, fp.cornCrankT - dt); fp.cornCrank.rotation.x = -(1 - fp.cornCrankT / 0.2) * Math.PI * 2; // volta inteira por tiro (termina em 2π = posição de descanso)
   fp.cornBits.forEach((b, j) => { b.position.y = b.userData.y0 + Math.abs(Math.sin(gameTime * 9 + j * 1.7)) * (0.006 + fp.cornCrankT * 0.12); });
-  fp.giftTossT = Math.max(0, (fp.giftTossT || 0) - dt);
-  if (fp.giftSack) {
-    const toss = fp.giftTossT > 0 ? Math.sin((1 - fp.giftTossT / 0.28) * Math.PI) : 0;
-    fp.giftSack.userData.sack.rotation.set(0.85 + toss * 0.55, 0.15, 0.35 - toss * 0.12);
-    if (fp.giftLoaded) fp.giftLoaded.visible = p.weapon !== GIFT_W || (p.mag[GIFT_W] > 0 && !(p.reloadEnd > gameTime && p.weapon === GIFT_W));
-  }
   fp.sShell.visible = false; fp.sRound.visible = false; fp.loadRocket.visible = false;
   if (!on || w.melee || w.revolver) { fp.reloadKey = 0; return out; } // revólver: o tambor abre no viewmodel, sem o mergulho do pente
   if (on && cookieReloadSkin(p) && !reducedAnims()) { fp.reloadKey = p.reloadStartT || 0; return out; } // Biscoito de Gengibre: recarga 'comer e desembalar', sem tirar o pente
@@ -6231,14 +6375,6 @@ function fpReload(p, w, dt) {
     const rest = (g && g.userData.boltRest) || { x: 0.055, y: 0.03, z: 0.12 };
     if (g && fp.sRound.parent !== g) g.add(fp.sRound);
     for (const c of [0.4, 0.53, 0.66]) if (k > c - 0.12 && k < c) { const a = sstep(c - 0.12, c, k); fp.sRound.visible = true; fp.sRound.position.set(rest.x + 0.085 - 0.14 * a, rest.y - 0.07 + 0.09 * a, rest.z + 0.04 - 0.06 * a); }
-  } else if (w.gift) { // Saco: agita, some o presente da boca e um novo entra pela abertura
-    out.tilt = env * 0.35; out.dip = env * 0.18; out.yaw = env * 0.2;
-    if (fp.giftLoaded) {
-      if (k >= 0.2 && k < 0.55) fp.giftLoaded.visible = false;
-      if (k >= 0.55) { fp.giftLoaded.visible = true; fp.giftLoaded.position.set(0.03, 0.12 + (1 - sstep(0.55, 0.85, k)) * 0.18, -0.14); }
-      else fp.giftLoaded.position.set(0.03, 0.12, -0.14);
-    }
-    if (fp.giftSack) fp.giftSack.userData.sack.rotation.set(0.85 + Math.sin(k * 16) * env * 0.15, 0.15, 0.35);
   } else if (w.rocket) { // Bazuca: baixa do ombro e carrega pela boca
     out.dip = env * 0.55; out.pitch = env * 0.35; out.tilt = -env * 0.15;
     fp.rocketTip.visible = k > 0.8;
@@ -7072,7 +7208,6 @@ function updatePlayer(dt) {
       } else if (w.disc) launchDisc(p, camera.localToWorld(new V3(0.1 * (1 - ads), -0.12, 0)), dir);
       else if (w.ray) launchRay(p, camera.localToWorld(new V3(0.06 * (1 - ads), -0.04, -0.15)), dir);
       else if (w.corn) { launchCorn(p, camera.localToWorld(new V3(0.12 * (1 - ads), -0.1, 0)), dir); fp.cornCrankT = 0.2; } // manivela dá uma volta
-      else if (w.gift) { launchGift(p, camera.localToWorld(new V3(0.14 * (1 - ads), -0.08, 0)), dir); fp.giftTossT = 0.28; }
       else fire(p, camera.position.clone(), dir, p.weapon, spread, muzzle);
       gunShot(w, 1, 0, 0, shotTier(p, p.weapon)); fp.kick = Math.min(0.14, fp.kick + w.recoil * 2.5 * (w.redDot && ads >= (w.redDotAds ?? RED_DOT.ads) ? RED_DOT.visual : 1)); fp.flashT = w.rocket ? 0.08 : 0.04;
       if (p.weapon === CROSS || p.weapon === BOW) { fp.stringT = 0.14; launchShaft(muzzle, dir, p.weapon === CROSS ? 42 : 28); }
@@ -7425,6 +7560,7 @@ function zoneGoal(b) {
     if (!b.gfOff || b.gfOff.round !== gfS.round) { const a = rand(0, Math.PI * 2), rad = rand(0, r * 0.35); b.gfOff = { round: gfS.round, p: new V3(z.x + Math.cos(a) * rad, z.y || b.pos.y, z.z + Math.sin(a) * rad) }; }
     return b.gfOff.p;
   }
+  if (dom3S) { const o = dom3BotGoal(dom3S, b, entities); return o ? new V3(o.x, o.y, o.z) : null; } // Dominação (A, B, C)
   if (bombS && bombL) { const o = botObjective(bombS, b, bombL.sites, entities); return o ? new V3(o.x, o.y, o.z) : null; } // Bomba
   if (!zone) return null;
   if (inZone(zone, b.pos) && Math.hypot(b.pos.x - zone.x, b.pos.z - zone.z) < DOM.RADIUS * 0.7) return null;
@@ -7508,8 +7644,7 @@ function botShoot(b, t, dist = 10) {
     if (b.mag[b.weapon] <= 0) { startReload(b); return; }
     if (w.rocket && dist < (gfLive() ? 8 : 6)) return; // não se explode
     if (w.corn && dist < 4) return;
-    if (w.gift && dist < 4.5) return;
-    if (mind.holdFire && selfMoving && !w.melee && !w.rocket && !w.corn && !w.gift && !(w.pellets > 1)) return; // Cachaço só dispara hitscan no contra-strafe
+    if (mind.holdFire && selfMoving && !w.melee && !w.rocket && !w.corn && !(w.pellets > 1)) return; // Cachaço só dispara hitscan no contra-strafe
     b.mag[b.weapon]--;
     b.nextFire = gameTime + w.rate * (BOT_RATE[b.weapon] || (() => 1.2))() * mind.fireMul;
   }
@@ -7524,8 +7659,6 @@ function botShoot(b, t, dist = 10) {
     const o = center(b, 1.4); launchRocket(b, o, at.sub(o).normalize());
   } else if (w.corn) { // mira com queda (shared/corn.js cornAim)
     const o = center(b, 1.4), a = cornAim(o, t.pos.clone().add(new V3(t.vel.x * mind.cornLead + rand(-mind.cornErr, mind.cornErr), 0.7, t.vel.z * mind.cornLead + rand(-mind.cornErr, mind.cornErr)))); launchCorn(b, o, new V3(a.x, a.y, a.z));
-  } else if (w.gift) {
-    const o = center(b, 1.4), a = giftAim(o, t.pos.clone().add(new V3(t.vel.x * mind.cornLead + rand(-mind.cornErr, mind.cornErr), 0.7, t.vel.z * mind.cornLead + rand(-mind.cornErr, mind.cornErr)))); launchGift(b, o, new V3(a.x, a.y, a.z));
   } else if (w.disc || w.ray || w.egg) { // range 0: hitscan não sai da boca. O disco/raio/ovo é o tiro.
     const o = center(b, 1.4);
     const at = t.pos.clone().add(new V3(t.vel.x * 0.12, w.egg ? 0.45 + Math.min(2.2, dist * 0.18) : 1.05, t.vel.z * 0.12));
@@ -8533,13 +8666,53 @@ async function loadMapBoot(id, inv = false) {
   while (!r.done) { await bootBreath(); r = it.next(); }
   return r.value;
 }
+const skylineEditor = createSkylineEditor({
+  get scene() { return scene; },
+  get camera() { return camera; },
+  get canvas() { return canvas; },
+  getCurrentMap: () => currentMap,
+  getWorldGroup: () => worldGroup,
+  getState: () => state,
+  isChatTyping: () => chatTyping(),
+  getMode: () => mode,
+  lockPointer: () => lockPointer(),
+  flashMsg: (m) => flashMsg(m),
+  rebuildSkylineWorld: () => {
+    if (!currentMap || !skylineEditor.canEditMap(currentMap)) return null;
+    // As nuvens da Nuketown nascem em posição aleatória a cada buildWorld.
+    // Guardar as nuvens atuais evita o céu pular quando um objeto é editado.
+    const keptClouds = [];
+    const isSkyCloud = (ch) => ch && ch.isGroup && ch.position.y > 20 && ch.children.length >= 3 && ch.children.every((c) => c.isMesh && c.geometry && c.geometry.type === 'SphereGeometry');
+    if (currentMap.id === 'nuketown' && worldGroup) {
+      for (const ch of [...worldGroup.children]) {
+        if (!isSkyCloud(ch)) continue;
+        worldGroup.remove(ch);
+        keptClouds.push(ch);
+      }
+    }
+    if (worldGroup) { scene.remove(worldGroup); disposeWorld(worldGroup); }
+    const w = buildWorld(currentMap); worldGroup = w.group; scene.add(worldGroup);
+    if (keptClouds.length) {
+      for (const ch of [...worldGroup.children]) {
+        if (!isSkyCloud(ch)) continue;
+        worldGroup.remove(ch);
+        ch.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+      }
+      for (const ch of keptClouds) worldGroup.add(ch);
+    }
+    solids = w.solids; worldMeshes = w.meshes; mapBounds = currentMap.size; indexSolids(currentMap);
+    bindSkyGlass(w);
+    return worldGroup;
+  },
+});
 function* loadMapSteps(id, inv = false) { // inv: Invasão tem mais caixas de munição (map.invPickups)
   let map = getMap(id);
   if (map.glb && !glbMapReady(id)) { prepareGlbMap(id).catch(() => {}); console.warn('mapa ainda baixando', id); map = currentMap || MAPS[0]; id = map.id; } // quem chama espera o download (mapReady); aqui é só a rede de segurança
   const local = !!map.glb;
-  if (currentMap === map && worldGroup) { autoDoors = createAutoDoors(map); snapAutoDoorVisuals(); syncNevasca(gameTime); bindGas(map.id); return map; }
+  if (currentMap === map && worldGroup) { autoDoors = createAutoDoors(map); snapAutoDoorVisuals(); syncNevasca(gameTime); bindGas(map.id); restoreSkyGlass(); return map; }
   if (worldGroup) { scene.remove(worldGroup); disposeWorld(worldGroup); }
   for (const p of pickups) scene.remove(p.mesh); pickups.length = 0;
+  if (!local && skylineEditor.canEditMap(map)) skylineEditor.applySavedBoxes(map);
   const w = local ? buildGlbWorld(id) : buildWorld(map); worldGroup = w.group; scene.add(worldGroup);
   yield 'world';
   nevascaShow = map.id === 'posto-nevasca' ? mountNevasca(worldGroup, map) : null;
@@ -8548,6 +8721,7 @@ function* loadMapSteps(id, inv = false) { // inv: Invasão tem mais caixas de mu
   autoDoors = createAutoDoors(map); snapAutoDoorVisuals();
   nightLights = w.nightLights || []; nightAmb.stop();
   solids = w.solids; worldMeshes = w.meshes; mapBounds = map.size; indexSolids(map);
+  bindSkyGlass(w);
   applyPalette(scene, hemi, sun, map); fpHemi.intensity = map.palette.stars ? 1.25 : 1.8; applyDecorLights(gfxCfg().decor);
   SPAWNS = map.spawns.map(([x, z, y = 0]) => new V3(x, groundAt(x, z, y + 0.3), z));
   for (const [t, x, z, y] of inv && map.invPickups ? [...map.pickups, ...map.invPickups] : map.pickups) makePickup(t, x, z, y || 0);
@@ -8556,7 +8730,7 @@ function* loadMapSteps(id, inv = false) { // inv: Invasão tem mais caixas de mu
   nav = buildNav({ hx: map.size[0], hz: map.size[1], spacing: map.navSpacing || 2, collides, groundAt, solids, topAt, solidsAt, snap: !!map.navSnap, seeds: SPAWNS.map((s) => [s.x, s.y, s.z]), extra: map.waypoints || [], avoid: map.navAvoid || [] });
   navMs = performance.now() - t0;
   showcase.position.set(...map.showcase); showBaseY = map.showcase[1]; pickShowcaseCam();
-  currentMap = map; syncNevasca(gameTime); bindGas(map.id); return map;
+  currentMap = map; syncNevasca(gameTime); bindGas(map.id); skylineEditor.onMapLoaded(map, worldGroup); return map;
 }
 // Survival: folhas fechadas entram na colisão e saem quando a porta abre. O grafo dos zumbis refaz junto.
 function syncSurvivalSpace() {
@@ -8642,18 +8816,24 @@ function tickNight(dt) {
 // seletor: mapa salvo no navegador ('random' = aleatório a cada partida)
 const invMenu = () => $('modeSel').value === INV.mode; // Invasão tem lista de mapas própria (Rodízio + Fazenda + os normais)
 const historiaMenu = () => isHistoria($('modeSel').value);
+const dom3Menu = () => $('modeSel') && isDom3($('modeSel').value);
+const DOM3_MAPS = new Set([DOM3.map, 'shipment', 'crossroads-strike', 'shoot-house', 'babylon']); // mapas com Dominação (bandeiras em globalThis.__docaoDom3Flags[id] no arquivo do mapa)
+const dom3AllowsMap = (id) => DOM3_MAPS.has(id) && isMapAllowedForMode('dom3', id);
+const dom3PickMap = (id) => (dom3AllowsMap(id) ? id : DOM3.map);
 const bombMenu = () => $('modeSel').value === 'bomb';
 const compMenu = () => $('modeSel').value === COMP.mode;
 const menuSurvival = () => invMenu() && isSurvival($('survSel') && $('survSel').value); // Survival é variante da Invasão, não um modo solto
 const menuPool = (md, surv = false) => {
   if (md === GF_MODE && GF_LIVE) {
     const ids = GF_MAP_POOL[normFormat(gfFormatValue())] || [];
-    const L = MAPS.filter((m) => ids.includes(m.id));
+    const L = MAPS.filter((m) => ids.includes(m.id) && !isHiddenMapId(m.id));
     if (L.length) return L;
   }
-  if (isHistoria(md)) { const one = getMap(HISTORIA.map); return one ? [one] : []; }
-  if (isBR(md)) { const one = getMap(BR.MAP); return one ? [one] : []; } // Battle Royale: só a Ilha Pururuca (com o Gulag no céu)
-  return (surv || isSurvivalMode(md)) ? SURVIVAL_PLAY_MAPS : isX1(md) ? X1_MAPS : (md === 'bomb' || md === COMP.mode) ? BOMB_MAPS : isInvasion(md) ? INV_MAPS : PLAY_MAPS;
+  if (isDom3(md)) return mapsAllowedForMode(md, MAPS.filter((m) => dom3AllowsMap(m.id)));
+  if (isHistoria(md)) { const one = getMap(HISTORIA.map); return one && !isHiddenMapId(one.id) ? [one] : []; }
+  if (isBR(md)) { const one = getMap(BR.MAP); return one && !isHiddenMapId(one.id) ? [one] : []; } // Battle Royale: só a Ilha Pururuca (com o Gulag no céu)
+  const rawPool = (surv || isSurvivalMode(md)) ? SURVIVAL_PLAY_MAPS : isX1(md) ? X1_MAPS : (md === 'bomb' || md === COMP.mode) ? BOMB_MAPS : isInvasion(md) ? INV_MAPS : mapsAllowedForMode(md, PLAY_MAPS);
+  return rawPool.filter((m) => !isHiddenMapId(m.id));
 }; // Survival: mapas da Invasão e a HOTMILK à Noite. Bomba e Competitivo: sites feitos à mão. X1: currais. Gunfight: pool do formato.
 const mapKey = () => (bombMenu() || compMenu() ? 'docao.bombMap' : invMenu() ? 'docao.invMap' : x1Menu() ? 'docao.x1Map' : 'docao.map');
 const x1Menu = () => $('modeSel').value === X1.mode;
@@ -8670,7 +8850,8 @@ function fetchMap(id, onReady) {
     glbStatus.set(m.id, `Falha ao baixar ${m.name}. Escolha de novo para tentar.`); console.warn(m.name, error); refreshMapUI();
   });
 }
-function storedMap() { let v = null; try { v = localStorage.getItem(mapKey()); } catch (e) { /* */ } if (v === 'random' || mapPool().some((m) => m.id === v)) return v; if (bombMenu() || compMenu()) return BOMB_MAP; if (menuSurvival() || isSurvivalMode($('modeSel').value)) return mapPool().some((m) => m.id === SURVIVAL.DEFAULT_MAP) ? SURVIVAL.DEFAULT_MAP : (mapPool()[0] ? mapPool()[0].id : INV.DEFAULT_MAP); if (invMenu()) return INV.DEFAULT_MAP; return MAPS[0].id; }
+function storedMap() { let v = null; try { v = localStorage.getItem(mapKey()); } catch (e) { /* */ } if (v === 'random' || mapPool().some((m) => m.id === v)) return v;
+  if (v === SEASON_RANDOM && seasonMapsIn(mapPool()).length) return v; if (bombMenu() || compMenu()) return BOMB_MAP; if (menuSurvival() || isSurvivalMode($('modeSel').value)) return mapPool().some((m) => m.id === SURVIVAL.DEFAULT_MAP) ? SURVIVAL.DEFAULT_MAP : (mapPool()[0] ? mapPool()[0].id : INV.DEFAULT_MAP); if (invMenu()) return INV.DEFAULT_MAP; return MAPS[0].id; }
 let selectedMap = storedMap();
 const pitMenu = () => $('modeSel').value === PIT.mode;
 function pitMapId() {
@@ -8706,6 +8887,12 @@ function syncMapForMode() {
     buildMapGrid();
     return;
   }
+  if (dom3Menu()) {
+    selectedMap = dom3PickMap(selectedMap);
+    if (!currentMap || currentMap.id !== selectedMap) loadMap(selectedMap);
+    buildMapGrid();
+    return;
+  }
   if (historiaMenu()) {
     selectedMap = HISTORIA.map;
     if (!currentMap || currentMap.id !== selectedMap) loadMap(selectedMap, true);
@@ -8717,7 +8904,7 @@ function syncMapForMode() {
     // Relê docao.invMap: o selectedMap inicial roda antes do modo/variante voltarem do storage e cai na Arena (MAPS[0]).
     const v = storedMap();
     if (v !== selectedMap) selectedMap = v;
-    if (selectedMap !== 'random' && (!currentMap || currentMap.id !== selectedMap)) loadMap(selectedMap, true);
+    if (selectedMap !== 'random' && !isSeasonRandom(selectedMap) && (!currentMap || currentMap.id !== selectedMap)) loadMap(selectedMap, true);
     $('mapModal').classList.add('hidden');
     buildMapGrid();
     return;
@@ -8731,8 +8918,15 @@ function mapCard(id) {
   const m = id === 'random' ? null : menuMap(id);
   b.innerHTML = `<span class="thumb">${m ? '' : '?'}</span><span class="mtxt"><b>${m ? escapeHtml(m.name) : 'Aleatório'}</b><small>${m ? escapeHtml(m.desc) : 'Um mapa diferente sorteado a cada partida.'}</small></span>`;
   if (m && thumbs[id]) b.querySelector('.thumb').style.backgroundImage = `url(${thumbs[id]})`;
-  b.onclick = () => { if ($('lobby') && !$('lobby').classList.contains('hidden')) { pickLobbyMap(id); $('mapModal').classList.add('hidden'); return; } selectMap(id); $('mapModal').classList.add('hidden'); };
+  b.onclick = () => pickMapCard(id);
   return b;
+}
+function pickMapCard(id) {
+  if ($('lobby') && !$('lobby').classList.contains('hidden')) { pickLobbyMap(id); $('mapModal').classList.add('hidden'); return; }
+  selectMap(id); $('mapModal').classList.add('hidden');
+}
+function bindMapCards(g) {
+  g.querySelectorAll('.mapcard').forEach((b) => { b.onclick = () => pickMapCard(b.dataset.map); });
 }
 function refreshMapUI() {
   const card = $('mapBtn');
@@ -8747,22 +8941,24 @@ function refreshMapUI() {
     document.querySelectorAll('#mapGrid .mapcard').forEach((c) => c.classList.toggle('active', c.dataset.map === 'random'));
     return;
   }
-  const m = selectedMap === 'random' ? null : menuMap(selectedMap);
-  $('mapName').textContent = m ? m.name : 'Aleatório';
-  $('mapDesc').textContent = story ? 'Campus da HOTMILK à noite, com Papada, barraca, parede e portas. Sempre este mapa.' : m && m.glb && glbStatus.get(m.id) ? glbStatus.get(m.id) : m ? m.desc : 'Um mapa diferente sorteado a cada partida.';
-  const th = $('mapBtn').querySelector('.thumb'); th.textContent = m ? '' : '?'; th.style.backgroundImage = m && thumbs[m.id] ? `url(${thumbs[m.id]})` : '';
+  const seasonRnd = isSeasonRandom(selectedMap);
+  const m = (selectedMap === 'random' || seasonRnd) ? null : menuMap(selectedMap);
+  $('mapName').textContent = seasonRnd ? 'Aleatório · Temporada 1' : m ? m.name : 'Aleatório';
+  $('mapDesc').textContent = story ? 'Campus da HOTMILK à noite, com Papada, barraca, parede e portas. Sempre este mapa.' : seasonRnd ? 'Um mapa da Temporada 1 sorteado a cada partida.' : m && m.glb && glbStatus.get(m.id) ? glbStatus.get(m.id) : m ? m.desc : 'Um mapa diferente sorteado a cada partida.';
+  const th = $('mapBtn').querySelector('.thumb'); th.textContent = m ? '' : '?'; th.style.backgroundImage = m && (m.thumbUrl || thumbs[m.id]) ? `url(${m.thumbUrl || thumbs[m.id]})` : '';
   th.classList.toggle('rnd', !m);
   document.querySelectorAll('#mapGrid .mapcard').forEach((c) => c.classList.toggle('active', c.dataset.map === selectedMap));
   if ($('lobby') && !$('lobby').classList.contains('hidden')) refreshLobbyMapPreview();
 }
 function previewSelectedMap() {
-  if (selectedMap === 'random') return;
+  if (selectedMap === 'random' || isSeasonRandom(selectedMap)) return;
   const id = selectedMap;
   if (mapReady(id)) { loadMap(id); return; }
   fetchMap(id, () => { if (selectedMap === id && state === 'menu') loadMap(id); });
 }
 function selectMap(id) {
   if (historiaMenu()) return;
+  if (!isMapAllowedForMode($('modeSel').value, id)) return;
   if (x1Menu()) { if (id !== 'random') loadMap(id); refreshMapUI(); return; } // no X1 o mapa da partida é sorteado; o clique só mostra o curral
   selectedMap = id; try { localStorage.setItem(mapKey(), id); } catch (e) { /* sem storage */ }
   previewSelectedMap();
@@ -8774,7 +8970,25 @@ function invThumbs() { // Rodízio/Fazenda: renderiza a miniatura só quando o m
   const next = () => { if (state !== 'menu' && todo.length) { setTimeout(next, 500); return; } const m = todo.shift(); if (!m) { invThumbsBusy = false; buildMapGrid(); return; } try { thumbs[m.id] = renderThumb(m); } catch (e) { console.warn('miniatura', m.id, e); } refreshMapUI(); requestAnimationFrame(next); };
   requestAnimationFrame(next);
 }
-function buildMapGrid() { if (invMenu()) invThumbs(); const g = $('mapGrid'); g.innerHTML = ''; for (const m of mapPool()) g.appendChild(mapCard(m.id)); if (!historiaMenu()) g.appendChild(mapCard('random')); refreshMapUI(); }
+function ensureAllowedMenuMap() {
+  const md = $('modeSel').value;
+  if (!isHiddenMapId(selectedMap) && (!isClassicLimitedMode(md) || isDom3(md) || isMapAllowedForMode(md, selectedMap))) return false;
+  const pool = mapPool();
+  selectedMap = pool.some((m) => m.id === MAPS[0].id) ? MAPS[0].id : pool[0].id;
+  if (state === 'menu') previewSelectedMap();
+  return true;
+}
+function buildMapGrid() {
+  ensureAllowedMenuMap();
+  if (invMenu()) invThumbs();
+  const g = $('mapGrid');
+  const lobbyOpen = $('lobby') && !$('lobby').classList.contains('hidden');
+  const onlineRoom = !!online && lobbyOpen;
+  renderMapMenu(g, { pool: mapPool(), current: selectedMap, thumbs, allowSeasonRandom: !onlineRoom && !historiaMenu(), showRandom: !historiaMenu() });
+  bindMapCards(g);
+  bindMapMenuClose();
+  refreshMapUI();
+}
 function makeThumbs() { thumbCacheReady.then(makeThumbsNow); }
 function makeThumbsNow() { // miniaturas renderizadas da vista aérea, uma por quadro pra não travar o menu
   const L = MAPS.filter((m) => !m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))); // mapa GLB usa a foto (thumbUrl). HOTMILK à Noite e os mapas só da Invasão: miniatura sob demanda
@@ -8846,10 +9060,22 @@ function prioritizeMapThumb(id) {
     }, 0);
   }, true);
 }
+const mapPoolForLimitedRotation = (md) => mapsAllowedForMode(md, PLAY_MAPS);
 function nextOfflineMap() {
+  if (isSeasonRandom(selectedMap) && !dom3Mode() && !dom3Menu()) { const id = nextSeasonMap(mapPool(), currentMap && currentMap.id); if (id) return id; }
+  if (dom3Mode() || dom3Menu()) {
+    const ids = ['nuketown', 'shipment'];
+    const cur = currentMap && currentMap.id;
+    const at = ids.indexOf(cur);
+    return ids[(Math.max(0, at) + 1) % ids.length];
+  }
   if (isHistoria(mode) || historiaMenu()) return HISTORIA.map;
   if (x1Mode() || x1Menu()) { const i = X1_MAPS.findIndex((m) => currentMap && m.id === currentMap.id); return X1_MAPS[(i + 1) % X1_MAPS.length].id; }
-  const P = gfLive() ? mapPool() : plantOn() ? BOMB_MAPS : survivalMode() ? SURVIVAL_PLAY_MAPS : invMode() ? INV_MAPS : MAPS.filter((x) => PLAY_MAPS.includes(x) || !INV_MAPS.includes(x)); const Q = P.filter((x) => !x.heavy || x === currentMap); return Q[(Math.max(0, Q.indexOf(currentMap)) + 1) % Q.length].id; // mapa pesado (GLB) não entra no rodízio
+  if (isClassicLimitedMode(mode) && !survivalMode()) {
+    const allowed = mapPoolForLimitedRotation(mode).filter((x) => !x.heavy || x === currentMap);
+    return allowed[(Math.max(0, allowed.indexOf(currentMap)) + 1) % allowed.length].id;
+  }
+  const P = (gfLive() ? mapPool() : plantOn() ? BOMB_MAPS : survivalMode() ? SURVIVAL_PLAY_MAPS : invMode() ? INV_MAPS : MAPS.filter((x) => PLAY_MAPS.includes(x) || !INV_MAPS.includes(x))).filter((x) => !isHiddenMapId(x.id)); const Q = P.filter((x) => !x.heavy || x === currentMap); return Q[(Math.max(0, Q.indexOf(currentMap)) + 1) % Q.length].id; // mapa pesado (GLB) não entra no rodízio
 } // Bomba: só mapas com sites. X1: o próximo curral.
 function resolveX1Map(mapId) {
   if (typeof mapId === 'string' && X1_MAPS.some((m) => m.id === mapId) && (!currentMap || mapId !== currentMap.id)) return mapId;
@@ -8857,22 +9083,25 @@ function resolveX1Map(mapId) {
   return (pool.length ? pool : X1_MAPS)[Math.floor(Math.random() * (pool.length || X1_MAPS.length))].id;
 }
 function pickMapForMatch() {
+  ensureAllowedMenuMap();
+  if (dom3Menu()) return dom3PickMap(selectedMap);
   if (historiaMenu()) return HISTORIA.map;
   if (isBR($('modeSel').value)) return BR.MAP;
+  if (isSeasonRandom(selectedMap)) { const id = pickSeasonMap(mapPool(), currentMap && currentMap.id); if (id) return id; }
   if (selectedMap !== 'random' && mapPool().some((m) => m.id === selectedMap)) return selectedMap;
-  if (selectedMap !== 'random') return (bombMenu() || compMenu()) ? BOMB_MAP : menuSurvival() ? (mapPool().some((m) => m.id === SURVIVAL.DEFAULT_MAP) ? SURVIVAL.DEFAULT_MAP : INV.DEFAULT_MAP) : invMenu() ? INV.DEFAULT_MAP : $('modeSel').value === GF_MODE ? (mapPool()[0] ? mapPool()[0].id : 'galpao-assalto') : PLAY_MAPS[0].id; // Survival: se o salvo não vale, HOTMILK à Noite. Bomba e Competitivo: mapa sem sites → Rodízio. Gunfight: primeiro do pool.
+  if (selectedMap !== 'random') return (bombMenu() || compMenu()) ? BOMB_MAP : menuSurvival() ? (mapPool().some((m) => m.id === SURVIVAL.DEFAULT_MAP) ? SURVIVAL.DEFAULT_MAP : INV.DEFAULT_MAP) : invMenu() ? INV.DEFAULT_MAP : $('modeSel').value === GF_MODE ? (mapPool()[0] ? mapPool()[0].id : 'x1-chiqueiro') : PLAY_MAPS[0].id; // Survival: se o salvo não vale, HOTMILK à Noite. Bomba e Competitivo: mapa sem sites → Rodízio. Gunfight: primeiro do pool.
   const pool = mapPool().filter((m) => !m.heavy && (!currentMap || m.id !== currentMap.id)); return pool[Math.floor(Math.random() * pool.length)].id;
 }
-$('mapBtn').onclick = () => { if (historiaMenu() || pitMenu() || isBR($('modeSel').value)) return; buildMapGrid(); $('mapModal').classList.remove('hidden'); };
+$('mapBtn').onclick = () => { if (historiaMenu() || pitMenu() || isBR($('modeSel').value)) return; buildMapGrid(); placeMapPanel(); $('mapModal').classList.remove('hidden'); };
 $('mapClose').onclick = () => $('mapModal').classList.add('hidden');
 await bootBreath(); // deixa a tela de carregamento pintar/animar entre as etapas pesadas da montagem
-await loadMapBoot(selectedMap === 'random' || !mapReady(selectedMap) ? MAPS[0].id : selectedMap); if (selectedMap !== 'random' && !mapReady(selectedMap)) previewSelectedMap(); buildMapGrid();
-for (const m of MAPS) if (!m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))) mapThumbPending.add(m.id); // esqueleto já sabe quais miniaturas vêm
+await loadMapBoot(selectedMap === 'random' || isSeasonRandom(selectedMap) || !mapReady(selectedMap) ? MAPS[0].id : selectedMap); if (selectedMap !== 'random' && !mapReady(selectedMap)) previewSelectedMap(); buildMapGrid();
+for (const m of MAPS) if (!m.nonCombat && !m.social && !m.survivalOnly && !m.thumbUrl && !isHiddenMapId(m.id) && (PLAY_MAPS.includes(m) || !INV_MAPS.includes(m))) mapThumbPending.add(m.id); // esqueleto já sabe quais miniaturas vêm
 afterBootScreen(makeThumbs);
 
 function clearBots() {
   for (const e of entities) if (e.model) scene.remove(e.model.group); entities = [];
-  for (const n of grenades) scene.remove(n.mesh); grenades.length = 0; for (const r of rockets) scene.remove(r.mesh); rockets.length = 0; for (const d of discs) scene.remove(d.mesh); discs.length = 0; clearRays(); for (const g of eggs) scene.remove(g.mesh); eggs.length = 0; for (const s of eggStains) scene.remove(s.m); eggStains.length = 0; eggSplatUntil = 0; for (const g of corns) scene.remove(g.mesh); corns.length = 0; cornPops.length = 0; for (const g of gifts) scene.remove(g.mesh); gifts.length = 0; for (const p of particles) scene.remove(p.mesh); particles.length = 0; shake = 0;
+  for (const n of grenades) scene.remove(n.mesh); grenades.length = 0; for (const r of rockets) scene.remove(r.mesh); rockets.length = 0; for (const d of discs) scene.remove(d.mesh); discs.length = 0; clearRays(); for (const g of eggs) scene.remove(g.mesh); eggs.length = 0; for (const s of eggStains) scene.remove(s.m); eggStains.length = 0; eggSplatUntil = 0; for (const g of corns) scene.remove(g.mesh); corns.length = 0; cornPops.length = 0; for (const p of particles) scene.remove(p.mesh); particles.length = 0; shake = 0;
   clearStrikes();
   clearTacticals();
   clearHeli();
@@ -8970,7 +9199,8 @@ function startGame(mapId) {
   const gfNotice = pickedRaw === GF_MODE && !GF_LIVE ? GF_STUB_NOTICE : '';
   const picked = gfNotice ? 'dm' : pickedRaw;
   const wantSurv = menuSurvival() || isHistoria(picked);
-  const id = isHistoria(picked) ? HISTORIA.map : picked === TRAIN.mode ? TRAIN.map : picked === PIT.mode ? pitMapId() : picked === HIDE.mode ? HIDE.MAP : picked === X1.mode ? resolveX1Map(mapId) : (typeof mapId === 'string' ? mapId : pickMapForMatch());
+  if (isClassicLimitedMode(picked) && !isDom3(picked) && typeof mapId === 'string' && !isMapAllowedForMode(picked, mapId)) mapId = MAPS[0].id;
+  const id = isDom3(picked) ? dom3PickMap(typeof mapId === 'string' ? mapId : selectedMap) : isHistoria(picked) ? HISTORIA.map : picked === TRAIN.mode ? TRAIN.map : picked === PIT.mode ? pitMapId() : picked === HIDE.mode ? HIDE.MAP : picked === X1.mode ? resolveX1Map(mapId) : (typeof mapId === 'string' ? mapId : pickMapForMatch());
   if (!mapReady(id)) { // Breeze: baixa e começa sozinho quando terminar (se ainda estiver no menu)
     if (startGame.waiting) return; startGame.waiting = true;
     fetchMap(id, () => { startGame.waiting = false; if (state === 'menu') startGame(id); });
@@ -8997,12 +9227,13 @@ function startGame(mapId) {
   player.nextPrimary = legal.primary; player.nextSecondary = legal.secondary; player.nextMelee = legal.melee;
   if (training()) (currentMap.dummies || []).forEach((d, i) => { const b = makeEntity(d.name, false, SKINS[Math.floor(Math.random() * SKINS.length)].id, TAG_COLORS[i % TAG_COLORS.length]); b.dummy = d; entities.push(b); });
   else if (!pitMode()) { const sideN = compOn() ? normSide(+$('compSide').value) : 0; const n = x1Mode() ? 1 : exploreMode() || invMode() ? 0 : compOn() ? sideN * 2 - 1 : gfLive() ? normFormat(gfFormatValue()) * 2 - 1 : (parseInt($('botCount').value, 10) || 5);
-    for (let i = 0; i < n; i++) { const b = makeEntity(BOT_DEFS[i].name, false, SKINS[Math.floor(Math.random() * SKINS.length)].id, TAG_COLORS[i % TAG_COLORS.length]); b.nextSecondary = pickBotSecondary(null); entities.push(b); } }
-  endBomb(); endHide(); entities.forEach((e, i) => (e.id = i + 1));
+    for (let i = 0; i < n; i++) { const botName = BOT_DEFS[i] ? BOT_DEFS[i].name : BOT_DEFS[i % BOT_DEFS.length].name + ' ' + (Math.floor(i / BOT_DEFS.length) + 1); const b = makeEntity(botName, false, SKINS[Math.floor(Math.random() * SKINS.length)].id, TAG_COLORS[i % TAG_COLORS.length]); b.nextSecondary = pickBotSecondary(null); entities.push(b); } }
+  endBomb(); endHide(); clearDom3(); entities.forEach((e, i) => (e.id = i + 1));
   if (teamMode()) { // seu time (escolhido no menu ou automático); bots completam os dois lados
-    applyTeam(player, menuTeam >= 0 ? menuTeam : Math.random() < 0.5 ? 0 : 1);
+    applyTeam(player, dom3Mode() ? 1 : menuTeam >= 0 ? menuTeam : Math.random() < 0.5 ? 0 : 1);
     for (const b of entities) if (!b.isPlayer) { const c = [0, 0]; for (const x of entities) if (x.team === 0 || x.team === 1) c[x.team]++; applyTeam(b, smallerTeam(c)); }
     if (mode === 'dom') zone = newZoneState(pickZone(nav));
+    if (dom3Mode()) { dom3S = newDom3State(currentMap.id, SPAWNS); dom3View = createDom3View(scene, dom3S); }
   } else if (gfLive()) {
     applyTeam(player, menuTeam >= 0 ? menuTeam : 0);
     for (const b of entities) if (!b.isPlayer) { const c = [0, 0]; for (const x of entities) if (x.team === 0 || x.team === 1) c[x.team]++; applyTeam(b, c[0] <= c[1] ? 0 : 1); }
@@ -9043,7 +9274,7 @@ function startGame(mapId) {
       bonusBad: () => { tone('sawtooth', 196, 78, 0.2, 0.15); tone('square', 98, 52, 0.22, 0.09, 0.06); },
     },
   });
-  flashMsg(gfNotice || (armsMode() ? `Corrida Armada · time ${TEAM_NAMES[player.team]} · 2 abates por etapa · V rouba etapa` : compOn() ? `Competitivo ${normSide(+$('compSide').value)}v${normSide(+$('compSide').value)} · time ${TEAM_NAMES[player.team]} · B compra na preparação` : mode === 'bomb' ? `Bomba · você é do time ${TEAM_NAMES[player.team]} · bots ${diffWord}` : hideMode() ? `Docão Escondido (protótipo) · time ${TEAM_NAMES[player.team]} · bots ${diffWord}` : survOn() ? `Survival · ${currentMap.name} · pistola e faca · ${SURV.useLabel} usa a loja · E abre porta` : invMode() ? `Invasão 🎃 · horda ${diffWord} · ${currentMap.name} · ${INV.WAVES} waves · ${KEYS.useLabel} usa poder · ${KEYS.cycleLabel} troca` : x1Mode() ? `X1 · ${currentMap.name} · primeiro a ${X1.KILLS} · ${WEAPONS[x1Gun].short}` : exploreMode() ? `Exploração · ${currentMap.name} · N noclip · , . ou [ ] trocam a primária` : teamMode() ? `Dominação · você é do time ${TEAM_NAMES[player.team]} · bots ${diffWord}` : training() ? 'Estande do Docão · B/N/M trocam a arma' : pitMode() ? `${currentMap.name} · ${currentMap.id === 'granja' ? 'só a Carabina' : 'só a Pistolinha'}` : `Mapa: ${currentMap.name} · bots ${diffWord}`)); if (gfNotice) msgTimer = 4.5; refreshModeHud();
+  flashMsg(gfNotice || (armsMode() ? `Corrida Armada · time ${TEAM_NAMES[player.team]} · 2 abates por etapa · V rouba etapa` : compOn() ? `Competitivo ${normSide(+$('compSide').value)}v${normSide(+$('compSide').value)} · time ${TEAM_NAMES[player.team]} · B compra na preparação` : mode === 'bomb' ? `Bomba · você é do time ${TEAM_NAMES[player.team]} · bots ${diffWord}` : hideMode() ? `Docão Escondido (protótipo) · time ${TEAM_NAMES[player.team]} · bots ${diffWord}` : survOn() ? `Survival · ${currentMap.name} · pistola e faca · ${SURV.useLabel} usa a loja · E abre porta` : invMode() ? `Invasão 🎃 · horda ${diffWord} · ${currentMap.name} · ${INV.WAVES} waves · ${KEYS.useLabel} usa poder · ${KEYS.cycleLabel} troca` : x1Mode() ? `X1 · ${currentMap.name} · primeiro a ${X1.KILLS} · ${WEAPONS[x1Gun].short}` : exploreMode() ? `Exploração · ${currentMap.name} · N noclip · , . ou [ ] trocam a primária` : mode === 'tdm' ? `Mata-Mata em Equipe · você é do time ${TEAM_NAMES[player.team]} · bots ${diffWord}` : dom3Mode() ? `Dominação · capture A, B e C · time ${TEAM_NAMES[player.team]} · até ${DOM3.WIN_SCORE}` : teamMode() ? `Zona de Captura · você é do time ${TEAM_NAMES[player.team]} · bots ${diffWord}` : training() ? 'Estande do Docão · B/N/M trocam a arma' : pitMode() ? `${currentMap.name} · ${currentMap.id === 'granja' ? 'só a Carabina' : 'só a Pistolinha'}` : `Mapa: ${currentMap.name} · bots ${diffWord}`)); if (gfNotice) msgTimer = 4.5; refreshModeHud();
   for (const ev of bombEv) onBombEvent(ev);
   for (const ev of hideEv) onHideEvent(ev);
   for (const ev of gfEv) onGfEvent(ev);
@@ -9053,8 +9284,78 @@ function startGame(mapId) {
   applyHeldGuns(getAccount() && getAccount().guns);
   camera.clearViewOffset(); state = 'playing'; lockPointer();
   prewarmShaders();
-  if (countdownWanted(mode, false)) startCountdown(); else cancelCountdown(); // countdown de 3 s em preto e branco
+  if (countdownWanted(mode, false)) startCountdown({ getWorld: () => worldGroup }); else cancelCountdown(); // countdown de 3 s em preto e branco
 }
+// DM-35: tela de fim de partida (conceito 5, barra lateral mínima). Só monta o visual; regras e botões continuam os mesmos.
+function dm35MapLine(cur, next) {
+  return `<svg class="dm35-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg><span>Mapa: <b>${escapeHtml(cur)}</b></span><span class="dm35-arrow">→</span><span>próximo: <b>${escapeHtml(next)}</b></span>`;
+}
+function dm35ModeLabel() {
+  if (gfLive()) return 'Gunfight';
+  if (armsMode()) return 'Corrida Armada';
+  if (compOn()) return 'Competitivo';
+  if (mode === 'bomb') return 'Bomba';
+  if (survOn()) return 'Survival';
+  if (invMode()) return isHistoria(mode) ? 'Modo história' : 'Invasão';
+  if (x1Mode()) return 'X1';
+  if (training()) return 'Treino';
+  if (hideMode()) return 'Docão Escondido';
+  if (dom3Mode()) return 'Dominação';
+  if (mode === 'dom') return 'Zona de Captura';
+  if (mode === 'tdm') return 'Mata-Mata em Equipe';
+  if (mode === 'dm') return 'Todos Contra Todos';
+  if (mode === 'br') return 'Battle Royale';
+  return '';
+}
+function podiumEntity(r) {
+  if (!r) return null;
+  return entities.find((e) => e.id === r.id) || (r.name ? entities.find((e) => e.name === r.name) : null) || null;
+}
+function podiumDot(r) {
+  if (!(teamMode() || gfLive())) return '';
+  const e = podiumEntity(r);
+  if (!e || (e.team !== 0 && e.team !== 1)) return '';
+  return `<i class="dot ${e.team === 1 ? 'blue' : 'red'}"></i>`;
+}
+function paintEndSidebar(rows) {
+  const over = $('gameover'); if (!over || !over.classList.contains('dm35')) return;
+  const outcome = ($('matchResult') && $('matchResult').dataset.outcome) || 'end';
+  const titles = { win: 'Vitória', loss: 'Derrota', draw: 'Empate', end: 'Fim de partida' };
+  const title = $('overTitle');
+  if (title) { title.textContent = titles[outcome] || titles.end; title.dataset.outcome = outcome; }
+  const trophy = $('overTrophy'); if (trophy) trophy.classList.toggle('hidden', outcome !== 'win');
+  const label = dm35ModeLabel();
+  const kicker = $('overKicker'); if (kicker) kicker.textContent = label ? `Fim de partida · ${label}` : 'Fim de partida';
+  const mapName = $('podiumMapName'); if (mapName) mapName.textContent = currentMap ? currentMap.name : '';
+  // subtítulo: o texto original do resultado, sem o placar (que ganha a faixa própria) e sem o troféu
+  const w = $('winner');
+  if (w) {
+    if (w.dataset.dm35Raw == null || w.dataset.dm35Done !== w.textContent) w.dataset.dm35Raw = w.textContent;
+    const teams = teamMode() || gfLive();
+    let sub = w.dataset.dm35Raw.replace(/\s*🏆/g, '').trim();
+    if (teams) sub = sub.replace(/\s*\d+\s*×\s*\d+\s*$/, '').trim();
+    w.textContent = sub || w.dataset.dm35Raw;
+    w.dataset.dm35Done = w.textContent;
+  }
+  const score = $('overScore');
+  if (score) {
+    const teams = teamMode() || gfLive();
+    score.classList.toggle('hidden', !teams);
+    if (teams) score.innerHTML = `<div><span><i class="dot blue"></i>Time ${TEAM_NAMES[1]}</span><b class="blue">${teamScore[1] | 0}</b></div><em>×</em><div><b class="red">${teamScore[0] | 0}</b><span>Time ${TEAM_NAMES[0]}<i class="dot red"></i></span></div>`;
+  }
+  const mvp = $('overMvp');
+  if (mvp) {
+    const r = (rows || []).find((x) => x.place === 1);
+    mvp.classList.toggle('hidden', !r);
+    if (r) {
+      const e = podiumEntity(r);
+      const tone = e && (teamMode() || gfLive()) && (e.team === 0 || e.team === 1) ? (e.team === 1 ? 'blue' : 'red') : 'gold';
+      const line = escapeHtml(r.line || '').replace(/(\d+)/, '<b>$1</b>');
+      mvp.innerHTML = `<div class="dm35-mvp-badge ${tone}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v5a4 4 0 0 1-8 0V3Z"/><path d="M8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-6-4h4"/></svg></div><div class="dm35-mvp-txt"><div class="dm35-mvp-kicker">MVP · ${escapeHtml(r.title || '')}</div><div class="dm35-mvp-name">${escapeHtml(r.name || '???')}</div></div><div class="dm35-mvp-line">${line}</div>`;
+    }
+  }
+}
+
 let podiumStage = null;
 function podiumRows() {
   if (online && online.endMsg && Array.isArray(online.endMsg.podium)) return online.endMsg.podium;
@@ -9070,7 +9371,7 @@ function paintPodiumCards(rows) {
   box.innerHTML = [2, 1, 3].map((place) => {
     const r = byPlace.get(place);
     if (!r) return '<article class="podium-card empty"></article>';
-    return `<article class="podium-card p${place}"><b>${place}º ${escapeHtml(r.name)}</b><em>${r.emoji} ${escapeHtml(r.title)}</em><small>${escapeHtml(r.line)}</small></article>`;
+    return `<article class="podium-card p${place}"><b>${podiumDot(r)}<span class="dm35-place">${place}º</span>${escapeHtml(r.name)}</b><em>${escapeHtml(r.title)}</em><small>${escapeHtml(r.line)}</small></article>`;
   }).join('');
 }
 function showPodium() {
@@ -9078,6 +9379,7 @@ function showPodium() {
   const rows = podiumRows();
   root.classList.remove('hidden');
   paintPodiumCards(rows);
+  paintEndSidebar(rows);
   if (!podiumStage) podiumStage = createPodiumStage(canvas);
   podiumStage.setCast(rows);
 }
@@ -9114,10 +9416,10 @@ function endGame() {
   if (training()) outcome = 'end';
   const winRows = boom && !teamMode() ? [player, ...rows.filter((e) => e !== player)] : rows;
   matchEnding.dance = outcome === 'win' && playerWonMatch({ mode, rows: winRows, teamW, invWon: inv && inv.won }); // a dança começa quando o placar entra
-  $('finalboard').innerHTML = boardHtml();
+  $('finalboard').innerHTML = boardHtml(true);
   if (player && player.shieldBlocked > 0) $('finalboard').insertAdjacentHTML('beforeend', `<p class="shieldend">Dano segurado na tampa: ${Math.round(player.shieldBlocked)}</p>`);
-  if (getAccount()) $('finalboard').insertAdjacentHTML('beforeend', '<p class="overnote">🌐 Partida offline não conta pros desafios do dia nem dá Docoins: jogue numa sala online (pode ser só com bots) pra valer.</p>');
-  const nm = getMap(nextOfflineMap()); $('overMap').innerHTML = `Mapa: <b>${escapeHtml(currentMap.name)}</b> · próximo: <b>${escapeHtml(nm.name)}</b>`;
+  if (getAccount()) $('finalboard').insertAdjacentHTML('beforeend', '<p class="overnote"><svg class="dm35-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>Partida offline não conta pros desafios do dia nem dá Docoins: jogue numa sala online (pode ser só com bots) pra valer.</span></p>');
+  const nm = getMap(nextOfflineMap()); $('overMap').innerHTML = dm35MapLine(currentMap.name, nm.name);
   ['againBtn', 'nextMapBtn'].forEach((id) => $(id).classList.remove('hidden')); $('overWait').classList.add('hidden');
   $('overChat').classList.add('hidden');
   presentMatchResult(outcome);
@@ -9224,7 +9526,7 @@ function activatePauseFocus() {
 }
 function fillPauseBrief() {
   const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
-  const modeLabel = gfLive() ? 'Gunfight' : armsMode() ? 'Corrida Armada' : compOn() ? 'Competitivo' : mode === 'bomb' ? 'Bomba' : survOn() ? 'Survival' : invMode() ? 'Invasão' : x1Mode() ? 'X1' : exploreMode() ? 'Exploração' : mode === 'dom' ? 'Dominação' : training() ? 'Estande' : pitMode() ? (currentMap && currentMap.name) : 'Mata-mata';
+  const modeLabel = gfLive() ? 'Gunfight' : armsMode() ? 'Corrida Armada' : compOn() ? 'Competitivo' : mode === 'bomb' ? 'Bomba' : survOn() ? 'Survival' : invMode() ? 'Invasão' : x1Mode() ? 'X1' : exploreMode() ? 'Exploração' : dom3Mode() ? 'Dominação' : mode === 'dom' ? 'Zona de Captura' : training() ? 'Estande' : pitMode() ? (currentMap && currentMap.name) : mode === 'tdm' ? 'Mata-Mata em Equipe' : 'Todos Contra Todos';
   set('pauseMode', modeLabel);
   set('pauseMap', currentMap ? currentMap.name : '—');
   set('pauseTime', $('timer') ? $('timer').textContent : '—');
@@ -9237,6 +9539,7 @@ function fillPauseBrief() {
   else if (invMode()) obj = 'Aguente as waves. A horda não pode passar.';
   else if (x1Mode()) obj = `Primeiro a ${X1.KILLS} abates.`;
   else if (armsMode()) obj = 'Dois abates por etapa. A faca dourada decide.';
+  else if (dom3Mode()) obj = `Capture e segure A, B e C. Primeiro a ${DOM3.WIN_SCORE} pontos vence.`;
   else if (mode === 'dom') obj = 'Segure a zona. O tempo do time decide.';
   else if (plantOn()) obj = compOn() ? 'Compre na preparação. Plante ou desarme.' : 'Plante o botijão ou desarme.';
   else if (training()) obj = 'Treino no estande. Sem placar.';
@@ -9244,7 +9547,7 @@ function fillPauseBrief() {
   else if (exploreMode()) obj = 'Passeio no mapa. N liga o noclip.';
   set('pauseObjective', obj);
   let score = p ? `${p.kills} abates` : '—';
-  if (mode === 'dom' && $('ts0')) score = `Vermelho ${$('ts0').textContent} × Azul ${$('ts1').textContent}`;
+  if ((mode === 'dom' || dom3Mode()) && $('ts0')) score = `Vermelho ${$('ts0').textContent} × Azul ${$('ts1').textContent}`;
   else if (plantOn() && $('bs0')) score = `Ataque ${$('bs0').textContent} × Defesa ${$('bs1').textContent}`;
   else if (invMode() && $('invWaveN')) score = $('invWaveN').textContent;
   else if (armsMode() && p) score = `Etapa ${p.armsStage + 1}/${ARMS_STAGES.length} · ${p.armsKills | 0}/2`;
@@ -9256,6 +9559,7 @@ function softPause() { if (state !== 'playing') return; state = 'paused'; softPa
 function resume() { closePauseClass(); showPauseLoadout(false); setPauseOptions(false); setPauseKillstreaks(false); softPauseOn = false; $('pause').classList.add('hidden'); state = 'playing'; if (!document.body.classList.contains('dead') && !bombPick && !invPick) document.body.classList.remove('cls-on'); const storyMouse = isHistoria(mode) && (($('hOffer') && !$('hOffer').classList.contains('hidden')) || ($('hMap') && !$('hMap').classList.contains('hidden'))); if (!storyMouse) lockPointer(); }
 function updateDeathSkinFx(dt) { deathSkinFx.update(dt); }
 function toMenu() {
+  skylineEditor.setActive(false);
   cancelCountdown();
   clearCourse();
   stopStoryNarrator();
@@ -9263,8 +9567,8 @@ function toMenu() {
   clearMatchEnding(); deathSkinFx.clear();
   if (online) leaveOnline();
   vilaZone = ''; document.body.classList.remove('vila-combat', 'vila-treino', 'vila-pit'); quartelStop(); endVictory(); stopEmote(); quartelHideSelf(); document.body.classList.remove('deadgray');
-  zone = null; mode = 'dm'; document.body.classList.remove('armsmode'); clearGunfight(); endBomb(); $('domhud').classList.add('hidden'); $('zoneMark').classList.add('hidden'); $('teamPick').classList.add('hidden');
-  state = 'menu'; rulesLive = false; survLive = false; matchVariant = ''; surv = null; survClear(); nightAmb.stop(); clearBots(); inv = null; invNet = null; noclipOn = false; paintNoclip(); resetRewards(); if (selectedMap !== 'random') loadMap(selectedMap); invApplyLook(false); showcase.visible = true; pickups.forEach((p) => (p.mesh.visible = false)); camera.clearViewOffset(); refreshSurvPts();
+  zone = null; mode = 'dm'; document.body.classList.remove('armsmode'); clearGunfight(); endBomb(); clearDom3(); $('domhud').classList.add('hidden'); $('zoneMark').classList.add('hidden'); $('teamPick').classList.add('hidden');
+  state = 'menu'; rulesLive = false; survLive = false; matchVariant = ''; surv = null; survClear(); nightAmb.stop(); clearBots(); inv = null; invNet = null; noclipOn = false; paintNoclip(); resetRewards(); if (selectedMap !== 'random' && !isSeasonRandom(selectedMap)) loadMap(selectedMap); invApplyLook(false); showcase.visible = true; pickups.forEach((p) => (p.mesh.visible = false)); camera.clearViewOffset(); refreshSurvPts();
   closePauseClass(); ['pause', 'pauseClass', 'gameover', 'hud'].forEach((id) => { const el = $(id); if (el) el.classList.add('hidden'); }); document.body.classList.remove('cls-on', 'dead', 'killcam'); $('menu').classList.remove('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
   paintHistoriaBar();
@@ -9357,6 +9661,7 @@ canvas.addEventListener('mousedown', (e) => {
   if (brOn() && player && !player.alive) { if (!document.pointerLockElement) lockPointer(); else if (e.button === 0) { if (brView && brView.st(online.myId) === 'out') brNudge(1); else brThrowReq(); } return; } // eliminado: clique troca quem assiste
   if ((player && !player.alive) || invPick || ksGrupo1.isPicking()) return; // morto, painel de armas ou mapa tático aberto
   if (ksGrupo1.onMouseDown(e)) return;
+  if (skylineEditor.onMouseDown(e)) return;
   if (chatTyping()) closeChat(false);
   if (e.button === 2) e.preventDefault(); // senão o navegador solta o mouse ao abrir o menu
   if (e.button === 0 && (e.padInput || document.pointerLockElement || !deathUnlock)) { mouseDown = true; firedThisPress = false; armUtil('left'); }
@@ -9422,6 +9727,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (chatTyping()) { if (e.code === 'Escape') { e.preventDefault(); closeChat(true); } return; }
+  if (skylineEditor.onKeyDown(e)) return;
   if (pitEscQuiet() && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); return; }
   if (state === 'playing' && quartelOn() && quartelKey(e)) { e.preventDefault(); return; } // Quartel: E usa a barraca, Q abre o embarque; teclas de combate não fazem nada
   // Pistoleiro: T recomeça pelo mesmo caminho do botão Reiniciar e do R da chegada.
@@ -9553,9 +9859,20 @@ function loop() {
   const realDt = clock.getDelta();
   stepGfxResolution(realDt);
   let dt = Math.min(realDt, 0.05);
+  if (online && online.pendingStart && online.pendingStart.cd) { // mantém a sala ativa enquanto o mapa online baixa
+    const nowCd = performance.now();
+    if (!online.cdBeat || nowCd - online.cdBeat >= 400) { online.cdBeat = nowCd; online.net.send({ t: 'cdKeep' }); }
+  }
   if (countdownActive()) { // countdown de início: tempo de jogo parado, só a câmera acompanha o olhar
-    tickCountdown(Math.min(realDt, 0.25), state === 'playing');
-    if (player && player.alive) { camera.position.set(player.pos.x, player.pos.y + eyeHeight(player), player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0); try { updateFP(0); } catch (e) { /* arma na mão */ } }
+    if (state === 'menu' || state === 'over') cancelCountdown();
+    else tickCountdown(Math.min(realDt, 0.25), state === 'playing' || (!!online && state === 'paused'));
+    if (countdownActive() && player && player.alive) {
+      if (!(brOn() && brView && brView.active && brView.st(online.myId) === 'plane' && brControl(player, 0, false))) {
+        camera.position.set(player.pos.x, player.pos.y + eyeHeight(player), player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0);
+        if (hideS && player.hider) hideThirdPerson(player);
+        try { updateFP(0); } catch (e) { /* arma na mão */ }
+      }
+    }
     if (countdownActive()) dt = 0; // ainda contando: tempo de jogo parado
     else { mouseDown = false; clickLatch = 0; rightDown = false; rightLatch = 0; } // clique dado durante a contagem não dispara no começo
   }
@@ -9576,8 +9893,8 @@ function loop() {
     updateFootsteps(dt);
     if (gasSim && !online) stepGasLocal();
     if (gasView) gasView.update(dt, gameTime, player ? player.pos : null);
-    updatePickups(dt); updateGrenades(dt); updateTacticals(dt); updateShocks(dt); updateRockets(dt); updateDiscs(dt); updateRays(dt); updateCorn(dt); updateGifts(dt); updateEggs(dt); updatePokeFx(dt); stepLocalSabers(dt); updateStrikes(dt); updateParticles(dt); updateDeathSkinFx(dt); updateBacon(dt); updateBaconPickups(); if (training()) { trainRefill(); updateDmgPops(dt); } if (!online && !x1Mode() && !compOn() && !gfLive()) for (const e of entities) if (!e.zt) regenStep(e, gameTime, dt, isHistoria(mode) ? caldoTune(e) : null); stepHistoriaWorld(dt); stepEggLooks(dt); updateFP(dt); updateEffects(dt); updateShafts(dt); updateHud(dt); updateRewards(dt);
-    updateDomOffline(dt); updateZoneGfx(dt); invTick(dt); stepDownOffline(dt); updateBombOffline(dt); updateGfOffline(dt); stepGroundGuns(dt); updateBombGfx(dt); updateHideOffline(dt); tickNight(dt); if (survivalMode()) survivalPrompt(); paintEggPrompt(); paintDownHud(); updateGraveView();
+    updatePickups(dt); updateGrenades(dt); updateTacticals(dt); updateShocks(dt); updateRockets(dt); updateDiscs(dt); updateRays(dt); updateCorn(dt); updateEggs(dt); updatePokeFx(dt); stepLocalSabers(dt); updateStrikes(dt); updateParticles(dt); updateSkyGlassShards(dt); updateDeathSkinFx(dt); updateBacon(dt); updateBaconPickups(); if (training()) { trainRefill(); updateDmgPops(dt); } if (!online && !x1Mode() && !compOn() && !gfLive()) for (const e of entities) if (!e.zt) regenStep(e, gameTime, dt, isHistoria(mode) ? caldoTune(e) : null); stepHistoriaWorld(dt); stepEggLooks(dt); updateFP(dt); updateEffects(dt); updateShafts(dt); updateHud(dt); updateRewards(dt);
+    updateDomOffline(dt); updateZoneGfx(dt); updateDom3Offline(dt); invTick(dt); stepDownOffline(dt); updateBombOffline(dt); updateGfOffline(dt); stepGroundGuns(dt); updateBombGfx(dt); updateHideOffline(dt); syncTopScoreHud(); tickNight(dt); if (survivalMode()) survivalPrompt(); paintEggPrompt(); paintDownHud(); updateGraveView();
     if (brView && brView.active && brView.squadKey !== brTagKey) { // duo: plaquinha verde no parceiro
       brTagKey = brView.squadKey; const m = brView.duo ? entOf(brView.mateOf(online.myId)) : null;
       // sem dispose: o aquecimento de shaders (compileAsync) do começo da partida ainda pode estar olhando o material antigo
@@ -9792,7 +10109,31 @@ function updateZoneGfx(dt) {
   mk.querySelector('.zarrow').style.transform = off ? `rotate(${Math.atan2(x, y)}rad)` : 'rotate(180deg)';
   $('zoneDist').textContent = Math.round(d) + ' m'; mk.dataset.off = off ? '1' : '0';
 }
-// Dominação offline: mesma regra do servidor
+function clearDom3() {
+  if (dom3View) { dom3View.dispose(); dom3View = null; }
+  dom3S = null;
+}
+function updateDom3Offline(dt) {
+  if (!dom3S) return;
+  if (!online && state === 'playing') {
+    const evs = stepDom3(dom3S, entities, dt);
+    teamScore[0] = dom3S.score[0];
+    teamScore[1] = dom3S.score[1];
+    for (const ev of evs) {
+      if (ev.type === 'captured') {
+        for (const e of ev.capturers) e.caps = (e.caps || 0) + 1;
+        const mine = player && player.team === ev.team;
+        const lostMine = player && ev.prevOwner === player.team && !mine;
+        flashMsg(mine ? `Capturamos ${ev.flagId}` : lostMine ? `Perdemos ${ev.flagId}` : `Inimigo capturou ${ev.flagId}`);
+        (mine ? sfx.kill : sfx.die)(0.55);
+      } else if (ev.type === 'over' && state === 'playing') {
+        endGame();
+      }
+    }
+  }
+  if (dom3View) dom3View.update(dt, dom3S, player, camera, state === 'over');
+}
+// Zona de Captura offline: mesma regra do servidor
 function updateDomOffline(dt) {
   if (!zone || online) return;
   const got = stepZone(zone, zoneCounts(zone, entities), dt);
@@ -9812,7 +10153,7 @@ let lbT = 0;
 // duração da partida: online vem do servidor (start.limit); offline do select "Tempo" (0 = padrão do modo)
 let offlineMinutes = 0;
 function matchLimit() {
-  if (armsMode() || gfLive()) return Infinity; // Gunfight acaba nos rounds, não no relógio do Mata-mata
+  if (armsMode() || gfLive() || dom3Mode()) return Infinity; // Gunfight e Dominação acabam no placar, não no relógio
   if (training() || invMode() || pitMode()) return Infinity; // Treino e A Pocilga: não acaba no relógio da partida · Invasão: acaba na wave 20 ou quando todos caem
   if (x1Mode()) { // padrão: só os 10 abates. Tempo do menu ou da sala, se o anfitrião marcou.
     if (online) return online.limit > 0 ? online.limit : Infinity;
@@ -9820,12 +10161,12 @@ function matchLimit() {
   }
   if (online && online.limit) return online.limit;
   if (plantOn()) return Infinity; // Bomba e Competitivo: acaba nas rodadas
-  return offlineMinutes ? offlineMinutes * 60 : teamMode() ? DOM.TIME_LIMIT_DOM : TIME_LIMIT;
+  return offlineMinutes ? offlineMinutes * 60 : teamMode() && mode !== 'tdm' ? DOM.TIME_LIMIT_DOM : TIME_LIMIT;
 }
 function updateLeaderboard(dt) {
   lbT -= dt; if (lbT > 0) return; lbT = 0.25;
   const rows = entities.filter((e) => !e.zt).sort((a, b) => scoreOf(b) - scoreOf(a) || a.deaths - b.deaths).slice(0, 10);
-  const head = gfLive() ? `<div class="lbh"><span class="r">Vermelho ${teamScore[0]}</span><span>/${(gfState && gfState.toWin) || GF_TO_WIN}</span><span class="b">${teamScore[1]} Azul</span></div>` : armsMode() ? `<div class="lbh"><span>Corrida Armada</span><span>progresso</span></div>` : invMode() ? `<div class="lbh"><span>Invasão 🎃</span><span>abates</span></div>` : exploreMode() ? `<div class="lbh"><span>Exploração</span><span>só você</span></div>` : teamMode() ? `<div class="lbh"><span class="r">Vermelho ${teamScore[0]}</span><span>/${hideMode() ? HIDE.WIN : plantOn() ? (compOn() ? COMP.WIN : BOMB.WIN) : DOM.WIN_CAPS}</span><span class="b">${teamScore[1]} Azul</span></div>` : `<div class="lbh"><span>Placar</span><span>abates</span></div>`;
+  const head = gfLive() ? `<div class="lbh"><span class="r">Vermelho ${teamScore[0]}</span><span>/${(gfState && gfState.toWin) || GF_TO_WIN}</span><span class="b">${teamScore[1]} Azul</span></div>` : armsMode() ? `<div class="lbh"><span>Corrida Armada</span><span>progresso</span></div>` : invMode() ? `<div class="lbh"><span>Invasão 🎃</span><span>abates</span></div>` : exploreMode() ? `<div class="lbh"><span>Exploração</span><span>só você</span></div>` : teamMode() ? `<div class="lbh"><span class="r">Vermelho ${teamScore[0]}</span><span>/${mode === 'tdm' ? KILL_LIMIT : dom3Mode() ? DOM3.WIN_SCORE : hideMode() ? HIDE.WIN : plantOn() ? (compOn() ? COMP.WIN : BOMB.WIN) : DOM.WIN_CAPS}</span><span class="b">${teamScore[1]} Azul</span></div>` : `<div class="lbh"><span>Placar</span><span>abates</span></div>`;
   $('lb').innerHTML = head + rows.map((e, i) => { const pid = online ? (e.isPlayer ? online.myId : (e.netId || 0)) : 0; return `<div class="row${e.isPlayer ? ' me' : ''}${e.alive ? '' : ' dead'}${pid && voiceTalking(pid) ? ' talking' : ''}${pid && voiceMuted(pid) ? ' vmuted' : ''}"${pid ? ` data-pid="${pid}"` : ''}><span>${i + 1}</span><span class="dot" style="background:${teamDotColor(e)}"></span><span class="n">${duelName(e)}</span><span class="k">${scoreOf(e)}</span></div>`; }).join('');
 }
 // botões de time (Vermelho / Azul / Automático)
@@ -9843,11 +10184,12 @@ const MENU_RULES = {
   br: `${BR.NAMES.mode} · Ilha Pururuca. Todo mundo sai do avião (Espaço ou E salta, Espaço abre e fecha o paraquedas) só com a Pistolinha. As placas ARMA viram arma de verdade: F ou E pega (cada uma uma vez só). O gás fecha em 5 fases e machuca fora do círculo. Caiu a 1ª vez? Vai pro ${BR.NAMES.gulag}: 1v1 contra outro caído, quem vence volta de paraquedas. Quem espera na arquibancada taca pedra (clique, não mata). 2ª queda = eliminado. Sobrou um: ${BR.NAMES.victory}.`,
   arms: 'CORRIDA ARMADA · Dois times, progresso individual. Snipers → rifles → submetralhadoras → escopetas → pistolas → faca dourada. Duas eliminações de adversários por arma. 3/V: a faca padrão rouba uma etapa e rebaixa a vítima. Morrer mantém o progresso. Na última etapa só há a faca dourada, sem faca no 3/V: uma eliminação com ela vence para você e seu time. Sem limite de tempo.',
   dm: 'Todos contra todos · vence quem fizer 20 abates ou liderar em 5 minutos',
-  dom: 'Times · capture a zona · o primeiro a completar as capturas vence',
+  dom: 'Zona de Captura · times · capture a zona rotativa · o primeiro a completar as capturas vence',
+  dom3: 'Dominação · 2 times, 3 bandeiras fixas (A, B e C) no mapa De Volta pro Chiqueiro. Cada bandeira controlada dá 1 ponto a cada 3 s. Abates não somam pontos pro time. Sem limite de tempo — vence quem chegar a 200.',
   treino: 'Estande do Docão: alvos que não atacam e voltam em 2 s. B/N/M trocam a arma, munição infinita, sem tempo.',
   pocilga: 'PISTOLEIRO · Dois circuitos. Pocilga: só a Pistolinha, o mesmo percurso de sempre. Granja: só a Carabina, seções de cinco placas, corredor pra recarregar, campo longo e curral apertado. Barriguinha na placa cai; civil azul soma 3 s e tira as 3 estrelas. Placa esquecida trava a chegada. Esc fecha o cartaz e R volta pra largada. T recomeça a corrida a qualquer momento.',
   bomb: `💣 COMO JOGAR · Bomba (protótipo, estilo Valorant)\n🔥 Ataque: leve o Botijão até o site A ou B e segure ${BOMB.KEY_LABEL} por ${BOMB.PLANT} s pra plantar. Ele explode em ${BOMB.FUSE} s.\n🛡️ Defesa: impeça a plantação ou segure ${BOMB.KEY_LABEL} por ${BOMB.DEFUSE} s perto do Botijão pra desarmar.\n🔁 ${BOMB.PREP} s de preparação por rodada (dá pra trocar de arma com 1–9) · renascimento normal · primeiro a ${BOMB.WIN} rodadas · troca de lado depois da ${BOMB.HALF}ª.`,
-  comp: `COMPETITIVO · 3 a 5 por time, só em mapa de plantar o botijão.\nA grana compra arma, colete, kit de desarmar, Copo Bomba, fumaça e flashbang na preparação (B). O kit corta o tempo de desarmar o botijão. Matar e ganhar a rodada pagam. Colete e capacete diminuem o dano e não aparecem na skin.\nSem bazuca, lança-milho, ray gun e saco de presentes. 4, 5 e 6 escolhem Copo Bomba, fumaça e flashbang (a rodinha também). Elas ficam na mão direita até soltar o clique. O esquerdo carrega a força. O direito joga na força mínima. Q escolhe o Copo Bomba.\nG joga a arma principal pra frente. X joga o botijão pra frente. Quem morre deixa a arma no chão. F troca pela arma que está perto — passar por cima não troca sozinho. A que está com você continua na rodada seguinte, skin inclusive. Só some a que ficou no chão, sem ninguém.\nAo morrer, aparece quem te derrubou e depois você assiste só os vivos do seu time (clique ou Q/E troca). Rodada de pistola no começo e sempre que troca quem planta. Primeiro a 13. 12 a 12 vai a dois, trocando o lado a cada rodada.`,
+  comp: `COMPETITIVO · 3 a 5 por time, só em mapa de plantar o botijão.\nA grana compra arma, colete, kit de desarmar, Copo Bomba, fumaça e flashbang na preparação (B). O kit corta o tempo de desarmar o botijão. Matar e ganhar a rodada pagam. Colete e capacete diminuem o dano e não aparecem na skin.\nSem bazuca, lança-milho e ray gun. 4, 5 e 6 escolhem Copo Bomba, fumaça e flashbang (a rodinha também). Elas ficam na mão direita até soltar o clique. O esquerdo carrega a força. O direito joga na força mínima. Q escolhe o Copo Bomba.\nG joga a arma principal pra frente. X joga o botijão pra frente. Quem morre deixa a arma no chão. F troca pela arma que está perto — passar por cima não troca sozinho. A que está com você continua na rodada seguinte, skin inclusive. Só some a que ficou no chão, sem ninguém.\nAo morrer, aparece quem te derrubou e depois você assiste só os vivos do seu time (clique ou Q/E troca). Rodada de pistola no começo e sempre que troca quem planta. Primeiro a 13. 12 a 12 vai a dois, trocando o lado a cada rodada.`,
   inv: 'Invasão 🎃 · co-op contra 20 waves de Docões zumbis. 2 vidas cada, poderes caem dos zumbis (G usa, X troca) e a Névoa Assombrada fecha o mapa.',
   historia: 'Modo história · a Invasão zumbi, sempre na HOTMILK à Noite e no Normal. Papada, barraca, parede e portas do mapa continuam valendo. Dá pra jogar solo ou em sala. Com dois ou mais jogadores, a partir da wave 5, um Shapeshifter tem 15% de chance em cada wave. Z usa o upgrade.',
   survival: 'Survival, dentro da Invasão: a Papada aparece em todos os mapas. Nasce de pistola e faca. Na HOTMILK à Noite, F também usa a barraca e a parede, e E compra a porta. A Ray Gun só sai na barraca.',
@@ -10488,7 +10830,7 @@ function paintLobbyLoadout() {
 function syncLoadoutUi() { paintLoadoutDock(); paintLobbyLoadout(); buildDeathPrimaries(); buildDeathSec(); buildDeathMelee(); }
 function refreshMenuMode() {
   if ($('modeSel').value === 'survival') { $('modeSel').value = INV.mode; if ($('survSel')) $('survSel').value = 'survival'; }
-  const v = [HIDE.mode, 'dom', ARMS_RACE.mode, 'bomb', COMP.mode, 'explore', TRAIN.mode, PIT.mode, INV.mode, HISTORIA.mode, X1.mode, GF_MODE, BR.mode].includes($('modeSel').value) ? $('modeSel').value : 'dm';
+  const v = [HIDE.mode, 'dom', DOM3.mode, ARMS_RACE.mode, 'bomb', COMP.mode, 'explore', TRAIN.mode, PIT.mode, INV.mode, HISTORIA.mode, X1.mode, GF_MODE, BR.mode].includes($('modeSel').value) ? $('modeSel').value : 'dm';
   const inv = v === INV.mode;
   const story = isHistoria(v);
   const surv = inv && isSurvival($('survSel') && $('survSel').value);
@@ -10496,10 +10838,10 @@ function refreshMenuMode() {
   $('menuTrain').classList.toggle('hidden', v !== TRAIN.mode);
   $('pitDetails').classList.toggle('hidden', v !== PIT.mode);
   if ($('menuPit')) { $('menuPit').classList.toggle('hidden', v !== PIT.mode); if (v === PIT.mode) paintPitMenu(pitMapId()); }
-  $('menuTeam').classList.toggle('hidden', v !== 'dom' && !isArmsRace(v) && v !== 'bomb' && v !== COMP.mode && v !== HIDE.mode && v !== GF_MODE);
+  $('menuTeam').classList.toggle('hidden', v !== 'dom' && v !== DOM3.mode && !isArmsRace(v) && v !== 'bomb' && v !== COMP.mode && v !== HIDE.mode && v !== GF_MODE);
   const box = (id) => { const el = $(id); return el ? el.closest('label') : null; };
   if (box('botCount')) box('botCount').classList.toggle('hidden', v === 'explore' || v === TRAIN.mode || v === PIT.mode || inv || story || v === X1.mode || comp);
-  if (box('timeSel')) box('timeSel').classList.toggle('hidden', v === 'explore' || v === TRAIN.mode || v === PIT.mode || inv || story || isArmsRace(v) || v === HIDE.mode || comp);
+  if (box('timeSel')) box('timeSel').classList.toggle('hidden', v === 'explore' || v === TRAIN.mode || v === PIT.mode || inv || story || isArmsRace(v) || v === HIDE.mode || comp || v === DOM3.mode);
   if ($('compSideLabel')) $('compSideLabel').classList.toggle('hidden', !comp);
   syncGfPick();
   const showDiff = v !== 'explore' && v !== TRAIN.mode && v !== PIT.mode;
@@ -10520,7 +10862,7 @@ function refreshMenuMode() {
   if (inv) paintSurvNote();
   const brMenu = isBR(v);
   const playTitle = brMenu ? 'BATTLE ROYALE' : story ? 'HISTÓRIA' : inv ? 'SOBREVIVER' : v === 'explore' ? 'EXPLORAR' : v === TRAIN.mode ? 'TREINAR' : v === PIT.mode ? 'PISTOLEIRO' : v === X1.mode ? 'X1' : '<img class="menu-lettering" src="./assets/menu/lettering-jogar.webp" alt="Jogar">';
-  const playHint = brMenu ? `ILHA PURURUCA · ${brSquadPick() === 2 ? 'DUO' : 'SOLO'} · ATÉ ${BR.MAX} · COM BOTS` : story ? 'HOTMILK · NORMAL · ZUMBIS' : surv ? 'PAPADA EM TODOS OS MAPAS' : inv ? 'CLÁSSICA · 20 WAVES' : v === 'explore' ? 'SEM BOTS · SEM PRESSA' : v === TRAIN.mode ? 'ESTANDE · SEM LIMITE' : v === PIT.mode ? 'CIRCUITO · CONTRA O RELÓGIO' : v === X1.mode ? 'DUELO · PRIMEIRO A 10' : comp ? 'BOTIJÃO · ECONOMIA · PRIMEIRO A 13' : v === GF_MODE ? (GF_LIVE ? 'ROUNDS · PRIMEIRO A 6' : 'EM BREVE · CAI NO MATA-MATA') : 'SOLO · CONTRA BOTS';
+  const playHint = brMenu ? `ILHA PURURUCA · ${brSquadPick() === 2 ? 'DUO' : 'SOLO'} · ATÉ ${BR.MAX} · COM BOTS` : story ? 'HOTMILK · NORMAL · ZUMBIS' : surv ? 'PAPADA EM TODOS OS MAPAS' : inv ? 'CLÁSSICA · 20 WAVES' : v === 'explore' ? 'SEM BOTS · SEM PRESSA' : v === TRAIN.mode ? 'ESTANDE · SEM LIMITE' : v === PIT.mode ? 'CIRCUITO · CONTRA O RELÓGIO' : v === X1.mode ? 'DUELO · PRIMEIRO A 10' : v === DOM3.mode ? 'BANDEIRAS A·B·C · ATÉ 200' : comp ? 'BOTIJÃO · ECONOMIA · PRIMEIRO A 13' : v === GF_MODE ? (GF_LIVE ? 'ROUNDS · PRIMEIRO A 6' : 'EM BREVE · CAI NO MATA-MATA') : 'SOLO · CONTRA BOTS';
   $('playBtn').innerHTML = `<span class="play-title">${playTitle}</span><small>${playHint}</small>`;
   $('menuRules').textContent = story ? MENU_RULES.historia : inv ? (surv ? 'Survival · a Papada fica em todos os mapas. A loja completa e as portas continuam na HOTMILK à Noite. Com dois ou mais jogadores, a partir da wave 5, pode nascer um Shapeshifter.' : 'Invasão clássica · 20 waves, poderes e a Névoa Assombrada. Algumas waves vêm com tema. Da wave 10 em diante, 1% da horda pode ser o Docão Mutação Macabra. Com dois ou mais jogadores, a partir da wave 5, um Shapeshifter (só um) pode nascer fora da visão, copia alguém e suga a alma de quem chega perto. Nas últimas entram zumbis ferozes. Sem vidas, a cruz fica no chão: segure E para desenterrar.') : MENU_RULES[v];
   $('menuRulesPreview').textContent = $('menuRules').textContent.split('\n')[0];
@@ -10561,10 +10903,21 @@ if (pitMapsEl) pitMapsEl.onclick = (e) => {
   if (!b) return;
   setPitMap(b.dataset.pitMap);
 };
-try { const m = localStorage.getItem('docao.mode'); if (m === 'survival') { $('modeSel').value = INV.mode; $('survSel').value = 'survival'; } else if (m !== COMP.mode && (isHide(m) || m === 'dom' || isArmsRace(m) || m === 'dm' || m === 'explore' || m === TRAIN.mode || m === PIT.mode || m === INV.mode || isHistoria(m) || m === 'bomb' || m === X1.mode || m === GF_MODE || isBR(m))) $('modeSel').value = m; } catch (e) { /* */ }
+try { const m = localStorage.getItem('docao.mode'); if (m === 'survival') { $('modeSel').value = INV.mode; $('survSel').value = 'survival'; } else if (m !== COMP.mode && (isHide(m) || m === 'dom' || isArmsRace(m) || m === 'tdm' || m === 'dm' || m === 'explore' || m === TRAIN.mode || m === PIT.mode || m === INV.mode || isHistoria(m) || m === 'bomb' || m === X1.mode || m === GF_MODE || isBR(m))) $('modeSel').value = m; } catch (e) { /* */ }
 try { const f = localStorage.getItem('docao.gfFormat'); if (f) applyGfFormat(f); } catch (e) { /* */ }
 for (const id of ['gfSide', 'roomGf', 'lobbyGf']) { const el = $(id); if (el) el.onchange = () => { applyGfFormat(el.value); const n = normFormat(el.value); if ($('roomMode') && $('roomMode').value === GF_MODE && $('roomMax')) $('roomMax').value = String(n * 2); if ($('roomMap') && $('roomMode') && $('roomMode').value === GF_MODE) fillMapSelect($('roomMap'), $('roomMap').value, GF_MODE); if ($('lobbyGf') && id === 'lobbyGf') sendCfg(); if (id === 'gfSide' && $('modeSel') && $('modeSel').value === GF_MODE) refreshMapUI(); }; }
-if (invMenu() || historiaMenu() || bombMenu() || compMenu() || x1Menu() || pitMenu() || $('modeSel').value === 'explore') syncMapForMode();
+if (dom3Menu() || invMenu() || historiaMenu() || bombMenu() || compMenu() || x1Menu() || pitMenu() || $('modeSel').value === 'explore') syncMapForMode();
+else {
+  // O mapa inicial é lido antes de restaurar o modo salvo: preserva a escolha dos outros modos.
+  const md = $('modeSel').value;
+  let saved = null;
+  try { saved = localStorage.getItem(mapKey()); } catch (e) { /* */ }
+  if (!isClassicLimitedMode(md) && saved && !isMapAllowedForMode('dm', saved) && mapPool().some((m) => m.id === saved)) {
+    selectedMap = saved;
+    previewSelectedMap();
+    buildMapGrid();
+  } else if (ensureAllowedMenuMap()) buildMapGrid();
+}
 $('timeSel').onchange = () => { try { localStorage.setItem('docao.time', $('timeSel').value); } catch (e) { /* */ } };
 try { $('timeSel').value = String(normTime(localStorage.getItem('docao.time'))); } catch (e) { /* */ }
 let modeBeforeComp = 'dm';
@@ -10867,15 +11220,15 @@ let lobbyEditing = false;
 let onlineModalReturnTo = 'menu';
 
 const LOBBY_MODE_NAMES = {
-  dm: 'Mata-mata', dom: 'Dominação', arms: 'Corrida Armada', gf: 'Gunfight',
+  tdm: 'Mata-Mata em Equipe', dm: 'Todos Contra Todos', dom: 'Zona de Captura', dom3: 'Dominação', arms: 'Corrida Armada', gf: 'Gunfight',
   x1: 'X1 · duelo', comp: 'Competitivo', bomb: 'Bomba', inv: 'Invasão',
   historia: 'Modo história', br: 'Battle Royale', treino: 'Treino',
 };
 function isLobbyTeamMode(md) {
-  return md === 'dom' || isArmsRace(md) || md === 'bomb' || isComp(md) || (md === GF_MODE && GF_LIVE);
+  return md === 'tdm' || md === 'dom' || isDom3(md) || isArmsRace(md) || md === 'bomb' || isComp(md) || (md === GF_MODE && GF_LIVE);
 }
 function lobbyModeName(md) {
-  return LOBBY_MODE_NAMES[md] || 'Mata-mata';
+  return LOBBY_MODE_NAMES[md] || 'Todos Contra Todos';
 }
 function pigAvatarSvg(skinId) {
   const sk = getSkin(skinId || DEFAULT_SKIN) || {};
@@ -10890,6 +11243,12 @@ function refreshLobbyMapPreview(overrideMapId) {
   const thumbEl = $('lobbyMapThumb'), nameEl = $('lobbyMapName');
   if (!thumbEl || !nameEl) return;
   const mapId = overrideMapId || (online && online.lobby && online.lobby.cfg ? online.lobby.cfg.map : ($('lobbyMap') ? $('lobbyMap').value : selectedMap));
+  if (mapId === SEASON_RANDOM) {
+    nameEl.textContent = 'Aleatório · Temporada 1';
+    thumbEl.style.backgroundImage = '';
+    thumbEl.textContent = '?';
+    return;
+  }
   if (mapId === 'random') {
     nameEl.textContent = isX1($('lobbyMode') && $('lobbyMode').value) ? 'Sortido' : 'Aleatório';
     thumbEl.style.backgroundImage = '';
@@ -10904,9 +11263,10 @@ function refreshLobbyMapPreview(overrideMapId) {
 }
 function pickLobbyMap(id) {
   if (!$('lobbyMap')) return;
+  if ($('lobbyMode') && !isMapAllowedForMode($('lobbyMode').value, id)) return;
   if (![...$('lobbyMap').options].some((o) => o.value === id)) {
     const m = getMap(id);
-    $('lobbyMap').add(new Option(m ? m.name : 'Aleatório', id));
+    $('lobbyMap').add(new Option(id === SEASON_RANDOM ? 'Aleatório · Temporada 1' : m ? m.name : 'Aleatório', id));
   }
   $('lobbyMap').value = id;
   refreshLobbyMapPreview(id);
@@ -10918,13 +11278,14 @@ function openLobbyMapPicker() {
   const surv = mode === INV.mode && $('lobbySurv') && isSurvival($('lobbySurv').value);
   if (mode === INV.mode) invThumbs();
   const g = $('mapGrid'); if (!g) return;
-  g.innerHTML = '';
   const pool = menuPool(mode, surv);
   const cur = $('lobbyMap') ? $('lobbyMap').value : '';
-  for (const m of pool) { const c = mapCard(m.id); c.classList.toggle('active', m.id === cur); g.appendChild(c); }
-  if (!surv && mode !== 'bomb' && mode !== COMP.mode && !isHistoria(mode)) {
-    const rc = mapCard('random'); rc.classList.toggle('active', cur === 'random'); g.appendChild(rc);
-  }
+  const quick = $('lobby') && $('lobby').dataset.quickPlay === '1' && !online;
+  const showRandom = !surv && mode !== 'bomb' && mode !== COMP.mode && !isHistoria(mode);
+  renderMapMenu(g, { pool, current: cur, thumbs, allowSeasonRandom: quick && showRandom, showRandom });
+  bindMapCards(g);
+  bindMapMenuClose();
+  placeMapPanel();
   $('mapModal').classList.remove('hidden');
 }
 function syncLobbyFormatUi(mode, maxVal) {
@@ -11150,9 +11511,10 @@ function fillMapSelect(sel, value, md, surv = false) {
     if (sel.dataset.pool !== 'x1') { sel.innerHTML = ''; sel.dataset.pool = 'x1'; sel.add(new Option('Sortido · curral pequeno', 'random')); }
     sel.value = 'random'; return;
   }
-  const iv = isInvasion(md), story = isHistoria(md), sv = !!(surv || isSurvivalMode(md)), plant = md === 'bomb' || md === COMP.mode, gf = md === GF_MODE && GF_LIVE, L = menuPool(md, sv), key = gf ? `gf${normFormat(gfFormatValue())}` : plant ? 'bomb' : story ? 'historia' : sv ? 'surv' : iv ? 'inv' : 'play';
-  if (!sel.options.length || sel.dataset.pool !== key) { sel.innerHTML = ''; sel.dataset.pool = key; for (const m of L) sel.add(new Option(m.name, m.id)); if (!sv && !plant && !story) sel.add(new Option('Aleatório', 'random')); }
+  const iv = isInvasion(md), story = isHistoria(md), sv = !!(surv || isSurvivalMode(md)), plant = md === 'bomb' || md === COMP.mode, gf = md === GF_MODE && GF_LIVE, L = menuPool(md, sv), key = gf ? `gf${normFormat(gfFormatValue())}` : plant ? 'bomb' : isDom3(md) ? 'dom3' : story ? 'historia' : sv ? 'surv' : iv ? 'inv' : isClassicLimitedMode(md) ? 'play-limited' : 'play';
+  if (!sel.options.length || sel.dataset.pool !== key) { sel.innerHTML = ''; sel.dataset.pool = key; for (const m of L) sel.add(new Option(m.name, m.id)); if (!sv && !plant && !story && !isDom3(md)) sel.add(new Option('Aleatório', 'random')); }
   if (story) sel.value = HISTORIA.map;
+  else if (value === SEASON_RANDOM && seasonMapsIn(L).length) { if (![...sel.options].some((o) => o.value === SEASON_RANDOM)) sel.add(new Option('Aleatório · Temporada 1', SEASON_RANDOM)); sel.value = SEASON_RANDOM; }
   else if (value && [...sel.options].some((o) => o.value === value)) sel.value = value; else if (value) sel.value = plant ? BOMB_MAP : sv ? SURVIVAL.DEFAULT_MAP : iv ? INV.DEFAULT_MAP : L[0].id;
   if (plant && (value === 'random' || sel.value === 'random')) sel.value = BOMB_MAP;
   sel.disabled = story;
@@ -11412,12 +11774,25 @@ function lobbyComputedMax(mode) {
   if (isLobbyTeamMode(mode) && $('lobbyFormat')) return Math.max(2, (+$('lobbyFormat').value || 3) * 2);
   return +$('lobbyMax').value || 6;
 }
+
+function fallbackLobbyMap(mode) {
+  const L = menuPool(mode, false);
+  return L.length ? L[0].id : 'arena';
+}
+function lobbyMapForServer() {
+  const v = $('lobbyMap') ? $('lobbyMap').value : '';
+  if ($('lobbyMode') && !isMapAllowedForMode($('lobbyMode').value, v)) return fallbackLobbyMap($('lobbyMode').value);
+  if (v !== SEASON_RANDOM) return v;
+  const mode = $('lobbyMode') ? $('lobbyMode').value : 'dm';
+  const id = pickSeasonMap(menuPool(mode, false), null);
+  return id || 'random';
+}
 const sendCfg = (lim) => {
   if (!online) return; const mode = $('lobbyMode').value, L = lim || limitsFor(mode);
   if (mode === GF_MODE && !GF_LIVE && $('lobbyStatus')) $('lobbyStatus').textContent = GF_STUB_NOTICE;
   const elo = mode === COMP.mode || (eloOptMode(mode) && $('lobbyElo') && $('lobbyElo').checked);
   const story = isHistoria(mode);
-  online.net.send({ t: 'cfg', map: story ? HISTORIA.map : $('lobbyMap').value, max: lobbyComputedMax(mode), side: mode === COMP.mode ? normSide(+$('lobbySide').value) : undefined, fillBots: elo ? false : $('lobbyBots').value === '1', elo, botDiff: normBotDiff($('lobbyDiff').value), mode, squad: isBR(mode) && $('lobbySquad') ? normSquad(+$('lobbySquad').value) : undefined, format: mode === GF_MODE ? normFormat(+$('lobbyGf').value) : undefined, time: +$('lobbyTime').value, chat: $('lobbyChatOn').value === '1', weapons: L.weapons, powers: L.powers, surv: story ? 'survival' : $('lobbySurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : undefined) });
+  online.net.send({ t: 'cfg', map: story ? HISTORIA.map : lobbyMapForServer(), max: lobbyComputedMax(mode), side: mode === COMP.mode ? normSide(+$('lobbySide').value) : undefined, fillBots: elo ? false : $('lobbyBots').value === '1', elo, botDiff: normBotDiff($('lobbyDiff').value), mode, squad: isBR(mode) && $('lobbySquad') ? normSquad(+$('lobbySquad').value) : undefined, format: mode === GF_MODE ? normFormat(+$('lobbyGf').value) : undefined, time: +$('lobbyTime').value, chat: $('lobbyChatOn').value === '1', weapons: L.weapons, powers: L.powers, surv: story ? 'survival' : $('lobbySurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('lobbyInvDiff') ? normInvDiff($('lobbyInvDiff').value) : undefined) });
 };
 ['lobbyMap', 'lobbyMax', 'lobbyBots', 'lobbyTime', 'lobbyChatOn', 'lobbySide', 'lobbySquad'].forEach((id) => {
   if ($(id)) $(id).onchange = () => { if (online) sendCfg(); else renderLobbyCreate(); };
@@ -11444,9 +11819,10 @@ $('lobbyMode').onchange = () => {
   if ($('lobbySquadLabel')) $('lobbySquadLabel').classList.toggle('hidden', !isBR(mode));
   if (mode === GF_MODE && !GF_LIVE) $('lobbyStatus').textContent = GF_STUB_NOTICE;
   else if (!online && $('lobbyStatus')) $('lobbyStatus').textContent = '';
-  if (isHistoria(mode)) $('lobbyMap').value = HISTORIA.map;
+  if (isDom3(mode) && !dom3AllowsMap($('lobbyMap').value)) $('lobbyMap').value = DOM3.map;
+  else if (isHistoria(mode)) $('lobbyMap').value = HISTORIA.map;
   else if (mode === INV.mode && isSurvival($('lobbySurv').value)) { const ex = exclusiveSurvivalMap(MAPS.map((m) => m.id)); if (ex) $('lobbyMap').value = ex; }
-  fillMapSelect($('lobbyMap'), isHistoria(mode) ? HISTORIA.map : mode === 'bomb' || mode === COMP.mode ? BOMB_MAP : $('lobbyMap').value, mode, mode === INV.mode && isSurvival($('lobbySurv').value));
+  fillMapSelect($('lobbyMap'), isDom3(mode) ? dom3PickMap($('lobbyMap').value) : isHistoria(mode) ? HISTORIA.map : mode === 'bomb' || mode === COMP.mode ? BOMB_MAP : $('lobbyMap').value, mode, mode === INV.mode && isSurvival($('lobbySurv').value));
   syncLobbyFormatUi(mode);
   paintEloPick();
   paintCompSetup(mode);
@@ -11487,7 +11863,7 @@ if ($('lobbyCreateBtn')) $('lobbyCreateBtn').onclick = async () => {
     const side = comp ? normSide(+$('lobbySide').value) : 0;
     const elo = comp || (eloOptMode(mode) && $('lobbyElo') && $('lobbyElo').checked);
     const code = await createRoom({
-      map: mode === X1.mode ? 'random' : story ? HISTORIA.map : $('lobbyMap').value,
+      map: mode === X1.mode ? 'random' : story ? HISTORIA.map : lobbyMapForServer(),
       max: lobbyComputedMax(mode),
       side: comp ? side : undefined,
       fillBots: elo ? false : $('lobbyBots').value === '1',
@@ -11523,7 +11899,7 @@ $('startOnline').onclick = () => {
   if (!online) return; const humans = online.lobby ? online.lobby.players.filter((p) => !p.bot).length : 0;
   if (isX1($('lobbyMode').value) && humans > X1.MAX) { $('lobbyStatus').textContent = `X1 é duelo: só cabem ${X1.MAX} jogadores. Tem ${humans} na sala.`; return; }
   if ($('lobbyMode').value === GF_MODE && !GF_LIVE) $('lobbyStatus').textContent = GF_STUB_NOTICE;
-  initAudio(); online.net.send({ t: 'start', map: $('lobbyMap').value });
+  initAudio(); online.net.send({ t: 'start', map: lobbyMapForServer() });
 };
 $('leaveLobby').onclick = () => {
   if (!online) { $('lobby').classList.add('hidden'); $('menu').classList.remove('hidden'); return; }
@@ -11544,7 +11920,7 @@ $('onlineClose').onclick = () => {
 $('tabCreate').onclick = () => onlineTab(true); $('tabJoin').onclick = () => { onlineTab(false); $('joinCode').focus(); };
 $('createBtn').onclick = async () => {
   const b = $('createBtn'); b.disabled = true; $('onlineErr').textContent = 'Criando sala…';
-  try { const lim = limitsFor($('roomMode').value); saveBotDiff($('roomDiff').value); const comp = $('roomMode').value === COMP.mode; const story = isHistoria($('roomMode').value); const side = comp ? normSide(+$('roomSide').value) : 0; const gfRoom = $('roomMode').value === GF_MODE; const elo = comp || (eloOptMode($('roomMode').value) && $('roomElo') && $('roomElo').checked); const code = await createRoom({ map: $('roomMode').value === X1.mode ? 'random' : story ? HISTORIA.map : $('roomMap').value, max: $('roomMode').value === X1.mode ? 2 : comp ? side * 2 : gfRoom ? normFormat(+$('roomGf').value) * 2 : +$('roomMax').value, side: comp ? side : undefined, fillBots: elo ? false : $('roomBots').value === '1', elo, botDiff, mode: $('roomMode').value, squad: isBR($('roomMode').value) ? normSquad(+$('roomSquad').value) : undefined, format: gfRoom ? normFormat(+$('roomGf').value) : undefined, time: +$('roomTime').value, weapons: lim.weapons, powers: lim.powers, surv: story ? 'survival' : $('roomSurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('roomInvDiff') ? normInvDiff($('roomInvDiff').value) : 'normal') }); $('onlineErr').textContent = ''; joinRoom(code); }
+  try { const lim = limitsFor($('roomMode').value); saveBotDiff($('roomDiff').value); const comp = $('roomMode').value === COMP.mode; const story = isHistoria($('roomMode').value); const side = comp ? normSide(+$('roomSide').value) : 0; const gfRoom = $('roomMode').value === GF_MODE; const elo = comp || (eloOptMode($('roomMode').value) && $('roomElo') && $('roomElo').checked); const code = await createRoom({ map: $('roomMode').value === X1.mode ? 'random' : story ? HISTORIA.map : isMapAllowedForMode($('roomMode').value, $('roomMap').value) ? $('roomMap').value : fallbackLobbyMap($('roomMode').value), max: $('roomMode').value === X1.mode ? 2 : comp ? side * 2 : gfRoom ? normFormat(+$('roomGf').value) * 2 : +$('roomMax').value, side: comp ? side : undefined, fillBots: elo ? false : $('roomBots').value === '1', elo, botDiff, mode: $('roomMode').value, squad: isBR($('roomMode').value) ? normSquad(+$('roomSquad').value) : undefined, format: gfRoom ? normFormat(+$('roomGf').value) : undefined, time: +$('roomTime').value, weapons: lim.weapons, powers: lim.powers, surv: story ? 'survival' : $('roomSurv').value, variant: story ? 'survival' : undefined, invDiff: story ? 'normal' : ($('roomInvDiff') ? normInvDiff($('roomInvDiff').value) : 'normal') }); $('onlineErr').textContent = ''; joinRoom(code); }
   catch (e) { $('onlineErr').textContent = 'Não deu pra criar a sala: ' + (e.message || 'servidor fora do ar'); }
   b.disabled = false;
 };
@@ -11639,6 +12015,16 @@ function startOnlineMatch(m) {
   ['menu', 'gameover', 'pause', 'lobby', 'onlineModal'].forEach((id) => $(id).classList.add('hidden')); $('hud').classList.remove('hidden'); $('socialHud').classList.remove('hidden'); $('voiceHud').classList.remove('hidden'); $('overChat').classList.add('hidden');
   $('netbar').classList.remove('hidden'); $('netRoom').textContent = 'Sala ' + o.code;
   camera.clearViewOffset(); state = 'playing'; prewarmShaders(); if (o.net) o.net.send({ t: 'prof', dance: myDance(), chute: myChute() }); if ($('teamPick').classList.contains('hidden')) lockPointer(); // escolhendo time: mouse livre pros botões
+  if (m.cd && !['explore', 'quartel'].includes(mode)) {
+    const id = m.cd.id;
+    startCountdown({
+      getWorld: () => worldGroup, cd: m.cd,
+      onReady: () => { if (online === o) o.net.send({ t: 'cdReady', id }); },
+      heartbeat: () => { if (online === o) o.net.send({ t: 'cdReady', id, ready: !countdownWaiting() }); },
+    });
+  } else if (m.cd === undefined && Number(m.T || 0) <= 1 && countdownWanted(mode, true)) {
+    startCountdown({ getWorld: () => worldGroup }); // servidor anterior ainda não publica a contagem: mostra a do cliente
+  } else cancelCountdown();
 }
 function netTick(dt) {
   const o = online; if (!o || !o.inMatch || !player) return;
@@ -11666,8 +12052,10 @@ function interpRemote(e) {
 }
 function applySnapshot(s) {
   const o = online, now = performance.now() / 1000;
+  syncOnlineCountdown(s.cd);
   if (Math.abs(gameTime - s.T) > 0.25) gameTime = s.T; else gameTime += (s.T - gameTime) * 0.1;
   o.tmap.push({ t: now, T: s.T }); if (o.tmap.length > 40) o.tmap.shift();
+  if (s.ts && mode === 'tdm') teamScore = [s.ts[0] | 0, s.ts[1] | 0];
   if (s.d && zone) { const d = s.d; Object.assign(zone, { x: d[0], y: d[1], z: d[2], progress: d[3], team: d[4], contested: !!d[5], counts: [d[6], d[7]] }); teamScore = [d[8], d[9]]; }
   if (s.iv) invNet = parseState(s.iv);
   if (s.b && bombS) { unpackBomb(s.b, bombS); teamScore = bombS.score; }
@@ -11827,7 +12215,6 @@ function netEvent(ev) {
     const at = a3v(ev[2]); eggBreakFx(at, !!ev[3]); if (!ev[3] && Array.isArray(ev[4])) eggStain(at, a3v(ev[4]));
   }
   else if (k === 'cl') { const [, oid, list] = ev; for (const [pid, pos, vel] of list || []) spawnCornFx({ net: true, pid, owner: entOf(oid), pos: a3v(pos), vel: a3v(vel), t: 0 }); } // grãos de alguém (o som veio no 'sh')
-  else if (k === 'gl') { const [, pid, oid, pos, vel] = ev; spawnGiftFx({ net: true, pid, owner: entOf(oid), pos: a3v(pos), vel: a3v(vel), t: 0 }); if (oid !== o.myId) sfx.saco(distVol(a3v(pos))); }
   else if (k === 'rk') {
     const [, pid, oid, pos, dir] = ev; const start = a3v(pos), d = a3v(dir);
     const mesh = makeRocket(ev[5] ? 1.7 : 1.5); scene.add(mesh); mesh.position.copy(start); mesh.lookAt(start.clone().add(d));
@@ -11835,9 +12222,6 @@ function netEvent(ev) {
   } else if (k === 'bm' && ev[2] === 'c') { // pipoca do Lança-Milho (o servidor já deu o dano)
     const [, pid, , c] = ev; const i = pid ? corns.findIndex((x) => x.pid === pid) : -1; if (i >= 0) { scene.remove(corns[i].mesh); corns.splice(i, 1); }
     popFx(a3v(c));
-  } else if (k === 'bm' && ev[2] === 's') { // presente do Saco (o servidor já deu o dano)
-    const [, pid, , c] = ev; const i = pid ? gifts.findIndex((x) => x.pid === pid) : -1; if (i >= 0) { scene.remove(gifts[i].mesh); gifts.splice(i, 1); }
-    giftFx(a3v(c));
   } else if (k === 'cy') {
     const c = gasSim && gasSim.list[ev[1]]; if (!c) return;
     c.phase = ev[2]; c.hp = ev[3];
@@ -11910,7 +12294,7 @@ function netEvent(ev) {
   } else if (k === 'sbx') {
     const i = blades.findIndex((x) => x.pid === ev[1]); if (i >= 0) endBladeLocal(i, !!ev[2]);
   } else if (k === 'srd') {
-    const list = ev[1] === 'r' ? rockets : ev[1] === 'd' ? discs : ev[1] === 'e' ? eggs : ev[1] === 's' ? gifts : corns;
+    const list = ev[1] === 'r' ? rockets : ev[1] === 'd' ? discs : ev[1] === 'e' ? eggs : corns;
     const proj = list.find((x) => x.pid === ev[2]); if (!proj) return;
     if (ev[4]) proj.pos.copy(a3v(ev[4]));
     const nd = a3v(ev[5]);
@@ -11980,7 +12364,7 @@ function onlineEnd(m) {
   const w = m.board[0];
   invClosePick();
   if (isInvasion(m.mode) || isSurvivalMode(m.mode, m)) { $('winner').dataset.tone = m.inv && m.inv.won ? 'won' : 'lost'; $('winner').textContent = invEndText(); }
-  else if (m.mode === 'dom' || isArmsRace(m.mode) || m.mode === 'bomb' || isComp(m.mode) || m.mode === GF_MODE) { teamScore = m.ts || teamScore; if (isArmsRace(m.mode)) armsWinner = entOf(m.winner); setTeamWinner(m.winTeam ?? -1); }
+  else if (m.mode === 'tdm' || m.mode === 'dom' || isArmsRace(m.mode) || m.mode === 'bomb' || isComp(m.mode) || m.mode === GF_MODE) { teamScore = m.ts || teamScore; if (isArmsRace(m.mode)) armsWinner = entOf(m.winner); setTeamWinner(m.winTeam ?? -1); }
   else if (isBR(m.mode) && m.br) { const ws = (m.br.winners && m.br.winners.length ? m.br.winners : [m.br.winner]), names = ws.map((id) => { const x = entOf(id); return x ? x.name : '—'; }).join(' + '); $('winner').textContent = ws.includes(o.myId) ? (m.br.duo ? `Vocês são os ${m.br.title}s! 🐷🐷🏆` : `Você é o ${m.br.title}! 🐷🏆`) : `${m.br.title}: ${names}`; }
   else $('winner').textContent = w && w[0] === o.myId ? 'Você venceu! 🏆' : `${w ? w[1] : '???'} venceu!`;
   const rows = entities.filter((e) => !e.zt).sort((a, b) => scoreOf(b) - scoreOf(a) || a.deaths - b.deaths);
@@ -11989,14 +12373,14 @@ function onlineEnd(m) {
   if (tied) $('winner').textContent = 'Empate!';
   const outcome = isInvasion(m.mode) || isSurvivalMode(m.mode, m) ? (m.inv && m.inv.won ? 'win' : 'loss') : teamGame ? (winTeam < 0 ? 'draw' : player.team === winTeam ? 'win' : 'loss') : isBR(m.mode) && m.br ? (m.br.winner === o.myId || (m.br.winners || []).includes(o.myId) ? 'win' : 'loss') : tied ? 'draw' : w && w[0] === o.myId ? 'win' : 'loss';
   matchEnding.dance = outcome === 'win' && playerWonMatch({ mode: m.mode, rows, teamW: winTeam, invWon: m.inv && m.inv.won });
-  $('finalboard').innerHTML = isBR(m.mode) && m.br ? brBoardHtml(m) : boardHtml();
+  $('finalboard').innerHTML = isBR(m.mode) && m.br ? brBoardHtml(m) : boardHtml(true);
   if (brView) brView.stop();
   if (brPowers) brPowers.stop();
   if (motoView) motoView.stop();
   motoEngine.stop();
   if (player && player.shieldBlocked > 0) $('finalboard').insertAdjacentHTML('beforeend', `<p class="shieldend">Dano segurado na tampa: ${Math.round(player.shieldBlocked)}</p>`);
   if (Array.isArray(m.mapBoxes) && m.mapBoxes.includes(o.myId)) $('finalboard').insertAdjacentHTML('beforeend', '<p class="overnote">🌽 Top 4 da sala: você ganhou 1 caixote pra abrir no Brechó.</p>');
-  $('overMap').innerHTML = `Mapa: <b>${escapeHtml(getMap(m.map).name)}</b> · próximo: <b>${escapeHtml(getMap(m.next).name)}</b>`;
+  $('overMap').innerHTML = dm35MapLine(getMap(m.map).name, getMap(m.next).name);
   $('overChat').classList.remove('hidden');
   renderLobby();
   presentMatchResult(outcome);
@@ -12010,8 +12394,13 @@ function showTeamPick(ents) {
   teamButtons($('teamPickBtns'), -1, (t) => { online.net.send({ t: 'team', team: t }); lockPointer(); }, c);
 }
 // botões do fim de jogo: offline como antes; online só o anfitrião reinicia
-$('againBtn').onclick = () => (online ? online.net.send({ t: 'start', map: online.mapId }) : startGame(currentMap.id));
-$('nextMapBtn').onclick = () => (online ? online.net.send({ t: 'start', map: online.endMsg ? online.endMsg.next : 'random' }) : startGame(nextOfflineMap()));
+function limitedOnlineMap(id) {
+  const md = online && online.cfg ? online.cfg.mode : (online && online.lobby && online.lobby.cfg ? online.lobby.cfg.mode : mode);
+  if (!id) return id;
+  return isMapAllowedForMode(md, id) ? id : MAPS[0].id;
+}
+$('againBtn').onclick = () => (online ? online.net.send({ t: 'start', map: limitedOnlineMap(online.mapId) }) : startGame(currentMap.id));
+$('nextMapBtn').onclick = () => (online ? online.net.send({ t: 'start', map: limitedOnlineMap(online.endMsg ? online.endMsg.next : 'random') }) : startGame(nextOfflineMap()));
 function placeSocialHud() {
   const kf = $('killfeed'); if (!kf) return;
   if (!document.body.classList.contains('dead')) { kf.style.top = ''; return; }
@@ -12643,7 +13032,7 @@ function gfSweep() {
   clearRays();
   for (const g of eggs) scene.remove(g.mesh); eggs.length = 0;
   for (const g of corns) scene.remove(g.mesh); corns.length = 0;
-  for (const g of gifts) scene.remove(g.mesh); gifts.length = 0;
+ 
   clearTacticals();
 }
 function paintGfZone() {
@@ -12888,15 +13277,15 @@ function updateBombGfx(dt) {
   sa.firstChild.textContent = `ATAQUE · ${TEAM_NAMES[atk].toUpperCase()} `; sd.lastChild.textContent = ` DEFESA · ${TEAM_NAMES[1 - atk].toUpperCase()}`;
   $('bs0').textContent = S.score[atk]; $('bs1').textContent = S.score[1 - atk];
   let tt = '';
-  if (S.phase === 'prep') tt = `Preparação ${Math.ceil(Math.max(0, S.phaseEnd - gameTime))}`;
+  if (S.phase === 'prep') tt = `PREP ${Math.ceil(Math.max(0, S.phaseEnd - gameTime))}`;
   else if (S.phase === 'live') tt = fmtT(Math.max(0, S.phaseEnd - gameTime));
-  else if (S.phase === 'planted') tt = `💣 ${Math.max(0, S.explodeAt - gameTime).toFixed(1)} s`;
-  else if (S.phase === 'end') tt = S.over ? 'Fim de jogo!' : `Próxima rodada em ${Math.ceil(Math.max(0, S.phaseEnd - gameTime))}`;
-  else tt = 'Fim de jogo!';
+  else if (S.phase === 'planted') tt = `💣 ${Math.max(0, S.explodeAt - gameTime).toFixed(1)}s`;
+  else if (S.phase === 'end') tt = S.over ? 'FIM' : `PRÓX. ${Math.ceil(Math.max(0, S.phaseEnd - gameTime))}s`;
+  else tt = 'FIM';
   $('timer').textContent = tt; $('timer').style.color = S.phase === 'planted' ? '#ff4d4d' : S.phase === 'prep' ? '#ffd27a' : '';
   $('leader').textContent = compOn()
-    ? `Competitivo · Rodada ${S.round}${S.score[0] >= 12 && S.score[1] >= 12 ? ' · 12 a 12, vai a 2' : ` · primeiro a ${COMP.WIN}`}${isPistolRound(S.round) ? ' · rodada de pistola' : ''}`
-    : `Bomba · Rodada ${S.round} · primeiro a ${BOMB.WIN}${S.round <= BOMB.HALF ? ` · troca após a ${BOMB.HALF}ª` : ''}`;
+    ? `R${S.round} · ${S.score[0] >= 12 && S.score[1] >= 12 ? 'VAI A 2' : `ATÉ ${COMP.WIN}`}${isPistolRound(S.round) ? ' · PISTOLA' : ''}`
+    : `R${S.round} · ATÉ ${BOMB.WIN}`;
   let ct = '';
   if (S.planted) ct = `Botijão plantado no ${SITE_NAMES[S.site]}! ${mySide === 1 ? `Segure ${BOMB.KEY_LABEL} perto dele pra desarmar` : 'Proteja até explodir!'}`;
   else if (S.dropped) ct = mySide === 0 ? 'O botijão caiu! Passe por cima pra pegar' : 'O botijão caiu no chão!';
@@ -14061,7 +14450,7 @@ function invEndText() {
 }
 
 // ganchos para testes automatizados
-window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBrChest: (on) => { brChestOff = !on; for (const g of groundGuns.slice()) showGroundGun(g.id, g.w, g.skin, g.mag, g.reserve, g.x, g.y, g.z); }, /* teste: liga/desliga o baú do BR (comparar com o visual antigo) */ get fpView() { return fp; }, get br() { return brView; }, get brPowers() { return brPowers; }, get motos() { return motoView; }, setChute, get scene() { return scene; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, vilaTp(x, y, z) { if (player) { player.pos.set(x, y, z); player.vel.set(0, 0, 0); } }, get vila() { return { zone: vilaZone, training: training(), pit: pitMode(), spec: pitSpecState(), player: player ? { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), weapon: player.weapon, primary: player.primary, secondary: player.secondary, melee: player.melee, slots: player.slots.slice() } : null, dummies: entities.filter((e) => e.dummy).map((e) => ({ name: e.name, x: +e.pos.x.toFixed(3), y: +e.pos.y.toFixed(2), z: +e.pos.z.toFixed(2), hp: e.hp, alive: e.alive })) }; }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
+window.__docao = { get skyGlass() { return skyGlass.map((p) => ({ b: p.b, state: p.state, visible: p.mesh.visible, solid: solids.includes(p.solid) })); }, renderer, skylineEditor, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBrChest: (on) => { brChestOff = !on; for (const g of groundGuns.slice()) showGroundGun(g.id, g.w, g.skin, g.mag, g.reserve, g.x, g.y, g.z); }, /* teste: liga/desliga o baú do BR (comparar com o visual antigo) */ get fpView() { return fp; }, get br() { return brView; }, get dom3() { return dom3S; }, get dom3View() { return dom3View; }, get brPowers() { return brPowers; }, get motos() { return motoView; }, setChute, get scene() { return scene; }, get groundGuns() { return groundGuns; }, get gfx() { return { quality: gfxQuality, pr: renderer.getPixelRatio(), aa: gfxRendererAA !== false, shadow: sun.shadow.mapSize.x, decor: gfxCfg().decor, dyn: gfxDynPr }; }, setGfx: (q) => applyGfxQuality(q), GFX, get gta() { const p = player; if (!p) return null; const eye = camera.position.y - p.pos.y; return { tank: !!p.tank, jet: !!p.jet, glide: !!p.jetGlide, big: !!p.big, subido: !!p.subido, hp: p.hp, hpCap: p.hpCap || 100, jetLeft: +(p.jetLeft || 0).toFixed(2), bigLeft: +(p.bigLeft || 0).toFixed(2), eye: +eye.toFixed(2), bodyH: p.bodyH || 0, bodyR: p.bodyR || 0, wave: document.body.dataset.subidoWave === '1', green: document.body.classList.contains('subido'), lowHz: subidoLp ? Math.round(subidoLp.frequency.value) : 0, hud: ($('gtaHud') && !$('gtaHud').classList.contains('hidden')) ? $('gtaHud').textContent : '' }; }, get state() { return state; }, get mapId() { return currentMap ? currentMap.id : null; }, get navGood() { return nav ? nav.good.length : 0; }, get zombies() { return inv ? inv.zombies : []; }, get invInfo() { return inv ? { wave: inv.wave, phase: inv.phase, left: inv.left, n: (inv.zombies || []).length, t: inv.t } : null; }, get bombInfo() { return bombS ? { phase: bombS.phase, t: bombS.t, carrier: bombS.carrier } : null; }, get mode() { return mode; }, toMenu: () => toMenu(), get pit() { return courseSnap(); }, vilaTp(x, y, z) { if (player) { player.pos.set(x, y, z); player.vel.set(0, 0, 0); } }, get vila() { return { zone: vilaZone, training: training(), pit: pitMode(), spec: pitSpecState(), player: player ? { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), weapon: player.weapon, primary: player.primary, secondary: player.secondary, melee: player.melee, slots: player.slots.slice() } : null, dummies: entities.filter((e) => e.dummy).map((e) => ({ name: e.name, x: +e.pos.x.toFixed(3), y: +e.pos.y.toFixed(2), z: +e.pos.z.toFixed(2), hp: e.hp, alive: e.alive })) }; }, pitRestart: () => restartCourse(), pitStep: (dt) => tickCourse(Math.max(0, +dt || 0)), pitSeal: () => sealCourseGhost(), pitSamples: () => courseSamples(), pitGhostVisible: (on) => setGhostVisible(on), pitStrike: (id) => player && pitHit(id, player.weapon, null), triggerDown: () => { mouseDown = true; firedThisPress = false; }, triggerUp: () => { mouseDown = false; firedThisPress = false; }, benchOpen: () => benchOn, victoryFit: () => { const m = victory.model; if (!m) return null; m.group.updateMatrixWorld(true); const box = new THREE.Box3(), c = []; m.group.traverseVisible((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const _u = 0, v = new V3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); c.push([v.x, v.y]); } return { minX: Math.min(...c.map((q) => q[0])), maxX: Math.max(...c.map((q) => q[0])), minY: Math.min(...c.map((q) => q[1])), maxY: Math.max(...c.map((q) => q[1])), h: box.max.y - box.min.y, fov: camera.fov, dist: camera.position.distanceTo(m.group.position) }; }, get ending() { return matchEnding; }, get entities() { return entities; }, get player() { return player; }, get camera() { return camera; }, TAMPA, get shield() { const p = player; return p ? { hp: p.shieldHp || 0, broken: !!p.shieldBroken, blocked: Math.round(p.shieldBlocked || 0), raised: shieldRaised(p), stage: shieldStage(p.shieldHp) } : null; }, shieldAttack: (kind = 0) => player && shieldStrike(player, kind, camera.position.clone(), new V3(0, 0, -1).applyQuaternion(camera.quaternion)), startGame, endGame, pause, visible: (e) => losClear(center(player, EYE), center(e, 1.2)),
   set time(v) { gameTime = v; }, get time() { return gameTime; }, get grenades() { return grenades; }, get grenadeAim() { return { origin: throwOrigin().toArray(), velocity: throwVelocity(throwPower()).toArray(), points: Array.from(arcGeo.attributes.position.array.slice(0, arcGeo.drawRange.count * 3)), marker: arcMark.position.toArray(), visible: arcLine.visible, cupVisible: fp.cup.visible, handVisible: fp.cupHand.visible, cupX: heldUtilMesh().position.x, smokeVisible: !!(fp.smokeCan && fp.smokeCan.visible), flashVisible: !!(fp.flashCan && fp.flashCan.visible) }; }, get tacticals() { return tacticals; }, get explosions() { return explosions; }, get pickups() { return pickups; }, get ads() { return ads; }, get noclip() { return noclipLive(); }, get noclipSpeed() { return noclipSpeed; }, get fov() { return camera.fov; }, get rockets() { return rockets; }, get lastKnock() { return lastKnock; }, WEAPONS, setPrimary, tuneClass, armClass, get classes() { return classes; }, get classIndex() { return classIndex; }, get held() { return player ? gunOf(player, player.weapon) : null; }, get scoped() { return scoped(); }, get fpVisible() { return !!(fp.root && fp.root.visible); },
   MAPS, loadMap, selectMap, get map() { return currentMap; }, get autoDoors() { return autoDoors ? autoDoors.doors.map((d) => ({ id: d.id, open: d.open, timer: +d.timer.toFixed(2) })) : []; }, get gas() { return gasSim ? gasSim.list.map((c) => ({ id: c.id, x: c.x, y: c.y, z: c.z, r: c.r, h: c.h, hp: +c.hp.toFixed(1), phase: c.phase, explodeAt: +c.explodeAt.toFixed(2), respawnAt: +c.respawnAt.toFixed(2) })) : []; }, get nav() { return nav; }, get navMs() { return navMs; }, get spawns() { return SPAWNS; }, groundAt, collides, get solids() { return solids; },
   get online() { return online; }, joinRoom, leaveOnline, netEv,
@@ -14088,7 +14477,7 @@ window.__docao = { renderer, fxBurst: (x, y, z) => burst(new V3(x, y, z)), setBr
   }, get gunner() { return gunner; }, camPos: () => camera.position.toArray(), grantGunner, setGunnerMode, endGunner, get gunHeli() { return gunHeli; }, get radioCall() { return radioCall; }, kill: (e) => kill(e, null, 0, false), V3, KNIFE, MELEE, switchWeapon, quickKnife, knifeAttack, meleeHit, modelYaw, get fpBoltHand() { const g = fp.guns[player ? player.weapon : -1]; return !!(g && g.userData.boltHand && g.userData.boltHand.visible && fp.sRound.parent === g); }, get menuPreviewX() { return menuPreviewX; }, get menuSpin() { return { y: +showcase.rotation.y.toFixed(3), spin: +showSpin.toFixed(3), vel: +showSpinVel.toFixed(3), drag: !!showDrag, stage: +menuStage.rotation.y.toFixed(3) }; }, get dance() { return selectedDance; }, setDance, get victoryOn() { return victory.on; }, get emoting() { return emote.on; }, get previewScreen() { if (!preview || !showcase.visible) return null; const v = showcase.position.clone(); v.y += 0.9; v.project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, skin: selectedSkin, kids: preview.group.children.length }; }, get fpKnife() { return { t: fp.knifeT, kind: fp.knifeKind, visible: fp.kr.visible }; }, get bacon() { return baconStats; }, los: (a, b) => losClear(new V3(...a), new V3(...b)), activeBacons, BACON, get deathCam() { return deathCamState; },
   blastAt: (x, y, z, kind = 'r', owner) => blast(new V3(x, y, z), owner || player, kind === 'n' ? { radius: NADE.radius, maxDmg: NADE.maxDmg, selfMul: NADE.selfMul, knock: NADE.knock, lift: NADE.lift, wIdx: W_NADE } : { ...WEAPONS[3].rocket, wIdx: 3 }),
   rocketAt: (o, d, owner) => launchRocket(owner || player, new V3(...o), new V3(...d).normalize()),
-  cornAt: (o, d, owner) => launchCorn(owner || player, new V3(...o), new V3(...d).normalize()), get corns() { return corns; }, get cornPopsQ() { return cornPops; }, giftAt: (o, d, owner) => launchGift(owner || player, new V3(...o), new V3(...d).normalize()), get gifts() { return gifts; }, fpGift: () => ({ vis: fp.guns[GIFT_W] && fp.guns[GIFT_W].visible, toss: fp.giftTossT, loaded: !!(fp.giftLoaded && fp.giftLoaded.visible) }), fpCorn: () => ({ vis: fp.guns[CORN_W].visible, cobY: fp.cornCob.position.y, cobVis: fp.cornCob.visible, crank: fp.cornCrank.rotation.x, kernels: fp.cornKernels.filter((g) => g.visible).length, cobScr: (() => { fp.root.updateMatrixWorld(true); const v = fp.cornCob.localToWorld(new V3(0, 0.1, 0)).project(fpCam); return [v.x, v.y]; })() }), setWeaponOf: (e, i) => setWeapon(e, i),
+  cornAt: (o, d, owner) => launchCorn(owner || player, new V3(...o), new V3(...d).normalize()), get corns() { return corns; }, get cornPopsQ() { return cornPops; }, fpCorn: () => ({ vis: fp.guns[CORN_W].visible, cobY: fp.cornCob.position.y, cobVis: fp.cornCob.visible, crank: fp.cornCrank.rotation.x, kernels: fp.cornKernels.filter((g) => g.visible).length, cobScr: (() => { fp.root.updateMatrixWorld(true); const v = fp.cornCob.localToWorld(new V3(0, 0.1, 0)).project(fpCam); return [v.x, v.y]; })() }), setWeaponOf: (e, i) => setWeapon(e, i),
   rewardKill: () => onRewardKill(), grantStreak: (id) => bankStreak(id), bankStreak, carePackage: ksCarePackage, juggernaut: ksJuggernaut, dogs: ksDogs, ksGrupo1, endAc130, grantAc130,
   grantDragonfire: () => ksDragonfire.grant(player), endDragonfire: (exp = false) => ksDragonfire.end(exp), aimDragonfire: (y, p) => ksDragonfire.aim(y, p), dragonfireFire: () => ksDragonfire.fireGun(), dragonfireRocket: () => ksDragonfire.fireRocket(), get dragonfireOn() { return ksDragonfire.isActive(); }, get dragonfireState() { return ksDragonfire.getState(); },
   grantSwarm: () => ksSwarm.grant(player), get swarmState() { return ksSwarm.getState(); },
@@ -14213,12 +14602,13 @@ function updateHideOffline(dt) {
   const left = Math.max(0, hideS.phaseEnd - gameTime);
   if (blind) hideBlindEl.textContent = `Os Docões estão se escondendo… ${Math.ceil(left)} s`;
   let h = document.getElementById('hidehud');
-  if (!h) { h = document.createElement('div'); h.id = 'hidehud'; h.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.55);color:#fff;padding:6px 14px;border-radius:10px;font:700 16px Arial;pointer-events:none;text-align:center'; document.body.appendChild(h); }
+  if (!h) { h = document.createElement('div'); h.id = 'hidehud'; h.style.cssText = 'position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.55);color:#fff;padding:5px 14px;border-radius:10px;font:700 14px Arial;pointer-events:none;text-align:center;white-space:nowrap'; document.body.appendChild(h); }
   h.classList.remove('hidden'); h.style.display = state === 'playing' ? '' : 'none';
   const role = player ? ROLE_NAMES[player.hider ? 1 : 0] : '';
   const fase = hideS.phase === 'prep' ? 'Escondendo' : hideS.phase === 'live' ? 'Caçada' : hideS.phase === 'end' ? 'Fim da rodada' : '';
   const wl = hideS.phase === 'live' && hideS.whistleAt ? hideS.whistleAt - gameTime : 99;
-  h.innerHTML = `Rodada ${hideS.round} · <b>${role}</b> · ${fase} ${fmtT(left)} · 🙈 ${hidersAlive(hideS, entities)} vivos · ${wl <= HIDE.WHISTLE_WARN ? `<b style="color:#ffd27a">📯 apito em ${Math.ceil(wl)}</b> · ` : hideS.phase === 'live' ? `📯 ${Math.ceil(wl)} s · ` : ''} <span style="color:${TEAM_COLORS[0]}">${hideS.score[0]}</span> × <span style="color:${TEAM_COLORS[1]}">${hideS.score[1]}</span>${player && player.hider && player.prop ? ` · ${PROP_NAMES[player.prop]} (${HIDE.KEY_LABEL} troca · ${HIDE.ROT_LABEL} gira · ${HIDE.LOCK_LABEL} ${player.propLock ? '🔒 travado' : 'trava'})` : ''}`;
+  $('timer').textContent = fmtT(left);
+  h.innerHTML = `<b>${role}</b> · ${fase} · 🙈 ${hidersAlive(hideS, entities)} vivos${wl <= HIDE.WHISTLE_WARN ? ` · <b style="color:#ffd27a">📯 apito em ${Math.ceil(wl)}</b>` : hideS.phase === 'live' ? ` · 📯 ${Math.ceil(wl)} s` : ''}${player && player.hider && player.prop ? ` · ${PROP_NAMES[player.prop]} (${HIDE.KEY_LABEL} troca · ${HIDE.ROT_LABEL} gira · ${HIDE.LOCK_LABEL} ${player.propLock ? '🔒 travado' : 'trava'})` : ''}`;
 }
 function hideNewRound() { // papéis já trocaram em startHideRound: limpa projéteis e todo mundo renasce
   clearTacticals(); for (const n of grenades) scene.remove(n.mesh); grenades.length = 0; for (const r of rockets) scene.remove(r.mesh); rockets.length = 0;

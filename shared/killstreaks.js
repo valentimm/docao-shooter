@@ -21,7 +21,7 @@ export const GUNNER = {
   mini: { dmg: 20, headMul: 1.3, rate: 0.075, spread: 0.014, heat: 0.032, cool: 0.5, fov: 62 },
   sniper: { dmg: 140, headMul: 1.5, rate: 0.9, spread: 0, fov: 20 },
 };
-export const NUKE = { delay: 5 }; // Fim da chapa: conta 5 s e estoura. Não usa rádio. O estouro acaba a partida (stepNukes).
+export const NUKE = { delay: 10 }; // Fim da chapa: conta 10 s e estoura. Não usa rádio. O estouro acaba a partida (stepNukes).
 // Grelha da granja: avião alto que roda o mapa; quem chamou só aponta as armas (espeto, panela, caldeirão).
 export const AC130 = { life: 40, height: 62, spin: 0.16, orbit: 1.45, hp: 420, hit: 4.6,
   espeto: { dmg: 18, rate: 0.12, spread: 0.01, radius: 0 },

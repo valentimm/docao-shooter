@@ -133,10 +133,71 @@ function showStreak(n) {
   if (el.replaceChildren) el.replaceChildren();
   else while (el.firstChild) el.removeChild(el.firstChild);
   const title = document.createElement('b');
-  title.textContent = tier.title;
   const sub = document.createElement('small');
-  sub.textContent = n > 6 ? n + ' seguidos' : tier.sub;
-  el.append(title, sub);
+  sub.textContent = '×' + n;
+  const win = document.defaultView;
+  const SVG = 'http://www.w3.org/2000/svg';
+  // Mantém o feedback simples caso o documento não ofereça suporte a SVG.
+  if (!document.createElementNS || !win) {
+    title.textContent = tier.title;
+    el.append(title, sub);
+  } else {
+    const level = Math.min(n, 6);
+    const offsets = [1, -3, -5, -2, 2, -2, -4, -1, 2, -3, 0, -2, 1, -3];
+    const inner = document.createElement('div');
+    inner.className = 'dm28-inner';
+    title.setAttribute('aria-label', tier.title);
+    let index = 0;
+    tier.title.split(' ').forEach((word, w) => {
+      if (w) {
+        const space = document.createTextNode(' ');
+        title.append(space);
+      }
+      const group = document.createElement('span');
+      group.className = 'dm28-word';
+      group.setAttribute('aria-hidden', 'true');
+      for (const ch of word) {
+        const letter = document.createElement('span');
+        letter.className = 'dm28-letter';
+        letter.textContent = ch;
+        letter.style.setProperty('--dy', offsets[index % offsets.length] + 'px');
+        letter.style.setProperty('--delay', (index * 22) + 'ms');
+        group.append(letter);
+        index++;
+      }
+      title.append(group);
+    });
+    inner.append(title, sub);
+
+    const sparks = (side) => {
+      const svg = document.createElementNS(SVG, 'svg');
+      svg.setAttribute('class', 'dm28-spark dm28-' + side);
+      svg.setAttribute('viewBox', '0 0 32 48');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '3.2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      const marks = [
+        ['path', { d: 'M25 5 18 13' }],
+        ['path', { d: 'M20 23H8' }],
+        ['path', { d: 'M25 39 17 44' }],
+        ['circle', { cx: '7', cy: '9', r: '1.8', fill: 'currentColor', stroke: 'none' }],
+        ['circle', { cx: '5', cy: '37', r: '1.5', fill: 'currentColor', stroke: 'none' }]
+      ];
+      marks.slice(0, Math.max(2, level - 1)).forEach(([tag, attrs]) => {
+        const mark = document.createElementNS(SVG, tag);
+        for (const [key, value] of Object.entries(attrs)) mark.setAttribute(key, value);
+        svg.append(mark);
+      });
+      // O contêiner externo permite animar a faísca sem perder o espelhamento.
+      const wrap = document.createElement('span');
+      wrap.className = 'dm28-sparks dm28-sparks-' + side;
+      wrap.append(svg);
+      return wrap;
+    };
+    el.append(sparks('left'), inner, sparks('right'));
+  }
   void el.offsetWidth;
   el.classList.add('show');
   streakTimer = later(() => {

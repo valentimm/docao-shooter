@@ -17,3 +17,11 @@ server/.wrangler/
 !.dev.vars.example
 .env*
 !.env.example
+
+# backups e arquivos temporários de desenvolvimento
+_backups/
+*.before-*
+*.before.*
+*.bak-*
+.dm*
+.skyline-before-*

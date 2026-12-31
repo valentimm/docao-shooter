@@ -30,6 +30,7 @@ export function createPodiumStage(canvas) {
     new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.82 }),
   );
   floor.position.y = -0.04;
+  floor.visible = false; // dm35: pódio transparente sobre o cenário
   scene.add(floor);
   const blocks = {};
   for (const place of [2, 1, 3]) {

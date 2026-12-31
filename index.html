@@ -22,6 +22,71 @@
   if (u2) document.documentElement.classList.add('ui2'); else document.title = 'Docão Shooter';
 })();
 </script>
+<link rel="preload" href="./assets/ui2/dm26-boot-farm.webp" as="image" type="image/webp" fetchpriority="high">
+<link rel="preload" href="./assets/ui2/logo.svg" as="image" type="image/svg+xml" fetchpriority="high">
+<link rel="preload" href="./assets/fonts/dm26-barlow-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/dm26-barlow-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/dm26-barlow-800.woff2" as="font" type="font/woff2" crossorigin>
+<style id="dm26-boot-style">
+@font-face{font-family:'DM26 Barlow';src:url('./assets/fonts/dm26-barlow-600.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'DM26 Barlow';src:url('./assets/fonts/dm26-barlow-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'DM26 Barlow';src:url('./assets/fonts/dm26-barlow-800.woff2') format('woff2');font-weight:800;font-style:normal;font-display:swap}
+
+html:root.ui2:has(#u2Boot),html:root.ui2:not(:has(>body)),html:root.ui2 body:has(>#u2Boot){background:#120d0a !important;color-scheme:dark}
+html:root.ui2 #u2Boot#u2Boot{all:initial !important;display:grid !important;position:fixed !important;inset:0 !important;z-index:200000 !important;isolation:isolate !important;box-sizing:border-box !important;width:100% !important;height:100% !important;overflow:hidden !important;background-color:#120d0a !important;color:#f6e7c8 !important;font-family:'DM26 Barlow','Barlow Condensed','Arial Narrow',sans-serif !important;text-align:left !important;line-height:normal !important;padding:52px 72px 56px !important;grid-template-columns:minmax(0,1fr) 440px !important;grid-template-rows:minmax(0,1fr) auto auto auto !important;column-gap:24px !important;row-gap:0 !important;opacity:1 !important;visibility:visible !important;pointer-events:auto !important;transition:opacity .35s ease,visibility .35s !important;-webkit-font-smoothing:antialiased !important}
+html:root.ui2 #u2Boot#u2Boot.done{opacity:0 !important;visibility:hidden !important;pointer-events:none !important}
+html:root.ui2 #u2Boot#u2Boot :where(*,*::before,*::after){all:unset !important;box-sizing:border-box !important;margin:0 !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;text-shadow:none !important}
+html:root.ui2 #u2Boot#u2Boot>*{position:relative !important;z-index:1 !important;box-sizing:border-box !important}
+html:root.ui2 #u2Boot#u2Boot::before,html:root.ui2 #u2Boot#u2Boot::after{content:"" !important;display:block !important;position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;border:0 !important;box-shadow:none !important;pointer-events:none !important;z-index:0 !important;margin:0 !important;padding:0 !important}
+html:root.ui2 #u2Boot#u2Boot::before{background:url('./assets/ui2/dm26-boot-farm.webp') center 20% / cover no-repeat !important;transform:scale(1.16) !important;transform-origin:70% 15% !important}
+html:root.ui2 #u2Boot#u2Boot::after{background:linear-gradient(0deg,rgba(13,9,7,1) 0%,rgba(13,9,7,.98) 12%,rgba(13,9,7,.86) 20%,rgba(13,9,7,.40) 36%,rgba(13,9,7,0) 62%),linear-gradient(90deg,rgba(15,10,7,.88) 0%,rgba(15,10,7,.65) 28%,rgba(15,10,7,.18) 55%,rgba(15,10,7,0) 78%),linear-gradient(180deg,rgba(13,9,7,.38),transparent 18%) !important;transform:none !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-badge{position:absolute !important;top:52px !important;left:72px !important;display:inline-flex !important;align-items:center !important;gap:12px !important;padding:10px 16px !important;background:rgba(22,13,9,.62) !important;border:1px solid rgba(246,231,200,.25) !important;border-radius:5px !important;-webkit-backdrop-filter:blur(12px) !important;backdrop-filter:blur(12px) !important;font:700 18px/normal 'DM26 Barlow','Barlow Condensed','Arial Narrow',sans-serif !important;letter-spacing:2.5px !important;color:#f6e7c8 !important;white-space:nowrap !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-dot{display:block !important;flex:none !important;width:8px !important;height:8px !important;background:#f6cd55 !important;border-radius:50% !important;box-shadow:0 0 10px #f6cd55 !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-sign{display:block !important;grid-area:2/1 !important;align-self:end !important;justify-self:start !important;margin:0 0 0 -12px !important;padding:0 !important;background:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;transform:none !important;animation:none !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-sign::before,html:root.ui2 #u2Boot#u2Boot .u2-boot-sign::after{content:none !important;display:none !important;background:none !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-sign img{display:block !important;width:min(460px,42vw) !important;max-width:100% !important;height:auto !important;aspect-ratio:1000/760 !important;margin:0 !important;padding:0 !important;border:0 !important;box-shadow:none !important;filter:drop-shadow(0 12px 28px rgba(0,0,0,.45)) !important;transform:none !important;animation:none !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip{display:block !important;grid-area:2/2 !important;align-self:end !important;margin:0 0 6px !important;padding:22px 26px !important;border-radius:10px !important;background:rgba(22,13,9,.72) !important;border:1px solid rgba(246,231,200,.2) !important;-webkit-backdrop-filter:blur(14px) !important;backdrop-filter:blur(14px) !important;color:#f6e7c8 !important;box-sizing:border-box !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip b{display:block !important;color:#f6cd55 !important;font:800 15px/normal 'DM26 Barlow','Barlow Condensed','Arial Narrow',sans-serif !important;letter-spacing:2.5px !important;margin:0 0 6px !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip-text{display:block !important;min-height:61px !important;color:#f6e7c8 !important;font:600 27px/1.12 'DM26 Barlow','Barlow Condensed','Arial Narrow',sans-serif !important;transition:opacity .2s ease !important}
+html:root.ui2 #u2Boot#u2Boot>p{display:flex !important;align-items:center !important;grid-area:3/1/4/-1 !important;min-height:36px !important;margin:70px 0 17px !important;padding:0 !important;background:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;text-shadow:none !important;color:#f6e7c8 !important;font:600 20px/normal 'DM26 Barlow','Barlow Condensed','Arial Narrow',sans-serif !important;letter-spacing:2.4px !important;text-transform:uppercase !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-bar{display:block !important;grid-area:4/1/5/-1 !important;width:100% !important;height:6px !important;margin:0 !important;padding:0 !important;background:rgba(246,231,200,.22) !important;border:0 !important;border-radius:5px !important;box-shadow:none !important;overflow:hidden !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-bar i{display:block !important;width:var(--dm26p) !important;height:100% !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:6px !important;background:linear-gradient(90deg,#e9b53c 0%,#f6cd55 calc(var(--dm26s) - 18%),#fff4cf var(--dm26s),#f6cd55 calc(var(--dm26s) + 18%),#f6cd55 100%) !important;box-shadow:0 0 14px rgba(246,205,85,.75) !important;opacity:var(--dm26o) !important;animation:dm26BootRun 1.6s cubic-bezier(.45,.05,.35,1) infinite !important}
+@property --dm26p{syntax:'<percentage>';inherits:false;initial-value:6%}
+@property --dm26s{syntax:'<percentage>';inherits:false;initial-value:-20%}
+@property --dm26o{syntax:'<number>';inherits:false;initial-value:1}
+@keyframes dm26BootRun{0%{--dm26p:4%;--dm26s:-20%;--dm26o:1}78%{--dm26p:100%;--dm26s:120%;--dm26o:1}90%{--dm26p:100%;--dm26s:120%;--dm26o:0}100%{--dm26p:4%;--dm26s:-20%;--dm26o:0}}
+@media (max-width:1100px){html:root.ui2 #u2Boot#u2Boot{padding:36px 40px 36px !important;grid-template-columns:minmax(0,1fr) minmax(280px,38vw) !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-badge{top:36px !important;left:40px !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip{padding:17px 20px !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip-text{font-size:23px !important;min-height:52px !important}
+html:root.ui2 #u2Boot#u2Boot>p{margin-top:40px !important}}
+@media (max-width:700px){html:root.ui2 #u2Boot#u2Boot{padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)) !important;grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) auto auto auto auto !important}
+html:root.ui2 #u2Boot#u2Boot::before{background-position:60% center !important;transform:scale(1.04) !important}
+html:root.ui2 #u2Boot#u2Boot::after{background:linear-gradient(0deg,rgba(13,9,7,.98) 0%,rgba(13,9,7,.88) 35%,rgba(13,9,7,.55) 65%,rgba(13,9,7,.20) 100%) !important;transform:none !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-badge{top:max(24px,env(safe-area-inset-top)) !important;left:max(20px,env(safe-area-inset-left)) !important;font-size:14px !important;letter-spacing:1.5px !important;padding:8px 12px !important;gap:9px !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-sign{grid-area:2/1 !important;margin:0 0 20px -6px !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-sign img{width:min(82vw,340px,42vh) !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip{grid-area:3/1 !important;margin:0 !important;padding:15px 17px !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip b{font-size:13px !important;margin-bottom:4px !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip-text{font-size:21px !important;min-height:48px !important}
+html:root.ui2 #u2Boot#u2Boot>p{grid-area:4/1 !important;min-height:0 !important;margin:25px 0 12px !important;font-size:16px !important;letter-spacing:1.6px !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-bar{grid-area:5/1 !important}}
+@media (max-height:500px) and (min-width:701px){html:root.ui2 #u2Boot#u2Boot{padding:max(16px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left)) !important;grid-template-columns:minmax(0,1fr) minmax(260px,40vw) !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-badge{top:max(16px,env(safe-area-inset-top)) !important;left:max(28px,env(safe-area-inset-left)) !important;font-size:14px !important;padding:7px 11px !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-sign img{width:min(280px,34vw,46vh) !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip{padding:13px 17px !important;margin:0 !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip-text{font-size:20px !important;min-height:45px !important}
+html:root.ui2 #u2Boot#u2Boot>p{min-height:0 !important;margin:18px 0 10px !important;font-size:16px !important}}
+@media (max-height:500px) and (max-width:700px){html:root.ui2 #u2Boot#u2Boot{padding-top:max(12px,env(safe-area-inset-top)) !important;padding-bottom:max(12px,env(safe-area-inset-bottom)) !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-badge{top:max(12px,env(safe-area-inset-top)) !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-sign{margin:48px 0 10px -4px !important}
+html:root.ui2 #u2Boot#u2Boot .u2-boot-sign img{width:min(150px,38vw) !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip{padding:10px 13px !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip-text{font-size:18px !important;min-height:0 !important}
+html:root.ui2 #u2Boot#u2Boot>p{margin:12px 0 8px !important}}
+@media (prefers-reduced-motion:reduce){html:root.ui2 #u2Boot#u2Boot .u2-boot-bar i{animation:none !important;transform:none !important}
+html:root.ui2 #u2Boot#u2Boot .dm26-tip-text{transition:none !important}}
+</style>
 <title>Docão Shooter 2.0</title>
 <link rel="icon" type="image/svg+xml" href="/assets/ui2/favicon.svg">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -32,9 +97,9 @@
 <link rel="preload" href="assets/fonts/AlfaSlabOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Rye-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/audio/reverencia.mp3?v=gongo-cc0" as="audio">
-<link rel="stylesheet" href="style.css?v=contagem-3s">
+<link rel="stylesheet" href="style.css?v=dm29-1">
 <link rel="stylesheet" href="hud-death.css">
-<link rel="stylesheet" href="gunfight-hud.css">
+<link rel="stylesheet" href="gunfight-hud.css?v=placar-blocos-1">
 <link rel="stylesheet" href="acessorios.css">
 <link rel="stylesheet" href="truco.css">
 <link rel="stylesheet" href="uno.css">
@@ -42,21 +107,52 @@
 <link rel="stylesheet" href="battlepass.css?v=passe-sem-teto-2x">
 <link rel="stylesheet" href="crate-catalog.css?v=skins-3d">
 <link rel="stylesheet" href="mobile.css?v=quadro-caixote">
-<link rel="stylesheet" href="ui2.css?v=miniaturas-skeleton">
+<link rel="stylesheet" href="ui2.css?v=dm28-1">
 <link rel="stylesheet" href="recap.css?v=1">
 <link rel="stylesheet" href="home-v1.css?v=porcada-mais-alta">
 <link rel="stylesheet" href="friends.css?v=1">
-<link rel="stylesheet" href="hud-v3.css?v=kf-espaco-16">
+<link rel="stylesheet" href="hud-v3.css?v=placar-blocos-2">
 <link rel="stylesheet" href="quartel.css?v=vila-live-1">
 <link rel="stylesheet" href="bingo-vila.css?v=1">
 <link rel="stylesheet" href="header-telas.css?v=menu-transicao-2">
 <link rel="stylesheet" href="amigos-conta.css?v=1">
 <link rel="stylesheet" href="ranking-tela.css?v=ranking-home-1">
 <link rel="stylesheet" href="lobby-v4.css?v=sala-bg1">
+<link rel="stylesheet" href="home-modos.css?v=home-modos-20">
+<link rel="stylesheet" href="dom3-hud.css?v=dom3-1">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<link rel="stylesheet" href="map-menu.css?v=dm23-1">
+<link rel="stylesheet" href="gameover-v2.css?v=dm37-1">
+<link rel="stylesheet" href="nuke-v2.css?v=dm36-1">
 </head>
 <body>
-<div id="u2Boot" aria-hidden="true"><div class="u2-boot-sign"><img src="./assets/ui2/logo.svg" alt="" width="400" height="304" fetchpriority="high"></div><div class="u2-boot-bar"><i></i></div><p>Carregando a fazendinha…</p></div>
+<div id="u2Boot" aria-hidden="true"><div class="dm26-badge"><span class="dm26-dot"></span>A FAZENDINHA TE ESPERA</div><div class="u2-boot-sign"><img src="./assets/ui2/logo.svg" alt="" width="400" height="304" fetchpriority="high"></div><div class="u2-boot-bar"><i></i></div><p>Carregando a fazendinha…</p><div class="dm26-tip"><b>DICA</b><span class="dm26-tip-text">Use coberturas para se proteger e avance entre uma posição e outra.</span></div></div>
+<script>
+(function () {
+  var boot = document.getElementById('u2Boot');
+  if (!boot || !document.documentElement.classList.contains('ui2')) return;
+  var tip = boot.querySelector('.dm26-tip-text');
+  var generic = [
+    'Use coberturas para se proteger e avance entre uma posição e outra.',
+    'Procure se proteger quando precisar recarregar sua arma.',
+    'Evite ficar parado no mesmo lugar por muito tempo.'
+  ];
+  var desktop = [
+    'Aperte R para recarregar sua arma.',
+    'Segure Shift para se agachar e se proteger.',
+    'Use coberturas para se proteger e avance entre uma posição e outra.',
+    'Aperte V para usar a faca rápida.'
+  ];
+  var tips = window.__touchMode ? generic : desktop;
+  var index = Math.floor(Math.random() * tips.length);
+  tip.textContent = tips[index];
+  var timer = setInterval(function () {
+    if (!boot.isConnected || boot.classList.contains('done')) { clearInterval(timer); return; }
+    index = (index + 1) % tips.length;
+    tip.textContent = tips[index];
+  }, 4000);
+})();
+</script>
 <canvas id="game"></canvas>
 
 <div id="hud" class="hidden">
@@ -71,8 +167,14 @@
   <div id="adsvig"></div>
   <div id="scope" class="hidden"><div class="frost"></div><div class="lens"></div><div class="hair h"></div><div class="hair v"></div><div class="dot"></div></div>
   <div id="topbar">
-    <div id="timer">5:00</div>
-    <div id="leader"></div>
+    <div id="topScoreRow">
+      <div id="topScoreRed" class="ts-blk ts-red" aria-label="Time Vermelho"><div class="ts-in"><span id="topScoreRedVal">0</span><small class="ts-you">VOCÊ</small></div></div>
+      <div id="topCenter">
+        <div id="timer">5:00</div>
+        <div id="leader"></div>
+      </div>
+      <div id="topScoreBlue" class="ts-blk ts-blue" aria-label="Time Azul"><div class="ts-in"><span id="topScoreBlueVal">0</span><small class="ts-you">VOCÊ</small></div></div>
+    </div>
     <div id="noclipHud" class="hidden">NOCLIP</div>
     <div id="gtaHud" class="hidden"></div>
     <div id="trainInfo" class="hidden"></div>
@@ -268,9 +370,9 @@
       <div class="label2">Mapa</div>
       <button id="mapBtn" class="mapcard current" title="Escolher mapa"><span class="thumb"></span><span class="mtxt"><b id="mapName">Arena da Fazendinha</b><small id="mapDesc"></small></span><span class="mchange">↻ TROCAR</span></button>
     </div>
-    <button type="button" id="roomCfgBtn" class="room-cfg" aria-expanded="false" aria-controls="modeSel"><span class="room-cfg-txt"><span class="room-cfg-lbl">Configurações da sala</span><span class="room-cfg-sum" id="roomCfgSum">Mata-mata · 5 bots · Padrão · Ceva · normal</span></span><span class="room-cfg-chev" aria-hidden="true">›</span></button>
+    <button type="button" id="roomCfgBtn" class="room-cfg" aria-expanded="false" aria-controls="modeSel"><span class="room-cfg-txt"><span class="room-cfg-lbl">Configurações da sala</span><span class="room-cfg-sum" id="roomCfgSum">Todos Contra Todos · 5 bots · Padrão · Ceva · normal</span></span><span class="room-cfg-chev" aria-hidden="true">›</span></button>
     <div class="row match-options">
-      <label><span class="field-caption">Modo de jogo</span><select id="modeSel"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação (times)</option><option value="explore">Exploração</option><option value="treino">Treino · Estande do Docão</option><option value="pocilga">Pistoleiro</option><option value="inv">Invasão 🎃 (co-op zumbi)</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale · Ilha Pururuca</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp" hidden>Competitivo</option><option value="hide">Docão Escondido · estilo Prop Hunt (protótipo, offline)</option></select>      </label>
+      <label><span class="field-caption">Modo de jogo</span><select id="modeSel"><option value="arms">Corrida Armada (times)</option><option value="tdm">Mata-Mata em Equipe</option><option value="dm" selected>Todos Contra Todos</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom3">Dominação</option><option value="dom">Zona de Captura (times)</option><option value="explore">Exploração</option><option value="treino">Treino · Estande do Docão</option><option value="pocilga">Pistoleiro</option><option value="inv">Invasão 🎃 (co-op zumbi)</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale · Ilha Pururuca</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp" hidden>Competitivo</option><option value="hide">Docão Escondido · estilo Prop Hunt (protótipo, offline)</option></select>      </label>
       <label id="gfSideLabel" class="hidden"><span class="field-caption">Formato</span>
         <select aria-label="Formato do Gunfight" id="gfSide"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select>
       </label>
@@ -451,6 +553,17 @@
       <button type="button" class="settings-cap" data-menu-view="settings" aria-controls="menu-settings" aria-expanded="false" aria-label="Ajustes" title="Ajustes"><span aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m13 2-1 5-3 1-4-2-3 5 4 3v4l-4 3 3 5 4-2 3 1 1 5h6l1-5 3-1 4 2 3-5-4-3v-4l4-3-3-5-4 2-3-1-1-5Zm3 9a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg></span></button>
     </nav>
   </div>
+  <nav id="homeModeDock" aria-label="Modos de jogo">
+    <button type="button" class="home-mode home-mode-featured" data-home-mode="quick">
+      <span class="home-mode-title">Jogo Rápido</span>
+      <span class="home-mode-desc">Escolha mata-mata, corrida armada e os outros modos da sala.</span>
+    </button>
+    <button type="button" class="home-mode home-mode-row" data-home-mode="br">Battle Royale</button>
+    <button type="button" class="home-mode home-mode-row" data-home-mode="vila">Vila</button>
+    <button type="button" class="home-mode home-mode-row" data-home-mode="pocilga">Pistoleiro</button>
+    <button type="button" class="home-mode home-mode-row" data-home-mode="inv">Zumbis</button>
+    <button type="button" class="home-mode home-mode-row" data-home-mode="historia">Campanha</button>
+  </nav>
   <aside id="menuSideRail" class="menu-side-rail notice-board" aria-label="Conta, loja e progressão">
     <section id="profileDock" class="profile-card" aria-label="Minha conta">
       <div id="acctStrip" class="acct-strip">
@@ -525,7 +638,7 @@
     <div class="otabs"><button id="tabCreate" class="otab active">Criar sala</button><button id="tabJoin" class="otab">Entrar na sala</button></div>
     <div id="paneCreate">
       <label>Mapa<select id="roomMap"></select></label>
-      <label>Modo<select id="roomMode"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação (times)</option><option value="treino">Treino · Estande do Docão</option><option value="inv">Invasão 🎃</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale · Ilha Pururuca</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp">Competitivo · plantar o botijão</option></select></label>
+      <label>Modo<select id="roomMode"><option value="arms">Corrida Armada (times)</option><option value="tdm">Mata-Mata em Equipe</option><option value="dm" selected>Todos Contra Todos</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Zona de Captura (times)</option><option value="treino">Treino · Estande do Docão</option><option value="inv">Invasão 🎃</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale · Ilha Pururuca</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp">Competitivo · plantar o botijão</option></select></label>
       <label id="roomEloLabel" class="room-elo hidden"><input type="checkbox" id="roomElo"> Esta partida vale Elo<small>Sem bots, sem reforços e sem código do chat.</small></label>
       <p id="roomEloNote" class="elo-lock hidden">Competitivo: o Elo sempre conta. Sem bots, sem reforços e sem código do chat.</p>
       <label id="roomSideLabel" class="hidden">Por time<select id="roomSide" aria-label="Jogadores por time na sala"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></label>
@@ -887,13 +1000,14 @@
       <div class="lv4-cfg row">
         <label class="lv4-fld"><span class="lv4-lbl">Modo</span>
           <select id="lobbyMode">
-            <option value="dm" selected>Mata-mata</option>
-            <option value="dom">Dominação</option>
-            <option value="arms">Corrida Armada (times)</option>
-            <option value="gf">Gunfight · rounds</option>
-            <option value="x1">X1 · duelo</option>
+            <option value="tdm">Mata-Mata em Equipe</option><option value="dm" selected>Todos Contra Todos</option>
+            <option value="dom3">Dominação</option>
+            <option value="dom">Zona de Captura</option>
+            <option value="arms">Corrida Armada</option>
+            <option value="gf">Gunfight</option>
+            <option value="x1">X1</option>
             <option value="comp">Competitivo</option>
-            <option value="bomb">Bomba (protótipo)</option>
+            <option value="bomb">Bomba</option>
             <option value="inv">Invasão 🎃</option>
             <option value="historia">Modo história · HOTMILK</option>
             <option value="br">Battle Royale</option>
@@ -1109,7 +1223,7 @@
       <h3>A partida</h3>
       <p class="pause-obj" id="pauseObjective">Primeiro a 20 abates.</p>
       <dl class="pause-facts">
-        <div><dt>Modo</dt><dd id="pauseMode">Mata-mata</dd></div>
+        <div><dt>Modo</dt><dd id="pauseMode">Todos Contra Todos</dd></div>
         <div><dt>Mapa</dt><dd id="pauseMap">—</dd></div>
         <div><dt>Tempo</dt><dd id="pauseTime">—</dd></div>
         <div><dt>Você</dt><dd id="pauseKd">—</dd></div>
@@ -1148,17 +1262,21 @@
   <div id="pitCard" class="pit-card"></div>
 </div>
 
-<div id="gameover" class="overlay hidden">
+<div id="gameover" class="overlay hidden dm35">
   <section id="podium" class="podium hidden" aria-label="Pódio da partida">
+    <div class="dm35-podium-head"><div class="dm35-podium-map" id="podiumMapName"></div><div class="dm35-podium-title">Pódio da partida</div></div>
     <canvas id="podiumCanvas"></canvas>
     <div id="podiumCards" class="podium-cards"></div>
   </section>
   <div class="panel">
+    <div class="dm35-kicker" id="overKicker">Fim de partida</div>
+    <div class="dm35-title-row"><div class="dm35-title" id="overTitle">Fim de partida</div><svg class="dm35-trophy hidden" id="overTrophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v5a4 4 0 0 1-8 0V3Z"/><path d="M8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-6-4h4"/></svg></div>
     <h2 id="winner">Fim de jogo!</h2>
+    <div class="dm35-score hidden" id="overScore"></div>
+    <div class="dm35-mvp hidden" id="overMvp"></div>
+    <div class="dm35-board-label">Placar final</div>
     <div id="finalboard" class="board"></div>
     <div id="overMap" class="overmap"></div>
-    <button id="againBtn">JOGAR DE NOVO</button>
-    <button id="nextMapBtn">PRÓXIMO MAPA ▸</button>
     <div id="overWait" class="sub hidden">Aguardando o anfitrião…</div>
     <div id="overChat" class="chatpanel hidden">
       <div class="chatlog" data-chat="keep"></div>
@@ -1168,7 +1286,11 @@
         <input id="overChatInput" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Mensagem…">
       </form>
     </div>
-    <button id="menuBtn" class="secondary">MENU</button>
+    <div class="dm37-actions">
+      <button id="menuBtn" class="secondary">MENU</button>
+      <button id="nextMapBtn">PRÓXIMO MAPA ▸</button>
+      <button id="againBtn">JOGAR DE NOVO</button>
+    </div>
   </div>
 </div>
 
@@ -1304,7 +1426,8 @@
   setTimeout(update, 1500);
 })();
 </script>
-<script type="module" src="main.js?v=passe-v4-cheers-3d-perf"></script>
+<script type="module" src="main.js?v=dm23-1"></script>
+<script src="home-modos.js?v=dom3-1" defer></script>
 <script type="module" src="hud-bl.js?v=hud-stats-seg"></script>
 <script src="hud-jarvis.js?v=2" defer></script>
 <script type="module" src="mobile.js"></script>
