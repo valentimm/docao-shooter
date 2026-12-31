@@ -472,7 +472,7 @@ export function softenObject(root, th = 0.022) {
   const list = []; root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.userData.isOutline) list.push(o); });
   for (const m of list) {
     const gp = m.geometry;
-    if (gp && gp.type === 'BoxGeometry') {
+    if (gp && gp.type === 'BoxGeometry' && gp.constructor.name !== 'RoundedBoxGeometry') { // RoundedBoxGeometry guarda parameters 1x1x1; refazer virava cubo de 1 m na placa
       const { width: w, height: h, depth: d } = gp.parameters, r = Math.min(0.06, Math.min(w, h, d) * 0.22);
       if (r >= 0.012) { m.geometry = new RoundedBoxGeometry(w, h, d, bevelSegs, r); const ol = m.children.find((c) => c.userData.isOutline); if (ol) { m.remove(ol); hullOutline(m, ol.userData.olTh || th); } }
     }

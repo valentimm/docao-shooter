@@ -1354,3 +1354,137 @@ html body:not(.hud-jarvis):is(.killcam,.deadgray,.dead):has(#hud #shieldbox:not(
 html.ui2 body:not(.hud-jarvis):is(.killcam,.deadgray,.dead):has(#hud #shieldbox:not(.hidden)) #hud #killfeed{
   bottom:112px !important;
 }
+
+/* ======================= PLACAR EM BLOCOS NO TIMER (conceito 3) ======================= */
+html #hud #topScoreRow, html.ui2 #hud #topScoreRow{
+  display:flex; flex-direction:column; align-items:center;
+}
+html #hud #topCenter, html.ui2 #hud #topCenter{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+html #hud .ts-blk, html.ui2 #hud .ts-blk{display:none}
+
+html #hud #topbar.has-team-score, html.ui2 #hud #topbar.has-team-score,
+body.gfmode #hud #topbar.has-team-score{
+  padding:0; background:none; border:0; border-bottom:0;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+  max-width:none; width:max-content;
+  transform:translateX(-50%) skewX(var(--t3-skew));
+}
+html #hud #topbar.has-team-score > #topScoreRow,
+html.ui2 #hud #topbar.has-team-score > #topScoreRow{
+  transform:none;
+  display:flex; flex-direction:row; align-items:stretch; gap:0;
+  border-bottom:3px solid var(--t3-accent);
+  box-shadow:0 4px 16px rgba(0,0,0,.35);
+}
+html #hud #topbar.has-team-score .ts-blk,
+html.ui2 #hud #topbar.has-team-score .ts-blk{
+  display:flex; align-items:center; justify-content:center;
+  min-width:78px; padding:0 18px; box-sizing:border-box;
+}
+html #hud #topbar.has-team-score .ts-blk .ts-in,
+html.ui2 #hud #topbar.has-team-score .ts-blk .ts-in{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transform:skewX(var(--t3-unskew));
+}
+html #hud #topbar.has-team-score .ts-blk .ts-in > span,
+html.ui2 #hud #topbar.has-team-score .ts-blk .ts-in > span{
+  display:block;
+  color:#ffffff;
+  font:800 32px/1 var(--t3-display);
+  letter-spacing:.5px;
+  text-shadow:var(--t3-sh);
+  font-variant-numeric:tabular-nums;
+}
+html #hud #topbar.has-team-score .ts-blk .ts-you,
+html.ui2 #hud #topbar.has-team-score .ts-blk .ts-you{
+  display:none;
+  margin-top:2px;
+  color:var(--t3-accent);
+  font:800 10.5px/1 var(--t3-display);
+  letter-spacing:1.6px;
+  text-transform:uppercase;
+  text-shadow:var(--t3-sh);
+}
+html #hud #topbar.has-team-score .ts-blk.is-my-team .ts-in > span,
+html.ui2 #hud #topbar.has-team-score .ts-blk.is-my-team .ts-in > span{
+  font-size:28px; line-height:.94;
+}
+html #hud #topbar.has-team-score .ts-blk.is-my-team .ts-you,
+html.ui2 #hud #topbar.has-team-score .ts-blk.is-my-team .ts-you{
+  display:block;
+}
+html #hud #topbar.has-team-score .ts-red.is-my-team,
+html.ui2 #hud #topbar.has-team-score .ts-red.is-my-team{
+  background:linear-gradient(180deg, rgba(182,36,44,.98) 0%, rgba(138,24,30,.98) 100%);
+  box-shadow:inset 0 3px 0 #ff757a;
+}
+html #hud #topbar.has-team-score .ts-blue.is-my-team,
+html.ui2 #hud #topbar.has-team-score .ts-blue.is-my-team{
+  background:linear-gradient(180deg, rgba(30,104,192,.98) 0%, rgba(20,76,148,.98) 100%);
+  box-shadow:inset 0 3px 0 #7cc4ff;
+}
+html #hud #topbar.has-team-score .ts-red,
+html.ui2 #hud #topbar.has-team-score .ts-red{
+  background:linear-gradient(180deg, rgba(154,30,36,.96) 0%, rgba(120,21,26,.98) 100%);
+}
+html #hud #topbar.has-team-score .ts-blue,
+html.ui2 #hud #topbar.has-team-score .ts-blue{
+  background:linear-gradient(180deg, rgba(24,84,158,.96) 0%, rgba(17,62,122,.98) 100%);
+}
+html #hud #topbar.has-team-score #topCenter,
+html.ui2 #hud #topbar.has-team-score #topCenter{
+  background:rgba(24,13,10,.9);
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  min-width:112px; padding:5px 18px 4px; box-sizing:border-box;
+}
+html #hud #topbar.has-team-score #topCenter > *,
+html.ui2 #hud #topbar.has-team-score #topCenter > *{
+  transform:skewX(var(--t3-unskew));
+}
+html #hud #topbar.has-team-score #timer,
+html.ui2 #hud #topbar.has-team-score #timer{
+  font:800 30px/.98 var(--t3-display);
+  white-space:nowrap;
+}
+html #hud #topbar.has-team-score #leader,
+html.ui2 #hud #topbar.has-team-score #leader{
+  margin:2px 0 0;
+  font:800 11.5px/1.15 var(--t3-display);
+  letter-spacing:1.4px;
+  color:var(--t3-accent);
+}
+
+/* Integração sem duplicar placares nos modos que já têm HUD próprio */
+html #hud:has(#topbar.has-team-score) #domhud{top:72px}
+html #hud:has(#topbar.has-team-score) #lb,
+html.ui2 #hud:has(#topbar.has-team-score) #lb{display:none !important}
+html #hud:has(#topbar.has-team-score) #tl,
+html.ui2 #hud:has(#topbar.has-team-score) #tl{background:none; padding:0}
+html #hud:has(#topbar.has-team-score) #domScore{display:none !important}
+html #hud:has(#topbar.has-team-score) #myTeam{display:none !important}
+html #hud:has(#topbar.has-team-score) #bombhud{top:72px}
+html #hud:has(#topbar.has-team-score) #bScore{display:none !important}
+html #hud:has(#topbar.has-team-score) #gfhud{top:70px}
+html #hud:has(#topbar.has-team-score) #gfScore{gap:118px; align-items:center}
+html #hud:has(#topbar.has-team-score) #gfScore .gfside{min-width:72px; gap:0}
+html #hud:has(#topbar.has-team-score) #gfScore .gfname,
+html #hud:has(#topbar.has-team-score) #gfScore b,
+html #hud:has(#topbar.has-team-score) #gfScore .gfvs{display:none !important}
+
+@media (max-width:640px){
+  html #hud #topbar.has-team-score .ts-blk,
+  html.ui2 #hud #topbar.has-team-score .ts-blk{min-width:56px; padding:0 12px}
+  html #hud #topbar.has-team-score .ts-blk .ts-in > span,
+  html.ui2 #hud #topbar.has-team-score .ts-blk .ts-in > span{font-size:24px}
+  html #hud #topbar.has-team-score .ts-blk.is-my-team .ts-in > span,
+  html.ui2 #hud #topbar.has-team-score .ts-blk.is-my-team .ts-in > span{font-size:22px}
+  html #hud #topbar.has-team-score .ts-blk .ts-you,
+  html.ui2 #hud #topbar.has-team-score .ts-blk .ts-you{font-size:9px}
+  html #hud #topbar.has-team-score #topCenter,
+  html.ui2 #hud #topbar.has-team-score #topCenter{min-width:88px; padding:4px 12px 3px}
+  html #hud #topbar.has-team-score #timer,
+  html.ui2 #hud #topbar.has-team-score #timer{font-size:24px}
+  html #hud:has(#topbar.has-team-score) #gfScore{gap:88px}
+}

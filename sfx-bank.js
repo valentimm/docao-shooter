@@ -16,7 +16,7 @@ export const TARGET = {
   'crate-tick': -32, 'crate-reveal': -27, knife: -24, boom: -15, launch: -16,
   // armas de brinquedo, escudo, choque, granadas, sabre (mesmos alvos que o sintetizado tinha)
   'shot-besta': -22, 'shot-arco': -22, 'shot-estilingue': -26, estica: -38, splat: -28, 'shot-disco': -22, 'shot-ray': -22,
-  'ray-hit': -26, 'ray-bounce': -30, blaster: -28, 'shot-milho': -22, pipoca: -28, 'shot-saco': -24, 'gift-jingle': -30,
+  'ray-hit': -26, 'ray-bounce': -30, blaster: -28, 'shot-milho': -22, pipoca: -28,
   tampa: -26, 'tampa-bash': -24, 'tampa-break': -22, zap: -24, stake: -28, wallpen: -28, toss: -30, bounce: -32, pop: -26,
   'crack-sniper': -25, 'crack-canhao': -24, 'crack-carabina': -26, 'mg-start': -30, 'mg-stop': -30, steam: -28, thump: -26, 'launch-hiss': -34,
   'saber-hum': -39, 'saber-swing': -25, 'saber-clash': -23, 'saber-parry': -27, 'saber-parry2': -23, 'saber-dash': -27,

@@ -1,0 +1,295 @@
+/* Menu de mapas novo, conceito 1. Estilo moderno do ranking: painel escuro translúcido, Barlow Condensed, creme e dourado. */
+#mapModal.dm23 {
+  display: block !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  z-index: 40 !important;
+  padding: 0 !important;
+}
+#mapModal.dm23.hidden { display: none !important; }
+
+html.ui2 #mapModal.dm23 > .panel,
+html.ui2 #mapModal.dm23 > .panel.wide,
+#mapModal.dm23 > .panel,
+#mapModal.dm23 > .panel.wide {
+  position: absolute !important;
+  left: var(--dm23-left, 408px) !important;
+  top: 18px !important;
+  right: 24px !important;
+  bottom: 17px !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 28px 32px 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  text-align: left !important;
+  color: #f6e7c8 !important;
+  background: rgba(22, 13, 9, .72) !important;
+  border: 1px solid rgba(246, 231, 200, .20) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .30) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+}
+#mapModal.dm23 > .panel::before,
+#mapModal.dm23 > .panel::after { display: none !important; content: none !important; }
+
+html.ui2 #mapModal.dm23 .panel h2,
+#mapModal.dm23 .panel h2 {
+  margin: 0 0 6px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  text-align: left !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 52px !important;
+  line-height: .95 !important;
+  letter-spacing: .5px !important;
+  text-transform: uppercase !important;
+  color: #f8ecd2 !important;
+  text-shadow: 0 2px 3px rgba(0,0,0,.7) !important;
+}
+#mapModal.dm23 .panel h2::before,
+#mapModal.dm23 .panel h2::after { display: none !important; content: none !important; }
+
+#mapModal.dm23 #mapClose { display: none !important; }
+
+#mapModal.dm23 #mapGrid {
+  display: block !important;
+  margin: 0 !important;
+  min-height: 0;
+}
+
+#mapModal.dm23 .dm23-randrow {
+  position: absolute;
+  top: 28px;
+  right: 32px;
+  display: flex;
+  gap: 12px;
+  z-index: 2;
+}
+#mapModal.dm23 > .panel { position: absolute !important; }
+
+html.ui2 #mapModal.dm23 #mapGrid button.mapcard,
+#mapModal.dm23 #mapGrid button.mapcard {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  border: 1px solid rgba(246, 231, 200, .18) !important;
+  border-radius: 8px !important;
+  background: rgba(14, 9, 6, .42) !important;
+  box-shadow: none !important;
+  color: #f6e7c8 !important;
+  overflow: hidden;
+  cursor: pointer;
+  transform: none !important;
+  text-align: left !important;
+}
+html.ui2 #mapModal.dm23 #mapGrid button.mapcard:hover,
+#mapModal.dm23 #mapGrid button.mapcard:hover {
+  background: rgba(246, 231, 200, .10) !important;
+  transform: none !important;
+  border-color: rgba(246, 231, 200, .38) !important;
+}
+html.ui2 #mapModal.dm23 #mapGrid button.mapcard.active,
+#mapModal.dm23 #mapGrid button.mapcard.active {
+  border: 2px solid #f6e7c8 !important;
+  outline: 0 !important;
+  box-shadow: 0 0 0 2px rgba(246, 231, 200, .25) !important;
+  background: rgba(14, 9, 6, .42) !important;
+}
+
+#mapModal.dm23 #mapGrid button.mapcard .thumb {
+  display: block !important;
+  width: 100% !important;
+  height: 118px !important;
+  aspect-ratio: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-color: rgba(0,0,0,.25);
+}
+#mapModal.dm23 .dm23-classics button.mapcard .thumb { height: 72px !important; }
+
+#mapModal.dm23 #mapGrid button.mapcard .mtxt { display: block; padding: 8px 12px 9px; min-width: 0; }
+#mapModal.dm23 #mapGrid button.mapcard b,
+html.ui2 #mapModal.dm23 #mapGrid button.mapcard b {
+  display: block;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 18px !important;
+  line-height: 1.05 !important;
+  letter-spacing: .6px !important;
+  text-transform: uppercase !important;
+  color: #f6e7c8 !important;
+  text-shadow: none !important;
+  -webkit-text-stroke: 0 !important;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+#mapModal.dm23 .dm23-classics button.mapcard b,
+html.ui2 #mapModal.dm23 .dm23-classics button.mapcard b { font-size: 18px !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+#mapModal.dm23 #mapGrid button.mapcard small { display: none !important; }
+
+#mapModal.dm23 #mapGrid button.mapcard.active .mtxt { background: #f6e7c8; }
+#mapModal.dm23 #mapGrid button.mapcard.active b,
+html.ui2 #mapModal.dm23 #mapGrid button.mapcard.active b { color: #3a2314 !important; }
+
+#mapModal.dm23 .dm23-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  background: #f6cd55;
+  color: #3a2314;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#mapModal.dm23 .dm23-sec .dm23-tag { position: static; }
+
+#mapModal.dm23 .dm23-sec {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 30px 0 14px;
+}
+#mapModal.dm23 .dm23-sec h3 {
+  margin: 0;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #f8ecd2;
+  white-space: nowrap;
+}
+#mapModal.dm23 .dm23-line { flex: 1; height: 1px; background: rgba(246, 231, 200, .18); }
+#mapModal.dm23 .dm23-count {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #c9ad84;
+}
+
+#mapModal.dm23 .dm23-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+
+/* botões aleatórios */
+html.ui2 #mapModal.dm23 #mapGrid .dm23-randrow button.mapcard,
+#mapModal.dm23 #mapGrid .dm23-randrow button.mapcard {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  height: 64px;
+  padding: 0 16px 0 10px !important;
+  min-width: 240px;
+  overflow: visible;
+}
+#mapModal.dm23 #mapGrid .dm23-randrow button.mapcard .thumb,
+#mapModal.dm23 #mapGrid .dm23-randrow button.mapcard .thumb.dm23-q {
+  width: 46px !important;
+  height: 46px !important;
+  flex: none;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px !important;
+  background: rgba(246, 205, 85, .12) !important;
+  border: 1px solid rgba(246, 205, 85, .45) !important;
+  color: #f6cd55 !important;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 28px !important;
+}
+#mapModal.dm23 .dm23-randrow button.mapcard .mtxt { padding: 0; }
+#mapModal.dm23 .dm23-randrow button.mapcard b,
+html.ui2 #mapModal.dm23 .dm23-randrow button.mapcard b { font-size: 22px !important; }
+#mapModal.dm23 #mapGrid .dm23-randrow button.mapcard small {
+  display: block !important;
+  margin-top: 3px;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  letter-spacing: .6px !important;
+  text-transform: uppercase !important;
+  color: #c9ad84 !important;
+}
+#mapModal.dm23 .dm23-randrow button.mapcard.dm23-season {
+  border-color: rgba(246, 205, 85, .55) !important;
+  background: linear-gradient(90deg, rgba(246, 205, 85, .16), rgba(14, 9, 6, .35)) !important;
+}
+#mapModal.dm23 .dm23-randrow button.mapcard.active .mtxt { background: transparent; }
+#mapModal.dm23 .dm23-randrow button.mapcard.active b,
+html.ui2 #mapModal.dm23 .dm23-randrow button.mapcard.active b { color: #3a2314 !important; }
+#mapModal.dm23 .dm23-randrow button.mapcard.active,
+html.ui2 #mapModal.dm23 .dm23-randrow button.mapcard.active {
+  background: #f6e7c8 !important;
+}
+#mapModal.dm23 .dm23-randrow button.mapcard.active small { color: #6b4a28 !important; }
+
+@media (max-width: 1280px) {
+  #mapModal.dm23 .dm23-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #mapModal.dm23 .dm23-randrow { position: static; margin: 8px 0 4px; flex-wrap: wrap; }
+}
+@media (max-width: 980px) {
+  html.ui2 #mapModal.dm23 > .panel,
+  #mapModal.dm23 > .panel {
+    left: 12px !important;
+    right: 12px !important;
+    top: 12px !important;
+    bottom: 12px !important;
+  }
+  #mapModal.dm23 .dm23-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  #mapModal.dm23 .dm23-grid,
+  #mapModal.dm23 .dm23-grid.dm23-classics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #mapModal.dm23 .panel h2 { font-size: 36px !important; }
+}
+
+/* Mais respiro entre seções */
+#mapModal.dm23 .dm23-grid + .dm23-sec { margin-top: 36px; margin-bottom: 12px; }
+
+/* Bloco Jogar com o mesmo fundo do painel de mapas */
+html body #lobby.lobby-v4#lobby .lobby-side {
+  background: rgba(22, 13, 9, .72) !important;
+  border: 1px solid rgba(246, 231, 200, .20) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .30) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+}
+@media (min-width: 981px) {
+  html #mapModal.dm23#mapModal > .panel { top: clamp(12px, 2.2vh, 26px) !important; bottom: clamp(12px, 2.2vh, 26px) !important; }
+}

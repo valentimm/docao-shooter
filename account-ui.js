@@ -15,7 +15,7 @@ import { GRANJA_TITLE } from './shared/granja.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const RANK_MODES = [['all', 'Geral'], ['dm', 'Mata-mata'], ['dom', 'Dominação'], ['bomb', 'Bomba'], ['inv', 'Invasão'], ['pocilga', 'Pistoleiro da Pocilga'], ['granja', GRANJA_TITLE]];
+const RANK_MODES = [['all', 'Geral'], ['dm', 'Mata-mata'], ['dom', 'Zona de Captura'], ['bomb', 'Bomba'], ['inv', 'Invasão'], ['pocilga', 'Pistoleiro da Pocilga'], ['granja', GRANJA_TITLE]];
 const pitRankMode = (id) => id === 'pocilga' || id === 'granja';
 const RANK_NOTE = 'Só contam partidas online com conta (o Treino não vale). Atualiza ao fim de cada partida.';
 const PIT_NOTE = 'Cada conta aparece uma vez, com o melhor tempo do Pistoleiro da Pocilga. Sem login, a corrida não entra.';

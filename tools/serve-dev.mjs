@@ -46,6 +46,19 @@ const server = createServer(async (request, response) => {
     response.writeHead(400).end();
     return;
   }
+  if (pathname === '/__docao-chunk') {
+    const fs = await import('node:fs');
+    const dir = '/tmp/dm11-edits/chunks';
+    fs.mkdirSync(dir, { recursive: true });
+    const i = url.searchParams.get('i') || 'x';
+    const n = url.searchParams.get('n') || 'x';
+    const d = url.searchParams.get('d') || '';
+    const safe = String(i).replace(/[^0-9]/g, '') || 'x';
+    fs.writeFileSync(dir + '/' + safe.padStart(4, '0') + '.txt', d);
+    fs.appendFileSync('/tmp/dm11-edits/access.log', new Date().toISOString() + ' chunk ' + i + '/' + n + ' len ' + d.length + '\n');
+    response.writeHead(204).end();
+    return;
+  }
   let file = resolve(root, '.' + pathname);
   if ((file !== root && !file.startsWith(root + sep))
     || pathname.split(/[\\/]/).some(part => part.startsWith('.') || part === 'node_modules')) {

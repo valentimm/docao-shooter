@@ -80,8 +80,8 @@ assert.equal(isGunfight('gf'), true);
 assert.equal(isGunfight('x1'), false);
 assert.equal(isGunfight('bomb'), false);
 assert.deepEqual(PHASES, ['wait', 'prep', 'live', 'ot', 'end', 'over']);
-assert.deepEqual([...GF.CLASS_KEYS], ['knife', 'bazooka', 'minigun', 'sabre', 'shotgun', 'canhao', 'milho', 'disco', 'estilingue', 'capataz2', 'ray', 'saco']);
-assert.equal(GF.CLASSES.length, 12);
+assert.deepEqual([...GF.CLASS_KEYS], ['knife', 'bazooka', 'minigun', 'sabre', 'shotgun', 'canhao', 'milho', 'disco', 'estilingue', 'capataz2', 'ray']);
+assert.equal(GF.CLASSES.length, 11); // sem o Saco de Presentes (removido em 30/12/2026)
 for (let i = 0; i < GF.CLASS_KEYS.length; i++) {
   const id = WEAPONS.findIndex((w) => w.key === GF.CLASS_KEYS[i]);
   assert.equal(GF.CLASSES[i], id, GF.CLASS_KEYS[i]);

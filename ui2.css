@@ -1143,8 +1143,8 @@ html.ui2 #hud #centermsg{color:var(--r-cream);font-family:var(--r-body);font-wei
 html.ui2 #hud #stamp{font-family:var(--r-display);color:var(--r-barn);border-color:var(--r-barn);background:rgba(255,244,218,.82)}
 html.ui2 #hud #points .pop{font-family:var(--r-slab);color:var(--r-cream);-webkit-text-stroke:5px var(--r-line)}
 html.ui2 #hud #points .pop.kill{color:var(--r-mustard-l)}html.ui2 #hud #points .pop.head{color:#ffb44a}
-html.ui2 #hud #streak b{font-family:var(--r-display);-webkit-text-stroke:7px var(--r-line)}
-html.ui2 #hud #streak small{display:inline-block;margin-top:6px;padding:3px 12px;border:2px solid var(--r-ink);border-radius:4px;background:var(--t-leather) 0 0/256px;color:var(--r-burn);text-shadow:var(--r-burned)}
+html.ui2 #hud #streak b{font-family:'DM26 Barlow','Barlow Condensed',sans-serif;-webkit-text-stroke:0}
+html.ui2 #hud #streak small{margin:0;padding:0;border:0;border-radius:0;background:none;color:#f6e7c8;text-shadow:0 2px 0 #2a170d}
 html.ui2 #hud #medals .medal{background:var(--r-hud-board);border:2.5px solid var(--r-ink);border-radius:6px;box-shadow:var(--r-drop-sm)}
 html.ui2 #hud #medals .medal b{color:var(--r-barn-d);font:400 14px/1.1 var(--r-slab)}
 html.ui2 #hud #medals .medal small{color:var(--r-burn);font-weight:600}

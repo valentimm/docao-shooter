@@ -238,7 +238,7 @@ export class Room extends DurableObject {
     if (url.pathname === '/init') {
       if (this.game) return new Response('exists', { status: 409 });
       const b = await req.json();
-      const mode = b.mode === 'arms' || b.mode === 'dom' || b.mode === 'treino' || b.mode === 'inv' || b.mode === 'historia' || b.mode === 'bomb' || b.mode === 'comp' || b.mode === 'x1' || b.mode === 'survival' || b.mode === 'gf' || b.mode === 'br' ? b.mode : 'dm';
+      const mode = b.mode === 'tdm' || b.mode === 'arms' || b.mode === 'dom' || b.mode === 'treino' || b.mode === 'inv' || b.mode === 'historia' || b.mode === 'bomb' || b.mode === 'comp' || b.mode === 'x1' || b.mode === 'survival' || b.mode === 'gf' || b.mode === 'br' ? b.mode : 'dm';
       const side = b.side | 0;
       const gfN = b.format === '1v1' || b.format === 1 ? 1 : b.format === '3v3' || b.format === 3 ? 3 : b.format === '4v4' || b.format === 4 ? 4 : 2;
       const elo = mode === 'comp' || b.elo === true;

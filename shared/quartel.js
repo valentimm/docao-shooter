@@ -74,7 +74,7 @@ export const EMBARQUE_MODES = [
   { id: 'dm', label: 'Mata-mata', max: 8 },
   { id: 'br', label: 'Battle Royale', max: 20 },
   { id: 'arms', label: 'Corrida Armada', max: 8 },
-  { id: 'dom', label: 'Dominação', max: 8 },
+  { id: 'dom', label: 'Zona de Captura', max: 8 },
   { id: 'inv', label: 'Invasão', max: 4 },
 ];
 export const embarqueMode = (id) => EMBARQUE_MODES.find((m) => m.id === id) || null;

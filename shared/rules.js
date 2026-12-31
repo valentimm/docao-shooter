@@ -159,11 +159,11 @@ WEAPONS.push({
   key: 'ray', name: 'Ray Gun', short: 'Ray Gun', chip: 'Ray', mag: 20, reserve: 160, dmg: 260, headMul: 1, rate: 0.22, auto: true, pellets: 0, spread: 0.006, reload: 1.7, range: 0, recoil: 0.028, adsFov: 58, adsSpread: 0.35, flashZ: -0.55,
   ray: true, inspect: 'ray', desc: 'Survival · Barraca da Sorte · pulso que quica 3 vezes · estouro curto · 20/160',
 });
-// 28 · Saco de Presentes: primária da categoria Especial. Taca caixas em arco que estouram no impacto (ou em 1,2 s).
+// 28 · Saco de Presentes. Removida do jogo em 30/12/2026 (João): o índice fica reservado pra não deslocar as outras armas, mas ela saiu de PRIMARIES, BOT_PRIMARIES, categorias, X1 e Gunfight.
 export const GIFT_W = WEAPONS.length;
 WEAPONS.push({
   key: 'saco', name: 'Saco de Presentes', short: 'Saco de Presentes', chip: 'Saco', mag: 4, reserve: 8, dmg: 0, headMul: 1, rate: 0.9, auto: false, pellets: 0, spread: 0.008, reload: 2.0, range: 0, recoil: 0.05, adsFov: 62, adsSpread: 0.5, flashZ: -0.4,
-  gift: true, inspect: 'gift', desc: 'Taca presentes · estouram no impacto ou em 1,2 s · 4/8 · ho-ho-ho',
+  removed: true, desc: 'Removida do jogo',
 });
 export const isKnife = (i) => i === 7 || i === GOLD_KNIFE;
 
@@ -184,17 +184,17 @@ export const REV2 = 24; // Dois Capatazes (akimbo)
 export const TAMPA = 25; // Tampa do Tacho (escudo). 23 e 24 são os revólveres. Removida do jogo em 24/12/2026 (João): o índice fica reservado pra não deslocar 26 e 27, mas ela saiu de PRIMARIES e das categorias.
 export const isSaber = (i) => !!(WEAPONS[i] && WEAPONS[i].saber); // Sabre (8) ou Sabre Duplo (17)
 export const isAssault = (i) => !!(WEAPONS[i] && WEAPONS[i].cat === 'ar');
-export const PRIMARIES = [0, COMMANDO, UZI, P90, FAMAS, 1, 2, 5, 6, 3, SEMI, DISC_W, CORN_W, LMG, GIFT_W], PISTOL = 4, KNIFE = 7, SABER = 8, W_NADE = -1, W_FALL = -5; // -2 troca de time, -3 botijão, -4 gás; -5 = caiu do mapa
+export const PRIMARIES = [0, COMMANDO, UZI, P90, FAMAS, 1, 2, 5, 6, 3, SEMI, DISC_W, CORN_W, LMG], PISTOL = 4, KNIFE = 7, SABER = 8, W_NADE = -1, W_FALL = -5; // -2 troca de time, -3 botijão, -4 gás; -5 = caiu do mapa
 export const SECONDARIES = [PISTOL, NAIL, CROSS, BOW, EGG_W, REV, REV2];
 export const MELEES = [KNIFE, SABER, SABER2];
-export const BOT_PRIMARIES = [0, COMMANDO, LMG, UZI, P90, FAMAS, 1, SEMI, 2, 5, 6, 3, CORN_W, GIFT_W];
+export const BOT_PRIMARIES = [0, COMMANDO, LMG, UZI, P90, FAMAS, 1, SEMI, 2, 5, 6, 3, CORN_W];
 // Menu: cada grupo é uma escolha. primary = uma primária. melee = faca ou sabre. secondary = pistola, furadeira, besta, arco ou estilingue.
 export const CATEGORIES = [
   { id: 'rajada', title: 'Rajada', pick: 'primary', weapons: [0, COMMANDO, LMG, UZI, P90, FAMAS] },
   { id: 'escopeta', title: 'Escopeta', pick: 'primary', weapons: [1, SEMI] },
   { id: 'precisao', title: 'Precisão', pick: 'primary', weapons: [2, 5, 6] },
   { id: 'explosivo', title: 'Explosivo', pick: 'primary', weapons: [3, CORN_W] },
-  { id: 'especial', title: 'Especial', pick: 'primary', weapons: [DISC_W, GIFT_W] },
+  { id: 'especial', title: 'Especial', pick: 'primary', weapons: [DISC_W] },
   { id: 'faca', title: 'Faca', pick: 'melee', weapons: [KNIFE, SABER, SABER2] },
   { id: 'secundaria', title: 'Secundária', pick: 'secondary', weapons: [PISTOL, NAIL, CROSS, BOW, EGG_W, REV, REV2] },
 ];

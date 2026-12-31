@@ -2,6 +2,15 @@ import { addHotmilkNoite } from './maps-hotmilk-noite.js';
 import { addIlhaPururuca } from './maps-ilha-pururuca.js';
 import { addBattleRoyaleMap } from './maps-br.js';
 import { addQuartel } from './maps-quartel.js?v=vila-live-1';
+import { addSkylineHeliponto } from './skyline-heliponto-map.js';
+import { addSkyline } from './skyline-map.js';
+import { addNuketown } from './nuketown-map.js';
+import { addShootHouse } from './shoot-house-map.js';
+import { addCrossroadsStrike } from './crossroads-strike-map.js';
+import { addBabylon } from './babylon-map.js';
+import { addRaid } from './raid-map.js';
+import { addMansao2 } from './mansao2-map.js';
+import { addShipment } from './shipment-map.js';
 import { PIT, pitPieces } from './shared/pocilga.js';
 import { GRANJA, granjaPieces } from './shared/granja.js';
 import { morroLeitao } from './favela-map.js';
@@ -376,7 +385,7 @@ export const MAPS = [];
   boxes.push(B(-12, -2.2, -8, 2.2, 1.5, '#2f80ed'), B(8, -2.2, 12, 2.2, 1.5, '#28b463')); // carros no meio da rua (deixam as faixas laterais abertas pro Sniper)
   boxes.push(crate(-20, 4.5, 1.6, 1.2), crate(20, -4.5, 1.6, 1.2), B(-1, -5.5, 1, -4.5, 1.0, '#e8e8e8'), B(-1, 4.5, 1, 5.5, 1.0, '#e8e8e8'));
   MAPS.push({
-    id: 'vizinhanca-cheers', name: 'Vizinhança Cheers', desc: 'Estilo Nuketown: duas casas de dois andares frente a frente, garagens com telhado, sacadas, quintais e o ônibus no meio da rua.',
+    id: 'vizinhanca-cheers', name: 'Vizinhança Cheers', desc: 'Estilo Vila Atômica: duas casas de dois andares frente a frente, garagens com telhado, sacadas, quintais e o ônibus no meio da rua.',
     size: [30, 26], wallH: 3, wallColor: ['#b5793e', '#a0682f'],
     palette: DAY({ ground: '#7cc95a', tiles: null }),
     ...fin(boxes), props: [{ t: 'street', x0: -30, z0: -7, x1: 30, z1: 7 }, { t: 'bus', x: 0, z: 0, c: '#f2c94c' }, { t: 'truck', x: 19, z: 3.6, c: '#e63946' }, { t: 'truck', x: -19, z: -3.6, c: '#2f80ed' },
@@ -1478,6 +1487,31 @@ addBattleRoyaleMap(MAPS, { B }); // DOC-17: Ilha Pururuca + Gulag no céu, só p
 // ---------- 14) Quartel do Docão: hub social (maps-quartel.js; social = fora de todos os rodízios de combate) ----------
 addQuartel(MAPS, { B, R, building, fin, DAY });
 
+// ---------- 15) Skyline · Heliponto: fatia oeste 1:1 (skyline-heliponto-map.js; heavy = fora do rodízio) ----------
+addSkylineHeliponto(MAPS, { B, R, fin });
+
+// ---------- 16) Skyline completo 1:1 (skyline-map.js; heavy = fora do rodízio) ----------
+addSkyline(MAPS, { B, R, fin });
+
+// ---------- 17) Nuketown (BO6 · 1:1 · v2) (nuketown-map.js) ----------
+addNuketown(MAPS, { B, R, building, fin, DAY, stairs });
+addShootHouse(MAPS, { B, R, building, fin, DAY, stairs });
+
+// ---------- Crossroads Strike (BOCW · 1:1 · Área 1) (crossroads-strike-map.js; heavy = fora do rodízio) ----------
+addCrossroadsStrike(MAPS, { B, R, fin, DAY });
+
+
+// ---------- Templo do Torrezão (babylon-map.js; heavy = fora do rodízio) ----------
+addBabylon(MAPS, { B, R, fin, DAY });
+
+// ---------- Mansão do Bacon (1:1 · Área 1: Ala Leste) (raid-map.js; heavy = fora do rodízio) ----------
+addRaid(MAPS, { B, R, fin, DAY, stairs });
+
+// ---------- Desembarque do Toucinho (1:1 · Área 1: Lado Norte) (shipment-map.js; heavy = fora do rodízio) ----------
+addShipment(MAPS, { B, R, fin, DAY });
+
+// ---------- Mansão do Bacon 2 (mapa original · Áreas 1 e 2 base) (mansao2-map.js; heavy = fora do rodízio) ----------
+addMansao2(MAPS, { B, R, fin, DAY, stairs });
 
 export const getMap = (id) => MAPS.find((m) => m.id === id) || MAPS[0];
 // mapas jogáveis nas listas/rodízio (o Estande só abre no modo Treino; os currais do X1 só abrem no X1)

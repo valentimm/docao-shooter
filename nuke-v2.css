@@ -1,0 +1,110 @@
+/* dm36 · Fim da chapa v2: o bloco do relógio no placar do topo vira o timer da nuke (conceito A · Relógio em alerta).
+   A placa antiga #nukeBanner continua no DOM (hideNuke/showNukeCount seguem mexendo nela), mas nunca aparece. */
+
+#nukeBanner, #nukeBanner[hidden] { display: none !important; }
+
+/* ---------- bloco do centro ---------- */
+html body #hud #topbar.nk-on #topCenter {
+  position: relative;
+  min-width: 204px !important;
+  background: linear-gradient(180deg, #a92b20 0%, #851c16 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 160, 130, .4);
+  transition: min-width .28s ease, background .25s ease;
+}
+html body #hud #topbar.nk-on #topCenter > #timer,
+html body #hud #topbar.nk-on #topCenter > #leader {
+  visibility: hidden;
+  transition: none;
+}
+html body #hud #topbar.nk-on #topCenter > .nk-face {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: row; align-items: center; justify-content: center;
+  gap: 12px;
+  pointer-events: none;
+  animation: nkIn .34s cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes nkIn {
+  0% { opacity: 0; transform: skewX(8deg) translateY(9px); }
+  100% { opacity: 1; transform: skewX(8deg) translateY(0); }
+}
+
+/* linha de baixo do placar fica vermelha */
+html body #hud #topbar.nk-on.has-team-score > #topScoreRow { border-bottom-color: #ff5540 !important; transition: border-color .25s ease; }
+html body #hud #topbar.nk-on:not(.has-team-score) { border-bottom-color: #ff5540 !important; }
+
+/* placares dos times esmaecidos nas laterais */
+html body #hud #topbar.nk-on.has-team-score .ts-blk {
+  filter: saturate(.55) brightness(.76);
+  transition: filter .3s ease;
+}
+html body #hud #topbar.nk-on.has-team-score .ts-blk .ts-in > span,
+html body #hud #topbar.nk-on.has-team-score .ts-blk .ts-you { color: rgba(255, 255, 255, .8); }
+
+/* ---------- conteúdo do timer ---------- */
+.nk-face .nk-rad { display: block; width: 32px; height: 32px; flex: none; color: #fff0d5; }
+.nk-face .nk-stack { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.nk-face .nk-time {
+  font: 600 34px/1 ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  letter-spacing: -1.5px; color: #fff6e5; font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(60, 10, 5, .55);
+}
+.nk-face .nk-stack small {
+  font: 800 11.5px/1 'DM26 Barlow', 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  letter-spacing: 2px; color: #ffe0b8; text-transform: uppercase; white-space: nowrap;
+}
+
+/* ---------- últimos 3 s: mais intenso ---------- */
+html body #hud #topbar.nk-on.nk-critical #topCenter {
+  background: linear-gradient(180deg, #d83223 0%, #a91f17 100%) !important;
+  animation: nkPulse .5s ease-in-out infinite;
+}
+html body #hud #topbar.nk-on.nk-critical.has-team-score > #topScoreRow { box-shadow: 0 4px 16px rgba(0, 0, 0, .35), 0 0 22px rgba(255, 55, 25, .55); }
+html body #hud #topbar.nk-on.nk-final #topCenter { background: linear-gradient(180deg, #ef3d29 0%, #c92519 100%) !important; }
+html body #hud #topbar.nk-on.nk-critical .nk-rad { animation: nkSpin 1.2s linear infinite; }
+@keyframes nkPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.22); }
+}
+@keyframes nkSpin { to { transform: rotate(360deg); } }
+
+/* ---------- reserva: placar do topo escondido (morte, notebook, etc.) ---------- */
+#nukeTopFallback {
+  position: fixed; left: 50%; top: 14px; z-index: 80;
+  transform: translateX(-50%) skewX(-8deg);
+  min-width: 204px !important; height: 54px; padding: 0 18px; box-sizing: border-box;
+  background: linear-gradient(180deg, #a92b20 0%, #851c16 100%);
+  border-bottom: 3px solid #ff5540;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 160, 130, .4);
+  pointer-events: none; user-select: none;
+}
+#nukeTopFallback[hidden] { display: none !important; }
+#nukeTopFallback .nk-face {
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 12px;
+  height: 100%; transform: skewX(8deg);
+}
+#nukeTopFallback.nk-critical { background: linear-gradient(180deg, #d83223 0%, #a91f17 100%); animation: nkPulseFb .5s ease-in-out infinite; }
+#nukeTopFallback.nk-final { background: linear-gradient(180deg, #ef3d29 0%, #c92519 100%) !important; }
+@keyframes nkPulseFb {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.22); }
+}
+body.invmode #nukeTopFallback, body.elo-match #nukeTopFallback { display: none !important; }
+html.is-touch #nukeTopFallback { zoom: .62; top: calc(var(--sat, 0px) + 4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  html body #hud #topbar.nk-on #topCenter, html body #hud #topbar.nk-on.nk-critical .nk-rad,
+  html body #hud #topbar.nk-on #topCenter > .nk-face, #nukeTopFallback.nk-critical { animation: none; }
+}
+
+/* modos sem blocos de time: o chip inteiro do relógio vira o timer */
+html body #hud #topbar.nk-on:not(.has-team-score) {
+  background: linear-gradient(180deg, #a92b20 0%, #851c16 100%) !important;
+  transition: background .25s ease;
+}
+html body #hud #topbar.nk-on:not(.has-team-score) #topCenter { background: transparent !important; min-width: 170px !important; }
+html body #hud #topbar.nk-on.nk-critical:not(.has-team-score) { background: linear-gradient(180deg, #d83223 0%, #a91f17 100%) !important; animation: nkPulse .5s ease-in-out infinite; }
+html body #hud #topbar.nk-on.nk-final:not(.has-team-score) { background: linear-gradient(180deg, #ef3d29 0%, #c92519 100%) !important; }
+
+/* quando o placar do topo some no meio da contagem (notebook, morte...), a face fica no #topCenter mas não pode ocupar espaço */
+#topCenter > .nk-face { display: none; }
+body.laptop-hud #nukeTopFallback { display: none !important; }

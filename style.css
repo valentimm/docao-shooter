@@ -132,7 +132,7 @@ button.secondary{background:#3a4a7a;font-size:18px;padding:10px}
 #streak.s4 b{font-size:60px;color:#ff9a3c}
 #streak.s5 b{font-size:68px;color:#ffd24a;text-shadow:0 0 18px #ffb703}
 #streak.s6 b{font-size:76px;color:#ff4b4b;text-shadow:0 0 22px #ff2a2a}
-@keyframes streakpop{0%{opacity:0;transform:translateX(-50%) scale(1.7)}14%{opacity:1;transform:translateX(-50%) scale(1)}72%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) scale(1.08)}}
+/* DM28: a animação streakpop agora fica no bloco DM28, no final deste arquivo. */
 #vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,80,120,0) 45%,rgba(255,40,80,.75) 100%)}
 #eggsplat{position:fixed;inset:0;pointer-events:none;opacity:0}#eggsplat canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))} /* ovo na tela (Estilingue) */
 #topbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);text-align:center}
@@ -2599,3 +2599,104 @@ body.match-cd #matchCd{display:flex;position:fixed;inset:0;align-items:center;ju
 #matchCd span{font:900 clamp(72px,15vh,160px)/1 "Arial Black",Impact,system-ui,sans-serif;color:#fff;-webkit-text-stroke:2px rgba(0,0,0,.55);text-shadow:0 6px 0 rgba(0,0,0,.45),0 0 40px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
 #matchCd span.pop{animation:matchCdPop .9s ease-out both}
 @keyframes matchCdPop{0%{transform:scale(1.45);opacity:.2}25%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.9}}
+
+/* ===== DM28: mensagens de sequência — faixa saltitante ===== */
+#streak{
+  --dm28-c:#f6cd55;--dm28-tilt:-3deg;--dm28-glow:8px;--dm28-size:43px;
+  position:fixed;left:50%;top:22%;
+  box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:10px 40px 9px;border:0;border-radius:0;
+  background:none;
+  box-shadow:none;white-space:nowrap;text-align:center;
+  transform:translateX(-50%);pointer-events:none;z-index:9;opacity:0;
+  font-family:'DM26 Barlow','Barlow Condensed',sans-serif;
+}
+#streak:empty{display:none}
+#streak.s2{--dm28-c:#f6cd55;--dm28-tilt:-3deg;--dm28-glow:11px}
+#streak.s3{--dm28-c:#f8bd49;--dm28-tilt:-4.1deg;--dm28-glow:14px}
+#streak.s4{--dm28-c:#ffa044;--dm28-tilt:-5.2deg;--dm28-glow:17px}
+#streak.s5{--dm28-c:#ff8140;--dm28-tilt:-6.3deg;--dm28-glow:20px}
+#streak.s6{--dm28-c:#ff6b59;--dm28-tilt:-7.4deg;--dm28-glow:23px}
+#streak,#streak *{pointer-events:none}
+#streak .dm28-inner{display:flex;align-items:center;gap:12px;transform:rotate(var(--dm28-tilt)) scale(1.025,.97)}
+#streak b,#streak.s2 b,#streak.s3 b,#streak.s4 b,#streak.s5 b,#streak.s6 b{
+  display:block;margin:0;padding:0;
+  font-family:'DM26 Barlow','Barlow Condensed',sans-serif;font-weight:800;font-style:normal;
+  font-size:var(--dm28-size);line-height:1;letter-spacing:1px;text-transform:uppercase;
+  color:var(--dm28-c);-webkit-text-stroke:0;paint-order:normal;
+  text-shadow:0 2px 0 #2a170d,0 3px 10px rgba(20,11,7,.55),0 0 var(--dm28-glow) color-mix(in srgb,var(--dm28-c) 38%,transparent);
+}
+#streak .dm28-word{display:inline-block;white-space:nowrap}
+#streak .dm28-word + .dm28-word{margin-left:0}
+#streak .dm28-letter{display:inline-block;transform:translateY(var(--dy))}
+
+#streak b{display:inline-flex;align-items:baseline;gap:11px}
+#streak small{
+  display:block;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;
+  font-family:'DM26 Barlow','Barlow Condensed',sans-serif;font-size:calc(var(--dm28-size) * .674);
+  font-weight:800;font-style:normal;line-height:1;letter-spacing:0;color:#f6e7c8;
+  transform:rotate(12deg) translateY(-1px) skewX(-9deg);text-shadow:0 2px 0 #2a170d,0 3px 8px rgba(20,11,7,.55);
+}
+#streak .dm28-sparks{display:block;flex:none;width:26px;height:39px;color:var(--dm28-c)}
+#streak .dm28-sparks-right{transform:scaleX(-1)}
+#streak .dm28-spark{display:block;width:100%;height:100%;overflow:visible}
+#streak.show{animation:streakpop 1.6s ease forwards}
+#streak.show .dm28-inner{animation:dm28-tilt 1.6s ease-out both}
+#streak.show .dm28-letter{animation:dm28-letter 1.25s ease-out var(--delay) backwards}
+#streak.show small{animation:dm28-count .55s cubic-bezier(.2,.8,.3,1.2) .08s backwards}
+#streak.show .dm28-spark{animation:dm28-spark 1.6s ease-out both}
+@keyframes streakpop{
+  0%{opacity:0;transform:translateX(calc(-50% - 32px)) scaleX(.78)}
+  10%{opacity:1;transform:translateX(-50%) scaleX(1.03)}
+  18%,78%{opacity:1;transform:translateX(-50%) scaleX(1)}
+  100%{opacity:0;transform:translateX(calc(-50% + 20px)) scaleX(.94)}
+}
+@keyframes dm28-tilt{
+  0%{transform:rotate(3deg) scale(1.12,.76)}
+  12%{transform:rotate(calc(var(--dm28-tilt) - 3deg)) scale(.96,1.1)}
+  23%{transform:rotate(calc(var(--dm28-tilt) + 2deg)) scale(1.06,.93)}
+  34%,58%{transform:rotate(var(--dm28-tilt)) scale(1.025,.97)}
+  66%{transform:rotate(calc(var(--dm28-tilt) + 1.5deg)) scale(1.035,.96)}
+  76%,100%{transform:rotate(var(--dm28-tilt)) scale(1.025,.97)}
+}
+@keyframes dm28-letter{
+  0%{opacity:0;transform:translateY(12px) scale(1.15,.7)}
+  15%{opacity:1;transform:translateY(calc(var(--dy) - 10px)) scale(.94,1.12)}
+  28%{transform:translateY(calc(var(--dy) + 3px)) scale(1.08,.92)}
+  40%{transform:translateY(calc(var(--dy) - 2px)) scale(1,1.02)}
+  50%,68%{transform:translateY(var(--dy)) scale(1)}
+  78%{transform:translateY(calc(var(--dy) - 5px)) scale(.98,1.04)}
+  90%,100%{opacity:1;transform:translateY(var(--dy)) scale(1)}
+}
+@keyframes dm28-count{
+  0%{opacity:0;transform:rotate(-12deg) scale(.3)}
+  55%{opacity:1;transform:rotate(18deg) scale(1.25,.9)}
+  78%{transform:rotate(9deg) scale(.96,1.04)}
+  100%{opacity:1;transform:rotate(12deg) translateY(-1px) skewX(-9deg)}
+}
+@keyframes dm28-spark{
+  0%{opacity:0;transform:scale(.3)}
+  12%{opacity:1;transform:scale(1.25)}
+  24%{transform:scale(.95)}
+  34%,48%{opacity:.85;transform:scale(1)}
+  57%{opacity:1;transform:scale(1.18)}
+  68%,100%{opacity:1;transform:scale(1)}
+}
+@media (max-width:700px){
+  #streak{--dm28-size:clamp(21px,6.1vw,36px);gap:6px;padding:8px 18px}
+  #streak .dm28-inner{gap:8px}
+  #streak b{gap:7px}
+  #streak .dm28-sparks{width:18px;height:28px}
+}
+@media (max-width:360px){
+  #streak{--dm28-size:21px;gap:4px;padding-left:10px;padding-right:10px}
+}
+@media (max-height:420px){
+  #streak{top:16%}
+}
+@media (prefers-reduced-motion:reduce){
+  #streak.show{animation:none;opacity:1;transform:translateX(-50%)}
+  #streak.show .dm28-inner,#streak.show .dm28-letter,#streak.show small,#streak.show .dm28-spark{animation:none}
+  }
+/* ===== fim DM28 ===== */

@@ -62,7 +62,14 @@ export function hfSteep(s, x, z) {
   const gx = ((b - a) * (1 - v) + (d - c) * v) / w, gz = ((c - a) * (1 - u) + (d - b) * u) / l;
   return gx * gx + gz * gz > HF_MAX_SLOPE * HF_MAX_SLOPE;
 }
-const box = (x0, y0, z0, x1, y1, z1, ramp = null, cover = false) => ({ min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 }, ramp, ...(cover ? { cover: true } : {}) });
+export function rotBox(x0, y0, z0, x1, y1, z1, ramp = null, cover = false, ry = 0) {
+  if (!ry) return { min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 }, ramp, ...(cover ? { cover: true } : {}) };
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
+  const c = Math.cos(ry), s = Math.sin(ry);
+  const ex = Math.abs(c) * hx + Math.abs(s) * hz, ez = Math.abs(s) * hx + Math.abs(c) * hz;
+  return { min: { x: cx - ex, y: y0, z: cz - ez }, max: { x: cx + ex, y: y1, z: cz + ez }, ramp, ...(cover ? { cover: true } : {}), ry, cx, cz, hx, hz, c, s };
+}
+const box = rotBox;
 
 // Contorno em degraus (Vila, corte aprovado em 24/12/2026): map.bounds.outline = [[x,z],...] fechado, só arestas alinhadas aos eixos.
 // Sem outline, tudo continua como antes (retângulo de mapEdge).
@@ -102,13 +109,43 @@ export function outlineRects(poly) {
     if (outlineInside(poly, (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2)) out.push([xs[i], zs[j], xs[i + 1], zs[j + 1]]);
   return out;
 }
-// dentro do contorno com folga r das bordas (contorno alinhado aos eixos)
+export function outlineIsAxisAligned(poly) {
+  for (let i = 0; i < poly.length; i++) {
+    const [x0, z0] = poly[i], [x1, z1] = poly[(i + 1) % poly.length];
+    if (Math.abs(x1 - x0) > 1e-5 && Math.abs(z1 - z0) > 1e-5) return false;
+  }
+  return true;
+}
+// paredes orientadas para contornos inclinados (qualquer polígono simples): retorna caixas { x0, z0, x1, z1, ry }
+export function outlineEdgeBoxes(poly, t = 1) {
+  const p = outlineArea(poly) < 0 ? poly.slice().reverse() : poly, n = p.length, out = [];
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+  for (let i = 0; i < n; i++) {
+    const a = p[i], b = p[(i + 1) % n], prev = p[(i - 1 + n) % n], next = p[(i + 2) % n];
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+    if (L < 1e-4) continue;
+    const ux = dx / L, uz = dz / L, nx = uz, nz = -ux; // normal para fora
+    const extStart = cross(prev, a, b) > 0 ? t * 0.65 : 0;
+    const extEnd = cross(a, b, next) > 0 ? t * 0.65 : 0;
+    const w = L + extStart + extEnd;
+    const shift = (extEnd - extStart) * 0.5;
+    const cx = (a[0] + b[0]) * 0.5 + ux * shift + nx * (t * 0.5);
+    const cz = (a[1] + b[1]) * 0.5 + uz * shift + nz * (t * 0.5);
+    const ry = Math.atan2(-uz, ux);
+    out.push({ x0: cx - w * 0.5, z0: cz - t * 0.5, x1: cx + w * 0.5, z1: cz + t * 0.5, ry });
+  }
+  return out;
+}
+// dentro do contorno com folga r das bordas (suporta arestas alinhadas aos eixos e diagonais)
 export function outlineAllows(poly, x, z, r) {
   if (!outlineInside(poly, x, z)) return false;
+  const r2 = r * r;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, zi] = poly[i], [xj, zj] = poly[j];
-    if (xi === xj) { if (z >= Math.min(zi, zj) - r && z <= Math.max(zi, zj) + r && Math.abs(x - xi) < r) return false; }
-    else if (x >= Math.min(xi, xj) - r && x <= Math.max(xi, xj) + r && Math.abs(z - zi) < r) return false;
+    const dx = xj - xi, dz = zj - zi, len2 = dx * dx + dz * dz;
+    const t = len2 > 1e-12 ? clamp(((x - xi) * dx + (z - zi) * dz) / len2, 0, 1) : 0;
+    const px = xi + t * dx, pz = zi + t * dz;
+    if ((x - px) * (x - px) + (z - pz) * (z - pz) < r2) return false;
   }
   return true;
 }
@@ -127,14 +164,22 @@ export function mapEdge(map) {
 
 export function mapSolids(map) {
   const out = [], [x0, x1, z0, z1] = mapEdge(map), wh = map.wallH || 4;
-  const add = (x0, y0, z0, x1, y1, z1, ramp = null, top = null, cover = false) => out.push(box(x0, y0, z0, x1, top ?? y1, z1, ramp, cover));
+  const add = (x0, y0, z0, x1, y1, z1, ramp = null, top = null, cover = false, ry = 0) => out.push(box(x0, y0, z0, x1, top ?? y1, z1, ramp, cover, ry));
   const outline = mapOutline(map);
-  if (outline) { for (const [wx0, wz0, wx1, wz1] of outlineWalls(outline)) add(wx0, 0, wz0, wx1, wh, wz1, null, WALL_COLLIDE_H); }
+  if (outline) {
+    if (outlineIsAxisAligned(outline)) {
+      for (const [wx0, wz0, wx1, wz1] of outlineWalls(outline)) add(wx0, 0, wz0, wx1, wh, wz1, null, WALL_COLLIDE_H);
+    } else {
+      for (const w of outlineEdgeBoxes(outline)) add(w.x0, 0, w.z0, w.x1, wh, w.z1, null, WALL_COLLIDE_H, false, w.ry);
+    }
+  }
   else {
   add(x0 - 1, 0, z0 - 1, x1 + 1, wh, z0, null, WALL_COLLIDE_H); add(x0 - 1, 0, z1, x1 + 1, wh, z1 + 1, null, WALL_COLLIDE_H);
   add(x0 - 1, 0, z0, x0, wh, z1, null, WALL_COLLIDE_H); add(x1, 0, z0, x1 + 1, wh, z1, null, WALL_COLLIDE_H);
   }
-  for (const o of map.boxes) { const [x0, y0, z0, x1, y1, z1] = o.b; if (x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01) continue; add(x0, y0, z0, x1, y1, z1, o.ramp || null, null, !!o.cover); }
+  // Nuketown: limite de 40 m segura o jogador, mas não para o tiro. Vale no servidor e no Survival, que usam mapSolids.
+  if (map && (map.id === 'nuketown' || map.noShotBounds)) for (const s of out) s.noShot = true;
+  for (const o of map.boxes) { const [x0, y0, z0, x1, y1, z1] = o.b; if (x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01) continue; add(x0, y0, z0, x1, y1, z1, o.ramp || null, null, !!o.cover, o.ry || 0); }
   for (const p of map.props || []) {
     const y = p.y || 0;
     switch (p.t) {
@@ -199,17 +244,31 @@ export function createPhysics(solids, size, fall = null, edge = null) {
   function topAt(s, x, z) {
     if (!s.ramp) return s.max.y;
     if (s.ramp.hf) return hfTop(s, x, z);
-    let t = s.ramp.axis === 'x' ? (x - s.min.x) / (s.max.x - s.min.x) : (z - s.min.z) / (s.max.z - s.min.z);
+    let t;
+    if (s.ry) {
+      const dx = x - s.cx, dz = z - s.cz;
+      const lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c;
+      t = s.ramp.axis === 'x' ? (lx + s.hx) / (2 * s.hx) : (lz + s.hz) / (2 * s.hz);
+    } else {
+      t = s.ramp.axis === 'x' ? (x - s.min.x) / (s.max.x - s.min.x) : (z - s.min.z) / (s.max.z - s.min.z);
+    }
     t = clamp(t, 0, 1); if (s.ramp.dir < 0) t = 1 - t;
     return s.min.y + t * (s.max.y - s.min.y);
   }
   // Corpo do Docão: cilindro-caixa de raio RADIUS (pés em y, cabeça em y + HEIGHT).
   // overlapping(): o corpo cruza alguma caixa que não dá pra subir (topo acima de pés + STEP)?
-  const over = (s, x, z, r = RADIUS) => x + r > s.min.x && x - r < s.max.x && z + r > s.min.z && z - r < s.max.z;
+  const over = (s, x, z, r = RADIUS) => {
+    if (x + r <= s.min.x || x - r >= s.max.x || z + r <= s.min.z || z - r >= s.max.z) return false;
+    if (!s.ry) return true;
+    const dx = x - s.cx, dz = z - s.cz;
+    const lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c;
+    const qx = clamp(lx, -s.hx, s.hx) - lx, qz = clamp(lz, -s.hz, s.hz) - lz;
+    return qx * qx + qz * qz < r * r;
+  };
   // tol: folga (m) no raio, nos pés e na cabeça — o servidor usa uma folguinha pra validar a posição que o cliente manda
   function overlapping(x, y, z, tol = 0, height = HEIGHT, radius = RADIUS) {
     for (const s of solidsAt(x, z)) if (over(s, x, z, radius - tol)) {
-      const px = clamp(x, s.min.x, s.max.x), pz = clamp(z, s.min.z, s.max.z), top = topAt(s, px, pz);
+      const px = s.ry ? x : clamp(x, s.min.x, s.max.x), pz = s.ry ? z : clamp(z, s.min.z, s.max.z), top = topAt(s, px, pz);
       if (s.ramp && s.ramp.hf) { // relevo: a borda da célula vizinha morro acima pode estar até 0,42 m do centro; vale a inclinação, não o degrau
         if (y + height - tol <= s.min.y) continue;
         if (y + tol < top - STEP - Math.hypot(px - x, pz - z) * HF_MAX_SLOPE) return s;
@@ -224,7 +283,7 @@ export function createPhysics(solids, size, fall = null, edge = null) {
   function groundAt(x, z, y, r = RADIUS * 0.6) {
     let g = baselineY(fall, x, z, hx, hz);
     for (const s of solidsAt(x, z)) if (over(s, x, z, r)) {
-      const px = clamp(x, s.min.x, s.max.x), pz = clamp(z, s.min.z, s.max.z);
+      const px = s.ry ? x : clamp(x, s.min.x, s.max.x), pz = s.ry ? z : clamp(z, s.min.z, s.max.z);
       // relevo: a borda da célula vizinha conta descontando a inclinação até o centro (não flutua na encosta; na
       // beira de um corte o pé ainda apoia), igual à regra do overlapping()
       const top = s.ramp && s.ramp.hf ? topAt(s, px, pz) - Math.hypot(px - x, pz - z) * HF_MAX_SLOPE : topAt(s, px, pz);
@@ -258,10 +317,19 @@ export function createPhysics(solids, size, fall = null, edge = null) {
     const radius = e.bodyR > 0 ? e.bodyR : RADIUS;
     for (let it = 0; it < 3; it++) {
       const s = overlapping(e.pos.x, e.pos.y, e.pos.z, 0, height, radius); if (!s) return true;
-      const { x, y, z } = e.pos, top = topAt(s, clamp(x, s.min.x, s.max.x), clamp(z, s.min.z, s.max.z)), c = [
-        [s.min.x - radius - EPS - x, 0, 0], [s.max.x + radius + EPS - x, 0, 0],
-        [0, 0, s.min.z - radius - EPS - z], [0, 0, s.max.z + radius + EPS - z],
-      ].filter((d) => Math.abs(d[0]) + Math.abs(d[2]) <= radius + 0.06); // só empurrão curto: nunca atravessa parede
+      const { x, y, z } = e.pos, top = topAt(s, s.ry ? x : clamp(x, s.min.x, s.max.x), s.ry ? z : clamp(z, s.min.z, s.max.z));
+      let rawC;
+      if (s.ry) {
+        const dx = x - s.cx, dz = z - s.cz, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c;
+        const lds = [[-s.hx - radius - EPS - lx, 0], [s.hx + radius + EPS - lx, 0], [0, -s.hz - radius - EPS - lz], [0, s.hz + radius + EPS - lz]];
+        rawC = lds.map(([dlx, dlz]) => [dlx * s.c + dlz * s.s, 0, -dlx * s.s + dlz * s.c]);
+      } else {
+        rawC = [
+          [s.min.x - radius - EPS - x, 0, 0], [s.max.x + radius + EPS - x, 0, 0],
+          [0, 0, s.min.z - radius - EPS - z], [0, 0, s.max.z + radius + EPS - z],
+        ];
+      }
+      const c = rawC.filter((d) => Math.hypot(d[0], d[2]) <= radius + 0.06); // só empurrão curto: nunca atravessa parede
       if (top - y <= 1) c.push([0, top - y + EPS, 0]); // afundou pouco num degrau/rampa/caixa: sobe nela
       if (s.min.y > y + STEP && y - (s.min.y - height - EPS) <= 0.5) c.push([0, s.min.y - height - EPS - y, 0]); // cabeça na viga: desce
       c.sort((a, b) => Math.abs(a[0]) + Math.abs(a[1]) + Math.abs(a[2]) - Math.abs(b[0]) - Math.abs(b[1]) - Math.abs(b[2]));
@@ -301,10 +369,36 @@ export function createPhysics(solids, size, fall = null, edge = null) {
     let blocked = false;
     const free = depenetrate(e);
     const dx = e.vel.x * dt, dz = e.vel.z * dt, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.25));
+    const canGo = (px, py, pz) => (!eo || outlineAllows(eo, px, pz, radius)) && !collides(px, py, pz, height, radius);
+    const hasRot = !!eo && !outlineIsAxisAligned(eo);
     for (let i = 0; i < n; i++) {
-      const nx = e.pos.x + dx / n; if (!free || !collides(nx, e.pos.y, e.pos.z, height, radius)) e.pos.x = nx; else { blocked = true; e.vel.x = 0; }
-      const nz = e.pos.z + dz / n; if (!free || !collides(e.pos.x, e.pos.y, nz, height, radius)) e.pos.z = nz; else { blocked = true; e.vel.z = 0; }
-      if (blocked) break;
+      const sx = dx / n, sz = dz / n;
+      if (hasRot && free && (sx !== 0 || sz !== 0)) {
+        const tx = e.pos.x + sx, tz = e.pos.z + sz;
+        if (canGo(tx, e.pos.y, tz)) { e.pos.x = tx; e.pos.z = tz; continue; }
+        // desliza na tangente da parede inclinada (OBB ou borda)
+        const hit = overlapping(tx, e.pos.y, tz, 0, height, radius);
+        let slid = false;
+        if (hit && hit.ry) {
+          const lx = (tx - hit.cx) * hit.c - (tz - hit.cz) * hit.s, lz = (tx - hit.cx) * hit.s + (tz - hit.cz) * hit.c;
+          const penX = hit.hx - Math.abs(lx), penZ = hit.hz - Math.abs(lz);
+          // normal local: se penX < penZ, face X (±1, 0), tangente é Z (s, c); senão face Z, tangente é X (c, -s)
+          const tgx = penX < penZ ? hit.s : hit.c, tgz = penX < penZ ? hit.c : -hit.s;
+          const proj = sx * tgx + sz * tgz;
+          if (Math.abs(proj) > 1e-6 && canGo(e.pos.x + tgx * proj, e.pos.y, e.pos.z + tgz * proj)) {
+            e.pos.x += tgx * proj; e.pos.z += tgz * proj; slid = true;
+          }
+        }
+        if (!slid) {
+          const nx = e.pos.x + sx; if (canGo(nx, e.pos.y, e.pos.z)) e.pos.x = nx; else { blocked = true; e.vel.x = 0; }
+          const nz = e.pos.z + sz; if (canGo(e.pos.x, e.pos.y, nz)) e.pos.z = nz; else { blocked = true; e.vel.z = 0; }
+        }
+        if (blocked) break;
+      } else {
+        const nx = e.pos.x + sx; if (!free || canGo(nx, e.pos.y, e.pos.z)) e.pos.x = nx; else { blocked = true; e.vel.x = 0; }
+        const nz = e.pos.z + sz; if (!free || canGo(e.pos.x, e.pos.y, nz)) e.pos.z = nz; else { blocked = true; e.vel.z = 0; }
+        if (blocked) break;
+      }
     }
     if (!e.fly) e.vel.y += GRAV * dt; let ny = e.pos.y + e.vel.y * dt;
     if (e.vel.y > 0) { const c = ceilingAt(e.pos.x, e.pos.z, e.pos.y + height, radius); if (ny + height > c) { ny = Math.max(e.pos.y, c - height); e.vel.y = 0; e.bonk = true; } }
@@ -335,18 +429,31 @@ export function createPhysics(solids, size, fall = null, edge = null) {
       const t = Math.min(far, i * GRID * 0.5); if (t > best + GRID) break;
       for (const s of solidsAt(o.x + d.x * t, o.z + d.z * t)) {
         if (seen.has(s)) continue; seen.add(s);
+        if (s.noShot) continue;
         const r = rayBox(o, d, s); if (r !== null && r < best) { best = r; hit = true; }
       }
     }
-    for (const s of movers) { const r = rayBox(o, d, s); if (r !== null && r < best) { best = r; hit = true; } }
+    for (const s of movers) { if (s.noShot) continue; const r = rayBox(o, d, s); if (r !== null && r < best) { best = r; hit = true; } }
     return hit ? best : null;
   }
   function rayBox(o, d, s) {
     let t0 = 0, t1 = Infinity;
-    for (const ax of ['x', 'y', 'z']) {
-      if (Math.abs(d[ax]) < 1e-9) { if (o[ax] < s.min[ax] || o[ax] > s.max[ax]) return null; continue; }
-      let a = (s.min[ax] - o[ax]) / d[ax], b = (s.max[ax] - o[ax]) / d[ax]; if (a > b) [a, b] = [b, a];
-      t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return null;
+    if (s.ry) {
+      const dx = o.x - s.cx, dz = o.z - s.cz;
+      const lo = { x: dx * s.c - dz * s.s, y: o.y, z: dx * s.s + dz * s.c };
+      const ld = { x: d.x * s.c - d.z * s.s, y: d.y, z: d.x * s.s + d.z * s.c };
+      const mn = { x: -s.hx, y: s.min.y, z: -s.hz }, mx = { x: s.hx, y: s.max.y, z: s.hz };
+      for (const ax of ['x', 'y', 'z']) {
+        if (Math.abs(ld[ax]) < 1e-9) { if (lo[ax] < mn[ax] || lo[ax] > mx[ax]) return null; continue; }
+        let a = (mn[ax] - lo[ax]) / ld[ax], b = (mx[ax] - lo[ax]) / ld[ax]; if (a > b) [a, b] = [b, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return null;
+      }
+    } else {
+      for (const ax of ['x', 'y', 'z']) {
+        if (Math.abs(d[ax]) < 1e-9) { if (o[ax] < s.min[ax] || o[ax] > s.max[ax]) return null; continue; }
+        let a = (s.min[ax] - o[ax]) / d[ax], b = (s.max[ax] - o[ax]) / d[ax]; if (a > b) [a, b] = [b, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return null;
+      }
     }
     if (!s.ramp) return t0;
     const f = (t) => (o.y + d.y * t) - topAt(s, o.x + d.x * t, o.z + d.z * t); // >0 acima da cunha
@@ -366,9 +473,9 @@ export function createPhysics(solids, size, fall = null, edge = null) {
     const seen = new Set(); const steps = Math.ceil(far / (GRID * 0.5)) + 1;
     for (let i = 0; i <= steps; i++) {
       const t = Math.min(far, i * GRID * 0.5); if (t > best + GRID) break;
-      for (const s of solidsAt(o.x + d.x * t, o.z + d.z * t)) { if (seen.has(s)) continue; seen.add(s); const r = rayBox(o, d, s); if (r !== null && r < best) { best = r; hit = true; hs = s; } }
+      for (const s of solidsAt(o.x + d.x * t, o.z + d.z * t)) { if (seen.has(s)) continue; seen.add(s); if (s.noShot) continue; const r = rayBox(o, d, s); if (r !== null && r < best) { best = r; hit = true; hs = s; } }
     }
-    for (const s of movers) { const r = rayBox(o, d, s); if (r !== null && r < best) { best = r; hit = true; hs = s; } }
+    for (const s of movers) { if (s.noShot) continue; const r = rayBox(o, d, s); if (r !== null && r < best) { best = r; hit = true; hs = s; } }
     return hit ? { t: best, s: hs } : null;
   }
   // igual ao rayWorld, mas devolve também a normal da superfície atingida (disco quica nela). { t, n } ou null
@@ -380,11 +487,12 @@ export function createPhysics(solids, size, fall = null, edge = null) {
       const t = Math.min(far, i * GRID * 0.5); if (t > best + GRID) break;
       for (const s of solidsAt(o.x + d.x * t, o.z + d.z * t)) {
         if (seen.has(s)) continue; seen.add(s);
+        if (s.noShot) continue;
         const r = rayBox(o, d, s); if (r === null || r >= best) continue;
         best = r; n = boxNormal(o, d, s, r);
       }
     }
-    for (const s of movers) { const r = rayBox(o, d, s); if (r === null || r >= best) continue; best = r; n = boxNormal(o, d, s, r); }
+    for (const s of movers) { if (s.noShot) continue; const r = rayBox(o, d, s); if (r === null || r >= best) continue; best = r; n = boxNormal(o, d, s, r); }
     return n ? { t: best, n } : null;
   }
   function boxNormal(o, d, s, t) {
@@ -394,14 +502,24 @@ export function createPhysics(solids, size, fall = null, edge = null) {
       if (Math.abs(p.y - top) < 0.08) { const e = 0.05, gx = (topAt(s, p.x + e, p.z) - topAt(s, p.x - e, p.z)) / (2 * e), gz = (topAt(s, p.x, p.z + e) - topAt(s, p.x, p.z - e)) / (2 * e), L = Math.hypot(gx, 1, gz); return { x: -gx / L, y: 1 / L, z: -gz / L }; }
     }
     // face de entrada: o eixo cujo plano está mais perto do ponto
+    if (s.ry) {
+      const dx = p.x - s.cx, dz = p.z - s.cz;
+      const lp = { x: dx * s.c - dz * s.s, y: p.y, z: dx * s.s + dz * s.c };
+      const ld = { x: d.x * s.c - d.z * s.s, y: d.y, z: d.x * s.s + d.z * s.c };
+      const mn = { x: -s.hx, y: s.min.y, z: -s.hz }, mx = { x: s.hx, y: s.max.y, z: s.hz };
+      let ax = 'x', bestD = Infinity, sign = 1;
+      for (const k of ['x', 'y', 'z']) for (const [v, sg] of [[mn[k], -1], [mx[k], 1]]) { const dd = Math.abs(lp[k] - v); if (dd < bestD && ld[k] * sg < 0) { bestD = dd; ax = k; sign = sg; } }
+      const lnx = ax === 'x' ? sign : 0, lny = ax === 'y' ? sign : 0, lnz = ax === 'z' ? sign : 0;
+      return { x: lnx * s.c + lnz * s.s, y: lny, z: -lnx * s.s + lnz * s.c };
+    }
     let ax = 'x', bestD = Infinity, sign = 1;
     for (const k of ['x', 'y', 'z']) for (const [v, sg] of [[s.min[k], -1], [s.max[k], 1]]) { const dd = Math.abs(p[k] - v); if (dd < bestD && d[k] * sg < 0) { bestD = dd; ax = k; sign = sg; } }
     return { x: ax === 'x' ? sign : 0, y: ax === 'y' ? sign : 0, z: ax === 'z' ? sign : 0 };
   }
   const losClear = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz); if (L < 1e-6) return true; return rayWorld(a, { x: dx / L, y: dy / L, z: dz / L }, L - 0.3) === null; };
   function nadeBlocked(x, y, z) {
-    for (const sd of solidsAt(x, z)) if (x > sd.min.x - NADE.r && x < sd.max.x + NADE.r && z > sd.min.z - NADE.r && z < sd.max.z + NADE.r && y > sd.min.y - NADE.r) {
-      const top = topAt(sd, clamp(x, sd.min.x, sd.max.x), clamp(z, sd.min.z, sd.max.z)); if (y < top - 0.05) return true;
+    for (const sd of solidsAt(x, z)) if (over(sd, x, z, NADE.r) && y > sd.min.y - NADE.r) {
+      const top = topAt(sd, sd.ry ? x : clamp(x, sd.min.x, sd.max.x), sd.ry ? z : clamp(z, sd.min.z, sd.max.z)); if (y < top - 0.05) return true;
     }
     return false;
   }

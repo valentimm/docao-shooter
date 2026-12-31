@@ -377,7 +377,83 @@ function ensureNuke() {
   if (!title) title = document.createElement('span');
   title.textContent = 'FIM DA CHAPA';
   banner.replaceChildren(num, title); // número enorme no centro, "FIM DA CHAPA" embaixo; vale pra quem chamou também
+  banner.hidden = true; // dm36: a placa do meio da tela não aparece mais; o timer vai pro placar do topo
   return banner;
+}
+
+// dm36 · Fim da chapa v2: o bloco do relógio (#topCenter) do placar do topo vira o timer vermelho com o símbolo de radiação.
+// Se o placar do topo estiver escondido (morte, notebook, escolha de classe...), aparece uma versão pequena no topo (#nukeTopFallback).
+const NK_TREFOIL = '<svg class="nk-rad" viewBox="0 0 100 100" aria-hidden="true"><path d="M29.15,12.39 A43,43 0 0,1 70.85,12.39 L57.27,36.88 A15,15 0 0,0 42.73,36.88 Z" fill="currentColor"/><path d="M92.99,50.75 A43,43 0 0,1 72.15,86.86 L57.73,62.86 A15,15 0 0,0 65.00,50.26 Z" fill="currentColor"/><path d="M27.85,86.86 A43,43 0 0,1 7.01,50.75 L35.00,50.26 A15,15 0 0,0 42.27,62.86 Z" fill="currentColor"/><circle cx="50" cy="50" r="9" fill="currentColor"/></svg>';
+
+function nkFaceHtml() {
+  return NK_TREFOIL + '<div class="nk-stack"><b class="nk-time">00:10</b><small>Fim da chapa</small></div>';
+}
+
+function nkTopbarShown(tb) {
+  if (!tb || !tb.isConnected) return false;
+  if (!tb.getClientRects().length) return false;
+  for (let el = tb; el && el.nodeType === 1; el = el.parentElement) {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+  }
+  return true;
+}
+
+function nkPaintFace(face, n) {
+  const t = face.querySelector('.nk-time');
+  const txt = '00:' + String(Math.max(0, Math.min(99, n))).padStart(2, '0');
+  if (t && t.textContent !== txt) {
+    t.textContent = txt;
+  }
+  face.classList.toggle('nk-critical', n <= 3);
+  face.classList.toggle('nk-final', n <= 1);
+}
+
+function nkShowTop(n) {
+  const tb = byId('topbar');
+  const center = byId('topCenter');
+  let fb = byId('nukeTopFallback');
+  if (center && nkTopbarShown(tb)) {
+    tb.classList.add('nk-on');
+    tb.classList.toggle('nk-critical', n <= 3);
+    tb.classList.toggle('nk-final', n <= 1);
+    let face = center.querySelector(':scope > .nk-face');
+    if (!face) {
+      face = document.createElement('div');
+      face.className = 'nk-face';
+      face.setAttribute('aria-hidden', 'true');
+      face.innerHTML = nkFaceHtml();
+      center.appendChild(face);
+    }
+    nkPaintFace(face, n);
+    if (fb) fb.hidden = true;
+    return;
+  }
+  if (tb) tb.classList.remove('nk-on', 'nk-critical', 'nk-final');
+  if (!fb) {
+    fb = document.createElement('div');
+    fb.id = 'nukeTopFallback';
+    fb.setAttribute('aria-hidden', 'true');
+    const face = document.createElement('div');
+    face.className = 'nk-face';
+    face.innerHTML = nkFaceHtml();
+    fb.appendChild(face);
+    document.body.appendChild(fb);
+  }
+  fb.hidden = false;
+  fb.classList.toggle('nk-critical', n <= 3);
+  fb.classList.toggle('nk-final', n <= 1);
+  nkPaintFace(fb.querySelector('.nk-face'), n);
+}
+
+function nkHideTop() {
+  const tb = byId('topbar');
+  if (tb) tb.classList.remove('nk-on', 'nk-critical', 'nk-final');
+  const center = byId('topCenter');
+  const face = center && center.querySelector(':scope > .nk-face');
+  if (face) face.remove();
+  const fb = byId('nukeTopFallback');
+  if (fb) { fb.hidden = true; fb.classList.remove('nk-critical', 'nk-final'); }
 }
 
 // faltam = cycle >= need ? 0 : need - cycle
@@ -698,13 +774,15 @@ export function showNukeCount(seconds) {
   const num = banner.querySelector('b');
   const n = Math.round(Number(seconds));
   if (num) num.textContent = Number.isFinite(n) ? String(n) : '0';
-  banner.hidden = false; // todo mundo, inclusive quem chamou
+  if (banner) banner.hidden = true; // dm36: sem placa no meio da tela
+  nkShowTop(Number.isFinite(n) ? n : 0); // dm36: timer no placar do topo
 }
 
 export function hideNuke() {
   if (!hasDom()) return;
   const banner = byId('nukeBanner');
   if (banner) banner.hidden = true;
+  nkHideTop(); // dm36: placar do topo volta ao normal
 }
 
 export function showNukeReady() {
